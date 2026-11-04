@@ -218,3 +218,101 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# =====================================================================
+# AuditFlow AI additions (appended; template above is kept unchanged)
+# =====================================================================
+
+# The Python template's "lib/" rule would also hide frontend source
+# folders such as frontend/src/lib — re-include them.
+!frontend/**/lib/
+
+# ---- Environment variables / secrets ----
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+service-account*.json
+
+# ---- Node.js ----
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+.yarn/*
+!.yarn/releases
+.npm/
+.eslintcache
+.next/
+.nuxt/
+.turbo/
+.vite/
+.parcel-cache/
+out/
+*.tsbuildinfo
+
+# ---- VS Code (keep shared recommendations only) ----
+.vscode/*
+!.vscode/extensions.json
+*.code-workspace
+.history/
+
+# ---- JetBrains ----
+.idea/
+
+# ---- Claude Code (personal local settings) ----
+.claude/settings.local.json
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Model files / ML artifacts ----
+# Root-anchored on purpose: an unanchored "models/" would also hide
+# SQLAlchemy model packages such as backend/app/models/.
+# Downloaded weights (BGE-M3, BGE Reranker) are caught by extension
+# and by the Hugging Face cache rules below.
+/models/
+/checkpoints/
+ai/**/model_cache/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.gguf
+*.h5
+*.joblib
+*.pkl
+.huggingface/
+huggingface/
+mlruns/
+wandb/
+
+# ---- Local DB data (PostgreSQL / pgvector volumes) ----
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+pgdata/
+postgres-data/
+*.dump
+docker-volumes/
+
+# ---- Local data / uploaded audit documents (never commit real data) ----
+# Root-anchored so code packages named data/ or storage/ stay tracked.
+/data/
+/storage/
+uploads/
+/tmp/
+/temp/
+
+# ---- Docker local overrides ----
+docker-compose.override.yml
