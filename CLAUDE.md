@@ -5,9 +5,27 @@
 
 ## 0. 프로젝트 맥락
 
-- AuditFlow AI는 의료기기 감사 대응 플랫폼이며, 현재 **초기 설계(v0.1)** 단계입니다.
-- 기술 스택, 업무 흐름, 아키텍처는 **바뀔 수 있는 설계안**입니다. 현재 안은 [README.md](README.md)에, 결정 이력은 [docs/architecture-decisions.md](docs/architecture-decisions.md)에 있습니다.
+- AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 자동화하는 **합성 데이터 기반 시뮬레이션** 플랫폼입니다. 실제 규제 업무용 제품이 아니며, 화면과 결과물에 `SIMULATION / NOT FOR REGULATORY USE`를 표시합니다.
+- 현재 **초기 설계** 단계입니다. 기술 스택, 업무 흐름, 아키텍처는 **바뀔 수 있는 설계안**입니다. 현재 안은 [README.md](README.md)에, 결정 이력은 [docs/architecture-decisions.md](docs/architecture-decisions.md)에 있습니다.
 - 작업 전에 이 두 문서에서 현재 설계를 확인하세요. 설계와 다르게 구현해야 한다면 사용자에게 먼저 알리고, 결정되면 문서에 반영합니다.
+
+### 작업 전에 반드시 읽을 문서
+
+| 문서 | 내용 |
+|---|---|
+| [docs/ownership.md](docs/ownership.md) | 역할, 담당 영역, 담당자 자율 범위, 팀 합의가 필요한 변경 |
+| [docs/contracts.md](docs/contracts.md) | 모듈 간 연결 계약: API 데이터 구조, 인터페이스 입출력, 공통 식별자·상태·오류 코드, 권한·승인·감사 기록 연동 조건 |
+| [docs/glossary.md](docs/glossary.md) | 용어 정의와 반드시 구분할 개념 |
+
+### 역할 분담 요약 (상세: [docs/ownership.md](docs/ownership.md))
+
+| 팀원 | 담당 |
+|---|---|
+| 유수환 | 기획·UX, 공통 화면, Back Room 틀, Action Item, 부서 매핑, ZIP Export |
+| 최윤지 (`bblue6`) | AI 검색·평가·인프라, RAG, Docker Compose, GitHub Actions, APScheduler, GitHub 저장소 운영 |
+| 신예림 | DB 스키마·Alembic, Rule Engine, Error Ticket, QA 승인, Release Gate, ACL, Audit Trail |
+
+작업을 시작하면 사용자가 누구인지(어느 담당자인지) 확인하고, 그 담당자의 영역 안에서 작업합니다.
 
 ### 유지해야 할 신뢰성 목표
 
@@ -38,7 +56,7 @@
 
 ## 4. GitHub 관리자 확인 후 병합
 
-- PR은 **GitHub 관리자가 확인한 뒤** 병합합니다.
+- PR은 **GitHub 관리자(최윤지)가 확인한 뒤** 병합합니다.
 - 관리자 본인의 PR은 다른 팀원 1명 이상이 확인합니다.
 
 ## 5. commit, push, merge는 명시적 요청이 있을 때만
@@ -91,3 +109,28 @@
 - 테스트 결과는 실행한 명령과 실제 결과를 그대로 적습니다. 실패나 건너뛴 테스트를 숨기지 않으며, 테스트를 임의로 skip 처리하지 않습니다.
 - 정확도, 응답 시간 등 성능 수치는 **실제로 측정한 값만** 쓰고, 측정 조건(데이터, 환경, 날짜)을 함께 적습니다. 측정 전이면 "미측정"으로 씁니다.
 - 확실하지 않은 내용은 "TBD", "초안", "검토 중"으로 표시합니다.
+
+## 13. 소유권과 공통 계약 준수
+
+- **담당 영역 안의 구현은 담당자 자율**입니다. 화면, 컴포넌트, 내부 함수·클래스, 알고리즘, 내부 DB 설계는 담당자가 정합니다. ([docs/ownership.md §5](docs/ownership.md#5-담당자-자율-영역))
+- [docs/ownership.md](docs/ownership.md)에 정한 담당 영역을 따릅니다. 다른 담당자의 파일은 무단으로 수정하지 않습니다. 필요하면 수정하지 말고 먼저 사용자에게 알립니다.
+- 다른 담당자와 연결되는 지점은 [docs/contracts.md](docs/contracts.md)를 따릅니다. `PROPOSED`, `TBD` 항목을 임의로 확정하지 않습니다.
+- contracts.md에 있는 **공통 데이터 구조·식별자·상태·오류 코드**를 바꾸려면 해당 연결 지점의 담당자와 사전에 합의해야 합니다. 관련 담당자 전원을 리뷰어로 지정하고, 같은 PR에서 contracts.md를 갱신합니다.
+- **DB 모델과 Alembic 마이그레이션은 신예림이 관리합니다.** 다른 담당자는 마이그레이션을 만들지 않고 신예림에게 요청합니다.
+
+## 14. 도메인 안전 규칙 (상세: [docs/contracts.md §0](docs/contracts.md#0-업무-요구사항과-안전-규칙))
+
+- 모든 주요 업무 이벤트는 Audit Trail이 제공하는 인터페이스로 **Audit Trail에 기록**합니다. 저장소에 직접 쓰지 않습니다.
+- **ZIP Export는 반드시 Release Gate를 재사용**합니다. 공개 판단 로직을 다른 곳에 다시 구현하지 않습니다.
+- **검색 결과를 증빙 적격성이나 공개 승인으로 간주하지 않습니다.** 검색 점수를 Rule Engine, Release Gate, QA 판단에 쓰지 않습니다.
+- LLM은 Action Item 추출과 색인용 Contextual 문맥 생성에만 씁니다. 규제 적합성, 공개 승인, QA 판단을 LLM이 결정하게 하지 않습니다. ([ADR-004](docs/architecture-decisions.md#adr-004-llm-역할-범위와-규칙-기반-검증), 검토 중)
+
+## 15. Mock, 테스트, 완료 보고
+
+- **Mock과 실제 구현을 구분합니다.** 코드에서 Mock임을 알아볼 수 있게 하고(표시 방법은 담당자 자율), PR의 "Mock/미구현" 항목에 적습니다. Mock을 완료된 기능으로 보고하지 않습니다.
+- **테스트를 삭제하거나 우회하지 않습니다.** 실패하는 테스트를 skip, xfail, 조건 완화로 통과시키지 않습니다. 테스트를 바꿔야 한다면 이유를 사용자에게 설명하고 승인받습니다.
+- 작업을 마치면 다음을 사용자에게 보고합니다.
+  1. 변경한 파일
+  2. 실행한 테스트와 실제 결과
+  3. 다른 담당자와의 연동 영향 (API·DB·공통 타입·인터페이스 변경 여부)
+  4. Mock 또는 미구현으로 남은 부분

@@ -316,3 +316,25 @@ uploads/
 
 # ---- Docker local overrides ----
 docker-compose.override.yml
+
+# ---- ZIP Export output (approved evidence bundles are generated, never committed) ----
+exports/
+export_output/
+*.zip
+
+# ---- Model / embedding caches (BGE-M3, BGE Reranker, sentence-transformers) ----
+.sentence_transformers/
+sentence_transformers_cache/
+hf_cache/
+
+# ---- Search index / parsing cache and temp data ----
+index_cache/
+parsed_cache/
+*.tmp
+*.bak
+*.swp
+
+# ---- Secrets (additional) ----
+*.secret
+*.secrets
+.secrets/
