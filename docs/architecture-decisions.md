@@ -12,24 +12,48 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 | 대체됨 | 이후 결정으로 바뀜 (어떤 항목으로 바뀌었는지 표시) |
 | 철회 | 채택하지 않기로 함 |
 
+[contracts.md](contracts.md) 등 다른 문서의 표기와는 다음처럼 대응합니다: **채택 = CONFIRMED**, **검토 중 = PROPOSED**, 미결정 항목 = **TBD**.
+
 ## 목록
 
 | ID | 제목 | 상태 | 날짜 |
 |---|---|---|---|
-| ADR-001 | 초기 기술 스택 (v0.1) | 검토 중 | 2026-11-04 |
-| ADR-002 | 초기 업무 흐름 (v0.1) | 검토 중 | 2026-11-04 |
+| ADR-001 | 기술 스택 (v0.1 → v0.2 갱신) | 검토 중 | 2026-11-04 |
+| ADR-002 | 초기 업무 흐름 (v0.1) | 검토 중 (ADR-007 제안으로 대체 검토 중) | 2026-11-04 |
 | ADR-003 | 신뢰성 목표 | 채택 | 2026-11-04 |
 | ADR-004 | LLM 역할 범위와 규칙 기반 검증 | 검토 중 | 2026-11-04 |
 | ADR-005 | main 브랜치 보호 방식 | 검토 중 | 2026-11-04 |
+| ADR-006 | Release Gate를 외부 공개의 단일 차단 지점으로 사용 | 원칙 채택 / 세부 검토 중 | 2026-11-04 |
+| ADR-007 | 업무 파이프라인 v0.2 (12단계) | 검토 중 | 2026-11-04 |
 
 ---
 
-## ADR-001. 초기 기술 스택 (v0.1)
+## ADR-001. 기술 스택 (v0.1 → v0.2 갱신)
 
 - **상태**: 검토 중
-- **날짜**: 2026-11-04
+- **날짜**: 2026-11-04 (v0.1 작성, 같은 날 v0.2 갱신)
 
-### 내용
+### 내용 (v0.2 — 현재 기준)
+| 영역 | 기술 |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
+| Database | PostgreSQL, pgvector |
+| AI / RAG | GPT-4o-mini, PyMuPDF, python-docx, rank-bm25, BAAI/bge-m3, RRF, BAAI/bge-reranker-v2-m3 |
+| Governance | Python Rule Engine, Context Checker, ACL, Release Gate, Audit Trail |
+| Operations | APScheduler, Python zipfile, Docker Compose, pytest, GitHub Actions |
+| Workflow (선택) | LangGraph — 도입 여부 TBD |
+
+### v0.1 → v0.2 변경 사항
+| 변경 | 내용 |
+|---|---|
+| 추가 | React Router, TanStack Query, PyMuPDF, python-docx, rank-bm25, APScheduler, Python zipfile, pytest |
+| 구체화 | BM25 → `rank-bm25`, BGE-M3 → `BAAI/bge-m3`, BGE Reranker → `BAAI/bge-reranker-v2-m3` |
+| 분류 변경 | Validation(Python Rule Engine) → Governance 영역으로 확장 (Context Checker, ACL, Release Gate, Audit Trail) |
+| 위상 변경 | LangGraph: 필수 Workflow 기술 → **선택 사항** (도입 여부 TBD) |
+| 표기 변경 | Contextual Retrieval은 기술이 아니라 기법이므로 표에서 빼고, [glossary.md](glossary.md)에서 정의 |
+
+### 내용 (v0.1 — 기록 보존)
 | 영역 | 검토 중인 기술 |
 |---|---|
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui |
@@ -44,9 +68,10 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 개발 초기 단계라 구현하면서 검증이 필요합니다. 특히 아래 항목은 실제 구현과 측정 후에 유지할지 판단합니다.
 
 ### 검증이 필요한 항목
-- 검색 구성(BM25 + BGE-M3 + RRF + BGE Reranker)을 모두 쓸 필요가 있는지: 측정 후 판단
+- 검색 구성(BM25 + BGE-M3 + RRF + BGE Reranker)을 모두 쓸 필요가 있는지: 측정 후 판단 (E0/E1/E2 평가)
 - LangGraph 도입이 업무 흐름 관리에 실제로 필요한지
 - 로컬 임베딩·리랭커 모델의 실행 환경(CPU/GPU, 메모리)
+- APScheduler 작업 저장소 방식 (메모리 / DB) — v0.2에서 추가
 
 > 성능 비교 결과를 기록할 때는 실제로 측정한 값과 측정 조건만 적습니다.
 
@@ -69,6 +94,8 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 ### 열린 질문
 - "오류 검증·협업" 단계에서 반려가 나오면 어느 단계로 돌아가는지
 - "사후조치"를 이번 프로젝트 범위에 넣을지
+
+> 2026-11-04: 이 8단계를 구체화한 12단계 파이프라인이 [ADR-007](#adr-007-업무-파이프라인-v02-12단계)로 제안되었습니다. 팀이 ADR-007을 채택하면 이 항목의 상태를 `대체됨 (→ ADR-007)`으로 바꿉니다.
 
 ---
 
@@ -102,6 +129,13 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 ### 배경
 검증 결과를 재현하고 설명할 수 있어야 ADR-003의 목표를 지킬 수 있습니다. LLM의 사용 범위를 넓히려면 이 기록에 새 결정을 추가합니다.
 
+### 보강 (2026-11-04)
+상태는 **검토 중**으로 유지하며, 프로젝트 개요에서 정한 제약에 맞춰 표현을 구체화합니다.
+- LLM 사용 범위: **Action Item 추출**(GPT-4o-mini Structured Outputs)과 **색인용 Contextual 문맥 생성**
+- LLM이 규제 적합성, 공개 승인, QA 판단을 **직접 결정하지 않는다.**
+- 부서 매핑도 LLM이 아닌 Python 규칙으로 결정한다.
+- 용어 정의: [glossary.md](glossary.md) / 인터페이스: [contracts.md §5-A, §5-B](contracts.md#5-모듈-간-인터페이스)
+
 ---
 
 ## ADR-005. main 브랜치 보호 방식
@@ -117,6 +151,87 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 - 조직을 GitHub Team으로 업그레이드 (유료, Private 유지)
 - 저장소를 Public으로 전환 (감사 도메인 특성상 권장하지 않음)
 - main으로의 push를 막는 로컬 pre-push hook 도입
+
+### 보강 (2026-11-04)
+- GitHub 저장소 관리 담당: **최윤지 (`bblue6`)** — [ownership.md §9](ownership.md#9-github-저장소-관리--confirmed)
+- Private 무료 플랜을 유지하기로 했으므로, 협업 규칙으로 운영하는 방식을 계속 사용합니다.
+
+---
+
+## ADR-006. Release Gate를 외부 공개의 단일 차단 지점으로 사용
+
+- **상태**: 원칙 채택 / 세부 검토 중
+- **날짜**: 2026-11-04
+
+### 내용
+**채택 (CONFIRMED)**
+- 문서가 외부로 나가는 모든 경로(ZIP Export 등)는 **Release Gate**를 거친다.
+- 공개 승인은 문서 ID·버전·해시 단위로 확인하며, ACL도 함께 검사한다.
+- ZIP Export는 **다운로드 직전에 Release Gate를 다시 실행**하고, 승인되지 않은 문서는 ZIP에 넣지 않는다.
+- ZIP Export는 Release Gate 로직을 직접 다시 구현하지 않고 Release Gate 모듈을 호출한다.
+- `AUDIT_READY`와 `APPROVED_FOR_RELEASE`는 다른 상태이며, QA 공개 승인과 QA Head 감사 종료는 별개다.
+
+**검토 중 (PROPOSED)** — 상세는 [contracts.md §5-C, §7](contracts.md#7-release-gate--zip-export-연동-조건)
+- Release Gate 입력·출력 데이터와 제외 사유 코드
+- export 시점의 파일 해시 확인을 Release Gate와 ZIP Export 중 어디서 할지
+- 승인된 문서가 없을 때의 응답
+
+**미결정 (TBD)**
+- ZIP 내부의 폴더와 파일 구성
+- 승인 무효화 전에 이미 내려받은 ZIP의 처리
+
+**담당자 자율**
+- Release Gate 판정 구현(신예림), ZIP 생성 구현과 SIMULATION 표시 방법(유수환)
+
+### 배경
+ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장하려면, 공개 판단이 한 곳에서만 이루어져야 합니다. ZIP Export(유수환)와 Release Gate(신예림)는 담당자가 다르므로, 판단 로직이 중복되거나 어긋나지 않도록 단일 모듈로 둡니다. 판정을 캐시하면 승인이 무효화된 뒤에도 문서가 나갈 수 있으므로, 매번 다시 실행합니다.
+
+### 영향
+- 유수환: ZIP Export가 다운로드 요청마다 Release Gate 인터페이스를 호출해야 합니다.
+- 신예림: Release Gate, ReleaseApproval 모델, 승인 무효화 API를 제공합니다.
+- 테스트: 미승인, 무효화, 해시 불일치, ACL 거부 문서가 ZIP에 들어가지 않는지 확인하는 차단 테스트를 신예림이 맡습니다.
+
+---
+
+## ADR-007. 업무 파이프라인 v0.2 (12단계)
+
+- **상태**: 검토 중
+- **날짜**: 2026-11-04
+- **관계**: ADR-002(8단계 v0.1)를 구체화한 안입니다. 채택하면 ADR-002를 대체합니다.
+
+### 내용
+| # | 단계 | 주 담당 |
+|:---:|---|---|
+| 1 | 합성 PDF/DOCX 문서 파싱 및 색인 | 최윤지 |
+| 2 | Front Room에서 감사 요청 접수 | 유수환 |
+| 3 | GPT-4o-mini Structured Outputs로 Action Item 추출 | 유수환 |
+| 4 | 사용자 확인 후 Python 규칙 기반 부서 매핑 | 유수환 |
+| 5 | ACL 기반 Hybrid RAG 검색 | 최윤지 (ACL: 신예림) |
+| 6 | Back Room에서 증빙 선택·제출 및 Rule Engine 검증 | 신예림 (Back Room 틀: 유수환) |
+| 7 | Error Ticket 관리 및 재검증 | 신예림 |
+| 8 | QA Review 및 Release Gate | 신예림 |
+| 9 | Ready & Schedule | 유수환 (알림: 최윤지) |
+| 10 | Post-Audit | 유수환 |
+| 11 | QA Head 감사 종료 | UI 유수환 / API 신예림 (PROPOSED) |
+| 12 | 공개 승인 증빙 ZIP Export | 유수환 (Release Gate: 신예림) |
+
+### ADR-002와의 대응
+| ADR-002 (v0.1) | ADR-007 (v0.2) |
+|---|---|
+| — | 1 문서 파싱 및 색인 (신규) |
+| 감사 요청 접수 | 2 |
+| Action Item 추출 | 3 |
+| 담당 부서 배정 | 4 |
+| 증빙 검색 | 5 |
+| 오류 검증·협업 | 6, 7 |
+| QA 검토·승인 | 8 |
+| 감사관 응답 | 9 (Ready & Schedule)에 해당하는지 확인 필요 |
+| 사후조치 | 10 Post-Audit |
+| — | 11 QA Head 종료, 12 ZIP Export (신규) |
+
+### 열린 질문
+- ADR-002의 "감사관 응답"이 9단계 Ready & Schedule에 해당하는지
+- 11단계에서 미완료 요청이 있을 때 종료를 허용할지 (TBD)
 
 ---
 

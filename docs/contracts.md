@@ -1,0 +1,371 @@
+# 모듈 간 연결 계약 (Contracts)
+
+세 명이 각자 개발한 모듈이 **서로 연결되는 지점**만 정의합니다.
+담당자와 자율 범위는 [ownership.md](ownership.md), 용어는 [glossary.md](glossary.md), 설계 결정 이력은 [architecture-decisions.md](architecture-decisions.md)를 참고합니다.
+
+## 이 문서의 범위
+
+| 공통 계약 (이 문서) — **팀 합의 대상** | 담당자 자율 (이 문서에 없음) |
+|---|---|
+| API 요청·응답 데이터 구조 | UI/UX와 화면 표시 방식 |
+| 모듈 간 입력·출력 데이터 | Frontend 컴포넌트·Props 구조 |
+| 공통 식별자, 상태·오류 코드 | 모듈 내부 함수·클래스 구조 |
+| 모듈 간 권한·승인·감사 기록 연동 조건 | 검색 알고리즘, Rule Engine의 내부 구현 |
+| | 외부에 노출되지 않는 DB 세부 설계 |
+| | 호출 방식(함수, HTTP 등)과 내부 이름 |
+
+- 이 문서의 항목은 **모두 다른 담당자에게 영향을 주므로**, 바꾸려면 해당 연결 지점의 제공자·사용자와 합의하고 같은 PR에서 이 문서를 갱신합니다.
+- 이 문서에 없는 것은 담당자가 자유롭게 정합니다.
+- 표기: **CONFIRMED** 팀 확정 · **PROPOSED** 제안(합의 전) · **TBD** 미결정. 필드명과 경로는 별도 표시가 없으면 **PROPOSED**입니다.
+- 아래 데이터 구조는 **주고받는 필드의 계약**입니다. 코드에서 어떤 클래스나 타입으로 표현할지는 담당자가 정합니다.
+
+---
+
+## 0. 업무 요구사항과 안전 규칙
+
+구현 방식과 상관없이 지키는 요구사항입니다. — **CONFIRMED**
+
+1. 합성 데이터 기반 시뮬레이션입니다. 화면과 ZIP Export 결과물에 `SIMULATION / NOT FOR REGULATORY USE`를 표시합니다. 표시 방법은 담당자 자율입니다.
+2. 로그인·회원가입 화면은 없습니다.
+3. LLM은 **Action Item 추출**과 **색인용 Contextual 문맥 생성**에만 씁니다. 규제 적합성, 공개 승인, QA 판단을 LLM이 결정하지 않습니다.
+4. Action Item은 **사용자가 확인한 뒤에** 부서 매핑 단계로 넘어갑니다. 부서 매핑은 Python 규칙으로 결정합니다.
+5. 증빙 적격성과 오류 검증은 **Python Rule Engine**이 판단합니다.
+6. **검색 관련성 ≠ 증빙 적격성 ≠ 공개 승인**입니다. 검색 점수를 적격성, 공개 승인, QA 판단에 쓰지 않습니다.
+7. **`AUDIT_READY` ≠ `APPROVED_FOR_RELEASE`**, **QA 공개 승인 ≠ QA Head 감사 종료**입니다.
+8. ACL 검사는 **서버에서** 합니다. 화면에서 숨기는 것만으로 권한 검사를 대신하지 않습니다.
+9. 외부 공개 경로는 모두 **Release Gate**를 거칩니다. ZIP Export는 다운로드 직전에 Release Gate를 다시 실행하고, 승인되지 않은 문서는 포함하지 않습니다.
+10. 주요 업무 이벤트는 **Audit Trail**에 기록하며, Audit Trail은 append-only입니다.
+
+---
+
+## 1. 공통 식별자와 형식
+
+| 항목 | 규칙 | 상태 |
+|---|---|---|
+| API JSON 필드명 | `snake_case` | PROPOSED |
+| enum·코드 값 | `UPPER_SNAKE_CASE` 문자열 | CONFIRMED |
+| ID | UUID 문자열 | PROPOSED |
+| 시간 | ISO 8601, UTC | PROPOSED |
+| 세션 연결 | 세션에 속하는 데이터는 모듈 사이로 주고받을 때 `audit_session_id`를 포함 | PROPOSED |
+
+### DocRef — 문서 버전 식별자
+
+문서 하나의 **특정 버전**을 가리킵니다. 증빙 선택, 공개 승인, Release Gate, ZIP Export, Audit 기록은 모두 이 세 값을 함께 다룹니다.
+- **ID·버전·해시 세 값을 모두 쓴다는 원칙은 CONFIRMED**입니다.
+- 필드명은 PROPOSED입니다.
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `document_id` | UUID | 문서 버전 식별자 |
+| `version` | string | 문서에 표기된 버전 (예: `Rev.3`) |
+| `sha256` | string | 파일 바이트의 SHA-256 hex |
+
+### ActorContext — 요청 주체
+
+ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입니다.
+
+| 필드 | 타입 | 설명 | 상태 |
+|---|---|---|---|
+| `actor_id` | string | 시연용 사용자 식별자 | PROPOSED |
+| `role` | enum | 역할. 값 목록은 TBD (예: QA Reviewer, QA Head) | 필드 PROPOSED / 값 TBD |
+| `department_code` | string \| null | 소속 부서 | PROPOSED |
+
+- 역할 전환 UI와, 서버에 actor를 전달하는 방식은 **TBD**입니다.
+
+---
+
+## 2. API 공통 규칙 — PROPOSED
+
+여러 담당자의 API를 같은 클라이언트에서 다루기 위한 최소 규칙입니다. 그 밖의 URL 이름과 HTTP 메서드 선택은 API 담당자 자율입니다.
+
+- **URL prefix**: `/api/v1`
+- **오류 응답**:
+```json
+{ "error": { "code": "UPPER_SNAKE_CASE", "message": "string", "details": {}, "request_id": "string" } }
+```
+- **주요 HTTP 상태**:
+
+| 상태 | 언제 | 코드 |
+|---|---|---|
+| 403 | 권한 없음 | `ACCESS_DENIED` |
+| 404 | 리소스 없음 | |
+| 409 | 현재 상태에서 할 수 없는 요청 | `INVALID_STATE_TRANSITION` |
+| 422 | 입력 검증 오류 | |
+
+- **목록 응답**: `{ "items": [], "total": 0, "limit": 50, "offset": 0 }`. 요청은 `?limit=&offset=`
+- Rule Engine의 **검증 실패는 API 오류가 아닙니다.** 정상 응답 안에 검증 결과(§5-B)로 담습니다.
+
+---
+
+## 3. 주요 API
+
+다른 담당자가 호출하거나 화면에서 사용하는 API입니다. 경로는 PROPOSED이며, 요청·응답 필드가 계약입니다.
+
+| API (PROPOSED 경로) | 제공 | 주요 사용처 | 권한 검사 책임 |
+|---|---|---|---|
+| `POST /api/v1/audit-requests` | 유수환 | Front Room | 유수환 |
+| Action Item 조회·수정·확인 (`/api/v1/action-items/...`) | 유수환 | Command Center, Back Room 패널(최윤지·신예림) | 유수환 |
+| `POST /api/v1/search` | 최윤지 | 검색 패널 | 최윤지 (ACL 범위는 신예림 제공, §5-A) |
+| 증빙 선택·제출·검증 결과 (`/api/v1/action-items/{id}/evidence...`) | 신예림 | 증빙 패널, Command Center | 신예림 |
+| Error Ticket 조회·상태 변경·재검증 (`/api/v1/error-tickets...`) | 신예림 | Error List, Command Center | 신예림 |
+| 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
+| QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
+| QA Head 감사 종료 | 신예림 (PROPOSED) | 종료 UI(유수환) | 신예림 |
+| ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
+| Audit Trail 조회 | 신예림 | Command Center 등 | 신예림 |
+
+### 3.1 Action Item 공통 표현
+
+여러 화면과 모듈이 함께 읽는 Action Item의 필드입니다.
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `id` | UUID | |
+| `audit_session_id` | UUID | |
+| `audit_request_id` | UUID | |
+| `title`, `description` | string | |
+| `evidence_type_codes` | string[] | 요구되는 증빙 유형 코드 (코드 목록은 마스터 데이터, 형식 TBD) |
+| `status` | enum | §4.1 |
+| `department_codes` | string[] | 부서 매핑 결과 |
+| `source` | `LLM` \| `MANUAL` | 생성 출처 |
+
+### 3.2 공개 승인
+
+| 요청 필드 | 응답 필드 |
+|---|---|
+| `audit_session_id`, `document`(DocRef), `comment` | `id`, `document`(DocRef), `status`(`ACTIVE`/`REVOKED`), `approved_by`, `approved_at` |
+
+- 요청의 `sha256`이 등록된 파일 해시와 다르면 409 `HASH_MISMATCH`를 반환합니다.
+
+### 3.3 미정 API — TBD
+- Audit Session 시작
+- Ready & Schedule
+- Post-Audit
+- 개인 담당자 수동 지정
+
+---
+
+## 4. 공통 상태·오류 코드
+
+### 4.1 Action Item 상태 — PROPOSED
+
+여러 담당자가 이 값을 보고 다음 동작을 결정하므로 공통 계약입니다. 상태 전이 규칙과 그 구현은 상태 머신 담당자(신예림) 자율입니다.
+
+| 값 | 의미 | 이 상태로 만드는 모듈 |
+|---|---|---|
+| `DRAFT` | LLM 추출 직후, 사용자 확인 전 | 유수환 |
+| `CONFIRMED` | 사용자 확인 완료 | 유수환 |
+| `ASSIGNED` | 부서 매핑 완료 | 유수환 |
+| `COLLECTING` | 증빙 수집 중 | 신예림 |
+| `SUBMITTED` | 증빙 제출, 검증 대상 | 신예림 |
+| `QA_REVIEW` | 검증 통과, QA 검토 중 | 신예림 |
+| `AUDIT_READY` | QA Review 통과 | 신예림 |
+
+- 다른 담당자 모듈의 상태를 바꿀 때는 그 모듈이 제공하는 API나 인터페이스를 거칩니다. 상태 값을 직접 쓰지 않습니다.
+
+### 4.2 Rule Engine 오류 코드 — 목록 CONFIRMED / 의미·심각도 PROPOSED
+
+| 코드 | 의미 | 심각도 |
+|---|---|---|
+| `DOC_MISSING` | Required Evidence Matrix가 요구하는 증빙 유형이 제출되지 않음 | BLOCKING |
+| `WRONG_VERSION` | 유효 버전이 아니거나, 해시가 등록된 값과 다름 | BLOCKING |
+| `SCOPE_MISMATCH` | 문서의 적용 범위가 Action Item과 맞지 않음 | BLOCKING |
+| `UNAPPROVED` | 사내 문서관리 기준에서 승인(발효) 상태가 아님. **외부 공개 승인과는 다름** | BLOCKING |
+| `RESTRICTED` | 접근·공개 제한 때문에 증빙으로 제출할 수 없음 | BLOCKING |
+| `POTENTIAL_GAP` | 요구 내용과 증빙 사이에 잠재적 공백이 있음. 사람의 판단 필요 | WARNING |
+
+어떤 규칙으로 각 코드를 판정할지는 신예림 자율입니다.
+
+### 4.3 Error Ticket 상태 — 목록 CONFIRMED
+
+`OPEN` · `ASSIGNED` · `FIX_IN_PROGRESS` · `RECHECK` · `RESOLVED` · `REJECTED`
+
+- 기본 흐름은 `OPEN → ASSIGNED → FIX_IN_PROGRESS → RECHECK → RESOLVED`이고, `REJECTED`는 유효하지 않은 티켓을 종결할 때 씁니다.
+- 세부 전이 규칙은 신예림 자율입니다.
+
+### 4.4 AUDIT_READY ≠ APPROVED_FOR_RELEASE — 구분 CONFIRMED / 적용 단위 PROPOSED
+
+| | `AUDIT_READY` | `APPROVED_FOR_RELEASE` |
+|---|---|---|
+| 의미 | Action Item의 감사 대응 준비 완료 | 문서 버전의 외부 공개 승인 |
+| 적용 단위 | Action Item | DocRef |
+| 외부 공개 허용 | **아니오** | 예 (Release Gate 통과 시) |
+
+### 4.5 모듈 간 오류·사유 코드 — PROPOSED
+
+| 코드 | 쓰는 곳 |
+|---|---|
+| `ACCESS_DENIED` | 모든 API의 권한 거부 |
+| `INVALID_STATE_TRANSITION` | 상태상 허용되지 않는 요청 |
+| `SEARCH_UNAVAILABLE` | 검색 서비스 장애 (§5-A) |
+| `HASH_MISMATCH` | 해시 불일치 (§3.2, §5-C) |
+| `NOT_APPROVED`, `APPROVAL_REVOKED`, `VERSION_MISMATCH`, `ACL_DENIED` | Release Gate 제외 사유 (§5-C) |
+| `NOTHING_TO_EXPORT` | 공개 가능한 문서가 없음 (§7) |
+
+---
+
+## 5. 모듈 간 인터페이스
+
+각 인터페이스는 **입력·출력 데이터와 책임**만 정의합니다. 함수인지 HTTP인지, 이름이 무엇인지는 **제공자 자율**입니다.
+
+### A. Action Item → 검색
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 최윤지 (검색) / 검색 패널, Action Item 정보는 유수환 제공 |
+| 입력 | `audit_session_id`, `action_item_id` (필수), `query_text` (필수), `evidence_type_codes`, `department_codes`, `top_k`, ActorContext |
+| 출력 | `action_item_id`, `hits[]` — 각 hit: `document`(DocRef, 필수), `title`, `snippet`, `page`, `relevance_score`, `rank` |
+| 금지 | 출력에 적격성, 승인 여부, 추천 판정 같은 필드를 넣지 않음 — CONFIRMED |
+| 권한 | **최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공 |
+| 오류 | `action_item_id` 없음 → 404 / 허용 범위가 비어 있음 → 빈 `hits` (오류 아님) / 검색 장애 → 503 `SEARCH_UNAVAILABLE` |
+| 자율 | 검색 알고리즘, 질의 생성 방식, 점수 산출 방식, ACL 범위 적용 방식 (최윤지) |
+
+### B. 검색 결과 → Rule Engine
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 신예림 (Rule Engine) / 증빙 제출 시 |
+| 연결 원칙 | 검색 결과는 증빙 **후보**일 뿐입니다. 사용자가 증빙 패널에서 선택해 제출한 문서만 검증 대상입니다. — CONFIRMED |
+| 입력 | `action_item_id`, `selections[]` (DocRef). 검색 점수는 입력으로 받지 않음 |
+| 출력 | `action_item_id`, `passed`, `findings[]`, `rule_set_version`, `validated_at` — 각 finding: `error_code`(§4.2), `severity`, `rule_id`, `document`(DocRef \| null), `message` |
+| 조건 | 같은 입력과 같은 `rule_set_version`이면 같은 결과 (재현 가능) — PROPOSED. 문서 정보는 호출자가 보낸 값이 아닌 저장된 값으로 판단 — PROPOSED |
+| 권한 | **신예림**: 선택·제출 시 ACL 검사 |
+| 자율 | 규칙 표현, 실행 순서, Context Checker 구현 (신예림) |
+
+### C. Release Gate → ZIP Export
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 신예림 (Release Gate) / 유수환 (ZIP Export) |
+| 입력 | `audit_session_id`, `candidates[]` (DocRef), ActorContext |
+| 출력 | `allowed[]` (DocRef), `excluded[]` (DocRef + `reason_code`), `evaluated_at` |
+| 제외 사유 | `NOT_APPROVED`, `APPROVAL_REVOKED`, `HASH_MISMATCH`, `VERSION_MISMATCH`, `ACL_DENIED` — PROPOSED |
+| 조건 | 다운로드 **요청마다** 다시 호출하며, 이전 판정을 재사용하지 않음 — CONFIRMED. ZIP에는 `allowed`만 포함 — CONFIRMED. 공개 판단 로직을 ZIP Export 쪽에 다시 구현하지 않음 — CONFIRMED |
+| 권한 | **신예림**: 문서별 공개 승인과 ACL 판정. **유수환**: 다운로드 요청자의 역할 확인 |
+| 자율 | 판정 구현 (신예림), ZIP 생성 구현 (유수환) |
+
+### D. 모든 모듈 → Audit Trail
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 신예림 (Audit Trail) / 모든 담당자 |
+| 입력 | §6.2의 공통 필드 |
+| 조건 | Audit Trail이 제공하는 인터페이스로만 기록하고, 저장소에 직접 쓰지 않음 — CONFIRMED. 기록에 실패하면 해당 업무 변경을 완료로 처리하지 않음 — PROPOSED |
+| 자율 | 저장 방식, 무결성 보호 방식 (신예림) |
+
+### E. Back Room 틀과 패널
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 | 유수환 (Back Room 공통 틀) |
+| 사용자 | 최윤지 (검색·열람 패널), 신예림 (증빙·검증·QA 패널) |
+| 틀이 패널에 주는 데이터 | `audit_session_id`, 현재 `department_code`, 현재 `action_item_id`, 현재 actor(역할) |
+| 검색 → 증빙 패널로 넘기는 후보 | `document`(DocRef), `title`, `relevance_score`(표시용) |
+| 조건 | 후보로 넘겨도 **선택된 증빙이 아님**. 증빙 패널에서 선택해야 증빙이 됨 — CONFIRMED. 각 패널은 자기 담당 API를 호출하고, 권한 검사는 그 API 담당자가 함 |
+| 자율 | 전달 방식(Context, props, 상태 관리 등), 컴포넌트 구조, 화면 배치. 세 명이 구현할 때 정함 |
+
+---
+
+## 6. Audit Trail 연동 조건
+
+### 6.1 반드시 기록할 이벤트 — 대상 CONFIRMED / 이벤트 이름 PROPOSED
+
+| 영역 | `event_type` | 기록하는 모듈 |
+|---|---|---|
+| 감사 요청 | `AUDIT_REQUEST_CREATED` | 유수환 |
+| Action Item | `ACTION_ITEMS_EXTRACTED`(모델·프롬프트 버전 포함), `ACTION_ITEM_EDITED`, `ACTION_ITEM_CONFIRMED` | 유수환 |
+| 부서 매핑 | `DEPARTMENT_ASSIGNED`(적용 규칙 포함) | 유수환 |
+| 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
+| 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
+| 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
+| Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
+| QA | `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`, `RELEASE_APPROVAL_REVOKED` | 신예림 |
+| Release Gate | `RELEASE_GATE_EVALUATED`(allowed/excluded) | 신예림 |
+| ZIP Export | `EXPORT_REQUESTED`, `EXPORT_COMPLETED`(포함 DocRef), `EXPORT_BLOCKED` | 유수환 |
+| 파일 열람 | `DOCUMENT_VIEWED`, `ACCESS_DENIED` | 신예림 |
+| 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED` | TBD / 신예림 |
+| 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` | 최윤지 |
+
+### 6.2 이벤트 공통 필드 — PROPOSED
+
+| 필드 | 설명 |
+|---|---|
+| `event_type` | §6.1 |
+| `actor` | ActorContext |
+| `audit_session_id` | 세션과 무관한 이벤트면 null |
+| `entity_type`, `entity_id` | 대상 리소스 |
+| `payload` | 변경 전/후 값, DocRef, 사유 등 |
+| `occurred_at` | UTC |
+
+### 6.3 append-only — CONFIRMED
+기록은 수정하거나 삭제하지 않습니다. 잘못 기록된 경우에도 정정 이벤트를 **추가**합니다.
+
+---
+
+## 7. Release Gate · ZIP Export 연동 조건
+
+| # | 조건 | 상태 |
+|---|---|---|
+| 1 | 공개 승인은 **DocRef(ID·버전·해시) 단위**로 확인합니다. 하나라도 다르면 승인되지 않은 문서입니다. | CONFIRMED |
+| 2 | Release Gate는 문서마다 **ACL**을 검사합니다. | CONFIRMED |
+| 3 | ZIP Export는 **다운로드 직전에** Release Gate를 다시 실행합니다. | CONFIRMED |
+| 4 | **승인되지 않은 문서는 ZIP에 넣지 않습니다.** 본문, 미리보기, 파일명 모두 포함하지 않습니다. 빠진 문서와 사유는 Audit Trail에 기록합니다. | CONFIRMED |
+| 5 | ZIP에 넣는 파일이 승인된 해시와 일치하는지 export 시점에 확인합니다. 확인을 Release Gate와 ZIP Export 중 어디서 할지는 PROPOSED입니다. (제안: Release Gate) | 요구 CONFIRMED / 위치 PROPOSED |
+| 6 | 공개 승인이 무효화되면, 그 이후의 모든 Export에서 해당 문서가 빠집니다. | CONFIRMED |
+| 7 | 무효화 전에 이미 내려받은 ZIP의 처리 | TBD |
+| 8 | **QA Head 감사 종료와 공개 승인은 별개입니다.** 종료해도 미승인 문서는 공개되지 않고, 공개 승인을 해도 감사는 종료되지 않습니다. | CONFIRMED |
+| 9 | 공개 가능한 문서가 없으면 409 `NOTHING_TO_EXPORT`를 반환합니다. | PROPOSED |
+| 10 | ZIP 내부 폴더와 파일 구성 | TBD |
+
+---
+
+## 8. DB 연동 규칙
+
+DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 연결되는 계약입니다.
+
+| # | 규칙 | 상태 |
+|---|---|---|
+| 1 | 모델과 Alembic 마이그레이션은 신예림만 만듭니다. ([ownership §7](ownership.md#7-db-migration-관리--confirmed)) | CONFIRMED |
+| 2 | 다른 담당자 모듈의 데이터는 **쓰지 않습니다.** 쓰기는 그 모듈의 API나 인터페이스를 거칩니다. | CONFIRMED |
+| 3 | 다른 모듈의 테이블을 직접 읽는 것은 허용하되, 읽는 테이블과 필드를 아래 표에 등록합니다. 등록된 필드는 바꾸기 전에 사용하는 담당자와 합의합니다. | PROPOSED |
+| 4 | Audit Trail과 승인 이력은 물리적으로 삭제하지 않습니다. | CONFIRMED |
+| 5 | 검색용 데이터(청크, 임베딩 등)는 최윤지가 필요한 데이터를 정의하고, 신예림이 마이그레이션을 만듭니다. 그 데이터의 내부 형식은 최윤지 자율입니다. | CONFIRMED |
+
+### 다른 모듈이 의존하는 엔티티 — PROPOSED
+
+엔티티 이름과 아래 식별자·필드만 공통 계약입니다. 나머지 컬럼, 관계, 인덱스는 신예림 자율입니다.
+
+| 엔티티 | 다른 모듈이 의존하는 필드 |
+|---|---|
+| AuditSession | `id`, `status` |
+| AuditRequest | `id`, `audit_session_id` |
+| ActionItem | §3.1 |
+| DepartmentAssignment | `action_item_id`, `department_code` |
+| Document | DocRef 3필드, `title`, 접근 등급 (값 형식 TBD) |
+| EvidenceSelection | `action_item_id`, `document`(DocRef), 선택 상태 |
+| ErrorTicket | `id`, `action_item_id`, `error_code`, `status` |
+| ReleaseApproval | `document`(DocRef), `status`(`ACTIVE`/`REVOKED`) |
+| AuditEvent | §6.2 |
+
+| 직접 읽는 모듈 | 테이블·필드 | 등록일 |
+|---|---|---|
+| (아직 없음) | | |
+
+---
+
+## 9. 미결정 사항 — TBD
+
+다른 담당자에게 영향을 주는 미결정 사항만 적었습니다.
+
+| 항목 | 관련 담당 |
+|---|---|
+| 감사 세션 시작 방식 | 전원 |
+| 미완료 요청이 있을 때 감사 종료 허용 여부 | 유수환, 신예림 |
+| ZIP 내부 폴더 및 파일 구성 | 유수환, 신예림 |
+| 개인 담당자 수동 지정 방식 | 유수환, 신예림 |
+| 역할 전환 UI와 서버 측 actor 전달 방식, 역할 값 목록 | 전원 |
+| 이 문서의 PROPOSED 필드명·경로 확정 | 각 연결 지점의 제공자·사용자 |
+| LangGraph 도입 여부 | 최윤지 (도입 시 다른 모듈과의 연결 지점을 이 문서에 추가) |
+| 마스터 데이터 형식 (증빙 유형, 부서 매핑표, Required Evidence Matrix) | 유수환, 신예림 |
+| 문서 접근 등급의 값 형식 | 최윤지, 신예림 |
+| 합성 데이터와 Gold Set의 저장 경로·형식 | 전원 |
