@@ -230,12 +230,20 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 출력 | `action_item_id`, `hits[]` — 각 hit: `document`(DocRef, 필수), `title`, `snippet`, `page`, `relevance_score`, `rank` — CONFIRMED (2026-11-05) |
 | 금지 | 출력에 적격성, 승인 여부, 추천 판정 같은 필드를 넣지 않음 — CONFIRMED |
 | 판단 경계 | 검색은 관련 문서 **후보**만 돌려줍니다. 승인 상태 · 공개 등급 · 문서 유효성(버전·효력 기간) 같은 적격성 판단은 Rule Engine(§5-B)이 하며, 검색은 이 값으로 결과를 걸러내지 않습니다 — CONFIRMED (2026-11-05) |
-| 입력 세부 — PROPOSED | `audit_session_id`가 `action_item_id`가 속한 세션과 다르면 422 · `query_text`가 공백뿐이면 422 · `evidence_type_codes`·`department_codes`는 받기만 하고 검색에는 쓰지 않음 (문서 → 증빙 유형 매핑 TBD) |
+| 입력 세부 — PROPOSED | `audit_session_id`가 `action_item_id`가 속한 세션과 다르면 422 · `query_text`가 공백뿐이면 422 · `evidence_type_codes`·`department_codes`는 받기만 하고 검색에는 쓰지 않음 (문서별 증빙 유형 조회 기준은 아래 참조. 검색 필터 적용은 별도 미결정) |
 | 출력 세부 — PROPOSED | hit 1개 = 문서 버전 1개 (같은 DocRef는 한 번만) · `page`: 1부터 세는 PDF 물리 페이지 · `snippet`: 그 페이지 원문 추출 텍스트의 일부 (생성·요약 문장 아님) · `relevance_score`: 표시용, 같은 응답 안에서만 비교 · `rank`: 1부터 |
 | 권한 | **최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공. 허용 범위의 형식은 TBD (역할 값 목록 TBD, §9) |
 | 오류 | `action_item_id` 없음 → 404 / 허용 범위가 비어 있음 → 빈 `hits` (오류 아님) / 검색 장애 → 503 `SEARCH_UNAVAILABLE` |
 | 기록 — PROPOSED | 검색 1회마다 `SEARCH_EXECUTED` (§6.1). `entity_type`=`action_item`, `entity_id`=`action_item_id`, `payload`=`{query_text, top_k, scope, hits: [DocRef]}` |
 | 자율 | 검색 알고리즘, 질의 생성 방식, 점수 산출 방식, ACL 범위 적용 방식, 청크 단위와 저장 구조 (최윤지) |
+
+**문서별 증빙 유형 조회 기준** — 기존 DB·마스터 데이터 정의 반영 (2026-11-05)
+
+- 문서의 증빙 유형은 DocRef의 `document_id`에 해당하는 `documents.id` 행의 **`documents.evidence_type_code`**를 읽습니다. `document_type`은 원문 문서유형이며 증빙 코드와 다릅니다. 조회하는 모듈에서 문서유형·문서번호로 매핑 규칙을 다시 구현하지 않습니다. 시드가 `app.master_data.evidence_code_for()`의 결과를 저장합니다 ([master-data.md §2](master-data.md#2-문서--증빙-코드--evidence_code_fordocument_type-document_number)).
+- 스키마는 `VARCHAR(64)`, **NULL 허용**이며 기본값은 없습니다. 이 열에 대한 FK·CHECK·UNIQUE·인덱스는 없고, 증빙 유형을 참조하는 별도 DB 테이블도 없습니다. 정의 근거: [Document 모델](../backend/app/db/models/document.py), [마이그레이션 `d61b69ce8029`](../backend/alembic/versions/20261105_d61b69ce8029_document_evidence_type_code.py).
+- 코드 목록은 DB enum이 아니라 [`app.master_data.EVIDENCE_TYPES`](../backend/app/master_data.py)가 관리합니다: `SOP`, `CHANGE_CONTROL`, `VALIDATION`, `STABILITY`, `DEVIATION`, `CAPA`, `MBR`, `QI`, `COA`, `TRAINING`, `CALIBRATION`, `OTHER` ([master-data.md §1](master-data.md#1-증빙-유형-코드-12개)). DB 자체는 이 목록을 강제하지 않습니다.
+- NULL을 `OTHER`로 간주하거나 조회 시 재계산하는 규칙은 정해져 있지 않습니다. NULL·목록 밖 값의 검색 필터 처리도 **TBD**이며, 이 갱신으로 필터 적용을 확정하지 않습니다.
+- **검증과의 경계:** Rule Engine REQ-01은 현재 `required_document_types`와 저장된 `document_type`을 비교합니다. Required Evidence Matrix 형식과 `evidence_type_code` 기준 전환은 여전히 **TBD**입니다 (§9, [db-schema.md](db-schema.md), [rule-engine.md](rule-engine.md)). Context Checker는 DocRef와 본문·페이지 원문으로 첨부·원자료 누락을 검사하며, 증빙 유형 매핑을 수행하지 않습니다 ([context-checker.md](context-checker.md)). 이 조회 기준은 §0·§5-B의 적격성 판단이나 공개 승인 조건을 바꾸지 않습니다.
 
 ### B. 검색 결과 → Rule Engine
 
