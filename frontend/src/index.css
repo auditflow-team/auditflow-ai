@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* 디자인 토큰 — 색은 여기서만 바꾸면 전체에 반영 */
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+
+  --color-canvas: #f6f5f1;      /* 페이지 배경 */
+  --color-surface: #ffffff;     /* 카드 */
+  --color-line: #e4e1d8;        /* 테두리 */
+  --color-ink: #1d2433;         /* 본문 */
+  --color-muted: #6b7180;       /* 보조 텍스트 */
+
+  --color-navy: #1f3a5f;        /* 주 색상 · Back Room */
+  --color-navy-soft: #e8eef6;
+  --color-front: #7a4b1f;       /* Front Room */
+  --color-front-soft: #f6ede2;
+  --color-amber: #d9822b;       /* 새로 배치 · 알림 */
+  --color-amber-soft: #fbefe1;
+  --color-ok: #2f7d4f;          /* 규칙 통과 · Pass */
+  --color-ok-soft: #e5f3ea;
+  --color-bad: #c23b32;         /* Error · 지연 · Fail */
+  --color-bad-soft: #fbe9e7;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
