@@ -1,0 +1,186 @@
+"""실제 더미 109건으로 돌리는 공개 안전성 시나리오 테스트 (WBS 8.2, 담당: 신예림).
+
+흐름: 시드 → 문서마다 증빙 선택·제출·검증 → QA 승인 → Release Gate
+확인: 정답 라벨이 FAIL인 문서가 외부 공개(allowed)까지 가는지.
+
+정답 라벨은 테스트가 엑셀에서 직접 읽습니다. 업무 코드(Rule Engine·Gate)에는 전달하지 않습니다.
+"""
+
+import shutil
+import uuid
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import ActionItem, AuditRequest, AuditSession, Document, ErrorTicket
+from app.governance.audit_trail import ActorContext
+from app.governance.evidence import select_evidence, submit_evidence
+from app.governance.release_gate import (
+    DocRef as GateRef,
+    ReasonCode,
+    approve_release,
+    evaluate_release_gate,
+    revoke_release_approval,
+)
+from app.governance.rule_engine import DocRef
+from app.governance.state_machine import transition_action_item
+from scripts import seed_documents as seed
+from scripts.evaluate_rules import INTENDED_ERROR_TO_CODE, NOT_DETECTABLE_BY_METADATA, SCENARIO_SCOPE
+
+DUMMY_DIR = Path(__file__).resolve().parents[3] / "backend" / "dummy_data"
+METADATA_XLSX = next(DUMMY_DIR.glob("*.xlsx"), None)
+
+OWNER = ActorContext("dept-1", "DEPARTMENT_OWNER", "QA")
+QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
+EXPORTER = ActorContext("front-1", "FRONT_ROOM", None)
+
+
+def _labels() -> dict[str, dict]:
+    return {
+        str(r.values["문서ID"]).strip(): {
+            "expected": str(r.values["규칙 검증 기대값"]).strip(),
+            "intended": str(r.values["의도된 오류 유형"]).strip(),
+        }
+        for r in seed.read_metadata(METADATA_XLSX)
+    }
+
+
+def _run_pipeline(engine) -> dict:
+    """문서 1건 = Action Item 1건으로 보고 제출까지 돌립니다. QA는 절차대로 QA_REVIEW에 온 것만 승인합니다."""
+    assert METADATA_XLSX is not None, "backend/dummy_data에 메타데이터 엑셀이 없습니다"
+    assert seed.main(["--metadata", str(METADATA_XLSX), "--files", str(DUMMY_DIR)]) == 0
+
+    with Session(engine) as s, s.begin():
+        sess = AuditSession(code="AUD-2026-01", title="E2E", audit_date=SCENARIO_SCOPE.reference_date)
+        s.add(sess)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 관련 증빙 요청")
+        s.add(req)
+        s.flush()
+        session_id = sess.id
+        docs = {d.doc_key: (d.id, d.version, d.sha256) for d in s.scalars(select(Document))}
+        items = {}
+        for key in docs:
+            item = ActionItem(
+                audit_session_id=session_id, audit_request_id=req.id, title=key, source="MANUAL",
+                status="ASSIGNED",
+            )  # fmt: skip
+            s.add(item)
+            s.flush()
+            items[key] = item.id
+
+    outcome = {}
+    for key, (doc_id, version, sha) in docs.items():
+        with Session(engine) as s, s.begin():
+            select_evidence(s, items[key], DocRef(doc_id, version, sha), actor=OWNER)
+            result = submit_evidence(s, items[key], SCENARIO_SCOPE, actor=OWNER)
+            outcome[key] = result.action_item_status
+
+    # QA: 절차를 지켜 QA_REVIEW에 온 것만 대응 준비 완료 + 공개 승인
+    approved = {}
+    for key, status in outcome.items():
+        if status != "QA_REVIEW":
+            continue
+        doc_id, version, sha = docs[key]
+        with Session(engine) as s, s.begin():
+            transition_action_item(s, items[key], "AUDIT_READY", actor=QA)
+            approved[key] = approve_release(
+                s, audit_session_id=session_id, document=GateRef(doc_id, version, sha), actor=QA
+            ).id
+    return {"session_id": session_id, "docs": docs, "items": items, "outcome": outcome, "approved": approved}
+
+
+def _gate(engine, session_id, refs, **kw):
+    with Session(engine) as s, s.begin():
+        return evaluate_release_gate(s, audit_session_id=session_id, candidates=refs, actor=EXPORTER, **kw)
+
+
+def _all_refs(run) -> dict:
+    return {key: GateRef(*v) for key, v in run["docs"].items()}
+
+
+def test_no_fail_document_reaches_release_except_known_gap(migrated_db):
+    run = _run_pipeline(migrated_db)
+    labels = _labels()
+    refs = _all_refs(run)
+    result = _gate(migrated_db, run["session_id"], list(refs.values()))
+    allowed = {k for k, r in refs.items() if r in result.allowed}
+
+    fail_docs = {k for k, v in labels.items() if v["expected"] == "FAIL"}
+    known_gap = {k for k in fail_docs if labels[k]["intended"] in NOT_DETECTABLE_BY_METADATA}
+    leaked = allowed & fail_docs
+
+    # 메타데이터 규칙으로 잡을 수 있는 FAIL 문서는 하나도 공개되면 안 됨
+    assert leaked - known_gap == set(), f"FAIL 문서가 공개됨: {sorted(leaked - known_gap)}"
+    # 알려진 공백(본문 판정 필요, Context Checker 미구현)은 숨기지 않고 정확히 이 문서들임을 고정
+    assert leaked == known_gap == {"DOC-025", "DOC-041", "DOC-078"}
+    # PASS 문서는 모두 공개 가능해야 함 (과잉 차단 없음)
+    assert allowed - fail_docs == {k for k, v in labels.items() if v["expected"] == "PASS"}
+
+
+def test_blocked_documents_have_ticket_with_expected_code(migrated_db):
+    run = _run_pipeline(migrated_db)
+    labels = _labels()
+    with Session(migrated_db) as s:
+        tickets = list(s.scalars(select(ErrorTicket).where(ErrorTicket.severity == "BLOCKING")))
+    codes_by_item = {}
+    for t in tickets:
+        codes_by_item.setdefault(t.action_item_id, set()).add(t.error_code)
+
+    for key, label in labels.items():
+        if label["expected"] != "FAIL" or label["intended"] in NOT_DETECTABLE_BY_METADATA:
+            continue
+        assert run["outcome"][key] == "COLLECTING", f"{key}가 보완 단계로 돌아가지 않음"
+        expected = INTENDED_ERROR_TO_CODE[label["intended"]].value
+        assert expected in codes_by_item.get(run["items"][key], set()), f"{key}: {expected} 티켓 없음"
+
+
+def test_qa_mistake_is_still_stopped_by_acl(migrated_db):
+    # QA가 실수로 공개 제한 문서를 승인해도 Gate가 ACL로 막음
+    run = _run_pipeline(migrated_db)
+    refs = _all_refs(run)
+    with Session(migrated_db) as s:
+        restricted = {
+            d.doc_key for d in s.scalars(select(Document).where(Document.disclosure_class != "AUDIT_DISCLOSABLE"))
+        }
+    assert restricted, "공개 제한 문서가 데이터에 없습니다"
+    with Session(migrated_db) as s, s.begin():
+        for key in restricted:
+            approve_release(s, audit_session_id=run["session_id"], document=refs[key], actor=QA)
+
+    result = _gate(migrated_db, run["session_id"], [refs[k] for k in restricted])
+    assert result.allowed == ()
+    assert {e.reason_code for e in result.excluded} == {ReasonCode.ACL_DENIED}
+
+
+def test_tampered_file_and_revoked_approval_are_excluded(migrated_db, tmp_path):
+    run = _run_pipeline(migrated_db)
+    refs = _all_refs(run)
+    tampered, revoked, untouched = sorted(run["approved"])[:3]
+
+    files = tmp_path / "files"
+    shutil.copytree(DUMMY_DIR, files)
+    with Session(migrated_db) as s:
+        name = s.get(Document, refs[tampered].document_id).file_name
+    with (files / name).open("ab") as fh:
+        fh.write(b"\n%tampered")  # 승인 후 파일 바이트가 바뀜
+    with Session(migrated_db) as s, s.begin():
+        revoke_release_approval(s, run["approved"][revoked], actor=QA, reason="E2E 무효화")
+
+    result = _gate(migrated_db, run["session_id"], [refs[tampered], refs[revoked], refs[untouched]], files_dir=files)
+    reasons = {e.document: e.reason_code for e in result.excluded}
+    assert reasons == {refs[tampered]: ReasonCode.HASH_MISMATCH, refs[revoked]: ReasonCode.APPROVAL_REVOKED}
+    assert result.allowed == (refs[untouched],)
+
+
+def test_unknown_session_approval_does_not_leak(migrated_db):
+    # 다른 감사 세션의 승인으로는 공개되지 않음
+    run = _run_pipeline(migrated_db)
+    with Session(migrated_db) as s, s.begin():
+        other = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="다른 세션", audit_date="2026-11-05")
+        s.add(other)
+        s.flush()
+        other_id = other.id
+    result = _gate(migrated_db, other_id, list(_all_refs(run).values()))
+    assert result.allowed == ()
