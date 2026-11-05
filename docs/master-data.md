@@ -5,7 +5,7 @@
 | 담당 | 유수환 (도메인 내용) |
 | 코드 | [`backend/app/master_data.py`](../backend/app/master_data.py) |
 | 테스트 | [`tests/backend/master_data/test_master_data.py`](../tests/backend/master_data/test_master_data.py) |
-| 상태 | **내용 확정** (2026-11-05). 다른 모듈과 함께 쓰는 **형식은 PROPOSED** — [contracts §9](contracts.md#9-미결정-사항--tbd) "마스터 데이터 형식"(유수환·신예림) 합의 전 |
+| 상태 | **내용·형식 확정** (2026-11-05, 유수환·신예림 합의) — 코드 목록·변환 함수·부서 매핑은 이 모듈, 문서별 코드는 DB `documents.evidence_type_code`(시드가 `evidence_code_for()`로 채움, [db-schema](db-schema.md)). **Required Evidence Matrix는 아직 TBD** ([contracts §9](contracts.md#9-미결정-사항--tbd)) |
 
 근거 데이터는 [`backend/dummy_data/`](../backend/dummy_data/README.md) xlsx 문서목록 109건의 문서유형·담당부서 분포입니다.
 
@@ -43,7 +43,9 @@
 
 109건 결과: SOP 20 · VALIDATION 20 · DEVIATION 17 · STABILITY 16 · CHANGE_CONTROL 15 · CAPA 6 · MBR 5 · QI 3 · OTHER 3 · COA 2 · TRAINING 1 · CALIBRATION 1 (테스트로 고정).
 
-`documents.document_type`에는 xlsx 원문이 그대로 들어 있습니다. 이 함수는 원문을 바꾸지 않고 코드로 변환만 합니다.
+`documents.document_type`에는 xlsx 원문이 그대로 남고, 변환 결과는 `documents.evidence_type_code`에 저장됩니다. 시드는 규칙을 다시 구현하지 않고 이 함수를 그대로 부릅니다. 다른 모듈은 문서의 코드가 필요하면 **DB 칸을 읽습니다.**
+
+> 규칙을 바꾸면 DB 값은 시드를 다시 돌려야 바뀝니다. 규칙 변경 PR에는 재시드 필요 여부를 적어 주세요.
 
 ## 3. 부서 매핑 — `departments_for(evidence_codes)`
 
@@ -64,6 +66,5 @@
 
 | 항목 | 관련 담당 |
 |---|---|
-| 다른 모듈이 쓰는 형식 (파이썬 모듈 import / DB 칸 `documents.evidence_type_code` 추가 여부) | 유수환, 신예림 |
-| Required Evidence Matrix (키를 Action Item 단위로 할지, 증빙 유형 단위로 할지) | 유수환, 신예림 |
+| Required Evidence Matrix 형식과 Rule Engine REQ-01을 `evidence_type_code` 기준으로 바꿀지 | 유수환, 신예림 |
 | `documents.owner_department` 값(`Validation`, `생산`)과 부서 코드(`VALIDATION`, `PRODUCTION`)의 표기 차이 — 지금은 비교하는 코드가 없어 영향 없음 | 신예림 |

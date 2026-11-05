@@ -2,7 +2,7 @@
  * ⚠️ MOCK — 마스터 데이터(증빙 유형, 부서 매핑표)의 프론트 복사본입니다.
  * 내용은 backend/app/master_data.py와 같습니다 (2026-11-05 확정, 코드 12개).
  * 백엔드 API가 생기기 전까지 화면과 MOCK 서버가 이 값을 씁니다. 바꿀 때는 두 파일을 함께 바꿉니다.
- * 실제 부서 매핑은 백엔드의 Python 규칙이 결정합니다 (contracts §0-4). 형식은 contracts §9 PROPOSED.
+ * 실제 부서 매핑은 백엔드의 Python 규칙이 결정합니다 (contracts §0-4). 형식 확정 2026-11-05 (docs/master-data.md).
  */
 
 export interface EvidenceTypeOption {
