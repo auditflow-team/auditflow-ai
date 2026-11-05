@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
-from app.db.models import ActionItem, Document, ErrorTicket, EvidenceSelection
+from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.governance.rule_engine import (
     DocRef,
@@ -36,6 +36,7 @@ from app.governance.rule_engine import (
     validate,
 )
 from app.governance.state_machine import (
+    SCOPE_FIELDS,
     OPEN_TICKET_STATUSES,
     InvalidTransition,
     NotFound,
@@ -186,6 +187,25 @@ def _registry_for(session: Session, document_ids: set[uuid.UUID]) -> dict[uuid.U
     return {d.id: DocumentFacts.from_model(d) for d in docs}
 
 
+def scope_for(
+    session: Session, item: ActionItem, required_document_types: tuple[str, ...] | None = None
+) -> ValidationScope:
+    """저장된 값으로 검증 범위를 만듭니다: Action Item의 제품·Lot·변경, 감사일(기준일).
+
+    검색(최윤지)도 같은 Action Item 범위 칸을 읽습니다 (contracts §8-3). 그래서 검색과 검증의 범위가 같습니다.
+    CONFIRMED 이후 NULL 칸은 '제한 없음'이라 그 항목은 검사하지 않습니다 (확정할 때 상태 머신이 명시 여부를 확인).
+    required_document_types: Required Evidence Matrix가 정해지기 전까지 호출자가 줍니다 (None이면 POTENTIAL_GAP 경고).
+    """
+    audit_session = session.get(AuditSession, item.audit_session_id)
+    return ValidationScope(
+        reference_date=audit_session.audit_date,
+        product_code=item.product_code,
+        lot_code=item.lot_code,
+        change_number=item.change_number,
+        required_document_types=required_document_types,
+    )
+
+
 def _ticket_key(error_code: str, rule_id: str, document_id: uuid.UUID | None) -> tuple:
     return (error_code, rule_id, document_id)
 
@@ -197,9 +217,9 @@ def _finding_key(f: Finding) -> tuple:
 def submit_evidence(
     session: Session,
     action_item_id: uuid.UUID,
-    scope: ValidationScope,
     *,
     actor: ActorContext,
+    required_document_types: tuple[str, ...] | None = None,
     expected_row_version: int | None = None,
 ) -> SubmissionResult:
     """선택한 증빙을 제출하고 검증합니다.
@@ -212,7 +232,7 @@ def submit_evidence(
        - 그 밖의 열린 티켓은 그대로 둠 (담당자가 수정 후 RECHECK로 옮겨야 함)
     4. 막는 오류(BLOCKING)가 하나도 없으면 QA_REVIEW, 있으면 COLLECTING(보완)
 
-    scope: Action Item이 요구하는 제품·Lot·변경·기준일·필수 증빙. 어디서 만들지는 TBD (지금은 호출자가 줌).
+    검증 범위는 호출자가 보내지 않고 저장된 값으로 만듭니다 (scope_for 참고).
     """
     item = _item_for_update(session, action_item_id)
     selections = list(
@@ -232,6 +252,7 @@ def submit_evidence(
     for s in selections:
         s.status = ESS.SUBMITTED.value
 
+    scope = scope_for(session, item, required_document_types)
     result = validate(action_item_id, refs, scope, _registry_for(session, {r.document_id for r in refs}))
     record_event(
         session,
@@ -242,6 +263,10 @@ def submit_evidence(
         audit_session_id=item.audit_session_id,
         payload={
             "rule_set_version": result.rule_set_version,
+            "scope": {f: getattr(scope, f) for f in SCOPE_FIELDS},
+            "reference_date": scope.reference_date,
+            # 범위를 제한하지 않아 검사하지 않은 칸 (나중에 '왜 Lot 검사를 안 했는지' 추적용)
+            "unrestricted_scope_fields": [f for f in SCOPE_FIELDS if getattr(scope, f) is None],
             "passed": result.passed,
             "selections": refs,
             "findings": [

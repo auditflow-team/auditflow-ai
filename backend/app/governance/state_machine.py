@@ -13,7 +13,7 @@ contracts §4.1(Action Item 상태, PROPOSED)·§4.3(Error Ticket 상태, CONFIR
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -84,6 +84,29 @@ ACTION_ITEM_EVENTS: Mapping[tuple[AIS, AIS], EventType | None] = {
 }
 
 
+# Action Item 범위 칸 (contracts §3.1). 확정할 때 비어 있는 칸은 '제한 없음'을 명시해야 합니다.
+SCOPE_FIELDS = ("product_code", "lot_code", "change_number")
+
+
+def _check_scope_on_confirm(item: ActionItem, unrestricted: frozenset[str]) -> dict:
+    """DRAFT → CONFIRMED: 빈 범위 칸마다 '제한 없음'을 명시했는지 서버에서 확인합니다.
+
+    화면 체크박스만 믿지 않고 서버에서 다시 확인합니다 (contracts §0-8과 같은 원칙).
+    돌려주는 dict는 ACTION_ITEM_CONFIRMED payload에 들어갑니다 ('제한 없음 확정' 기록).
+    """
+    unknown = unrestricted - set(SCOPE_FIELDS)
+    if unknown:
+        raise InvalidTransition(f"범위 칸이 아닙니다: {sorted(unknown)}")
+    scope = {f: getattr(item, f) for f in SCOPE_FIELDS}
+    conflict = sorted(f for f in unrestricted if scope[f] is not None)
+    if conflict:
+        raise InvalidTransition(f"값이 있는 칸은 '제한 없음'으로 확정할 수 없습니다: {conflict}")
+    missing = sorted(f for f in SCOPE_FIELDS if scope[f] is None and f not in unrestricted)
+    if missing:
+        raise InvalidTransition(f"범위 칸이 비어 있습니다. 값을 넣거나 '제한 없음'을 명시하세요: {missing}")
+    return {"scope": scope, "unrestricted_scope_fields": sorted(unrestricted)}
+
+
 def _check_version(entity: str, current: int, expected: int | None) -> None:
     if expected is not None and expected != current:
         raise StaleVersion(f"{entity}이(가) 다른 사용자에 의해 바뀌었습니다 (보낸 버전 {expected}, 현재 {current})")
@@ -111,8 +134,12 @@ def transition_action_item(
     actor: ActorContext,
     expected_row_version: int | None = None,
     reason: str | None = None,
+    unrestricted_scope_fields: Iterable[str] = (),
 ) -> ActionItem:
-    """Action Item 상태를 바꾸고, 해당 이벤트가 있으면 Audit Trail에 함께 기록합니다."""
+    """Action Item 상태를 바꾸고, 해당 이벤트가 있으면 Audit Trail에 함께 기록합니다.
+
+    unrestricted_scope_fields: DRAFT → CONFIRMED에서만 씁니다. 사용자가 '제한 없음'을 체크한 범위 칸 이름.
+    """
     item = session.get(ActionItem, action_item_id, with_for_update=True)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
@@ -129,11 +156,17 @@ def transition_action_item(
             raise InvalidTransition(f"해결되지 않은 BLOCKING 오류가 있어 {target}(으)로 갈 수 없습니다: {codes}")
     if (current, target) == (AIS.QA_REVIEW, AIS.COLLECTING) and not reason:
         raise InvalidTransition("QA 반려에는 사유가 필요합니다")
+    unrestricted = frozenset(unrestricted_scope_fields)
+    scope_payload = {}
+    if (current, target) == (AIS.DRAFT, AIS.CONFIRMED):
+        scope_payload = _check_scope_on_confirm(item, unrestricted)
+    elif unrestricted:
+        raise InvalidTransition("'제한 없음' 확정은 DRAFT → CONFIRMED에서만 할 수 있습니다")
 
     item.status = target.value
     event = ACTION_ITEM_EVENTS[(current, target)]
     if event is not None:
-        payload = {"before": current, "after": target, "reason": reason}
+        payload = {"before": current, "after": target, "reason": reason, **scope_payload}
         if event == EventType.QA_REVIEW_DECIDED:
             payload["decision"] = "APPROVED" if target == AIS.AUDIT_READY else "REJECTED"
         record_event(

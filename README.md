@@ -137,7 +137,7 @@ auditflow-ai/
 │   └── dummy_data/  # 합성 문서 더미 109건 + 메타데이터 xlsx: 유수환 (최종 검수)
 ├── ai/         # 파싱, 청킹, 검색, 평가, AI 서비스 컨테이너: 최윤지
 ├── tests/      # E2E 시나리오: 유수환 / 차단·보안 테스트: 신예림 / 단위 테스트: 각 모듈 담당자
-├── docs/       # 공통 문서 (변경 시 관련 담당자 리뷰)
+├── docs/       # 공통 문서 (변경 전 관련 담당자와 합의)
 ├── infra/      # Docker Compose 등: 최윤지
 ├── .github/    # PR 템플릿, (예정) GitHub Actions: 최윤지
 ├── CLAUDE.md   # Claude Code 공통 협업 규칙
@@ -148,7 +148,7 @@ auditflow-ai/
 
 1. `main`에 직접 Push하지 않습니다.
 2. `main`에서 분기한 feature 브랜치에서 작업합니다. 예) `feature/rule-engine-evidence-check`
-3. Pull Request로 `main`에 병합하며, **GitHub 관리자(최윤지) 확인 후** 병합합니다.
+3. Pull Request로 `main`에 병합하며, **PR 작성자가 테스트 결과를 확인한 뒤 직접** 병합합니다. 리뷰어 지정과 리뷰 승인은 필요하지 않습니다.
 4. PR 전에 로컬 테스트를 실행하고 결과를 그대로 적습니다.
 5. 다른 담당자의 모듈을 무단으로 수정하지 않습니다. ([담당 영역](docs/ownership.md#10-다른-담당자의-모듈을-수정해야-할-때))
 6. 담당 영역 안의 구현은 담당자 자율입니다. 다른 담당자와 연결되는 지점([contracts.md](docs/contracts.md))을 바꿀 때만 관련 담당자와 먼저 합의합니다. **DB 마이그레이션은 신예림이 관리**합니다.

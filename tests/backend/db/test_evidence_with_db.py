@@ -11,20 +11,14 @@ from app.db.models import ActionItem, AuditRequest, AuditSession, ErrorTicket, E
 from app.db.models import Document
 from app.governance.audit_trail import ActorContext, list_events
 from app.governance.evidence import EvidenceError, exclude_evidence, select_evidence, submit_evidence
-from app.governance.rule_engine import DocRef, ValidationScope
+from app.governance.rule_engine import DocRef
 from app.governance.state_machine import InvalidTransition, NotFound, StaleVersion, transition_error_ticket
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
-SCOPE = ValidationScope(
-    reference_date=date(2026, 11, 5),
-    product_code="P-01",
-    lot_code="L-2507",
-    change_number="CHG-2507",
-    required_document_types=("Validation",),
-)
+REQUIRED = ("Validation",)
 
 
-def _new_item(engine, status="ASSIGNED") -> uuid.UUID:
+def _new_item(engine, status="ASSIGNED", **scope) -> uuid.UUID:
     with Session(engine) as s, s.begin():
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
@@ -32,8 +26,11 @@ def _new_item(engine, status="ASSIGNED") -> uuid.UUID:
         req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation 자료")
         s.add(req)
         s.flush()
+        values = dict(product_code="P-01", lot_code="L-2507", change_number="CHG-2507")
+        values.update(scope)
         item = ActionItem(
-            audit_session_id=sess.id, audit_request_id=req.id, title="VR 제출", source="LLM", status=status
+            audit_session_id=sess.id, audit_request_id=req.id, title="VR 제출", source="LLM", status=status,
+            **values,
         )
         s.add(item)
         s.flush()
@@ -60,9 +57,9 @@ def _select(engine, item_id, ref, **kw):
         return select_evidence(s, item_id, ref, actor=ACTOR, **kw).id
 
 
-def _submit(engine, item_id, scope=SCOPE, **kw):
+def _submit(engine, item_id, required=REQUIRED, **kw):
     with Session(engine) as s, s.begin():
-        return submit_evidence(s, item_id, scope, actor=ACTOR, **kw)
+        return submit_evidence(s, item_id, actor=ACTOR, required_document_types=required, **kw)
 
 
 def _status(engine, item_id) -> str:
@@ -241,7 +238,7 @@ def test_nothing_selected_is_doc_missing(migrated_db):
 def test_warning_creates_ticket_but_does_not_block(migrated_db):
     item_id = _new_item(migrated_db)
     _select(migrated_db, item_id, _new_doc(migrated_db))
-    result = _submit(migrated_db, item_id, scope=ValidationScope(reference_date=date(2026, 11, 5)))
+    result = _submit(migrated_db, item_id, required=None)
     [ticket] = _tickets(migrated_db, item_id)
     assert (ticket.error_code, ticket.severity) == ("POTENTIAL_GAP", "WARNING")
     assert result.action_item_status == "QA_REVIEW"
@@ -273,3 +270,25 @@ def test_cannot_submit_or_change_evidence_outside_collecting(migrated_db):
         _submit(migrated_db, item_id)
     with pytest.raises(EvidenceError):
         _select(migrated_db, item_id, _new_doc(migrated_db))
+
+
+# ---------- 검증 범위는 저장된 Action Item 값으로 ----------
+
+
+def test_scope_comes_from_action_item(migrated_db):
+    item_id = _new_item(migrated_db, lot_code="L-2508")  # 문서는 L-2507
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+    _submit(migrated_db, item_id)
+    assert {t.error_code for t in _tickets(migrated_db, item_id)} == {"SCOPE_MISMATCH"}
+
+
+def test_unrestricted_scope_is_not_checked_and_is_recorded(migrated_db):
+    item_id = _new_item(migrated_db, lot_code=None)  # 확정 단계에서 Lot '제한 없음'으로 확정된 상태
+    _select(migrated_db, item_id, _new_doc(migrated_db, lot_code="L-9999"))
+    result = _submit(migrated_db, item_id)
+    assert result.validation.passed
+    with Session(migrated_db) as s:
+        sid = s.get(ActionItem, item_id).audit_session_id
+        [run] = [e for e in list_events(s, audit_session_id=sid, limit=500) if e.event_type == "VALIDATION_RUN"]
+    assert run.payload["unrestricted_scope_fields"] == ["lot_code"]
+    assert run.payload["reference_date"] == "2026-11-05"
