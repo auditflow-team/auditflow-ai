@@ -21,6 +21,8 @@ EXPECTED_TABLES = {
     "error_tickets",
     "release_approvals",
     "audit_events",
+    "document_pages",
+    "document_chunks",
 }
 
 
