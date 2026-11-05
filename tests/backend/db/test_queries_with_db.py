@@ -27,6 +27,17 @@ QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
 REQUIRED = ("Validation",)
 
 
+class _CleanPage:
+    """파서가 연결된 운영 상태를 흉내 내는 가짜 페이지 (본문에 누락 표현 없음)."""
+
+    def __init__(self, ref):
+        self.document, self.page, self.text, self.parser_version = ref, 1, "정상 본문", "parser-test-1"
+
+
+def clean_pages(ref):
+    return [_CleanPage(ref)]
+
+
 def _session(engine) -> uuid.UUID:
     with Session(engine) as s, s.begin():
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
@@ -67,7 +78,7 @@ def _select_submit(engine, item_id, ref, required=REQUIRED):
     with Session(engine) as s, s.begin():
         select_evidence(s, item_id, ref, actor=ACTOR)
     with Session(engine) as s, s.begin():
-        return submit_evidence(s, item_id, actor=ACTOR, required_document_types=required)
+        return submit_evidence(s, item_id, actor=ACTOR, required_document_types=required, page_source=clean_pages)
 
 
 def _event_count(engine) -> int:
@@ -146,7 +157,7 @@ def test_evidence_status_shows_selections_tickets_and_latest_validation(migrated
     assert view.selections[0].exclusion_reason == "초안"
     assert [t.error_code for t in view.open_tickets] == ["UNAPPROVED"]
     assert view.latest_validation.passed is True  # 두 번째 제출 결과 (최신)
-    assert view.latest_validation.context_check_status == "NOT_CONNECTED"
+    assert view.latest_validation.context_check_status == "RUN"  # 본문 검사 상태가 조회에 나옴
 
 
 # ---------- QA Review ----------

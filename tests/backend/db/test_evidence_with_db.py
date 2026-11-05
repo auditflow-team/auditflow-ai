@@ -18,6 +18,17 @@ ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
 REQUIRED = ("Validation",)
 
 
+class _CleanPage:
+    """파서가 연결된 운영 상태를 흉내 내는 가짜 페이지 (본문에 누락 표현 없음)."""
+
+    def __init__(self, ref):
+        self.document, self.page, self.text, self.parser_version = ref, 1, "정상 본문", "parser-test-1"
+
+
+def clean_pages(ref):
+    return [_CleanPage(ref)]
+
+
 def _new_item(engine, status="ASSIGNED", **scope) -> uuid.UUID:
     with Session(engine) as s, s.begin():
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
@@ -58,6 +69,7 @@ def _select(engine, item_id, ref, **kw):
 
 
 def _submit(engine, item_id, required=REQUIRED, **kw):
+    kw.setdefault("page_source", clean_pages)  # 기본은 파서 연결 상태. 미연결은 page_source=None으로 명시
     with Session(engine) as s, s.begin():
         return submit_evidence(s, item_id, actor=ACTOR, required_document_types=required, **kw)
 
@@ -331,8 +343,12 @@ def test_clean_body_passes_and_not_connected_is_recorded(migrated_db):
 
     other = _new_item(migrated_db)
     _select(migrated_db, other, _new_doc(migrated_db))
-    _submit(migrated_db, other)  # 파서 미연결
+    _submit(migrated_db, other, page_source=None)  # 파서 미연결
     assert _validation_run(migrated_db, other).payload["context_check"]["status"] == "NOT_CONNECTED"
+    # 미연결은 조용히 넘어가지 않고 사람 확인 경고(WARNING)를 남김. 진행은 막지 않음 (2026-11-05 유수환 요청)
+    [gap] = _tickets(migrated_db, other)
+    assert (gap.error_code, gap.severity, gap.rule_id, gap.document_id) == ("POTENTIAL_GAP", "WARNING", "CTX-NA", None)
+    assert _status(migrated_db, other) == "QA_REVIEW"
 
 
 def test_parser_error_leaves_warning_for_human(migrated_db):

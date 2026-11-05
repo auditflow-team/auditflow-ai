@@ -87,6 +87,8 @@
 | `backend/app/master_data.py`, `tests/backend/master_data/`, 모듈 설명 문서 `docs/master-data.md` | 유수환 | 2026-11-05 |
 | `backend/app/main.py`, `backend/app/api/__init__.py`·`deps.py`·`errors.py`·`health.py`, `tests/backend/api/test_app.py` (공통 API 앱, [ADR-010](architecture-decisions.md#adr-010-backend-공통-api-앱-구조와-담당자별-라우터)) | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/api/<영역>.py` 라우터 | 각 담당자. 처음 만들 때 이 표에 등록 | — |
+| `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py` | 신예림 | 2026-11-05 |
+| `backend/app/api/page_source.py` (PDF 파서 연결) | 공용 (처음 추가: 신예림, 파서는 최윤지) | 2026-11-05 |
 
 ## 5. 담당자 자율 영역
 

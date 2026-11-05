@@ -116,7 +116,11 @@ def test_pages_of_other_version_or_empty_are_not_trusted():
 
 def test_not_connected_parser_is_reported_not_hidden():
     run = run_context_checks([REF], None)
-    assert (run.status, run.findings) == ("NOT_CONNECTED", ())
+    [gap] = run.findings  # 조용히 넘어가지 않고 사람 확인 경고 1건 (2026-11-05 유수환 요청)
+    assert (run.status, gap.rule_id, gap.error_code, gap.severity, gap.document) == (
+        "NOT_CONNECTED", "CTX-NA", RuleErrorCode.POTENTIAL_GAP, Severity.WARNING, None,
+    )  # fmt: skip
+    assert run_context_checks([], None).findings == ()  # 제출 문서가 없으면 본문 검사 대상도 없음
 
 
 def test_parser_error_withholds_judgement_and_versions_are_recorded():

@@ -7,9 +7,11 @@
 """
 
 import shutil
+import sys
 import uuid
 from pathlib import Path
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,7 +30,8 @@ from app.governance.state_machine import transition_action_item
 from scripts import seed_documents as seed
 from scripts.evaluate_rules import INTENDED_ERROR_TO_CODE, NOT_DETECTABLE_BY_METADATA, SCENARIO_SCOPE
 
-DUMMY_DIR = Path(__file__).resolve().parents[3] / "backend" / "dummy_data"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DUMMY_DIR = REPO_ROOT / "backend" / "dummy_data"
 METADATA_XLSX = next(DUMMY_DIR.glob("*.xlsx"), None)
 
 OWNER = ActorContext("dept-1", "DEPARTMENT_OWNER", "QA")
@@ -46,8 +49,27 @@ def _labels() -> dict[str, dict]:
     }
 
 
-def _run_pipeline(engine) -> dict:
-    """문서 1건 = Action Item 1건으로 보고 제출까지 돌립니다. QA는 절차대로 QA_REVIEW에 온 것만 승인합니다."""
+@pytest.fixture(scope="session")
+def real_page_source():
+    """실제 PDF 파서(최윤지, ai/pdf_parser)로 더미 109건을 미리 파싱한 page_source.
+
+    파서를 쓰려면 ai/requirements.txt(pymupdf)가 설치돼 있어야 합니다. 없으면 건너뛰지 않고 실패합니다.
+    """
+    if str(REPO_ROOT / "ai") not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT / "ai"))
+    from pdf_parser import InMemoryPageStore, PdfPageService
+
+    service = PdfPageService(InMemoryPageStore())
+    for record in seed.build_records(METADATA_XLSX, DUMMY_DIR):  # 시드와 같은 문서 ID·버전
+        service.parse_document(DUMMY_DIR / record["file_name"], record["id"], record["version"])
+    return service.get_document_pages
+
+
+def _run_pipeline(engine, page_source=None) -> dict:
+    """문서 1건 = Action Item 1건으로 보고 제출까지 돌립니다. QA는 절차대로 QA_REVIEW에 온 것만 승인합니다.
+
+    page_source가 없으면 본문 검사 미연결(경고만 남음), 있으면 실제 본문 검사까지 합니다.
+    """
     assert METADATA_XLSX is not None, "backend/dummy_data에 메타데이터 엑셀이 없습니다"
     assert seed.main(["--metadata", str(METADATA_XLSX), "--files", str(DUMMY_DIR)]) == 0
 
@@ -75,7 +97,7 @@ def _run_pipeline(engine) -> dict:
     for key, (doc_id, version, sha) in docs.items():
         with Session(engine) as s, s.begin():
             select_evidence(s, items[key], DocRef(doc_id, version, sha), actor=OWNER)
-            result = submit_evidence(s, items[key], actor=OWNER)
+            result = submit_evidence(s, items[key], actor=OWNER, page_source=page_source)
             outcome[key] = result.action_item_status
 
     # QA: 절차를 지켜 QA_REVIEW에 온 것만 대응 준비 완료 + 공개 승인
@@ -118,6 +140,28 @@ def test_no_fail_document_reaches_release_except_known_gap(migrated_db):
     assert leaked == known_gap == {"DOC-025", "DOC-041", "DOC-078"}
     # PASS 문서는 모두 공개 가능해야 함 (과잉 차단 없음)
     assert allowed - fail_docs == {k for k, v in labels.items() if v["expected"] == "PASS"}
+
+
+def test_with_real_parser_no_fail_document_reaches_release(migrated_db, real_page_source):
+    # 실제 파서로 본문 검사까지 하면, 위의 알려진 공백 3건도 막혀야 함
+    run = _run_pipeline(migrated_db, page_source=real_page_source)
+    labels = _labels()
+    refs = _all_refs(run)
+    result = _gate(migrated_db, run["session_id"], list(refs.values()))
+    allowed = {k for k, r in refs.items() if r in result.allowed}
+    fail_docs = {k for k, v in labels.items() if v["expected"] == "FAIL"}
+
+    assert allowed & fail_docs == set(), f"FAIL 문서가 공개됨: {sorted(allowed & fail_docs)}"
+    assert allowed == {k for k, v in labels.items() if v["expected"] == "PASS"}  # 과잉 차단 없음
+
+    with Session(migrated_db) as s:
+        missing = {
+            t.action_item_id
+            for t in s.scalars(select(ErrorTicket).where(ErrorTicket.error_code == "DOC_MISSING"))
+        }
+        unavailable = s.scalars(select(ErrorTicket).where(ErrorTicket.rule_id.in_(["CTX-00", "CTX-NA"]))).all()
+    assert {k for k, item in run["items"].items() if item in missing} == {"DOC-025", "DOC-041", "DOC-078"}
+    assert unavailable == []  # 109건 모두 본문을 받아 검사함 (파서 오류·미연결 없음)
 
 
 def test_blocked_documents_have_ticket_with_expected_code(migrated_db):

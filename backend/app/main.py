@@ -8,13 +8,13 @@
 
 from fastapi import FastAPI
 
-from app.api import errors, health
+from app.api import errors, governance, health
 
 API_PREFIX = "/api/v1"  # contracts §2
 
 ROUTERS = [
     health.router,  # 공용: 상태 확인
-    # 신예림: 증빙·검증·Error Ticket·QA·Release Gate (예정)
+    governance.router,  # 신예림: 증빙·검증·Error Ticket·QA·공개 승인
     # 최윤지: 검색·파서 (예정)
     # 유수환: Action Item·부서 매핑·ZIP Export (예정)
 ]

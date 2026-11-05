@@ -56,6 +56,17 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 
 다른 담당자의 도메인 예외는 `backend/app/api/errors.py`의 `DOMAIN_ERRORS`에 한 줄씩 추가합니다.
 
-## 4. 요청 주체 (MOCK)
+## 4. 등록된 라우터
+
+| 라우터 | 담당 | 경로 (모두 `/api/v1` 아래) |
+|---|---|---|
+| `health` | 공용 | `GET /health` |
+| `governance` | 신예림 | 증빙: `GET·POST /action-items/{id}/evidence`, `POST .../evidence/{document_id}/exclude`, `POST .../evidence/submit` · Error Ticket: `GET /error-tickets`, `POST /error-tickets/{id}/status` · QA: `GET /audit-sessions/{id}/qa-review`, `POST /action-items/{id}/qa-decision` · 공개 승인: `POST /release-approvals`, `POST /release-approvals/{id}/revoke` |
+
+- 증빙 제출은 `PARSED_PAGES_DIR`가 있으면 PDF 파서(최윤지)를 연결해 본문 검사까지 합니다 (`app/api/page_source.py`, 공용). 파서를 쓰려면 `ai/requirements.txt`도 설치합니다.
+- 입력 모델은 모르는 필드를 거부합니다(422). 예: 검색 점수, 필수 증빙 기준을 요청으로 보내 판정을 바꿀 수 없습니다.
+- 검증 실패는 API 오류가 아니라 200 응답 안의 결과입니다 (contracts §2).
+
+## 5. 요청 주체 (MOCK)
 
 `get_actor`는 **임시로** 헤더에서 읽습니다: `X-Actor-Id`(필수), `X-Actor-Role`(필수), `X-Actor-Department`(선택). 서버에 actor를 전달하는 방식과 역할 값은 contracts §1·§9에서 TBD입니다. 로그인 없는 시뮬레이션이라 값을 검증하지 않습니다. 정해지면 이 함수만 바꿉니다.
