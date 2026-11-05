@@ -34,6 +34,8 @@
 | **ZIP Export** | Release Gate를 통과한 **공개 승인 증빙만** 묶어 내려받는 기능입니다. 다운로드할 때마다 Release Gate를 다시 실행합니다. | [contracts §7](contracts.md#7-release-gate--zip-export-연동-조건) |
 | **Front Room / Back Room** | Front Room은 감사관을 상대하며 요청을 접수하는 화면입니다. Back Room은 부서별로 증빙을 찾고, 선택하고, 검증하는 내부 작업 화면입니다. | |
 | **Gold Set** | 검색 평가용 정답 데이터입니다. 관련성 라벨은 최윤지, 적격성 라벨은 신예림이 만듭니다. 시험셋은 분리 후 동결합니다. | [ownership §8](ownership.md#8-공유-데이터) |
+| **기준 범위** | 시연 감사가 다루는 제품 · Lot · 변경번호 묶음입니다. 합성 데이터 v1은 P-01 · L-2507 · CHG-2507입니다. | [합성 데이터](../backend/dummy_data/README.md) |
+| **Hard negative (유사 문서)** | 질의와 관련 있어 보이지만 기준 범위·버전·승인상태가 달라 정답이 아닌 문서입니다. 검색 평가와 Rule Engine 차단 테스트에 씁니다. | [합성 데이터](../backend/dummy_data/README.md) |
 | **E0 / E1 / E2** | 검색 구성별 평가 단계입니다. 각 구성은 최윤지가 정의합니다. 결과 수치는 **실제로 측정한 값만** 기록합니다. | |
 | **SIMULATION** | 이 플랫폼은 합성 데이터 기반 시뮬레이션이며 실제 규제 업무에 쓸 수 없습니다. 화면과 결과물에 `SIMULATION / NOT FOR REGULATORY USE`를 표시합니다. | |
 
