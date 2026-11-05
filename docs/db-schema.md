@@ -38,7 +38,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 |---|---|---|
 | 문서ID | `doc_key` | 그대로. `id`는 `doc_key`에서 UUIDv5로 계산 → 재실행해도 같은 ID |
 | 문서번호 · 버전 · 문서명 · 문서유형 | `document_number` · `version` · `title` · `document_type` | 그대로 |
-| 승인상태 | `approval_status` | 승인→`APPROVED`, 검토중→`IN_REVIEW`, 초안→`DRAFT`, 미승인→`UNAPPROVED` |
+| 승인상태 | `approval_status` | 승인·합성 예시·개선 계획→`APPROVED` (합성 예시·개선 계획은 더미 README §6 제안 수용), 검토중→`IN_REVIEW`, 초안→`DRAFT`, 미승인→`UNAPPROVED` |
 | 공개 구분 | `disclosure_class` | 내부·감사 공개 가능→`AUDIT_DISCLOSABLE`, 제한 공개→`RESTRICTED`, 내부 참고 전용→`INTERNAL_ONLY` |
 | 효력 시작일 · 종료일 | `effective_from` · `effective_to` | 날짜. 종료일 공란은 NULL |
 | 제품ID · Lot ID · 변경번호 | `product_code` · `lot_code` · `change_number` | '공통'·'해당 없음'은 NULL (특정 범위에 한정되지 않음) |
@@ -56,7 +56,7 @@ cd backend
 pip install -r requirements.txt
 export DATABASE_URL="postgresql+psycopg://<user>:<password>@localhost:5432/<db>"
 alembic upgrade head
-python -m scripts.seed_documents --metadata "dummy_data/AuditFlow_AI_문서더미_100건_핵심20음영.xlsx" --files dummy_data
+python -m scripts.seed_documents --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx" --files dummy_data
 ```
 
 테스트 (저장소 루트에서, **테스트 전용 DB**를 지정. 테이블을 지우고 다시 만듭니다):

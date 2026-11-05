@@ -1,8 +1,8 @@
-"""문서 메타데이터 엑셀(더미 100건)을 documents 테이블에 넣습니다. (담당: 신예림)
+"""문서 메타데이터 엑셀(더미 109건)을 documents 테이블에 넣습니다. (담당: 신예림)
 
 사용법 (backend/ 폴더에서):
     DATABASE_URL=... python -m scripts.seed_documents \
-        --metadata "dummy_data/AuditFlow_AI_문서더미_100건_핵심20음영.xlsx" \
+        --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx" \
         --files dummy_data
 
 - 같은 엑셀로 여러 번 실행해도 결과가 같습니다 (doc_key 기준 upsert, 문서 ID는 doc_key에서 결정).
@@ -37,6 +37,9 @@ DOCUMENT_ID_NAMESPACE = uuid.UUID("5b0f7c2e-8f3a-4d1e-9c4b-2a6e1f0d3b71")
 # 원문 → 코드 매핑 (PROPOSED, docs/db-schema.md 참고)
 APPROVAL_STATUS_MAP = {
     "승인": DocumentApprovalStatus.APPROVED,
+    # 더미 데이터 README §6 제안 수용 (2026-11-05, 신예림): 발효 상태로 봄
+    "합성 예시": DocumentApprovalStatus.APPROVED,  # MBR 실행 기록
+    "개선 계획": DocumentApprovalStatus.APPROVED,  # QI 계획 문서
     "검토중": DocumentApprovalStatus.IN_REVIEW,
     "초안": DocumentApprovalStatus.DRAFT,
     "미승인": DocumentApprovalStatus.UNAPPROVED,
@@ -49,12 +52,18 @@ DISCLOSURE_MAP = {
 # 특정 제품·Lot·변경에 한정되지 않음을 뜻하는 원문 → NULL
 NOT_SCOPED_VALUES = {"공통", "해당 없음", ""}
 
+# 해시를 계산할 문서 파일 형식
+DOCUMENT_FILE_SUFFIXES = frozenset({".docx", ".pdf"})
+
 # DB에 넣는 열 (나머지 정답 라벨 열은 넣지 않음)
 DOCUMENT_COLUMNS = [
     "문서ID", "문서번호", "문서명", "문서유형", "버전", "승인상태", "효력 시작일", "효력 종료일",
     "제품ID", "Lot ID", "변경번호", "담당부서", "담당 역할", "공개 구분",
 ]  # fmt: skip
-LABEL_COLUMNS = ["시나리오 관계", "연결 Action Item", "정답셋 구분", "규칙 검증 기대값", "의도된 오류 유형"]
+LABEL_COLUMNS = [
+    "시나리오 관계", "연결 Action Item", "정답셋 구분", "규칙 검증 기대값", "의도된 오류 유형",
+    "기대 오류 코드 (PROPOSED)",
+]  # fmt: skip
 
 
 class SeedError(ValueError):
@@ -133,12 +142,12 @@ def sha256_of(path: Path) -> str:
 
 
 def find_files(files_dir: Path | None) -> dict[str, Path]:
-    """파일명이 'DOC-001_...' 형식이면 doc_key로 찾을 수 있게 묶음."""
+    """파일명이 'DOC-001_...' 형식인 문서 파일(DOCUMENT_FILE_SUFFIXES)을 doc_key로 묶음."""
     if files_dir is None:
         return {}
     found: dict[str, Path] = {}
     for path in sorted(files_dir.iterdir()):
-        if path.suffix.lower() not in {".docx", ".pdf"}:
+        if path.suffix.lower() not in DOCUMENT_FILE_SUFFIXES:
             continue
         key = path.name.split("_", 1)[0]
         if key in found:

@@ -24,6 +24,7 @@ def _row(**overrides):
         "담당부서": "Validation", "담당 역할": "Validation 담당자", "공개 구분": "내부·감사 공개 가능",
         "시나리오 관계": "정답 증빙", "연결 Action Item": "AI-01", "정답셋 구분": "정답 후보",
         "규칙 검증 기대값": "PASS", "의도된 오류 유형": "없음", "데이터 출처": "SIMULATION",
+        "기대 오류 코드 (PROPOSED)": "-",
     }  # fmt: skip
     base.update(overrides)
     return [base[h] for h in HEADER]
@@ -65,6 +66,14 @@ def test_common_and_not_applicable_become_null(tmp_path):
     assert record["product_code"] is None
     assert record["lot_code"] is None
     assert record["change_number"] is None
+
+
+@pytest.mark.parametrize("raw", ["합성 예시", "개선 계획"])
+def test_synthetic_example_and_improvement_plan_are_in_force(tmp_path, raw):
+    # 더미 데이터 README §6 제안 수용: MBR 실행 기록·QI 계획 문서는 발효로 봄
+    xlsx = _write_xlsx(tmp_path / "m.xlsx", [_row(**{"승인상태": raw})])
+    [record] = seed.build_records(xlsx, None)
+    assert record["approval_status"] == "APPROVED"
 
 
 def test_unknown_value_stops_instead_of_guessing(tmp_path):
@@ -113,7 +122,11 @@ def test_real_dummy_metadata_seeds_twice_with_same_result(migrated_db):
     assert seed.main(["--metadata", str(METADATA_XLSX), "--files", str(DUMMY_DIR)]) == 0
     first_ids = scalar_count(migrated_db, "SELECT count(*) FROM documents")
     assert seed.main(["--metadata", str(METADATA_XLSX), "--files", str(DUMMY_DIR)]) == 0
-    assert scalar_count(migrated_db, "SELECT count(*) FROM documents") == first_ids == 100
+    assert scalar_count(migrated_db, "SELECT count(*) FROM documents") == first_ids == 109
     hashed = scalar_count(migrated_db, "SELECT count(*) FROM documents WHERE sha256 IS NOT NULL")
-    docx_count = len(list(DUMMY_DIR.glob("DOC-*.docx")))
-    assert hashed == docx_count
+    # 파일 형식이 바뀌어도(docx → pdf) 시드가 지원하는 형식 전체를 셈
+    file_count = sum(
+        1 for p in DUMMY_DIR.glob("DOC-*") if p.suffix.lower() in seed.DOCUMENT_FILE_SUFFIXES
+    )
+    assert file_count > 0, "backend/dummy_data에 문서 파일이 없습니다"
+    assert hashed == file_count
