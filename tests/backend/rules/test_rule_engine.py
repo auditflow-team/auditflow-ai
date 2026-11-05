@@ -6,6 +6,8 @@ from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pytest
+
 from app.db.enums import RuleErrorCode, Severity
 from app.governance import rule_engine as re_
 from app.governance.rule_engine import DocRef, DocumentFacts, ValidationScope, validate
@@ -15,7 +17,7 @@ SCOPE = ValidationScope(
     product_code="P-01",
     lot_code="L-2507",
     change_number="CHG-2507",
-    required_document_types=("Validation",),
+    required_evidence_codes=("VALIDATION",),
 )
 ITEM = uuid.uuid4()
 FIXED_NOW = datetime(2026, 11, 5, 9, 0, tzinfo=UTC)
@@ -28,6 +30,7 @@ def make_doc(**overrides) -> DocumentFacts:
         version="v1.0",
         sha256="a" * 64,
         document_type="Validation",
+        evidence_type_code="VALIDATION",
         approval_status="APPROVED",
         disclosure_class="AUDIT_DISCLOSABLE",
         effective_from=date(2025, 8, 1),
@@ -130,15 +133,41 @@ def test_no_selection_is_doc_missing():
     assert codes(result) == {(RuleErrorCode.DOC_MISSING, "REQ-00")}
 
 
-def test_required_type_not_submitted():
-    scope = replace(SCOPE, required_document_types=("Validation", "Stability"))
+def test_required_code_not_submitted():
+    scope = replace(SCOPE, required_evidence_codes=("STABILITY", "VALIDATION"))
     result = run(make_doc(), scope=scope)
+    [missing] = [f for f in result.findings if f.rule_id == "REQ-01"]
+    assert missing.error_code == RuleErrorCode.DOC_MISSING and "STABILITY" in missing.message
+    assert not result.passed
+
+
+def test_required_code_submitted_passes():
+    result = run(make_doc(), scope=replace(SCOPE, required_evidence_codes=("VALIDATION",)))
+    assert result.passed and result.findings == ()
+
+
+def test_empty_required_means_nothing_required():
+    # Matrix가 정말 필수가 없다고 한 경우 () → 통과 (None과 다름)
+    result = run(make_doc(evidence_type_code="OTHER"), scope=replace(SCOPE, required_evidence_codes=()))
+    assert result.passed and result.findings == ()
+
+
+@pytest.mark.parametrize("code", [None, "OTHER"])
+def test_null_or_other_code_does_not_satisfy_requirement(code):
+    # 문서 유형이 'Validation'이어도 증빙 코드가 NULL·OTHER면 필수를 채운 것으로 보지 않음 (fail-closed)
+    result = run(make_doc(evidence_type_code=code), scope=replace(SCOPE, required_evidence_codes=("VALIDATION",)))
     assert (RuleErrorCode.DOC_MISSING, "REQ-01") in codes(result)
     assert not result.passed
 
 
+def test_required_compares_evidence_code_not_document_type():
+    # 원문 문서유형이 아니라 저장된 증빙 코드로 비교함
+    doc = make_doc(document_type="기타", evidence_type_code="COA")
+    assert run(doc, scope=replace(SCOPE, required_evidence_codes=("COA",))).passed
+
+
 def test_missing_matrix_is_warning_for_human_review():
-    scope = replace(SCOPE, required_document_types=None)
+    scope = replace(SCOPE, required_evidence_codes=None)
     result = run(make_doc(), scope=scope)
     [finding] = result.findings
     assert finding.error_code == RuleErrorCode.POTENTIAL_GAP
@@ -175,3 +204,9 @@ def test_metadata_rules_against_dummy_labels():
     # 범위 밖 문서도 숨기지 않고 전체 지표에 FN으로 들어가야 함
     assert report.fn == len(report.out_of_scope())
     assert all(o.expected_code == RuleErrorCode.DOC_MISSING for o in report.out_of_scope())
+
+
+def test_other_never_satisfies_even_if_required():
+    # Matrix v1은 OTHER를 필수로 두지 않지만(→ None), 표가 바뀌어도 OTHER 문서로 필수를 채울 수 없음 (master-data.md §4)
+    result = run(make_doc(evidence_type_code="OTHER"), scope=replace(SCOPE, required_evidence_codes=("OTHER",)))
+    assert (RuleErrorCode.DOC_MISSING, "REQ-01") in codes(result)

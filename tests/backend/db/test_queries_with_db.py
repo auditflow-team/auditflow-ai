@@ -24,7 +24,7 @@ from app.governance.state_machine import NotFound
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
 QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
-REQUIRED = ("Validation",)
+REQUIRED = ("VALIDATION",)  # Action Item 요청 증빙 코드
 
 
 class _CleanPage:
@@ -64,7 +64,8 @@ def _doc(engine, **overrides) -> DocRef:
     doc_id = uuid.uuid4()
     values = dict(
         id=doc_id, doc_key=f"DOC-{doc_id.hex[:6]}", document_number=f"VR-{doc_id.hex[:6]}", version="v1.0",
-        sha256=doc_id.hex * 2, title="VR", document_type="Validation", approval_status="APPROVED",
+        sha256=doc_id.hex * 2, title="VR", document_type="Validation", evidence_type_code="VALIDATION",
+        approval_status="APPROVED",
         effective_from=date(2025, 8, 1), product_code="P-01", lot_code="L-2507", change_number="CHG-2507",
         owner_department="VALIDATION", disclosure_class="AUDIT_DISCLOSABLE", raw_metadata={},
     )  # fmt: skip
@@ -75,10 +76,12 @@ def _doc(engine, **overrides) -> DocRef:
 
 
 def _select_submit(engine, item_id, ref, required=REQUIRED):
+    """required: Action Item 요청 증빙 코드. None이면 요청 코드 없음 → Matrix 판단 불가(POTENTIAL_GAP)."""
     with Session(engine) as s, s.begin():
         select_evidence(s, item_id, ref, actor=ACTOR)
+        s.get(ActionItem, item_id).evidence_type_codes = list(required) if required is not None else []
     with Session(engine) as s, s.begin():
-        return submit_evidence(s, item_id, actor=ACTOR, required_document_types=required, page_source=clean_pages)
+        return submit_evidence(s, item_id, actor=ACTOR, page_source=clean_pages)
 
 
 def _event_count(engine) -> int:

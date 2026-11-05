@@ -15,7 +15,7 @@ from app.governance.rule_engine import DocRef
 from app.governance.state_machine import InvalidTransition, NotFound, StaleVersion, transition_error_ticket
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
-REQUIRED = ("Validation",)
+REQUIRED = ("VALIDATION",)  # Action Item 요청 증빙 코드 (Matrix v1: 자기 자신만 필수)
 
 
 class _CleanPage:
@@ -53,7 +53,7 @@ def _new_doc(engine, **overrides) -> DocRef:
     values = dict(
         id=doc_id, doc_key=f"DOC-{doc_id.hex[:6]}", document_number=f"VR-{doc_id.hex[:6]}",
         version="v1.0", sha256=doc_id.hex * 2, file_name=None, title="Validation Report",
-        document_type="Validation", approval_status="APPROVED", effective_from=date(2025, 8, 1),
+        document_type="Validation", evidence_type_code="VALIDATION", approval_status="APPROVED", effective_from=date(2025, 8, 1),
         product_code="P-01", lot_code="L-2507", change_number="CHG-2507", owner_department="VALIDATION",
         disclosure_class="AUDIT_DISCLOSABLE", raw_metadata={},
     )  # fmt: skip
@@ -68,10 +68,17 @@ def _select(engine, item_id, ref, **kw):
         return select_evidence(s, item_id, ref, actor=ACTOR, **kw).id
 
 
+def _set_request_codes(engine, item_id, required):
+    """제출 직전에 Action Item의 요청 증빙 코드를 정합니다. None이면 요청 코드 없음([]) → Matrix 판단 불가."""
+    with Session(engine) as s, s.begin():
+        s.get(ActionItem, item_id).evidence_type_codes = list(required) if required is not None else []
+
+
 def _submit(engine, item_id, required=REQUIRED, **kw):
     kw.setdefault("page_source", clean_pages)  # 기본은 파서 연결 상태. 미연결은 page_source=None으로 명시
+    _set_request_codes(engine, item_id, required)
     with Session(engine) as s, s.begin():
-        return submit_evidence(s, item_id, actor=ACTOR, required_document_types=required, **kw)
+        return submit_evidence(s, item_id, actor=ACTOR, **kw)
 
 
 def _status(engine, item_id) -> str:
@@ -364,3 +371,39 @@ def test_parser_error_leaves_warning_for_human(migrated_db):
     assert (ticket.error_code, ticket.severity, ticket.rule_id) == ("POTENTIAL_GAP", "WARNING", "CTX-00")
     assert result.action_item_status == "QA_REVIEW"  # WARNING은 막지 않고 QA가 확인
     assert _validation_run(migrated_db, item_id).payload["context_check"]["unavailable_documents"] == [str(ref.document_id)]
+
+
+# ---------- 필수 증빙: Required Evidence Matrix (REQ-01) ----------
+
+
+def test_required_code_missing_blocks_and_matrix_version_is_recorded(migrated_db):
+    from app.master_data import MATRIX_VERSION
+
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db))  # VALIDATION 문서만 제출
+    result = _submit(migrated_db, item_id, required=("VALIDATION", "STABILITY"))
+    assert result.action_item_status == "COLLECTING"
+    assert [(t.error_code, t.rule_id) for t in _tickets(migrated_db, item_id)] == [("DOC_MISSING", "REQ-01")]
+    record = _validation_run(migrated_db, item_id).payload["required_evidence"]
+    assert record == {
+        "matrix_version": MATRIX_VERSION,
+        "requested_codes": ["VALIDATION", "STABILITY"],
+        "required_codes": ["STABILITY", "VALIDATION"],
+    }
+
+
+@pytest.mark.parametrize("code", [None, "OTHER"])
+def test_null_or_other_document_does_not_satisfy(migrated_db, code):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db, evidence_type_code=code))
+    _submit(migrated_db, item_id)  # VALIDATION 요청
+    assert ("DOC_MISSING", "REQ-01") in {(t.error_code, t.rule_id) for t in _tickets(migrated_db, item_id)}
+
+
+def test_unknown_request_code_is_warning_not_pass(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+    _submit(migrated_db, item_id, required=("NOT_A_CODE",))  # Matrix에 없는 코드 → None
+    [ticket] = _tickets(migrated_db, item_id)
+    assert (ticket.error_code, ticket.rule_id, ticket.severity) == ("POTENTIAL_GAP", "REQ-02", "WARNING")
+    assert _validation_run(migrated_db, item_id).payload["required_evidence"]["required_codes"] is None

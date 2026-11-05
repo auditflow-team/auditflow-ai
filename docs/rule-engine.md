@@ -1,6 +1,6 @@
 # Rule Engine (초안)
 
-담당: 신예림 · 상태: **초안** · 코드: `backend/app/governance/rule_engine.py` · 규칙 세트 버전: `2026.11.05-metadata-draft`
+담당: 신예림 · 상태: **초안** · 코드: `backend/app/governance/rule_engine.py` · 규칙 세트 버전: `2026.11.05-matrix-v1`
 
 입력·출력 계약은 [contracts.md §5-B](contracts.md#b-검색-결과--rule-engine)를 따릅니다. 규칙 표현과 실행 순서는 담당자 자율입니다.
 
@@ -25,11 +25,12 @@
 | SCP-01·02·03 | SCOPE_MISMATCH | 문서가 특정 제품·Lot·변경번호에 한정돼 있는데, Action Item 범위와 다름. 문서 값이 NULL(공통·해당 없음)이면 검사하지 않음 |
 | RST-01 | RESTRICTED | 공개 등급이 `AUDIT_DISCLOSABLE`이 아님 |
 | REQ-00 | DOC_MISSING | 제출한 증빙이 없음 |
-| REQ-01 | DOC_MISSING | 필수 증빙 유형이 제출되지 않음 |
-| REQ-02 | POTENTIAL_GAP (WARNING) | 필수 증빙 기준(Required Evidence Matrix)이 아직 없음 → 사람 확인 |
+| REQ-01 | DOC_MISSING | Required Evidence Matrix가 요구하는 증빙 코드가 제출 문서들의 `evidence_type_code`에 없음. 코드가 NULL이거나 `OTHER`인 문서는 필수를 채운 것으로 보지 않음 |
+| REQ-02 | POTENTIAL_GAP (WARNING) | 필수 기준을 판단할 수 없음(Action Item 요청 코드가 없거나 Matrix에 없는 코드, `required_codes_for`가 `None`) → 사람 확인. Matrix가 `()`(필수 없음)를 주면 통과 |
 
 - **심각도:** `POTENTIAL_GAP`만 WARNING이고 나머지는 BLOCKING입니다 (contracts §4.2 PROPOSED).
-- **필수 증빙 기준:** 지금은 문서 유형 이름 목록으로 받습니다. 마스터 데이터 형식이 정해지면 증빙 유형 코드로 바꿉니다 (contracts §9 TBD).
+- **필수 증빙 기준:** `ValidationScope.required_evidence_codes`(증빙 코드)로 받습니다. 증빙 제출이 Action Item의 `evidence_type_codes`를 `master_data.required_codes_for`(유수환)에 넣어 만듭니다. 원문 문서유형(`document_type`)이 아니라 저장된 `documents.evidence_type_code`와 비교합니다 (contracts §5-B·§9, 2026-11-05 확정). Matrix 버전(`MATRIX_VERSION`)은 `VALIDATION_RUN`에 남습니다.
+- 2026-11-05에 필드 이름을 `required_document_types`에서 `required_evidence_codes`로 바꾸고, 규칙 세트 버전을 `2026.11.05-matrix-v1`로 올렸습니다(의미가 문서유형 이름 → 증빙 코드로 바뀜).
 - **이번 버전에 없는 것:** 문서 본문을 봐야 하는 누락 판정(첨부·원자료 일부 누락 → `DOC_MISSING`, 더미 README §5 제안 수용)은 Context Checker가 맡습니다 ([context-checker.md](context-checker.md)).
 
 ## 3. 더미 데이터 평가
