@@ -1,11 +1,13 @@
 """Rule Engine 메타데이터 규칙을 더미 데이터 정답 라벨과 비교합니다. (담당: 신예림)
 
 사용법 (backend/ 폴더에서, DB 필요 없음):
-    python -m scripts.evaluate_rules --metadata "dummy_data/AuditFlow_AI_문서더미_100건_핵심20음영.xlsx"
+    python -m scripts.evaluate_rules --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx"
 
 - 문서 1건을 증빙 1건으로 제출했다고 보고, 메타데이터 규칙(METADATA_RULES)만 돌립니다.
-  파일 해시 검사는 빼는데, 100건 중 파일이 있는 문서가 일부뿐이라 해시 검사를 넣으면
-  '파일 미등록'이 섞여 규칙 자체의 성능을 볼 수 없기 때문입니다.
+  파일 해시 검사는 뺍니다. 해시는 파일 바이트가 바뀌었는지 보는 검사라 정답 라벨(의도된 오류)과
+  관계가 없고, 파일 없이 엑셀만으로 평가할 수 있게 하기 위해서입니다.
+- 첨부·원자료 누락(DOC_MISSING)은 본문을 봐야 알 수 있어 메타데이터 규칙으로는 못 잡습니다.
+  숨기지 않고 전체 지표에 포함하고, '메타데이터 판정 범위' 지표를 따로 보여 줍니다.
 - 정답 라벨(규칙 검증 기대값, 의도된 오류 유형)은 여기서만 읽습니다. Rule Engine에는 전달하지 않습니다.
 """
 
@@ -35,8 +37,8 @@ SCENARIO_SCOPE = ValidationScope(
     change_number="CHG-2507",
 )
 
-# '의도된 오류 유형' → 기대 오류 코드. None = 문서 본문을 봐야 알 수 있어 메타데이터 규칙 범위 밖
-INTENDED_ERROR_TO_CODE: dict[str, RuleErrorCode | None] = {
+# '의도된 오류 유형' → 기대 오류 코드 (더미 데이터 README §5 제안, 2026-11-05 신예림 수용)
+INTENDED_ERROR_TO_CODE: dict[str, RuleErrorCode] = {
     "구버전": RuleErrorCode.WRONG_VERSION,
     "미승인": RuleErrorCode.UNAPPROVED,
     "Lot 불일치": RuleErrorCode.SCOPE_MISMATCH,
@@ -45,9 +47,13 @@ INTENDED_ERROR_TO_CODE: dict[str, RuleErrorCode | None] = {
     "변경번호 불일치": RuleErrorCode.SCOPE_MISMATCH,
     "공개 제한": RuleErrorCode.RESTRICTED,
     "감사 공개 불가": RuleErrorCode.RESTRICTED,
-    "필수 첨부 누락": None,
-    "원자료 일부 누락": None,
+    "필수 첨부 누락": RuleErrorCode.DOC_MISSING,
+    "원자료 일부 누락": RuleErrorCode.DOC_MISSING,
 }
+# 문서 본문을 봐야 알 수 있는 오류 유형 → 메타데이터 규칙 범위 밖 (Context Checker 예정)
+NOT_DETECTABLE_BY_METADATA = frozenset({"필수 첨부 누락", "원자료 일부 누락"})
+# 엑셀에 이 열이 있으면 위 매핑과 같은지 대조합니다 (정답 라벨이므로 DB에는 넣지 않음)
+EXPECTED_CODE_COLUMN = "기대 오류 코드 (PROPOSED)"
 
 
 @dataclass
@@ -57,6 +63,10 @@ class DocOutcome:
     intended_error: str
     expected_code: RuleErrorCode | None
     predicted_codes: set[RuleErrorCode]
+
+    @property
+    def metadata_detectable(self) -> bool:
+        return self.intended_error not in NOT_DETECTABLE_BY_METADATA
 
     @property
     def predicted_fail(self) -> bool:
@@ -96,7 +106,16 @@ class Report:
 
     def in_scope(self) -> list[DocOutcome]:
         """메타데이터로 판정 가능한 FAIL 문서."""
-        return [o for o in self.outcomes if o.expected_fail and o.expected_code is not None]
+        return [o for o in self.outcomes if o.expected_fail and o.metadata_detectable]
+
+    def out_of_scope(self) -> list[DocOutcome]:
+        """본문을 봐야 알 수 있는 FAIL 문서 (전체 지표에는 FN으로 포함됨)."""
+        return [o for o in self.outcomes if o.expected_fail and not o.metadata_detectable]
+
+    @property
+    def metadata_recall(self) -> float:
+        scope = self.in_scope()
+        return sum(1 for o in scope if o.predicted_fail) / len(scope) if scope else 0.0
 
     def code_matches(self) -> int:
         return sum(1 for o in self.in_scope() if o.expected_code in o.predicted_codes)
@@ -123,6 +142,12 @@ def evaluate(metadata: Path) -> Report:
         intended = str(row.values["의도된 오류 유형"]).strip()
         if expected == "FAIL" and intended not in INTENDED_ERROR_TO_CODE:
             raise ValueError(f"{row.excel_row}행 의도된 오류 유형 '{intended}'의 매핑이 없습니다")
+        sheet_code = str(row.values.get(EXPECTED_CODE_COLUMN) or "").strip()
+        if expected == "FAIL" and sheet_code and sheet_code != INTENDED_ERROR_TO_CODE[intended].value:
+            raise ValueError(
+                f"{row.excel_row}행 엑셀 기대 오류 코드 '{sheet_code}'가 평가 매핑 "
+                f"'{INTENDED_ERROR_TO_CODE[intended].value}'와 다릅니다"
+            )
         doc = registry[record["id"]]
         ref = DocRef(doc.document_id, doc.version, doc.sha256)
         findings = run_document_rules(ref, doc, SCENARIO_SCOPE, registry, rules=METADATA_RULES)
@@ -140,13 +165,14 @@ def evaluate(metadata: Path) -> Report:
 
 def format_report(report: Report) -> str:
     in_scope = report.in_scope()
-    out_of_scope = [o for o in report.outcomes if o.expected_fail and o.expected_code is None]
+    out_of_scope = report.out_of_scope()
     lines = [
         f"평가 문서 {len(report.outcomes)}건 (기대 FAIL {report.tp + report.fn}건, PASS {report.tn + report.fp}건)",
-        f"혼동행렬: TP {report.tp} · FP {report.fp} · FN {report.fn} · TN {report.tn}",
-        f"정밀도(Precision) {report.precision:.3f} · 재현율(Recall) {report.recall:.3f}",
-        f"메타데이터로 판정 가능한 FAIL {len(in_scope)}건 중 기대 오류 코드까지 일치 {report.code_matches()}건",
-        "메타데이터 범위 밖 FAIL (본문 확인 필요): "
+        f"[전체] 혼동행렬: TP {report.tp} · FP {report.fp} · FN {report.fn} · TN {report.tn}",
+        f"[전체] 정밀도(Precision) {report.precision:.3f} · 재현율(Recall) {report.recall:.3f}",
+        f"[메타데이터 판정 범위] FAIL {len(in_scope)}건 · 재현율 {report.metadata_recall:.3f} · "
+        f"기대 오류 코드까지 일치 {report.code_matches()}건",
+        "메타데이터 범위 밖 FAIL (DOC_MISSING, 본문 확인 필요 → Context Checker): "
         + (", ".join(f"{o.doc_key}({o.intended_error})" for o in out_of_scope) or "없음"),
     ]
     by_type = Counter(o.intended_error for o in in_scope if o.expected_code in o.predicted_codes)
