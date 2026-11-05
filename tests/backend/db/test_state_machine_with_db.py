@@ -20,7 +20,7 @@ USER = ActorContext("dept-user", "DEPARTMENT", "QA")
 QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
 
 
-def _item(engine, status="DRAFT") -> uuid.UUID:
+def _item(engine, status="DRAFT", **scope) -> uuid.UUID:
     with Session(engine) as s, s.begin():
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
@@ -28,7 +28,10 @@ def _item(engine, status="DRAFT") -> uuid.UUID:
         req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
         s.add(req)
         s.flush()
-        item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="i", source="LLM", status=status)
+        item = ActionItem(
+            audit_session_id=sess.id, audit_request_id=req.id, title="i", source="LLM", status=status,
+            **{"product_code": "P-01", "lot_code": "L-2507", "change_number": "CHG-2507", **scope},
+        )  # fmt: skip
         s.add(item)
         s.flush()
         return item.id
@@ -154,3 +157,28 @@ def test_reject_needs_reason(migrated_db):
     assert _tmove(migrated_db, ticket_id, "REJECTED", reason="오탐: 공통 절차 문서") == "REJECTED"
     with Session(migrated_db) as s:
         assert s.get(ErrorTicket, ticket_id).status == "REJECTED"
+
+
+# ---------- 확정할 때 범위 칸 검사 (contracts §3.1) ----------
+
+
+def test_confirm_requires_explicit_unrestricted_for_empty_scope(migrated_db):
+    item_id = _item(migrated_db, lot_code=None)
+    with pytest.raises(InvalidTransition, match="lot_code"):
+        _move(migrated_db, item_id, "CONFIRMED")
+    assert _move(migrated_db, item_id, "CONFIRMED", unrestricted_scope_fields=["lot_code"]) == "CONFIRMED"
+    with Session(migrated_db) as s:
+        [event] = list_events(s, entity_type="action_item", entity_id=item_id)
+    assert event.payload["unrestricted_scope_fields"] == ["lot_code"]  # '제한 없음 확정' 기록
+    assert event.payload["scope"] == {"product_code": "P-01", "lot_code": None, "change_number": "CHG-2507"}
+
+
+def test_unrestricted_cannot_hide_a_value_or_unknown_field(migrated_db):
+    item_id = _item(migrated_db)
+    with pytest.raises(InvalidTransition, match="값이 있는 칸"):
+        _move(migrated_db, item_id, "CONFIRMED", unrestricted_scope_fields=["lot_code"])
+    with pytest.raises(InvalidTransition, match="범위 칸이 아닙니다"):
+        _move(migrated_db, item_id, "CONFIRMED", unrestricted_scope_fields=["department"])
+    _move(migrated_db, item_id, "CONFIRMED")
+    with pytest.raises(InvalidTransition, match="DRAFT"):
+        _move(migrated_db, item_id, "ASSIGNED", unrestricted_scope_fields=["lot_code"])

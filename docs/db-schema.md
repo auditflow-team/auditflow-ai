@@ -45,6 +45,10 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | 담당부서 · 담당 역할 | `owner_department` · `owner_role` | 그대로 (부서 코드 목록은 TBD) |
 | (파일) | `sha256` · `file_name` | `DOC-xxx_*.docx` 파일이 있으면 SHA-256 계산, 없으면 NULL |
 
+**Action Item 범위 칸** (`action_items.product_code`·`lot_code`·`change_number`, 마이그레이션 `d78f243e13c1`)
+- 문서 쪽 NULL은 '공통', Action Item 쪽 NULL은 `DRAFT`에서 미확인, `CONFIRMED` 이후 '제한 없음'입니다 (contracts §3.1).
+- '제한 없음' 확정은 상태 머신이 서버에서 확인하고 `ACTION_ITEM_CONFIRMED` payload에 남깁니다.
+
 - 표에 없는 값이 나오면 시드가 **멈춥니다**(fail-closed). 새 값은 매핑을 합의한 뒤 추가합니다.
 - **평가용 정답 라벨은 DB에 넣지 않습니다.** 대상 열은 시나리오 관계, 연결 Action Item, 정답셋 구분, 규칙 검증 기대값, 의도된 오류 유형입니다. Rule Engine이 정답을 보고 판정하는 일을 막기 위해서이며, 평가 코드는 엑셀에서 직접 읽습니다.
 - `sha256`이 NULL인 문서(파일 없음)는 DocRef가 완성되지 않아 증빙 선택·공개 승인 대상이 될 수 없습니다.

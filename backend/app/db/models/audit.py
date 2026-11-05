@@ -69,6 +69,11 @@ class ActionItem(Base):
         String(16), nullable=False, default=ActionItemStatus.DRAFT.value
     )
     source: Mapped[str] = mapped_column(String(8), nullable=False)
+    # 검증·검색 범위 (contracts §3.1). NULL의 의미는 상태에 따라 다름:
+    # DRAFT = 미확인, CONFIRMED 이후 = 제한 없음(사용자가 확인 단계에서 명시함, 상태 머신이 검사)
+    product_code: Mapped[str | None] = mapped_column(String(32))
+    lot_code: Mapped[str | None] = mapped_column(String(32))
+    change_number: Mapped[str | None] = mapped_column(String(32))
     # 낙관적 잠금: 동시에 두 사람이 고치면 나중 저장이 실패합니다 (StaleDataError)
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = created_at()

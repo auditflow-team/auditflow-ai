@@ -64,7 +64,8 @@ def _run_pipeline(engine) -> dict:
         for key in docs:
             item = ActionItem(
                 audit_session_id=session_id, audit_request_id=req.id, title=key, source="MANUAL",
-                status="ASSIGNED",
+                status="ASSIGNED", product_code=SCENARIO_SCOPE.product_code,
+                lot_code=SCENARIO_SCOPE.lot_code, change_number=SCENARIO_SCOPE.change_number,
             )  # fmt: skip
             s.add(item)
             s.flush()
@@ -74,7 +75,7 @@ def _run_pipeline(engine) -> dict:
     for key, (doc_id, version, sha) in docs.items():
         with Session(engine) as s, s.begin():
             select_evidence(s, items[key], DocRef(doc_id, version, sha), actor=OWNER)
-            result = submit_evidence(s, items[key], SCENARIO_SCOPE, actor=OWNER)
+            result = submit_evidence(s, items[key], actor=OWNER)
             outcome[key] = result.action_item_status
 
     # QA: 절차를 지켜 QA_REVIEW에 온 것만 대응 준비 완료 + 공개 승인
