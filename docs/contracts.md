@@ -243,7 +243,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - 스키마는 `VARCHAR(64)`, **NULL 허용**이며 기본값은 없습니다. 이 열에 대한 FK·CHECK·UNIQUE·인덱스는 없고, 증빙 유형을 참조하는 별도 DB 테이블도 없습니다. 정의 근거: [Document 모델](../backend/app/db/models/document.py), [마이그레이션 `d61b69ce8029`](../backend/alembic/versions/20261105_d61b69ce8029_document_evidence_type_code.py).
 - 코드 목록은 DB enum이 아니라 [`app.master_data.EVIDENCE_TYPES`](../backend/app/master_data.py)가 관리합니다: `SOP`, `CHANGE_CONTROL`, `VALIDATION`, `STABILITY`, `DEVIATION`, `CAPA`, `MBR`, `QI`, `COA`, `TRAINING`, `CALIBRATION`, `OTHER` ([master-data.md §1](master-data.md#1-증빙-유형-코드-12개)). DB 자체는 이 목록을 강제하지 않습니다.
 - NULL을 `OTHER`로 간주하거나 조회 시 재계산하는 규칙은 정해져 있지 않습니다. NULL·목록 밖 값의 검색 필터 처리도 **TBD**이며, 이 갱신으로 필터 적용을 확정하지 않습니다.
-- **검증과의 경계:** Rule Engine REQ-01은 현재 `required_document_types`와 저장된 `document_type`을 비교합니다. Required Evidence Matrix 형식과 `evidence_type_code` 기준 전환은 여전히 **TBD**입니다 (§9, [db-schema.md](db-schema.md), [rule-engine.md](rule-engine.md)). Context Checker는 DocRef와 본문·페이지 원문으로 첨부·원자료 누락을 검사하며, 증빙 유형 매핑을 수행하지 않습니다 ([context-checker.md](context-checker.md)). 이 조회 기준은 §0·§5-B의 적격성 판단이나 공개 승인 조건을 바꾸지 않습니다.
+- **검증과의 경계:** Rule Engine REQ-01은 Required Evidence Matrix가 준 필수 증빙 코드를 제출 문서의 `documents.evidence_type_code`와 비교합니다 (2026-11-05 전환, 아래 §5-B 필수 증빙 기준, [rule-engine.md](rule-engine.md)). NULL·`OTHER`는 필수를 채운 것으로 보지 않습니다. 검색 필터에서의 NULL 처리는 이와 별개로 TBD입니다. Context Checker는 DocRef와 본문·페이지 원문으로 첨부·원자료 누락을 검사하며, 증빙 유형 매핑을 수행하지 않습니다 ([context-checker.md](context-checker.md)). 이 조회 기준은 §0·§5-B의 적격성 판단이나 공개 승인 조건을 바꾸지 않습니다.
 
 ### B. 검색 결과 → Rule Engine
 

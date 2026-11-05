@@ -151,7 +151,7 @@ def test_input_rules_and_errors(api, migrated_db):
     r = client.post(url(f"/action-items/{item}/evidence"), json={"document": ref, "relevance_score": 0.9}, headers=OWNER)
     assert (r.status_code, r.json()["error"]["code"]) == (422, "VALIDATION_ERROR")
     # 필수 증빙 기준을 호출자가 보낼 수 없음
-    r = client.post(url(f"/action-items/{item}/evidence/submit"), json={"required_document_types": []}, headers=OWNER)
+    r = client.post(url(f"/action-items/{item}/evidence/submit"), json={"required_evidence_codes": []}, headers=OWNER)
     assert r.status_code == 422
     # 요청 주체 없음
     r = client.post(url(f"/action-items/{item}/evidence"), json={"document": ref})

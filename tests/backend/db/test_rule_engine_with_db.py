@@ -18,7 +18,7 @@ SCOPE = ValidationScope(
     product_code="P-01",
     lot_code="L-2507",
     change_number="CHG-2507",
-    required_document_types=("SOP",),
+    required_evidence_codes=("SOP",),  # 시드가 채운 documents.evidence_type_code와 비교
 )
 
 

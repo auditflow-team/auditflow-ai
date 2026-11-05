@@ -131,7 +131,7 @@ def evaluate(metadata: Path) -> Report:
             sha256=r["sha256"], document_type=r["document_type"], approval_status=r["approval_status"],
             disclosure_class=r["disclosure_class"], effective_from=r["effective_from"],
             effective_to=r["effective_to"], product_code=r["product_code"], lot_code=r["lot_code"],
-            change_number=r["change_number"],
+            change_number=r["change_number"], evidence_type_code=r["evidence_type_code"],
         )  # fmt: skip
         for r in records
     }

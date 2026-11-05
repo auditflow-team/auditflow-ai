@@ -143,12 +143,11 @@ def submit_evidence(
 ) -> dict:
     """제출 → 검증. 검증 실패는 API 오류가 아니라 정상 응답 안의 결과입니다 (contracts §2).
 
-    필수 증빙 기준은 Required Evidence Matrix가 정해지기 전이라 None으로 둡니다(→ POTENTIAL_GAP).
+    필수 증빙은 Action Item의 요청 코드와 Required Evidence Matrix로 서버가 정합니다.
     호출자가 필수 기준을 보내 판정을 바꾸지 못하게, 요청으로 받지 않습니다.
     """
     result = evidence.submit_evidence(
-        db, action_item_id, actor=actor, required_document_types=None,
-        page_source=page_source, expected_row_version=body.expected_row_version,
+        db, action_item_id, actor=actor, page_source=page_source, expected_row_version=body.expected_row_version,
     )  # fmt: skip
     return to_json_value(result)
 

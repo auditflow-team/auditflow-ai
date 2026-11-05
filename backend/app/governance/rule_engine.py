@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime
 
 from app.db.enums import DisclosureClass, DocumentApprovalStatus, RuleErrorCode, Severity
 
-RULE_SET_VERSION = "2026.11.05-metadata-draft"
+RULE_SET_VERSION = "2026.11.05-matrix-v1"  # REQ-01을 Required Evidence Matrix(증빙 코드) 기준으로 전환
 
 # 오류 코드별 심각도 (contracts §4.2, PROPOSED)
 SEVERITY: dict[RuleErrorCode, Severity] = {
@@ -62,6 +62,7 @@ class DocumentFacts:
     product_code: str | None
     lot_code: str | None
     change_number: str | None
+    evidence_type_code: str | None = None  # documents.evidence_type_code (마스터 데이터 증빙 코드)
 
     @classmethod
     def from_model(cls, doc) -> DocumentFacts:
@@ -79,6 +80,7 @@ class DocumentFacts:
             product_code=doc.product_code,
             lot_code=doc.lot_code,
             change_number=doc.change_number,
+            evidence_type_code=doc.evidence_type_code,
         )
 
 
@@ -88,16 +90,16 @@ class ValidationScope:
 
     product_code·lot_code·change_number: None이면 그 항목은 범위 검사를 하지 않습니다.
     reference_date: 이 날짜에 유효한 버전이어야 합니다 (보통 감사일).
-    required_document_types: 반드시 제출해야 할 문서 유형 목록 (Required Evidence Matrix).
-        None이면 표가 아직 없다는 뜻 → 통과로 보지 않고 POTENTIAL_GAP 경고를 냅니다.
-        마스터 데이터 형식이 정해지면 '증빙 유형 코드'로 바뀝니다 (contracts §9 TBD).
+    required_evidence_codes: 반드시 제출해야 할 증빙 유형 코드 (Required Evidence Matrix, master_data.required_codes_for 결과).
+        None이면 판단할 기준이 없다는 뜻(요청 코드가 없거나 표에 없는 코드) → 통과로 보지 않고 POTENTIAL_GAP 경고.
+        ()이면 정말 필수가 없음 → REQ-01 통과.
     """
 
     reference_date: date
     product_code: str | None = None
     lot_code: str | None = None
     change_number: str | None = None
-    required_document_types: tuple[str, ...] | None = None
+    required_evidence_codes: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -224,23 +226,35 @@ DOCUMENT_RULES: tuple[DocumentRule, ...] = (rule_docref_matches_registry, *METAD
 # ---------------------------------------------------------------------------
 
 
+# 필수 증빙을 채운 것으로 보지 않는 증빙 코드 (함정 문서·상호참조 목록 등, master-data.md §4)
+NOT_SATISFYING_CODES = frozenset({"OTHER"})
+
+
 def check_required_evidence(
     scope: ValidationScope, selected: Iterable[DocumentFacts]
 ) -> list[Finding]:
-    """REQ-01/02: 필수 증빙 유형이 모두 제출됐는지."""
+    """REQ-00/01/02: 필수 증빙 코드가 모두 제출됐는지 (Required Evidence Matrix 기준).
+
+    제출 문서의 증빙 코드는 저장된 documents.evidence_type_code를 씁니다.
+    코드가 NULL이거나 OTHER인 문서는 필수를 채운 것으로 보지 않습니다 (fail-closed).
+    """
     selected = list(selected)
     if not selected:
         return [_finding(RuleErrorCode.DOC_MISSING, "REQ-00", None, "제출된 증빙이 없습니다")]
-    if scope.required_document_types is None:
+    if scope.required_evidence_codes is None:
         return [_finding(
             RuleErrorCode.POTENTIAL_GAP, "REQ-02", None,
-            "필수 증빙 기준(Required Evidence Matrix)이 없어 누락 여부를 사람이 확인해야 합니다",
+            "요청 증빙 코드가 없거나 Required Evidence Matrix에 없는 코드라 필수 증빙을 판단할 수 없습니다. "
+            "사람이 확인해야 합니다",
         )]  # fmt: skip
-    present = {d.document_type for d in selected}
+    present = {
+        d.evidence_type_code for d in selected
+        if d.evidence_type_code and d.evidence_type_code not in NOT_SATISFYING_CODES
+    }  # fmt: skip
     return [
-        _finding(RuleErrorCode.DOC_MISSING, "REQ-01", None, f"필수 증빙 유형 '{t}'이(가) 제출되지 않았습니다")
-        for t in scope.required_document_types
-        if t not in present
+        _finding(RuleErrorCode.DOC_MISSING, "REQ-01", None, f"필수 증빙 '{code}'이(가) 제출되지 않았습니다")
+        for code in scope.required_evidence_codes
+        if code not in present
     ]
 
 

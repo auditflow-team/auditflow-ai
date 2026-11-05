@@ -27,6 +27,7 @@ from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
 from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.governance.audit_trail import ActorContext, EventType, record_event
+from app.master_data import MATRIX_VERSION, required_codes_for
 from app.governance.context_checker import CONTEXT_RULE_SET_VERSION, PageSource, run_context_checks
 from app.governance.rule_engine import (
     DocRef,
@@ -188,14 +189,13 @@ def _registry_for(session: Session, document_ids: set[uuid.UUID]) -> dict[uuid.U
     return {d.id: DocumentFacts.from_model(d) for d in docs}
 
 
-def scope_for(
-    session: Session, item: ActionItem, required_document_types: tuple[str, ...] | None = None
-) -> ValidationScope:
+def scope_for(session: Session, item: ActionItem) -> ValidationScope:
     """저장된 값으로 검증 범위를 만듭니다: Action Item의 제품·Lot·변경, 감사일(기준일).
 
     검색(최윤지)도 같은 Action Item 범위 칸을 읽습니다 (contracts §8-3). 그래서 검색과 검증의 범위가 같습니다.
     CONFIRMED 이후 NULL 칸은 '제한 없음'이라 그 항목은 검사하지 않습니다 (확정할 때 상태 머신이 명시 여부를 확인).
-    required_document_types: Required Evidence Matrix가 정해지기 전까지 호출자가 줍니다 (None이면 POTENTIAL_GAP 경고).
+    필수 증빙: Action Item의 요청 코드(evidence_type_codes) → Required Evidence Matrix(master_data.required_codes_for, 유수환).
+        호출자가 필수 기준을 정하지 못하게, 저장된 요청 코드로만 만듭니다. None이면 POTENTIAL_GAP 경고.
     """
     audit_session = session.get(AuditSession, item.audit_session_id)
     return ValidationScope(
@@ -203,7 +203,7 @@ def scope_for(
         product_code=item.product_code,
         lot_code=item.lot_code,
         change_number=item.change_number,
-        required_document_types=required_document_types,
+        required_evidence_codes=required_codes_for(item.evidence_type_codes or []),
     )
 
 
@@ -220,7 +220,6 @@ def submit_evidence(
     action_item_id: uuid.UUID,
     *,
     actor: ActorContext,
-    required_document_types: tuple[str, ...] | None = None,
     page_source: PageSource | None = None,
     expected_row_version: int | None = None,
 ) -> SubmissionResult:
@@ -254,7 +253,7 @@ def submit_evidence(
     for s in selections:
         s.status = ESS.SUBMITTED.value
 
-    scope = scope_for(session, item, required_document_types)
+    scope = scope_for(session, item)
     registry = _registry_for(session, {r.document_id for r in refs})
     # 본문 검사(Context Checker): 등록된 문서만. 파서가 연결되기 전(page_source=None)에는 검사하지 않고 기록만 남김
     context = run_context_checks([r for r in refs if r.document_id in registry], page_source)
@@ -268,6 +267,11 @@ def submit_evidence(
         audit_session_id=item.audit_session_id,
         payload={
             "rule_set_version": result.rule_set_version,
+            "required_evidence": {
+                "matrix_version": MATRIX_VERSION,
+                "requested_codes": list(item.evidence_type_codes or []),
+                "required_codes": None if scope.required_evidence_codes is None else list(scope.required_evidence_codes),
+            },
             "context_check": {
                 "status": context.status,
                 "rule_set_version": CONTEXT_RULE_SET_VERSION,
