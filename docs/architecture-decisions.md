@@ -25,6 +25,7 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 | ADR-005 | main 브랜치 보호 방식 | 검토 중 | 2026-11-04 |
 | ADR-006 | Release Gate를 외부 공개의 단일 차단 지점으로 사용 | 원칙 채택 / 세부 검토 중 | 2026-11-04 |
 | ADR-007 | 업무 파이프라인 v0.2 (12단계) | 검토 중 | 2026-11-04 |
+| ADR-008 | Frontend 기본 구조와 공용 경로 | 검토 중 | 2026-11-04 |
 
 ---
 
@@ -232,6 +233,30 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 ### 열린 질문
 - ADR-002의 "감사관 응답"이 9단계 Ready & Schedule에 해당하는지
 - 11단계에서 미완료 요청이 있을 때 종료를 허용할지 (TBD)
+
+---
+
+## ADR-008. Frontend 기본 구조와 공용 경로
+
+- **상태**: 검토 중
+- **날짜**: 2026-11-04
+- **관련 PR**: #
+
+### 내용
+- `frontend/`를 Vite + React + TypeScript 앱 하나로 구성합니다 (ADR-001 스택 범위 안).
+- `frontend/src/shared/`를 공용 경로로 둡니다: contracts.md를 옮긴 타입(`contracts.ts`), `/api/v1` 클라이언트, shadcn/ui 컴포넌트.
+- 기능 코드는 `frontend/src/features/<기능>/`에 담당자별로 둡니다. 경로 등록은 [ownership.md §4](ownership.md#4-폴더-담당).
+- Back Room은 유수환의 틀(`BackRoomFrame`)이 슬롯을 제공하고, 검색 패널(최윤지)·증빙 패널(신예림)을 끼우는 방식입니다. 패널 데이터 전달은 React Context 초안입니다 (contracts §5-E, 전달 방식 PROPOSED).
+- Vite 환경변수는 저장소 루트 `.env`를 읽습니다 (`envDir: ".."`). 새 변수는 추가하지 않았습니다.
+- shadcn/ui가 쓰는 보조 라이브러리(`clsx`, `tailwind-merge`, `class-variance-authority`, `lucide-react`)를 함께 설치합니다.
+
+### 배경
+세 명이 같은 `frontend/`에 패널을 붙이므로, 공용 기반과 담당 경로를 먼저 나눠야 충돌 없이 병렬 작업할 수 있습니다.
+대안으로 패널별 별도 앱(마이크로 프론트엔드)을 검토했으나 현재 규모에 과도하다고 보고 제외했습니다 (CLAUDE.md §11).
+
+### 영향
+- 최윤지·신예림은 패널 작업 시 자기 경로(예: `features/search/`, `features/evidence/`)를 ownership.md §4에 등록합니다.
+- `shared/contracts.ts`는 contracts.md와 함께 바뀌어야 합니다.
 
 ---
 
