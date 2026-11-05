@@ -78,3 +78,59 @@ def test_evaluation_counts_and_missing_text(tmp_path):
     labels = {"DOC-A": "원자료 일부 누락", "DOC-B": "필수 첨부 누락", "DOC-C": "없음", "DOC-D": "없음"}
     report = evaluate(labels, tmp_path)
     assert (report.tp, report.fn, report.fp, report.missing_text) == (["DOC-A"], ["DOC-B"], ["DOC-C"], ["DOC-D"])
+
+
+# ---------- 파서 연결 (ParsedPage) ----------
+
+from dataclasses import dataclass as _dc  # noqa: E402
+
+from app.governance.context_checker import check_pages, run_context_checks  # noqa: E402
+
+
+@_dc(frozen=True)
+class Page:  # 파서의 ParsedPage와 같은 모양 (테스트용)
+    document: DocRef
+    page: int
+    text: str
+    parser_version: str = "parser-test-1"
+
+
+def test_page_number_is_kept_as_evidence():
+    pages = [Page(REF, 1, "개요"), Page(REF, 2, "증거 묶음의 완전성은 실패다.")]
+    [finding] = check_pages(REF, pages)
+    assert finding.rule_id == "CTX-02" and "p.2" in finding.message
+
+
+def test_sentence_split_across_pages_is_found():
+    pages = [Page(REF, 2, "현재 판정은 누락"), Page(REF, 1, "개요"), Page(REF, 3, "1건으로 보완 필요")]
+    [finding] = check_pages(REF, pages)  # 순서가 섞여 와도 페이지 순으로 이어 붙임
+    assert finding.rule_id == "CTX-01" and "페이지 경계" in finding.message
+
+
+def test_pages_of_other_version_or_empty_are_not_trusted():
+    other = DocRef(REF.document_id, "v0.9", "b" * 64)
+    assert [f.rule_id for f in check_pages(REF, [Page(other, 1, "정상 본문")])] == ["CTX-00"]
+    assert [f.rule_id for f in check_pages(REF, [])] == ["CTX-00"]
+    assert [f.rule_id for f in check_pages(REF, [Page(REF, 1, "  ")])] == ["CTX-00"]
+
+
+def test_not_connected_parser_is_reported_not_hidden():
+    run = run_context_checks([REF], None)
+    assert (run.status, run.findings) == ("NOT_CONNECTED", ())
+
+
+def test_parser_error_withholds_judgement_and_versions_are_recorded():
+    ok = DocRef(uuid.uuid4(), "v1.0", "c" * 64)
+
+    def source(ref):
+        if ref == REF:
+            raise LookupError("해시 불일치")
+        return [Page(ok, 1, "정상 본문", "parser-2")]
+
+    run = run_context_checks([REF, ok], source)
+    assert run.status == "RUN"
+    assert run.unavailable == (str(REF.document_id),)
+    [finding] = run.findings
+    assert (finding.rule_id, finding.severity, finding.document) == ("CTX-00", Severity.WARNING, REF)
+    assert "LookupError" in finding.message
+    assert run.parser_versions == {str(ok.document_id): ["parser-2"]}

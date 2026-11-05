@@ -292,3 +292,59 @@ def test_unrestricted_scope_is_not_checked_and_is_recorded(migrated_db):
         [run] = [e for e in list_events(s, audit_session_id=sid, limit=500) if e.event_type == "VALIDATION_RUN"]
     assert run.payload["unrestricted_scope_fields"] == ["lot_code"]
     assert run.payload["reference_date"] == "2026-11-05"
+
+
+# ---------- 본문 검사 (Context Checker) 연결 ----------
+
+from dataclasses import dataclass as _dc  # noqa: E402
+
+
+@_dc(frozen=True)
+class _Page:
+    document: DocRef
+    page: int
+    text: str
+    parser_version: str = "parser-test-1"
+
+
+def _validation_run(engine, item_id):
+    with Session(engine) as s:
+        sid = s.get(ActionItem, item_id).audit_session_id
+        return [e for e in list_events(s, audit_session_id=sid, limit=500) if e.event_type == "VALIDATION_RUN"][-1]
+
+
+def test_body_stated_omission_blocks_submission(migrated_db):
+    item_id = _new_item(migrated_db)
+    ref = _new_doc(migrated_db)
+    _select(migrated_db, item_id, ref)
+    result = _submit(migrated_db, item_id, page_source=lambda r: [_Page(r, 1, "원자료 일부가 누락되어 있다")])
+    assert result.action_item_status == "COLLECTING"
+    assert {(t.error_code, t.rule_id) for t in _tickets(migrated_db, item_id)} == {("DOC_MISSING", "CTX-03")}
+    ctx = _validation_run(migrated_db, item_id).payload["context_check"]
+    assert ctx["status"] == "RUN" and ctx["parser_versions"] == {str(ref.document_id): ["parser-test-1"]}
+
+
+def test_clean_body_passes_and_not_connected_is_recorded(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+    assert _submit(migrated_db, item_id, page_source=lambda r: [_Page(r, 1, "정상 본문")]).action_item_status == "QA_REVIEW"
+
+    other = _new_item(migrated_db)
+    _select(migrated_db, other, _new_doc(migrated_db))
+    _submit(migrated_db, other)  # 파서 미연결
+    assert _validation_run(migrated_db, other).payload["context_check"]["status"] == "NOT_CONNECTED"
+
+
+def test_parser_error_leaves_warning_for_human(migrated_db):
+    item_id = _new_item(migrated_db)
+    ref = _new_doc(migrated_db)
+    _select(migrated_db, item_id, ref)
+
+    def broken(r):
+        raise LookupError("미파싱")
+
+    result = _submit(migrated_db, item_id, page_source=broken)
+    [ticket] = _tickets(migrated_db, item_id)
+    assert (ticket.error_code, ticket.severity, ticket.rule_id) == ("POTENTIAL_GAP", "WARNING", "CTX-00")
+    assert result.action_item_status == "QA_REVIEW"  # WARNING은 막지 않고 QA가 확인
+    assert _validation_run(migrated_db, item_id).payload["context_check"]["unavailable_documents"] == [str(ref.document_id)]

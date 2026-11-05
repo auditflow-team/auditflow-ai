@@ -15,7 +15,25 @@ findings = check_document_text(DocRef(...), body_text)   # 본문 텍스트(문�
 - 입력은 **본문 텍스트**이고, PDF를 직접 읽지 않습니다. 본문 텍스트를 어디서 받을지(최윤지 파서의 추출 결과 등)는 협의 중입니다(TBD). 그래서 새 라이브러리를 추가하지 않았습니다.
 - 걸린 문장을 finding 메시지에 그대로 남깁니다. 사람이 근거를 바로 확인할 수 있게 하기 위해서입니다.
 - 본문이 비어 있으면 통과시키지 않고 `POTENTIAL_GAP`(WARNING, `CTX-00`)을 냅니다 (fail-closed).
-- 아직 Rule Engine의 `validate()`와 증빙 제출 흐름에는 연결하지 않았습니다. 본문 텍스트를 받을 곳이 정해지면 연결합니다.
+
+### 파서 연결 (2026-11-05 최윤지와 합의)
+
+파서가 `get_document_pages(ref: DocRef) -> list[ParsedPage]`를 제공하고, `ParsedPage`는 `document`(DocRef), `page`, `text`, `parser_version`을 가집니다. 함께 정한 조건은 다음과 같습니다.
+- `text`에는 원문 추출 텍스트만 담습니다. 색인용 Contextual 문맥(LLM 생성)은 넣지 않습니다.
+- 해시가 다르거나 아직 파싱 전이면 빈 리스트가 아니라 오류를 냅니다.
+- `page`는 1부터 오름차순입니다. 표 안의 텍스트도 포함합니다. 미리 파싱해 둔 결과를 읽습니다.
+
+증빙 제출은 `submit_evidence(..., page_source=get_document_pages)`처럼 페이지를 가져오는 함수를 받습니다. 파서 코드에 의존하지 않으려고, 필요한 속성만 Protocol(`ParsedPageLike`)로 적었습니다.
+
+| 상황 | 처리 | `VALIDATION_RUN.context_check` |
+|---|---|---|
+| `page_source` 없음 (파서 연결 전) | 본문 검사를 하지 않습니다. 경고도 만들지 않습니다. | `status: NOT_CONNECTED` |
+| 본문에 누락 상태가 적혀 있음 | `DOC_MISSING`(BLOCKING). 근거에 페이지 번호(`p.N`, 페이지 경계면 "페이지 경계")를 남깁니다. | `status: RUN`, `parser_versions` |
+| 파서 오류 (해시 불일치·미파싱 등) | 판정을 보류하고 `POTENTIAL_GAP`(WARNING, `CTX-00`)을 남깁니다. QA가 확인합니다. | `unavailable_documents`에 문서 ID |
+| 다른 버전의 페이지가 섞임, 텍스트가 비어 있음 | `POTENTIAL_GAP`(WARNING, `CTX-00`) | `status: RUN` |
+
+- 파서가 연결되면 실제 호출 경로(API)에서 `page_source`를 반드시 넘기도록 필수 인자로 바꿀 예정입니다. 지금 기본값이 `None`인 이유는 파서가 아직 없어서입니다.
+- 파서 오류의 종류는 파서 구현에서 정합니다. 그래서 종류와 상관없이 판정을 보류하고, 오류 이름과 메시지를 근거에 남깁니다.
 
 ## 2. 규칙
 
@@ -31,7 +49,7 @@ findings = check_document_text(DocRef(...), body_text)   # 본문 텍스트(문�
 
 **측정 조건**
 - 날짜·환경: 2026-11-05, 로컬
-- 데이터: PR #13 힌트 제거본
+- 데이터: PR #13 힌트 제거본 + PR #21 DOC-078 수정본
 - 텍스트 추출: `pdftotext -layout` (poppler, 측정용으로만 사용하고 프로젝트 의존성은 아님)
 
 ```bash
@@ -43,9 +61,9 @@ python -m scripts.evaluate_context --metadata "dummy_data/AuditFlow_AI_문서더
 |---|---|
 | 혼동행렬 | TP 3 · FP 0 · FN 0 · TN 106 |
 | 정밀도 / 재현율 | 1.000 / 1.000 |
-| 탐지 | DOC-025 (CTX-01·02·03), DOC-041 (CTX-01·02·03), DOC-078 (CTX-03) |
+| 탐지 | DOC-025 (CTX-01·02·03), DOC-041 (CTX-01·02·03), DOC-078 (CTX-01·03) |
 
 **해석할 때 주의할 점**
 - 규칙은 이 데이터를 **본 뒤에** 만들었고, 누락 문서(양성)는 3건뿐입니다. 이 수치를 처음 보는 데이터에서의 성능으로 보면 안 됩니다.
 - 만드는 중에 CTX-01이 "누락 **0건**"(PASS 2건)을 잡는 오탐이 있어서, 1건 이상만 잡도록 고쳤습니다.
-- **DOC-078은 근거가 약합니다.** 걸린 문장은 "필수 첨부 일부가 누락된 상태를 **모사한다**"입니다. 문서 내용이 아니라, 문서가 흉내 내는 상황을 설명하는 메타 문장입니다. 데이터에서 이 문장을 다듬으면 탐지가 사라질 수 있습니다.
+- DOC-078은 처음에 "…누락된 상태를 **모사한다**"라는 메타 문장 하나로만 탐지됐습니다. PR #21에서 실제 기록 형태("…누락된 상태다(누락 2건)")로 바뀐 뒤에는 CTX-01·03 두 규칙으로 탐지됩니다.
