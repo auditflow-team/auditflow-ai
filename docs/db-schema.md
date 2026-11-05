@@ -1,0 +1,77 @@
+# DB 스키마 (초안)
+
+담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/20261105_26b6dfa3db3a_initial_schema.py`
+
+DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5-담당자-자율-영역)).
+다른 모듈과 연결되는 엔티티·필드는 [contracts.md §8](contracts.md#8-db-연동-규칙)을 따르며, 이 문서는 그 구현을 설명합니다.
+표기: **CONFIRMED** 팀 확정 · **PROPOSED** 제안(합의 전) · **TBD** 미결정
+
+## 1. 테이블
+
+| 테이블 | contracts §8 엔티티 | 설명 |
+|---|---|---|
+| `audit_sessions` | AuditSession | 감사 1회. `status`: `ACTIVE`·`CLOSED` (PROPOSED, 시작 방식 TBD) |
+| `audit_requests` | AuditRequest | Front Room 요청 원문 |
+| `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금) |
+| `department_assignments` | DepartmentAssignment | Action Item × 부서. 적용 규칙 `rule_id` 기록 |
+| `documents` | Document | 문서 **버전** 1건 = 1행. `id`가 DocRef의 `document_id` |
+| `evidence_selections` | EvidenceSelection | 선택 당시 `document_version`·`document_sha256`을 복사해 보관. `status`: `SELECTED`·`EXCLUDED`·`SUBMITTED` (PROPOSED) |
+| `error_tickets` | ErrorTicket | 오류 코드·심각도·상태는 contracts §4.2·§4.3 값만 허용 |
+| `release_approvals` | ReleaseApproval | DocRef 단위 공개 승인. `ACTIVE`·`REVOKED` |
+| `audit_events` | AuditEvent | contracts §6.2 공통 필드. append-only |
+
+## 2. 설계 규칙
+
+- **코드 값은 VARCHAR + CHECK 제약**으로 저장합니다. PostgreSQL ENUM 타입은 값을 바꾸기 번거로운데, 값 목록 다수가 아직 PROPOSED라서입니다. 허용 값은 `backend/app/db/enums.py` 한 곳에서 관리합니다.
+- **append-only는 DB가 강제합니다.**
+  - `audit_events`: UPDATE·DELETE·TRUNCATE를 트리거로 거부합니다.
+  - `release_approvals`: DELETE를 트리거로 거부합니다. 무효화는 `status = 'REVOKED'`로 남깁니다.
+  - 애플리케이션 코드에서 실수해도 기록이 지워지지 않습니다.
+- **낙관적 잠금:** `action_items`, `error_tickets`는 `row_version` 컬럼으로 동시 수정을 감지합니다. 다른 사람이 먼저 저장했으면 나중 저장이 실패합니다. API에서 어떤 오류 코드로 응답할지는 TBD입니다.
+- **시간**은 모두 `timestamptz`(UTC 저장)입니다.
+
+## 3. 문서 메타데이터 시드
+
+`backend/scripts/seed_documents.py`가 더미 메타데이터 엑셀(`backend/dummy_data/*.xlsx`)을 `documents`에 넣습니다.
+
+| 원문 열 | 컬럼 | 변환 (PROPOSED) |
+|---|---|---|
+| 문서ID | `doc_key` | 그대로. `id`는 `doc_key`에서 UUIDv5로 계산 → 재실행해도 같은 ID |
+| 문서번호 · 버전 · 문서명 · 문서유형 | `document_number` · `version` · `title` · `document_type` | 그대로 |
+| 승인상태 | `approval_status` | 승인·합성 예시·개선 계획→`APPROVED` (합성 예시·개선 계획은 더미 README §6 제안 수용), 검토중→`IN_REVIEW`, 초안→`DRAFT`, 미승인→`UNAPPROVED` |
+| 공개 구분 | `disclosure_class` | 내부·감사 공개 가능→`AUDIT_DISCLOSABLE`, 제한 공개→`RESTRICTED`, 내부 참고 전용→`INTERNAL_ONLY` |
+| 효력 시작일 · 종료일 | `effective_from` · `effective_to` | 날짜. 종료일 공란은 NULL |
+| 제품ID · Lot ID · 변경번호 | `product_code` · `lot_code` · `change_number` | '공통'·'해당 없음'은 NULL (특정 범위에 한정되지 않음) |
+| 담당부서 · 담당 역할 | `owner_department` · `owner_role` | 그대로 (부서 코드 목록은 TBD) |
+| (파일) | `sha256` · `file_name` | `DOC-xxx_*.docx` 파일이 있으면 SHA-256 계산, 없으면 NULL |
+
+- 표에 없는 값이 나오면 시드가 **멈춥니다**(fail-closed). 새 값은 매핑을 합의한 뒤 추가합니다.
+- **평가용 정답 라벨은 DB에 넣지 않습니다.** 대상 열은 시나리오 관계, 연결 Action Item, 정답셋 구분, 규칙 검증 기대값, 의도된 오류 유형입니다. Rule Engine이 정답을 보고 판정하는 일을 막기 위해서이며, 평가 코드는 엑셀에서 직접 읽습니다.
+- `sha256`이 NULL인 문서(파일 없음)는 DocRef가 완성되지 않아 증빙 선택·공개 승인 대상이 될 수 없습니다.
+
+## 4. 실행 방법 (로컬)
+
+```bash
+cd backend
+pip install -r requirements.txt
+export DATABASE_URL="postgresql+psycopg://<user>:<password>@localhost:5432/<db>"
+alembic upgrade head
+python -m scripts.seed_documents --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx" --files dummy_data
+```
+
+테스트 (저장소 루트에서, **테스트 전용 DB**를 지정. 테이블을 지우고 다시 만듭니다):
+
+```bash
+TEST_DATABASE_URL="postgresql+psycopg://<user>:<password>@localhost:5432/<test_db>" pytest tests/backend
+```
+
+## 5. 아직 정하지 않은 것
+
+| 항목 | 관련 담당 |
+|---|---|
+| 승인상태·공개 구분 코드 값 확정 (contracts §9 "문서 접근 등급 값 형식") | 최윤지, 신예림 |
+| `document_type` → 증빙 유형 코드 매핑 (마스터 데이터 형식) | 유수환, 신예림 |
+| 부서 코드 목록 | 유수환 |
+| AuditSession·EvidenceSelection 상태 값 | 전원 |
+| 검색용 테이블(청크·임베딩, pgvector) | 최윤지가 필요한 데이터 정의 → 신예림이 마이그레이션 |
+| 더미 데이터 저장 경로 확정 (현재 `backend/dummy_data/`) | 전원 |
