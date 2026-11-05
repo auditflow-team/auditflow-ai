@@ -3,7 +3,7 @@
 - 내용·형식 확정 (2026-11-05, 유수환·신예림 합의). 문서별 코드는 DB documents.evidence_type_code에
   저장되며, 시드(scripts/seed_documents.py)가 evidence_code_for()로 채웁니다. 다른 모듈은 DB 칸을 읽습니다.
 - 근거 데이터: backend/dummy_data/ xlsx 문서목록 109건의 문서유형·담당부서 분포.
-- Required Evidence Matrix는 아직 없습니다 (형식 TBD, contracts §9 — 신예림과 합의 후 추가).
+- Required Evidence Matrix: required_codes_for() + MATRIX_VERSION (형식 합의 2026-11-05, 신예림).
 - 부서 매핑은 LLM이 아니라 이 표로 결정합니다 (contracts §0-4, ADR-004).
 """
 
@@ -106,3 +106,28 @@ def departments_for(evidence_codes: list[str]) -> list[tuple[str, str]]:
     if not result:
         result[FALLBACK_DEPARTMENT] = FALLBACK_RULE_ID
     return list(result.items())
+
+
+# ── Required Evidence Matrix ─────────────────────────────────────
+# 요청 증빙 코드 → 함께 제출돼야 할 증빙 코드 (요청 코드 자신 포함). 형식은 신예림과 합의 (2026-11-05).
+# v1: 각 코드는 자기 자신만 필수. 다른 코드를 함께 묶는 규칙(예: DEVIATION → CAPA)은 정상 제출을
+#     BLOCKING하는 오탐이 생겨 넣지 않음 — 필요하면 MATRIX_VERSION을 올려 추가.
+# OTHER는 표에 넣지 않음: OTHER 문서는 필수를 채운 것으로 보지 않으므로(REQ-01), 넣으면 항상 누락이 됨.
+#     → OTHER 요청은 None(사람 확인)으로 감.
+MATRIX_VERSION = "2026-11-05.v1"
+
+REQUIRED_EVIDENCE: dict[str, tuple[str, ...]] = {
+    code: (code,) for code in EVIDENCE_TYPES if code != FALLBACK_EVIDENCE_CODE
+}
+
+
+def required_codes_for(evidence_type_codes: list[str] | tuple[str, ...]) -> tuple[str, ...] | None:
+    """Action Item의 요청 코드 → 필수 증빙 코드 (정렬, 중복 없음).
+
+    - 목록이 비었거나 표에 없는 코드가 하나라도 있으면 None → REQ-01은 POTENTIAL_GAP(사람 확인)
+    - 정말 필수가 없을 때만 () → REQ-01 통과 (v1 표에는 이런 코드가 없음)
+    """
+    codes = list(evidence_type_codes)
+    if not codes or any(c not in REQUIRED_EVIDENCE for c in codes):
+        return None
+    return tuple(sorted({r for c in codes for r in REQUIRED_EVIDENCE[c]}))

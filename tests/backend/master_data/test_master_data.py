@@ -76,3 +76,33 @@ def test_all_109_dummy_documents_get_expected_codes():
         "DOC-093": "TRAINING", "DOC-094": "COA", "DOC-095": "COA", "DOC-096": "CALIBRATION",
         "DOC-097": "STABILITY", "DOC-098": "OTHER", "DOC-099": "OTHER", "DOC-100": "OTHER",
     }
+
+
+# ── Required Evidence Matrix (형식: 신예림과 합의 2026-11-05) ─────────
+
+
+def test_matrix_v1_each_code_requires_itself_and_excludes_other():
+    assert isinstance(md.MATRIX_VERSION, str) and md.MATRIX_VERSION
+    assert set(md.REQUIRED_EVIDENCE) == set(md.EVIDENCE_TYPES) - {"OTHER"}
+    for code, required in md.REQUIRED_EVIDENCE.items():
+        assert code in required  # 요청 코드 자신 포함
+        assert set(required) <= set(md.EVIDENCE_TYPES) - {"OTHER"}  # OTHER는 필수를 채울 수 없음
+
+
+@pytest.mark.parametrize(
+    ("requested", "expected"),
+    [
+        (["VALIDATION"], ("VALIDATION",)),
+        # 정렬·중복 제거
+        (["STABILITY", "DEVIATION", "VALIDATION"], ("DEVIATION", "STABILITY", "VALIDATION")),
+        (["CAPA", "CAPA"], ("CAPA",)),
+        (("COA",), ("COA",)),
+        # None: 빈 목록, 표에 없는 코드가 하나라도 있음
+        ([], None),
+        (["OTHER"], None),
+        (["VALIDATION", "OTHER"], None),
+        (["UNKNOWN"], None),
+    ],
+)
+def test_required_codes_for(requested, expected):
+    assert md.required_codes_for(requested) == expected

@@ -1,11 +1,11 @@
-# 마스터 데이터 — 증빙 유형 · 문서 대응 · 부서 매핑
+# 마스터 데이터 — 증빙 유형 · 문서 대응 · 부서 매핑 · 필수 증빙
 
 | | |
 |---|---|
 | 담당 | 유수환 (도메인 내용) |
 | 코드 | [`backend/app/master_data.py`](../backend/app/master_data.py) |
 | 테스트 | [`tests/backend/master_data/test_master_data.py`](../tests/backend/master_data/test_master_data.py) |
-| 상태 | **내용·형식 확정** (2026-11-05, 유수환·신예림 합의) — 코드 목록·변환 함수·부서 매핑은 이 모듈, 문서별 코드는 DB `documents.evidence_type_code`(시드가 `evidence_code_for()`로 채움, [db-schema](db-schema.md)). **Required Evidence Matrix는 아직 TBD** ([contracts §9](contracts.md#9-미결정-사항--tbd)) |
+| 상태 | **내용·형식 확정** (2026-11-05, 유수환·신예림 합의) — 코드 목록·변환 함수·부서 매핑은 이 모듈, 문서별 코드는 DB `documents.evidence_type_code`(시드가 `evidence_code_for()`로 채움, [db-schema](db-schema.md)). Required Evidence Matrix는 §4 (형식 합의 2026-11-05, v1 내용 확정) |
 
 근거 데이터는 [`backend/dummy_data/`](../backend/dummy_data/README.md) xlsx 문서목록 109건의 문서유형·담당부서 분포입니다.
 
@@ -62,9 +62,40 @@
 - 부서 매핑은 "누가 자료를 모을지"를 정합니다. 문서의 `owner_department`와는 다른 값이며, 두 값을 비교하지 않습니다.
 - 반환값은 `[(부서 코드, 규칙 ID)]`입니다. 규칙 ID는 `department_assignments.rule_id`에 남길 값입니다: `DEPT-<증빙 코드>`, fallback은 `DEPT-FALLBACK-QA`.
 
-## 4. 아직 정하지 않은 것
+## 4. Required Evidence Matrix — `required_codes_for(evidence_type_codes)`
+
+Action Item이 요청한 증빙 코드 → **함께 제출돼야 할 증빙 코드**입니다. 형식은 신예림과 합의했습니다(2026-11-05). 적용(REQ-01)은 Rule Engine(신예림)이 합니다.
+
+```
+Action Item.evidence_type_codes ──required_codes_for()──▶ 필수 코드 (정렬, 요청 코드 자신 포함)
+                                                              │
+제출 문서들의 documents.evidence_type_code ──────────────────────┴──▶ REQ-01: 빠진 코드 → DOC_MISSING
+```
+
+| 입력 | 반환 | REQ-01 처리 (신예림) |
+|---|---|---|
+| 표에 있는 코드만 | 필수 코드 튜플 (정렬, 중복 없음) | 제출 문서 코드에 없으면 `DOC_MISSING` |
+| 빈 목록, 또는 표에 없는 코드가 하나라도 있음 | `None` | `POTENTIAL_GAP` (사람 확인) |
+| 정말 필수가 없음 | `()` | 통과 (v1 표에는 해당 코드 없음) |
+
+- 버전: `MATRIX_VERSION = "2026-11-05.v1"`. 검증 기록(`VALIDATION_RUN`)에 함께 남깁니다. 표를 바꾸면 버전을 올립니다.
+- 제출 문서의 `evidence_type_code`가 NULL이거나 `OTHER`이면 필수를 채운 것으로 보지 않습니다 (REQ-01 쪽 규칙).
+
+**v1 내용: 각 코드는 자기 자신만 필수**
+
+| 요청 코드 | 필수 코드 |
+|---|---|
+| SOP · CHANGE_CONTROL · VALIDATION · STABILITY · DEVIATION · CAPA · MBR · QI · COA · TRAINING · CALIBRATION | 각각 자기 자신 |
+| `OTHER` | 표에 없음 → `None` |
+
+- **자기 자신만이어도 의미가 있습니다.** 요청한 종류의 문서가 실제로 들어 있는지 강제합니다. 예: Validation 결과 요청에 비슷한 SOP(DOC-003 예시값)만 제출하면 VALIDATION이 없어 `DOC_MISSING`. 상호참조 목록(DOC-100, OTHER)만 제출해도 `DOC_MISSING`.
+- **다른 코드를 묶지 않은 이유:** Deviation이 모두 CAPA로 이어지지는 않고(더미 Deviation 17건 중 CAPA가 붙은 사건은 일부), 변경관리가 모두 Validation을 요구하지도 않습니다. 묶으면 정상 제출을 BLOCKING하는 오탐이 생깁니다. Protocol/Report 같은 세부 구분도 v1에서는 하지 않습니다(§1).
+- **`OTHER`를 넣지 않은 이유:** OTHER 문서는 필수를 채울 수 없으므로, 넣으면 항상 누락이 됩니다.
+- 주의: `[VALIDATION, OTHER]`처럼 섞이면 전체가 `None`이 되어 VALIDATION 필수 검사도 사람 확인으로 넘어갑니다.
+- 본문에 적힌 첨부·원자료 누락(DOC-025·041·078)은 Matrix가 아니라 Context Checker가 잡습니다 ([context-checker.md](context-checker.md)).
+
+## 5. 아직 정하지 않은 것
 
 | 항목 | 관련 담당 |
 |---|---|
-| Required Evidence Matrix 형식과 Rule Engine REQ-01을 `evidence_type_code` 기준으로 바꿀지 | 유수환, 신예림 |
 | `documents.owner_department` 값(`Validation`, `생산`)과 부서 코드(`VALIDATION`, `PRODUCTION`)의 표기 차이 — 지금은 비교하는 코드가 없어 영향 없음 | 신예림 |

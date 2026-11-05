@@ -255,6 +255,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 출력 | `action_item_id`, `passed`, `findings[]`, `rule_set_version`, `validated_at` — 각 finding: `error_code`(§4.2), `severity`, `rule_id`, `document`(DocRef \| null), `message` |
 | 조건 | 같은 입력과 같은 `rule_set_version`이면 같은 결과 (재현 가능) — PROPOSED. 문서 정보는 호출자가 보낸 값이 아닌 저장된 값으로 판단 — PROPOSED |
 | 권한 | **신예림**: 선택·제출 시 ACL 검사 |
+| 필수 증빙 기준 (Required Evidence Matrix) — CONFIRMED (2026-11-05, 유수환·신예림) | **유수환**: `app.master_data.required_codes_for(evidence_type_codes)` → 필수 증빙 코드 튜플(정렬, 요청 코드 자신 포함). 빈 목록이거나 표에 없는 코드가 있으면 `None`, 정말 필수가 없을 때만 `()`. 버전 `MATRIX_VERSION`. **신예림**: REQ-01이 제출 문서의 `documents.evidence_type_code`와 비교 — NULL·`OTHER`는 필수를 채운 것으로 보지 않음, `None`이면 `POTENTIAL_GAP`, `()`이면 통과, `MATRIX_VERSION`을 검증 기록에 남김. 내용: [master-data.md §4](master-data.md#4-required-evidence-matrix--required_codes_forevidence_type_codes) |
 | 자율 | 규칙 표현, 실행 순서, Context Checker 구현 (신예림) |
 
 ### C. Release Gate → ZIP Export
@@ -406,7 +407,6 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 역할 전환 UI와 서버 측 actor 전달 방식, 역할 값 목록 | 전원 |
 | 이 문서의 PROPOSED 필드명·경로 확정 | 각 연결 지점의 제공자·사용자 |
 | LangGraph 도입 여부 | 최윤지 (도입 시 다른 모듈과의 연결 지점을 이 문서에 추가) |
-| 마스터 데이터 형식 중 **Required Evidence Matrix** (증빙 유형 코드·부서 매핑표는 2026-11-05 확정: `backend/app/master_data.py`의 코드 12개·변환 함수·부서 매핑, 문서별 코드는 `documents.evidence_type_code`) | 유수환, 신예림 |
 | 문서 접근 등급의 값 형식 (합성 데이터의 공개 구분: `내부·감사 공개 가능` / `제한 공개` / `내부 참고 전용`) | 최윤지, 신예림 |
 | 합성 데이터와 Gold Set의 저장 경로·형식 (합성 문서 v1은 `backend/dummy_data/`에 있음 — PROPOSED, [ADR-009](architecture-decisions.md#adr-009-합성-문서-더미-v1-109건과-저장-위치)) | 전원 |
 | 검색 ACL 허용 범위의 형식 (§5-A) | 신예림, 최윤지 |
