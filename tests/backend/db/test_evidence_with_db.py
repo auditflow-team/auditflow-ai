@@ -1,0 +1,275 @@
+"""증빙 선택·제외·제출·검증 DB 통합 테스트."""
+
+import uuid
+from datetime import date
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import ActionItem, AuditRequest, AuditSession, ErrorTicket, EvidenceSelection
+from app.db.models import Document
+from app.governance.audit_trail import ActorContext, list_events
+from app.governance.evidence import EvidenceError, exclude_evidence, select_evidence, submit_evidence
+from app.governance.rule_engine import DocRef, ValidationScope
+from app.governance.state_machine import InvalidTransition, NotFound, StaleVersion, transition_error_ticket
+
+ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
+SCOPE = ValidationScope(
+    reference_date=date(2026, 11, 5),
+    product_code="P-01",
+    lot_code="L-2507",
+    change_number="CHG-2507",
+    required_document_types=("Validation",),
+)
+
+
+def _new_item(engine, status="ASSIGNED") -> uuid.UUID:
+    with Session(engine) as s, s.begin():
+        sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
+        s.add(sess)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation 자료")
+        s.add(req)
+        s.flush()
+        item = ActionItem(
+            audit_session_id=sess.id, audit_request_id=req.id, title="VR 제출", source="LLM", status=status
+        )
+        s.add(item)
+        s.flush()
+        return item.id
+
+
+def _new_doc(engine, **overrides) -> DocRef:
+    doc_id = uuid.uuid4()
+    values = dict(
+        id=doc_id, doc_key=f"DOC-{doc_id.hex[:6]}", document_number=f"VR-{doc_id.hex[:6]}",
+        version="v1.0", sha256=doc_id.hex * 2, file_name=None, title="Validation Report",
+        document_type="Validation", approval_status="APPROVED", effective_from=date(2025, 8, 1),
+        product_code="P-01", lot_code="L-2507", change_number="CHG-2507", owner_department="VALIDATION",
+        disclosure_class="AUDIT_DISCLOSABLE", raw_metadata={},
+    )  # fmt: skip
+    values.update(overrides)
+    with Session(engine) as s, s.begin():
+        s.add(Document(**values))
+    return DocRef(doc_id, values["version"], values["sha256"])
+
+
+def _select(engine, item_id, ref, **kw):
+    with Session(engine) as s, s.begin():
+        return select_evidence(s, item_id, ref, actor=ACTOR, **kw).id
+
+
+def _submit(engine, item_id, scope=SCOPE, **kw):
+    with Session(engine) as s, s.begin():
+        return submit_evidence(s, item_id, scope, actor=ACTOR, **kw)
+
+
+def _status(engine, item_id) -> str:
+    with Session(engine) as s:
+        return s.get(ActionItem, item_id).status
+
+
+def _tickets(engine, item_id) -> list[ErrorTicket]:
+    with Session(engine) as s:
+        return list(s.scalars(select(ErrorTicket).where(ErrorTicket.action_item_id == item_id)))
+
+
+def _event_types(engine, item_id) -> list[str]:
+    with Session(engine) as s:
+        sid = s.get(ActionItem, item_id).audit_session_id
+        return [e.event_type for e in list_events(s, audit_session_id=sid, limit=500)]
+
+
+def _move_ticket_to_recheck(engine, ticket_id):
+    for to in ("ASSIGNED", "FIX_IN_PROGRESS", "RECHECK"):
+        with Session(engine) as s, s.begin():
+            transition_error_ticket(s, ticket_id, to, actor=ACTOR, assigned_department="VALIDATION")
+
+
+# ---------- 선택 · 제외 ----------
+
+
+def test_first_selection_starts_collecting_and_keeps_snapshot(migrated_db):
+    item_id = _new_item(migrated_db)
+    ref = _new_doc(migrated_db)
+    sel_id = _select(migrated_db, item_id, ref)
+    assert _status(migrated_db, item_id) == "COLLECTING"
+    with Session(migrated_db) as s:
+        sel = s.get(EvidenceSelection, sel_id)
+        assert (sel.document_version, sel.document_sha256, sel.status) == (ref.version, ref.sha256, "SELECTED")
+        assert sel.selected_by == ACTOR.actor_id
+    assert _event_types(migrated_db, item_id) == ["EVIDENCE_SELECTED"]
+
+
+def test_manual_attachment_is_recorded_as_attached(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db), attached_manually=True)
+    assert _event_types(migrated_db, item_id) == ["EVIDENCE_ATTACHED"]
+
+
+def test_selection_is_rejected_when_invalid(migrated_db):
+    item_id = _new_item(migrated_db)
+    ref = _new_doc(migrated_db)
+    _select(migrated_db, item_id, ref)
+    with pytest.raises(EvidenceError, match="이미"):
+        _select(migrated_db, item_id, ref)
+    with pytest.raises(NotFound):
+        _select(migrated_db, item_id, DocRef(uuid.uuid4(), "v1.0", "a" * 64))
+    with pytest.raises(EvidenceError, match="해시"):
+        _select(migrated_db, item_id, DocRef(_new_doc(migrated_db, sha256=None).document_id, "v1.0", None))
+    draft_item = _new_item(migrated_db, status="DRAFT")
+    with pytest.raises(EvidenceError, match="DRAFT"):
+        _select(migrated_db, draft_item, ref)
+
+
+def test_exclude_needs_reason_and_excluded_doc_is_not_validated(migrated_db):
+    item_id = _new_item(migrated_db)
+    good = _new_doc(migrated_db)
+    bad = _new_doc(migrated_db, approval_status="DRAFT")
+    _select(migrated_db, item_id, good)
+    _select(migrated_db, item_id, bad)
+    with Session(migrated_db) as s:
+        with pytest.raises(EvidenceError, match="사유"):
+            exclude_evidence(s, item_id, bad.document_id, actor=ACTOR, reason=" ")
+    with Session(migrated_db) as s, s.begin():
+        exclude_evidence(s, item_id, bad.document_id, actor=ACTOR, reason="초안 문서")
+
+    result = _submit(migrated_db, item_id)
+    assert result.validation.passed
+    assert result.action_item_status == "QA_REVIEW"
+    assert "EVIDENCE_EXCLUDED" in _event_types(migrated_db, item_id)
+
+
+def test_excluded_doc_can_be_selected_again(migrated_db):
+    item_id = _new_item(migrated_db)
+    ref = _new_doc(migrated_db)
+    first = _select(migrated_db, item_id, ref)
+    with Session(migrated_db) as s, s.begin():
+        exclude_evidence(s, item_id, ref.document_id, actor=ACTOR, reason="잘못 고름")
+    assert _select(migrated_db, item_id, ref) == first  # 같은 행을 되살림
+    with Session(migrated_db) as s:
+        sel = s.get(EvidenceSelection, first)
+        assert (sel.status, sel.exclusion_reason) == ("SELECTED", None)
+
+
+# ---------- 제출 · 검증 ----------
+
+
+def test_valid_submission_goes_to_qa_review(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+    result = _submit(migrated_db, item_id)
+    assert result.validation.passed and result.created_tickets == ()
+    assert _status(migrated_db, item_id) == "QA_REVIEW"
+    assert _event_types(migrated_db, item_id)[-2:] == ["EVIDENCE_SUBMITTED", "VALIDATION_RUN"]
+    with Session(migrated_db) as s:
+        assert {sel.status for sel in s.scalars(select(EvidenceSelection))} == {"SUBMITTED"}
+
+
+def test_blocking_finding_creates_ticket_and_returns_to_collecting(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db, approval_status="DRAFT"))
+    result = _submit(migrated_db, item_id)
+    assert not result.validation.passed
+    assert result.action_item_status == "COLLECTING"
+    [ticket] = _tickets(migrated_db, item_id)
+    assert (ticket.error_code, ticket.severity, ticket.status) == ("UNAPPROVED", "BLOCKING", "OPEN")
+    assert ticket.rule_set_version == result.validation.rule_set_version
+
+
+def test_resubmitting_same_error_does_not_duplicate_tickets(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db, approval_status="DRAFT"))
+    _submit(migrated_db, item_id)
+    second = _submit(migrated_db, item_id)
+    assert second.created_tickets == ()
+    assert len(_tickets(migrated_db, item_id)) == 1
+
+
+def test_fix_loop_resolves_ticket_and_reaches_qa_review(migrated_db):
+    item_id = _new_item(migrated_db)
+    bad = _new_doc(migrated_db, approval_status="DRAFT")
+    _select(migrated_db, item_id, bad)
+    [ticket_id] = _submit(migrated_db, item_id).created_tickets
+
+    _move_ticket_to_recheck(migrated_db, ticket_id)  # 담당 부서가 고쳤다고 표시
+    with Session(migrated_db) as s, s.begin():
+        exclude_evidence(s, item_id, bad.document_id, actor=ACTOR, reason="승인본으로 교체")
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+
+    result = _submit(migrated_db, item_id)
+    assert result.resolved_tickets == (ticket_id,)
+    assert result.action_item_status == "QA_REVIEW"
+    [ticket] = _tickets(migrated_db, item_id)
+    assert ticket.status == "RESOLVED"
+
+
+def test_recheck_with_same_error_goes_back_to_fix(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db, approval_status="DRAFT"))
+    [ticket_id] = _submit(migrated_db, item_id).created_tickets
+    _move_ticket_to_recheck(migrated_db, ticket_id)  # 고쳤다고 했지만 실제로는 그대로
+
+    result = _submit(migrated_db, item_id)
+    assert result.reopened_tickets == (ticket_id,)
+    assert result.action_item_status == "COLLECTING"
+    assert _tickets(migrated_db, item_id)[0].status == "FIX_IN_PROGRESS"
+
+
+def test_open_ticket_still_blocks_even_if_error_is_gone(migrated_db):
+    # 티켓을 RECHECK로 옮기지 않으면, 오류가 사라져도 사람이 확인하기 전까지 QA로 가지 않음
+    item_id = _new_item(migrated_db)
+    bad = _new_doc(migrated_db, approval_status="DRAFT")
+    _select(migrated_db, item_id, bad)
+    _submit(migrated_db, item_id)
+    with Session(migrated_db) as s, s.begin():
+        exclude_evidence(s, item_id, bad.document_id, actor=ACTOR, reason="교체")
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+    result = _submit(migrated_db, item_id)
+    assert result.validation.passed
+    assert result.action_item_status == "COLLECTING"
+
+
+def test_nothing_selected_is_doc_missing(migrated_db):
+    item_id = _new_item(migrated_db, status="COLLECTING")
+    result = _submit(migrated_db, item_id)
+    assert [t.error_code for t in _tickets(migrated_db, item_id)] == ["DOC_MISSING"]
+    assert result.action_item_status == "COLLECTING"
+
+
+def test_warning_creates_ticket_but_does_not_block(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+    result = _submit(migrated_db, item_id, scope=ValidationScope(reference_date=date(2026, 11, 5)))
+    [ticket] = _tickets(migrated_db, item_id)
+    assert (ticket.error_code, ticket.severity) == ("POTENTIAL_GAP", "WARNING")
+    assert result.action_item_status == "QA_REVIEW"
+
+
+def test_hash_differing_from_registry_is_wrong_version(migrated_db):
+    item_id = _new_item(migrated_db)
+    ref = _new_doc(migrated_db)
+    _select(migrated_db, item_id, DocRef(ref.document_id, ref.version, "f" * 64))
+    _submit(migrated_db, item_id)
+    assert "WRONG_VERSION" in {t.error_code for t in _tickets(migrated_db, item_id)}
+
+
+def test_stale_version_changes_nothing(migrated_db):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db))
+    with pytest.raises(StaleVersion):
+        _submit(migrated_db, item_id, expected_row_version=1)
+    assert _status(migrated_db, item_id) == "COLLECTING"
+    assert "VALIDATION_RUN" not in _event_types(migrated_db, item_id)
+
+
+def test_cannot_submit_or_change_evidence_outside_collecting(migrated_db):
+    item_id = _new_item(migrated_db)
+    ref = _new_doc(migrated_db)
+    _select(migrated_db, item_id, ref)
+    _submit(migrated_db, item_id)  # → QA_REVIEW
+    with pytest.raises(InvalidTransition):
+        _submit(migrated_db, item_id)
+    with pytest.raises(EvidenceError):
+        _select(migrated_db, item_id, _new_doc(migrated_db))
