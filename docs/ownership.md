@@ -85,6 +85,8 @@
 | 모듈 설명 문서: `docs/db-schema.md`, `docs/rule-engine.md`, `docs/audit-trail.md`, `docs/state-machine.md`, `docs/release-gate.md`, `docs/evidence.md`, `docs/context-checker.md`, `docs/queries.md` | 신예림 | 2026-11-05 |
 | `backend/requirements.txt`, `backend/scripts/__init__.py`, `tests/backend/conftest.py` | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/master_data.py`, `tests/backend/master_data/`, 모듈 설명 문서 `docs/master-data.md` | 유수환 | 2026-11-05 |
+| `backend/app/main.py`, `backend/app/api/__init__.py`·`deps.py`·`errors.py`·`health.py`, `tests/backend/api/test_app.py` (공통 API 앱, [ADR-010](architecture-decisions.md#adr-010-backend-공통-api-앱-구조와-담당자별-라우터)) | 공용 (처음 추가: 신예림) | 2026-11-05 |
+| `backend/app/api/<영역>.py` 라우터 | 각 담당자. 처음 만들 때 이 표에 등록 | — |
 
 ## 5. 담당자 자율 영역
 

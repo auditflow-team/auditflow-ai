@@ -1,0 +1,61 @@
+# Backend API 공통 앱 사용법 (초안)
+
+공용 (처음 추가: 신예림) · 상태: **초안** · 결정 기록: [ADR-010](architecture-decisions.md#adr-010-backend-공통-api-앱-구조와-담당자별-라우터) (검토 중)
+
+## 1. 실행
+
+```bash
+cd backend
+pip install -r requirements.txt
+export DATABASE_URL="postgresql+psycopg://<user>:<password>@localhost:5432/<db>"
+uvicorn app.main:app --reload            # http://localhost:8000/docs 에서 API 문서 확인
+curl http://localhost:8000/api/v1/health
+```
+
+## 2. 라우터 추가하기 (각 담당자)
+
+```python
+# backend/app/api/<영역>.py
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.api.deps import TransactionalRoute, get_actor, get_db
+from app.governance.audit_trail import ActorContext
+
+router = APIRouter(route_class=TransactionalRoute, tags=["<영역>"])   # route_class 필수
+
+@router.post("/things")
+def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
+    ...   # 업무 변경 + record_event(...)  → commit은 하지 않음
+    return {...}
+```
+
+그다음 `backend/app/main.py`의 `ROUTERS`에 `<영역>.router`를 한 줄 추가하고, [ownership.md §4](ownership.md#4-폴더-담당)에 파일을 등록합니다.
+
+- **commit하지 마세요.** `TransactionalRoute`가 처리기가 정상으로 끝나면 응답을 돌려주기 **전에** commit합니다. 예외가 나면 commit하지 않습니다(전부 취소). commit이 실패하면 성공 응답 대신 오류가 나갑니다.
+- 왜 `get_db`의 `yield` 뒤에서 commit하지 않는가: FastAPI는 `yield` 뒤 코드를 응답을 만든 뒤에 실행합니다. 그래서 commit이 실패해도 클라이언트가 200을 받습니다(직접 확인함).
+
+## 3. 오류 응답
+
+모든 오류는 contracts §2 형식입니다. 모든 응답 헤더에 `X-Request-ID`가 붙습니다(요청에 있으면 그 값).
+
+```json
+{ "error": { "code": "INVALID_STATE_TRANSITION", "message": "...", "details": {}, "request_id": "..." } }
+```
+
+| 예외 | HTTP | code | 비고 |
+|---|---|---|---|
+| `ApiError(status, code, message, details)` | 지정값 | 지정값 | 라우터에서 직접 낼 때 |
+| `state_machine.NotFound`, `release_gate.NotFound`, 없는 경로 | 404 | `NOT_FOUND` | **PROPOSED** (contracts §2 표의 404 코드가 비어 있음) |
+| `InvalidTransition`(`EvidenceError` 포함), `release_gate.InvalidStateTransition` | 409 | `INVALID_STATE_TRANSITION` | contracts §2 |
+| `StaleVersion` (동시 수정 충돌) | 409 | `INVALID_STATE_TRANSITION` + `details.reason = "STALE_VERSION"` | **PROPOSED** (전용 코드는 TBD) |
+| `release_gate.HashMismatch` / `VersionMismatch` | 409 | `HASH_MISMATCH` / `VERSION_MISMATCH` | contracts §3.2·§4.5 |
+| 입력 검증 실패, `QueryError`, `ReleaseError` | 422 | `VALIDATION_ERROR` | **PROPOSED** (contracts §2 표의 422 코드가 비어 있음) |
+| 요청 주체 없음 | 403 | `ACCESS_DENIED` | contracts §2 |
+| 그 밖의 예외 | 500 | `INTERNAL_ERROR` | 내부 정보(SQL·스택)는 응답에 넣지 않고 로그에만 |
+
+다른 담당자의 도메인 예외는 `backend/app/api/errors.py`의 `DOMAIN_ERRORS`에 한 줄씩 추가합니다.
+
+## 4. 요청 주체 (MOCK)
+
+`get_actor`는 **임시로** 헤더에서 읽습니다: `X-Actor-Id`(필수), `X-Actor-Role`(필수), `X-Actor-Department`(선택). 서버에 actor를 전달하는 방식과 역할 값은 contracts §1·§9에서 TBD입니다. 로그인 없는 시뮬레이션이라 값을 검증하지 않습니다. 정해지면 이 함수만 바꿉니다.

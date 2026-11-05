@@ -1,0 +1,92 @@
+"""공통 오류 응답 (contracts §2): {"error": {"code", "message", "details", "request_id"}}.
+
+모든 응답 헤더에 X-Request-ID를 붙입니다. 요청에 X-Request-ID가 있으면 그 값을 씁니다.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.governance import release_gate, state_machine
+from app.governance.queries import QueryError
+
+logger = logging.getLogger(__name__)
+
+# contracts §2 표에서 404·422 코드는 비어 있습니다. 아래 두 값은 PROPOSED입니다 (팀 합의 필요).
+NOT_FOUND = "NOT_FOUND"
+VALIDATION_ERROR = "VALIDATION_ERROR"
+
+
+class ApiError(Exception):
+    """라우터에서 직접 내는 API 오류."""
+
+    def __init__(self, status: int, code: str, message: str, details: dict | None = None):
+        super().__init__(message)
+        self.status, self.code, self.message, self.details = status, code, message, details or {}
+
+
+# 도메인 예외 → (HTTP 상태, 코드, details). 위에서부터 먼저 맞는 것을 씁니다 (하위 클래스를 먼저).
+DOMAIN_ERRORS: list[tuple[type[Exception], int, str, dict]] = [
+    (state_machine.StaleVersion, 409, "INVALID_STATE_TRANSITION", {"reason": "STALE_VERSION"}),  # 전용 코드 TBD
+    (state_machine.NotFound, 404, NOT_FOUND, {}),
+    (state_machine.InvalidTransition, 409, "INVALID_STATE_TRANSITION", {}),  # EvidenceError 포함
+    (release_gate.NotFound, 404, NOT_FOUND, {}),
+    (release_gate.HashMismatch, 409, "HASH_MISMATCH", {}),  # contracts §3.2
+    (release_gate.VersionMismatch, 409, "VERSION_MISMATCH", {}),
+    (release_gate.InvalidStateTransition, 409, "INVALID_STATE_TRANSITION", {}),
+    (release_gate.ReleaseError, 422, VALIDATION_ERROR, {}),
+    (QueryError, 422, VALIDATION_ERROR, {}),
+]
+
+
+def _request_id(request: Request) -> str:
+    return getattr(request.state, "request_id", "") or ""
+
+
+def error_response(request: Request, status: int, code: str, message: str, details: dict | None = None):
+    body = {"error": {"code": code, "message": message, "details": details or {}, "request_id": _request_id(request)}}
+    return JSONResponse(status_code=status, content=body, headers={"X-Request-ID": _request_id(request)})
+
+
+def install(app: FastAPI) -> None:
+    @app.middleware("http")
+    async def request_id_middleware(request: Request, call_next):
+        request.state.request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    @app.exception_handler(ApiError)
+    async def _api_error(request: Request, exc: ApiError):
+        return error_response(request, exc.status, exc.code, exc.message, exc.details)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation(request: Request, exc: RequestValidationError):
+        return error_response(request, 422, VALIDATION_ERROR, "입력 값이 올바르지 않습니다", {"errors": exc.errors()})
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http(request: Request, exc: StarletteHTTPException):
+        code = NOT_FOUND if exc.status_code == 404 else f"HTTP_{exc.status_code}"
+        return error_response(request, exc.status_code, code, str(exc.detail))
+
+    for exc_type, status, code, details in DOMAIN_ERRORS:
+
+        def make(status=status, code=code, details=details):
+            async def _domain(request: Request, exc: Exception):
+                return error_response(request, status, code, str(exc), details)
+
+            return _domain
+
+        app.add_exception_handler(exc_type, make())
+
+    @app.exception_handler(Exception)
+    async def _unexpected(request: Request, exc: Exception):
+        # 내부 정보(스택, SQL 등)는 응답에 넣지 않고 로그에만 남깁니다
+        logger.exception("처리하지 못한 오류 (request_id=%s)", _request_id(request))
+        return error_response(request, 500, "INTERNAL_ERROR", "서버 오류가 발생했습니다")
