@@ -81,8 +81,8 @@
 | `backend/app/db/` (모델·enum·세션), `backend/alembic/`, `backend/alembic.ini` | 신예림 | 2026-11-05 |
 | `backend/scripts/seed_documents.py` | 신예림 | 2026-11-05 |
 | `tests/backend/db/` | 신예림 | 2026-11-05 |
-| `backend/app/governance/`, `backend/scripts/evaluate_rules.py`, `tests/backend/rules/`, `tests/backend/governance/` | 신예림 | 2026-11-05 |
-| 모듈 설명 문서: `docs/db-schema.md`, `docs/rule-engine.md`, `docs/audit-trail.md`, `docs/state-machine.md`, `docs/release-gate.md`, `docs/evidence.md` | 신예림 | 2026-11-05 |
+| `backend/app/governance/`, `backend/scripts/evaluate_rules.py`, `backend/scripts/evaluate_context.py`, `tests/backend/rules/`, `tests/backend/governance/` | 신예림 | 2026-11-05 |
+| 모듈 설명 문서: `docs/db-schema.md`, `docs/rule-engine.md`, `docs/audit-trail.md`, `docs/state-machine.md`, `docs/release-gate.md`, `docs/evidence.md`, `docs/context-checker.md` | 신예림 | 2026-11-05 |
 | `backend/requirements.txt`, `backend/scripts/__init__.py`, `tests/backend/conftest.py` | 공용 (처음 추가: 신예림) | 2026-11-05 |
 
 ## 5. 담당자 자율 영역

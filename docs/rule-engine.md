@@ -30,7 +30,7 @@
 
 - **심각도:** `POTENTIAL_GAP`만 WARNING이고 나머지는 BLOCKING입니다 (contracts §4.2 PROPOSED).
 - **필수 증빙 기준:** 지금은 문서 유형 이름 목록으로 받습니다. 마스터 데이터 형식이 정해지면 증빙 유형 코드로 바꿉니다 (contracts §9 TBD).
-- **이번 버전에 없는 것:** 문서 본문을 봐야 하는 누락 판정(첨부·원자료 일부 누락 → `DOC_MISSING`, 더미 README §5 제안 수용)은 Context Checker(예정)가 맡습니다.
+- **이번 버전에 없는 것:** 문서 본문을 봐야 하는 누락 판정(첨부·원자료 일부 누락 → `DOC_MISSING`, 더미 README §5 제안 수용)은 Context Checker가 맡습니다 ([context-checker.md](context-checker.md)).
 
 ## 3. 더미 데이터 평가
 

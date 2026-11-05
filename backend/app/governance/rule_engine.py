@@ -7,7 +7,7 @@
 - 같은 입력과 같은 RULE_SET_VERSION이면 항상 같은 결과를 냅니다 (재현 가능).
 
 이번 버전은 문서 '메타데이터'로 판정할 수 있는 규칙만 있습니다. 문서 본문을 봐야 하는
-누락(예: 첨부·원자료 일부 누락)은 Context Checker(예정)가 POTENTIAL_GAP으로 다룹니다.
+누락(예: 첨부·원자료 일부 누락)은 Context Checker(context_checker.py)가 DOC_MISSING으로 판정합니다.
 """
 
 from __future__ import annotations
