@@ -1,8 +1,8 @@
 /**
- * ⚠️ MOCK — 마스터 데이터(증빙 유형, 부서 매핑표) 예시입니다.
- * 실제 데이터 형식은 contracts §9에서 TBD (유수환·신예림 합의 예정)이고,
- * 실제 부서 매핑은 백엔드의 Python 규칙이 결정합니다 (contracts §0-4).
- * 값은 합성 데이터 backend/dummy_data/ xlsx의 문서유형·담당부서 분포를 따랐습니다.
+ * ⚠️ MOCK — 마스터 데이터(증빙 유형, 부서 매핑표)의 프론트 복사본입니다.
+ * 내용은 backend/app/master_data.py와 같습니다 (2026-11-05 확정, 코드 12개).
+ * 백엔드 API가 생기기 전까지 화면과 MOCK 서버가 이 값을 씁니다. 바꿀 때는 두 파일을 함께 바꿉니다.
+ * 실제 부서 매핑은 백엔드의 Python 규칙이 결정합니다 (contracts §0-4). 형식은 contracts §9 PROPOSED.
  */
 
 export interface EvidenceTypeOption {
@@ -21,6 +21,10 @@ export const MOCK_EVIDENCE_TYPES: EvidenceTypeOption[] = [
   { code: "CAPA", label: "CAPA", keywords: ["capa", "시정", "예방조치"] },
   { code: "MBR", label: "MBR", keywords: ["mbr", "제조기록", "batch record", "배치 기록"] },
   { code: "QI", label: "QI", keywords: ["qi", "품질 이슈", "quality issue"] },
+  { code: "COA", label: "CoA", keywords: ["coa", "시험성적서", "certificate of analysis"] },
+  { code: "TRAINING", label: "교육 기록", keywords: ["교육 기록", "교육기록", "training"] },
+  { code: "CALIBRATION", label: "교정 기록", keywords: ["교정 기록", "교정 성적서", "calibration"] },
+  { code: "OTHER", label: "기타", keywords: [] }, // 추출 키워드 없음 — 사용자가 직접 고를 때만
 ];
 
 export const MOCK_DEPARTMENTS: Record<string, string> = {
@@ -39,7 +43,14 @@ export const MOCK_DEPARTMENT_RULES: Record<string, string> = {
   CAPA: "QA",
   MBR: "PRODUCTION",
   QI: "QA",
+  COA: "PRODUCTION",
+  TRAINING: "PRODUCTION",
+  CALIBRATION: "VALIDATION",
+  OTHER: "QA",
 };
+
+/** 매핑에 없는 코드·빈 코드 → QA (backend FALLBACK_DEPARTMENT와 같음) */
+export const MOCK_FALLBACK_DEPARTMENT = "QA";
 
 export const evidenceLabel = (code: string) => MOCK_EVIDENCE_TYPES.find((t) => t.code === code)?.label ?? code;
 export const departmentLabel = (code: string) => MOCK_DEPARTMENTS[code] ?? code;
