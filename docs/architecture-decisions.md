@@ -27,6 +27,7 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 | ADR-007 | 업무 파이프라인 v0.2 (12단계) | 검토 중 | 2026-11-04 |
 | ADR-008 | Frontend 기본 구조와 공용 경로 | 검토 중 | 2026-11-04 |
 | ADR-009 | 합성 문서 더미 v1 (109건)과 저장 위치 | 검토 중 | 2026-11-05 |
+| ADR-010 | Backend 공통 API 앱 구조와 담당자별 라우터 | 검토 중 | 2026-11-05 |
 
 ---
 
@@ -300,6 +301,31 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 - 승인상태 `합성 예시`·`개선 계획` → 발효로 판정, `초안`·`검토중`·`미승인` → `UNAPPROVED` (신예림)
 - 메타데이터 필터에서 값이 `공통`·`해당 없음`인 문서는 필터 통과 (최윤지)
 - Gold Set G048: 정답 DOC-109, DOC-075·076·090은 hard negative (최윤지)
+
+---
+
+## ADR-010. Backend 공통 API 앱 구조와 담당자별 라우터
+
+- **상태**: 검토 중
+- **날짜**: 2026-11-05
+- **관련 PR**: #
+
+### 내용
+- FastAPI 앱 하나(`backend/app/main.py`)를 두고, 담당자별 라우터 파일(`backend/app/api/<영역>.py`)을 `ROUTERS`에 한 줄씩 등록합니다 (ADR-001 스택 범위 안). 공통 앱은 신예림이 먼저 구성했습니다 (2026-11-05 최윤지 제안, 팀 합의).
+- **요청 1건 = 트랜잭션 1개**: 모든 라우터는 `TransactionalRoute`를 써서, 처리기가 정상으로 끝나면 **응답을 돌려주기 전에** commit합니다. commit이 실패하면 성공 응답 대신 오류가 나갑니다 (contracts §5-D).
+- 오류는 contracts §2 형식으로 통일하고, 모든 응답에 `X-Request-ID`를 붙입니다. 도메인 예외는 공통 표(`DOMAIN_ERRORS`)에서 HTTP 상태·코드로 바꿉니다.
+- 요청 주체(actor)는 **임시로** 헤더(`X-Actor-Id`, `X-Actor-Role`, `X-Actor-Department`)에서 읽습니다 (MOCK, contracts §1 TBD).
+- 추가 의존성: `fastapi`, `uvicorn`, `httpx`(테스트용).
+
+### 배경
+- PDF Parser(최윤지)와 Context Checker·Rule Engine(신예림)을 실제 증빙 제출에서 함께 호출하려면 API 서버가 필요합니다.
+- 진입점은 한 명이 먼저 만들고 각자 독립 라우터에서 작업해야 충돌이 적습니다.
+- FastAPI의 `yield` 의존성에서 commit하면, commit이 실패해도 클라이언트는 200을 받는 것을 확인했습니다(정리 코드가 응답 뒤에 실행됨). 그래서 commit 위치를 라우트 처리기 안(응답 직전)으로 옮겼습니다.
+
+### 영향
+- 각 담당자는 자기 라우터 파일을 만들고 `ROUTERS`에 등록합니다. 사용법은 [api.md](api.md).
+- 404·422의 오류 코드(`NOT_FOUND`, `VALIDATION_ERROR`)와 동시 수정 충돌 표시(`409 INVALID_STATE_TRANSITION` + `details.reason = STALE_VERSION`)는 **PROPOSED**입니다. contracts §2·§4.5에 반영할지 팀이 합의해야 합니다.
+- `ai/`(최윤지) 패키지를 백엔드에서 import하는 경로 설정은 검색 라우터를 연결할 때 정합니다.
 
 ---
 

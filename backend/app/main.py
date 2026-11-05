@@ -1,0 +1,35 @@
+"""AuditFlow AI 백엔드 API 진입점 (공용, 처음 추가: 신예림).
+
+실행 (backend/ 폴더에서):  DATABASE_URL=... uvicorn app.main:app --reload
+
+라우터 등록: 각 담당자는 자기 라우터 파일(app/api/<영역>.py)을 만들고 아래 ROUTERS에 한 줄만 추가합니다.
+모든 라우터는 APIRouter(route_class=TransactionalRoute)로 만들어, 요청 1건 = 트랜잭션 1개를 지킵니다.
+"""
+
+from fastapi import FastAPI
+
+from app.api import errors, health
+
+API_PREFIX = "/api/v1"  # contracts §2
+
+ROUTERS = [
+    health.router,  # 공용: 상태 확인
+    # 신예림: 증빙·검증·Error Ticket·QA·Release Gate (예정)
+    # 최윤지: 검색·파서 (예정)
+    # 유수환: Action Item·부서 매핑·ZIP Export (예정)
+]
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="AuditFlow AI API",
+        description="SIMULATION / NOT FOR REGULATORY USE — 합성 데이터 기반 시뮬레이션",
+        version="0.1.0",
+    )
+    errors.install(app)
+    for router in ROUTERS:
+        app.include_router(router, prefix=API_PREFIX)
+    return app
+
+
+app = create_app()

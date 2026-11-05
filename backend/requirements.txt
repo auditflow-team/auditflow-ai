@@ -1,9 +1,12 @@
 # Backend Python 의존성 (초안)
 # 공용 파일입니다. 새 패키지를 추가하면 PR에 이유를 적고 관련 담당자에게 미리 알리세요.
-# 현재 항목은 DB 스키마·마이그레이션·시드(신예림)에 필요한 것만 넣었습니다.
+# DB 스키마·마이그레이션·시드(신예림)와 공통 API 앱(공용, 처음 추가: 신예림)에 필요한 것만 넣었습니다.
 
 sqlalchemy>=2.0,<2.1
 alembic>=1.13,<2
 psycopg[binary]>=3.2,<4
 openpyxl>=3.1,<4      # 문서 메타데이터 엑셀 시드용
+fastapi>=0.115,<1     # API 서버 (README 기술 스택)
+uvicorn>=0.30,<1      # API 서버 실행
+httpx>=0.27,<1        # 테스트: FastAPI TestClient가 사용
 pytest>=8,<9
