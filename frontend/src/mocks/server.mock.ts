@@ -9,7 +9,7 @@
 import { ApiError } from "@/shared/api/client";
 import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
 import { MOCK_ACTION_ITEMS, MOCK_MESSAGES, MOCK_SESSION, mockDelay, type MockMessage } from "./index";
-import { MOCK_DEPARTMENT_RULES, MOCK_EVIDENCE_TYPES, evidenceLabel } from "./masterData.mock";
+import { MOCK_DEPARTMENT_RULES, MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, evidenceLabel } from "./masterData.mock";
 
 const db = {
   messages: [...MOCK_MESSAGES],
@@ -37,8 +37,10 @@ function extract(text: string): { title: string; description: string; evidence_t
   return hits.map((t) => ({ title: `${t.label} 자료`, description: text, evidence_type_codes: [t.code] }));
 }
 
+/** backend master_data.departments_for와 같은 규칙: 매핑에 없는 코드·빈 목록 → QA */
 function mapDepartments(codes: string[]) {
-  return [...new Set(codes.map((c) => MOCK_DEPARTMENT_RULES[c]).filter(Boolean))];
+  const depts = codes.map((c) => MOCK_DEPARTMENT_RULES[c] ?? MOCK_FALLBACK_DEPARTMENT);
+  return [...new Set(depts.length ? depts : [MOCK_FALLBACK_DEPARTMENT])];
 }
 
 export const mockServer = {
