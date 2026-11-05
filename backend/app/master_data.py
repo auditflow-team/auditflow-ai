@@ -1,9 +1,9 @@
 """마스터 데이터 — 증빙 유형 코드, 문서 → 증빙 코드 대응, 부서 매핑표 (담당: 유수환).
 
-- 도메인 내용은 확정(2026-11-05), 다른 모듈과 함께 쓰는 **형식은 PROPOSED**입니다
-  (contracts §9 "마스터 데이터 형식", ownership §8). 신예림과 합의되면 확정으로 바꿉니다.
+- 내용·형식 확정 (2026-11-05, 유수환·신예림 합의). 문서별 코드는 DB documents.evidence_type_code에
+  저장되며, 시드(scripts/seed_documents.py)가 evidence_code_for()로 채웁니다. 다른 모듈은 DB 칸을 읽습니다.
 - 근거 데이터: backend/dummy_data/ xlsx 문서목록 109건의 문서유형·담당부서 분포.
-- Required Evidence Matrix는 아직 없습니다 (신예림과 형식 합의 후 추가).
+- Required Evidence Matrix는 아직 없습니다 (형식 TBD, contracts §9 — 신예림과 합의 후 추가).
 - 부서 매핑은 LLM이 아니라 이 표로 결정합니다 (contracts §0-4, ADR-004).
 """
 
