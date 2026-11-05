@@ -171,6 +171,7 @@ def test_metadata_rules_against_dummy_labels():
         "원자료 일부 누락",
     }
     assert report.metadata_recall == 1.0
+    assert report.sheet_codes_checked, "엑셀 기대 오류 코드 열 이름이 바뀌었으면 EXPECTED_CODE_COLUMN도 고치세요"
     # 범위 밖 문서도 숨기지 않고 전체 지표에 FN으로 들어가야 함
     assert report.fn == len(report.out_of_scope())
     assert all(o.expected_code == RuleErrorCode.DOC_MISSING for o in report.out_of_scope())

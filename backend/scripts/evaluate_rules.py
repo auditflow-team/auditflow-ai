@@ -53,7 +53,7 @@ INTENDED_ERROR_TO_CODE: dict[str, RuleErrorCode] = {
 # 문서 본문을 봐야 알 수 있는 오류 유형 → 메타데이터 규칙 범위 밖 (Context Checker 예정)
 NOT_DETECTABLE_BY_METADATA = frozenset({"필수 첨부 누락", "원자료 일부 누락"})
 # 엑셀에 이 열이 있으면 위 매핑과 같은지 대조합니다 (정답 라벨이므로 DB에는 넣지 않음)
-EXPECTED_CODE_COLUMN = "기대 오류 코드 (PROPOSED)"
+EXPECTED_CODE_COLUMN = "기대 오류 코드"
 
 
 @dataclass
@@ -76,6 +76,7 @@ class DocOutcome:
 @dataclass
 class Report:
     outcomes: list[DocOutcome]
+    sheet_codes_checked: bool = False  # 엑셀 기대 오류 코드 열과 대조했는지
 
     def _count(self, expected: bool, predicted: bool) -> int:
         return sum(1 for o in self.outcomes if o.expected_fail == expected and o.predicted_fail == predicted)
@@ -135,6 +136,7 @@ def evaluate(metadata: Path) -> Report:
         for r in records
     }
     outcomes = []
+    sheet_codes_checked = bool(rows) and EXPECTED_CODE_COLUMN in rows[0].values
     for row, record in zip(rows, records, strict=True):
         expected = str(row.values["규칙 검증 기대값"]).strip()
         if expected not in {"PASS", "FAIL"}:
@@ -160,7 +162,7 @@ def evaluate(metadata: Path) -> Report:
                 predicted_codes={f.error_code for f in findings if f.severity == Severity.BLOCKING},
             )
         )
-    return Report(outcomes)
+    return Report(outcomes, sheet_codes_checked)
 
 
 def format_report(report: Report) -> str:
@@ -172,6 +174,8 @@ def format_report(report: Report) -> str:
         f"[전체] 정밀도(Precision) {report.precision:.3f} · 재현율(Recall) {report.recall:.3f}",
         f"[메타데이터 판정 범위] FAIL {len(in_scope)}건 · 재현율 {report.metadata_recall:.3f} · "
         f"기대 오류 코드까지 일치 {report.code_matches()}건",
+        f"엑셀 '{EXPECTED_CODE_COLUMN}' 열 대조: "
+        + ("일치 (다르면 오류로 멈춤)" if report.sheet_codes_checked else "열이 없어 하지 않음"),
         "메타데이터 범위 밖 FAIL (DOC_MISSING, 본문 확인 필요 → Context Checker): "
         + (", ".join(f"{o.doc_key}({o.intended_error})" for o in out_of_scope) or "없음"),
     ]
