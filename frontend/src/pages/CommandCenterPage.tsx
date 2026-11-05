@@ -3,7 +3,7 @@ import { Card, CardHeader } from "@/shared/ui/card";
 import { ACTION_ITEM_STATUSES } from "@/shared/contracts";
 import { ActionItemCard } from "@/features/action-items/ActionItemCard";
 import { ActionStatusBadge } from "@/features/action-items/ActionStatusBadge";
-import { useActionItems } from "@/features/action-items/useActionItems";
+import { useActionItems } from "@/features/action-items/hooks";
 import { MOCK_SESSION } from "@/mocks";
 
 export function CommandCenterPage() {

@@ -1,45 +1,45 @@
 /**
  * ⚠️ MOCK — 백엔드 API가 준비되기 전 화면 작업용 가짜 데이터입니다. (CLAUDE.md §15)
- * 담당: 유수환. 값은 기획 PPT 예시(FDA Mock Audit · Day 2)를 따른 합성 데이터입니다.
- * 실제 API가 생기면 각 feature의 api.ts에서 USE_MOCK을 false로 바꾸고 이 파일 의존을 제거합니다.
+ * 담당: 유수환. 값은 합성 데이터 메인 시나리오(원자재 변경 CHG-2507 · 제품 P-01 · Lot L-2507)를 따릅니다.
+ * 실제 API가 생기면 USE_MOCK을 false로 바꾸고 이 폴더 의존을 제거합니다.
  */
 import type { ActionItem } from "@/shared/contracts";
 
 export const USE_MOCK = true;
 
 /** 가짜 지연 — 로딩 상태를 화면에서 확인하기 위함 */
-export const mockDelay = <T,>(value: T, ms = 200) => new Promise<T>((r) => setTimeout(() => r(value), ms));
+export const mockDelay = <T,>(value: T, ms = 250) => new Promise<T>((r) => setTimeout(() => r(value), ms));
 
 export const MOCK_SESSION = {
   audit_session_id: "00000000-0000-4000-8000-000000000001",
   name: "FDA Mock Audit",
-  day: 2,
+  day: 1,
   now: "11:31",
 };
 
-const REQ = "00000000-0000-4000-8000-0000000000a1";
-const base = { audit_session_id: MOCK_SESSION.audit_session_id, audit_request_id: REQ };
+export const MOCK_REQUEST_ID = "00000000-0000-4000-8000-0000000000a1";
+const base = { audit_session_id: MOCK_SESSION.audit_session_id, audit_request_id: MOCK_REQUEST_ID };
 
-// 부서 코드·증빙 유형 코드는 마스터 데이터 형식이 TBD라 예시 값입니다.
+/** 초기 상태 — 화면마다 여러 상태가 보이도록 섞어 둠 */
 export const MOCK_ACTION_ITEMS: ActionItem[] = [
-  { ...base, id: "00000000-0000-4000-8000-0000000000b1", title: "Validation Report", description: "2025-07 원자재 변경 관련 Validation Report", evidence_type_codes: ["VALIDATION_REPORT"], status: "COLLECTING", department_codes: ["QA"], source: "LLM" },
-  { ...base, id: "00000000-0000-4000-8000-0000000000b2", title: "Stability Test", description: "변경 원자재 안정성 시험 자료", evidence_type_codes: ["STABILITY_TEST"], status: "ASSIGNED", department_codes: ["RD"], source: "LLM" },
-  { ...base, id: "00000000-0000-4000-8000-0000000000b3", title: "Deviation 기록", description: "해당 변경 관련 일탈 여부", evidence_type_codes: ["DEVIATION"], status: "DRAFT", department_codes: [], source: "LLM" },
-  { ...base, id: "00000000-0000-4000-8000-0000000000b4", title: "교육 기록", description: "교육훈련 기록", evidence_type_codes: ["TRAINING_RECORD"], status: "AUDIT_READY", department_codes: ["HR"], source: "MANUAL" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b1", title: "Validation Report", description: "CHG-2507 원자재 변경 관련 Validation Report", evidence_type_codes: ["VALIDATION"], status: "COLLECTING", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b2", title: "Stability Test", description: "변경 원자재 안정성 시험 자료", evidence_type_codes: ["STABILITY"], status: "ASSIGNED", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b3", title: "Deviation 기록", description: "해당 변경 관련 일탈 여부", evidence_type_codes: ["DEVIATION"], status: "DRAFT", department_codes: [], source: "LLM", product_code: null, lot_code: null, change_number: "CHG-2507" },
 ];
 
+/** Front Room 대화 — 계약에 없는 유수환 화면 전용 데이터 */
 export interface MockMessage {
   id: string;
   author: string;
-  time: string;
+  created_at: string; // ISO UTC
   text: string;
   audit_request_id?: string;
 }
 
 export const MOCK_MESSAGES: MockMessage[] = [
-  { id: "m1", author: "Scribe", time: "10:42", text: "감사관 요청 — 2025년 7월 변경 원자재의 Validation Report, Stability Test, 관련 Deviation", audit_request_id: REQ },
-  { id: "m2", author: "Host", time: "10:43", text: "Validation Report부터 확인 후 보여드리겠습니다" },
-  { id: "m3", author: "Scribe", time: "11:31", text: "VR-0412 리뷰 시작 · 담당 A 입실" },
+  { id: "m1", author: "Scribe", created_at: "2026-11-05T01:42:00Z", text: "감사관 요청 — 2025년 7월 변경 원자재(CHG-2507)의 Validation Report, Stability Test, 관련 Deviation", audit_request_id: MOCK_REQUEST_ID },
+  { id: "m2", author: "Host", created_at: "2026-11-05T01:43:00Z", text: "Validation Report부터 확인 후 보여드리겠습니다" },
+  { id: "m3", author: "Scribe", created_at: "2026-11-05T02:05:00Z", text: "감사관 요청 — L-2507 Lot의 MBR과 관련 CAPA 기록도 보여주세요" },
 ];
 
 /** Room 현황 — 계약에 없는 유수환 화면 전용 데이터 */
