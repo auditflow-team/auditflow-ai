@@ -27,6 +27,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.db.enums import DisclosureClass, DocumentApprovalStatus
 from app.db.models import Document
 from app.db.session import get_engine
+from app.master_data import evidence_code_for
 
 SHEET_NAME = "문서목록"
 HEADER_FIRST_CELL = "문서ID"
@@ -171,6 +172,8 @@ def to_document_record(row: MetadataRow, files: dict[str, Path]) -> dict:
         "file_name": file_path.name if file_path else None,
         "title": _text(v["문서명"]),
         "document_type": _text(v["문서유형"]),
+        # 증빙 유형 코드: 마스터 데이터(유수환)의 변환 규칙을 그대로 씀 (규칙을 여기서 다시 구현하지 않음)
+        "evidence_type_code": evidence_code_for(_text(v["문서유형"]), _text(v["문서번호"])),
         "approval_status": _mapped(APPROVAL_STATUS_MAP, v["승인상태"], row, "승인상태"),
         "effective_from": _date(v["효력 시작일"], row, "효력 시작일"),
         "effective_to": _date(v["효력 종료일"], row, "효력 종료일"),

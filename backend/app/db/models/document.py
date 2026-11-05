@@ -38,8 +38,10 @@ class Document(Base):
     file_name: Mapped[str | None] = mapped_column(String(255))
 
     title: Mapped[str] = mapped_column(String(255), nullable=False)
-    # 증빙 유형 코드 매핑은 마스터 데이터 형식이 정해지면 추가 (contracts §9 TBD). 지금은 원문 유형
-    document_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    document_type: Mapped[str] = mapped_column(String(64), nullable=False)  # 원문 문서유형 (xlsx)
+    # 증빙 유형 코드 (마스터 데이터 12개 중 하나, app.master_data.evidence_code_for로 채움 — 유수환 요청 2026-11-05).
+    # NULL 허용: 칸을 나열해 INSERT하는 기존 코드·테스트가 깨지지 않게. 값 목록은 마스터 데이터가 관리하므로 CHECK는 두지 않음
+    evidence_type_code: Mapped[str | None] = mapped_column(String(64))
     approval_status: Mapped[str] = mapped_column(String(16), nullable=False)
     effective_from: Mapped[date | None] = mapped_column(Date)
     effective_to: Mapped[date | None] = mapped_column(Date)  # NULL = 종료일 미기재
