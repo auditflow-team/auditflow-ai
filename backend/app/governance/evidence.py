@@ -27,6 +27,7 @@ from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
 from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.governance.audit_trail import ActorContext, EventType, record_event
+from app.governance.context_checker import CONTEXT_RULE_SET_VERSION, PageSource, run_context_checks
 from app.governance.rule_engine import (
     DocRef,
     DocumentFacts,
@@ -220,6 +221,7 @@ def submit_evidence(
     *,
     actor: ActorContext,
     required_document_types: tuple[str, ...] | None = None,
+    page_source: PageSource | None = None,
     expected_row_version: int | None = None,
 ) -> SubmissionResult:
     """선택한 증빙을 제출하고 검증합니다.
@@ -253,7 +255,10 @@ def submit_evidence(
         s.status = ESS.SUBMITTED.value
 
     scope = scope_for(session, item, required_document_types)
-    result = validate(action_item_id, refs, scope, _registry_for(session, {r.document_id for r in refs}))
+    registry = _registry_for(session, {r.document_id for r in refs})
+    # 본문 검사(Context Checker): 등록된 문서만. 파서가 연결되기 전(page_source=None)에는 검사하지 않고 기록만 남김
+    context = run_context_checks([r for r in refs if r.document_id in registry], page_source)
+    result = validate(action_item_id, refs, scope, registry, extra_findings=context.findings)
     record_event(
         session,
         event_type=EventType.VALIDATION_RUN,
@@ -263,6 +268,12 @@ def submit_evidence(
         audit_session_id=item.audit_session_id,
         payload={
             "rule_set_version": result.rule_set_version,
+            "context_check": {
+                "status": context.status,
+                "rule_set_version": CONTEXT_RULE_SET_VERSION,
+                "parser_versions": context.parser_versions,
+                "unavailable_documents": list(context.unavailable),
+            },
             "scope": {f: getattr(scope, f) for f in SCOPE_FIELDS},
             "reference_date": scope.reference_date,
             # 범위를 제한하지 않아 검사하지 않은 칸 (나중에 '왜 Lot 검사를 안 했는지' 추적용)

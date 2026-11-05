@@ -20,7 +20,9 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from app.db.enums import RuleErrorCode
 from app.governance.rule_engine import DocRef, Finding, _finding
@@ -61,6 +63,15 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _missing_text(ref: DocRef, why: str) -> Finding:
+    return _finding(RuleErrorCode.POTENTIAL_GAP, "CTX-00", ref, f"{why} 첨부·원자료 누락 여부를 사람이 확인해야 합니다")
+
+
+def _evidence(rule: ContextRule, body: str, m: re.Match, where: str) -> str:
+    start, end = max(0, m.start() - _SNIPPET), min(len(body), m.end() + _SNIPPET)
+    return f"본문에 누락 상태가 적혀 있습니다 ({rule.description}, {where}): …{body[start:end]}…"
+
+
 def check_document_text(ref: DocRef, text: str) -> list[Finding]:
     """문서 1건의 본문을 검사합니다. 규칙마다 처음 걸린 곳 하나만 finding으로 냅니다.
 
@@ -68,22 +79,94 @@ def check_document_text(ref: DocRef, text: str) -> list[Finding]:
     """
     body = normalize(text)
     if not body:
-        return [
-            _finding(
-                RuleErrorCode.POTENTIAL_GAP, "CTX-00", ref,
-                "본문 텍스트가 없어 첨부·원자료 누락 여부를 확인할 수 없습니다. 사람이 확인해야 합니다",
-            )  # fmt: skip
-        ]
+        return [_missing_text(ref, "본문 텍스트가 없어")]
     findings = []
     for rule in CONTEXT_RULES:
         m = rule.pattern.search(body)
-        if m is None:
-            continue
-        start, end = max(0, m.start() - _SNIPPET), min(len(body), m.end() + _SNIPPET)
-        findings.append(
-            _finding(
-                RuleErrorCode.DOC_MISSING, rule.rule_id, ref,
-                f"본문에 누락 상태가 적혀 있습니다 ({rule.description}): …{body[start:end]}…",
-            )  # fmt: skip
-        )
+        if m is not None:
+            findings.append(_finding(RuleErrorCode.DOC_MISSING, rule.rule_id, ref, _evidence(rule, body, m, "본문")))
     return findings
+
+
+# ---------------------------------------------------------------------------
+# 검색 파서(최윤지)와의 연결: get_document_pages(ref) -> list[ParsedPage]  (2026-11-05 합의)
+#   - text는 원문 추출 텍스트만 (색인용 Contextual 문맥 제외)
+#   - 해시 불일치·미파싱이면 빈 리스트가 아니라 오류
+#   - page는 1부터 오름차순, 표 안 텍스트 포함, 미리 파싱한 결과를 읽음
+# 파서 코드에 의존하지 않도록, 필요한 속성만 Protocol로 적습니다.
+# ---------------------------------------------------------------------------
+
+
+class DocRefLike(Protocol):
+    document_id: object
+    version: str
+    sha256: str | None
+
+
+class ParsedPageLike(Protocol):
+    document: DocRefLike
+    page: int
+    text: str
+    parser_version: str
+
+
+PageSource = Callable[[DocRef], Sequence[ParsedPageLike]]
+
+
+def _same_ref(a: DocRefLike, b: DocRefLike) -> bool:
+    return (a.document_id, a.version, a.sha256) == (b.document_id, b.version, b.sha256)
+
+
+def check_pages(ref: DocRef, pages: Sequence[ParsedPageLike]) -> list[Finding]:
+    """페이지 목록으로 문서 1건을 검사합니다. 근거에 페이지 번호를 남깁니다.
+
+    페이지마다 먼저 찾고, 페이지에서 못 찾은 규칙은 이어 붙인 본문에서 한 번 더 찾습니다
+    (문장이 페이지 경계에서 잘린 경우).
+    """
+    if any(not _same_ref(p.document, ref) for p in pages):
+        return [_missing_text(ref, "요청한 문서 버전(ID·버전·해시)과 다른 파싱 결과가 섞여 있어")]
+    bodies = [(p.page, normalize(p.text)) for p in sorted(pages, key=lambda p: p.page)]
+    if not any(body for _, body in bodies):
+        return [_missing_text(ref, "본문 텍스트가 없어")]
+    findings = []
+    for rule in CONTEXT_RULES:
+        hit = next(((no, body, m) for no, body in bodies if (m := rule.pattern.search(body))), None)
+        if hit is None:
+            joined = " ".join(body for _, body in bodies)
+            if (m := rule.pattern.search(joined)) is not None:
+                hit = (None, joined, m)
+        if hit is not None:
+            no, body, m = hit
+            where = f"p.{no}" if no is not None else "페이지 경계"
+            findings.append(_finding(RuleErrorCode.DOC_MISSING, rule.rule_id, ref, _evidence(rule, body, m, where)))
+    return findings
+
+
+@dataclass(frozen=True)
+class ContextRun:
+    findings: tuple[Finding, ...]
+    status: str  # "RUN" | "NOT_CONNECTED"
+    parser_versions: dict[str, list[str]]  # document_id → 파서 버전 (VALIDATION_RUN 기록용)
+    unavailable: tuple[str, ...]  # 파서 오류로 본문을 받지 못한 document_id
+
+
+def run_context_checks(refs: Iterable[DocRef], page_source: PageSource | None) -> ContextRun:
+    """제출된 문서마다 본문 검사를 합니다.
+
+    page_source가 없으면(파서 미연결) 검사하지 않고 status=NOT_CONNECTED로 알려 줍니다.
+    파서가 오류를 내면(해시 불일치·미파싱 등) 통과시키지 않고 POTENTIAL_GAP으로 남깁니다.
+    """
+    refs = list(refs)
+    if page_source is None:
+        return ContextRun((), "NOT_CONNECTED", {}, ())
+    findings, versions, unavailable = [], {}, []
+    for ref in refs:
+        try:
+            pages = page_source(ref)
+        except Exception as exc:  # 파서 오류 종류는 파서 구현에서 정함 → 종류와 상관없이 판정 보류
+            unavailable.append(str(ref.document_id))
+            findings.append(_missing_text(ref, f"본문을 받지 못해({type(exc).__name__}: {exc})"))
+            continue
+        versions[str(ref.document_id)] = sorted({p.parser_version for p in pages})
+        findings.extend(check_pages(ref, pages))
+    return ContextRun(tuple(findings), "RUN", versions, tuple(unavailable))

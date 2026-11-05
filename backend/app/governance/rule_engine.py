@@ -268,9 +268,12 @@ def validate(
     scope: ValidationScope,
     registry: Mapping[uuid.UUID, DocumentFacts],
     *,
+    extra_findings: Iterable[Finding] = (),
     now: datetime | None = None,
 ) -> ValidationResult:
     """contracts §5-B: 선택된 증빙(DocRef 목록)을 검증합니다.
+
+    extra_findings: 같은 검증에 포함할 다른 판정 결과 (Context Checker의 본문 검사 등).
 
     registry: 판정에 쓸 저장된 문서 정보 (document_id → DocumentFacts).
         같은 문서번호의 다른 버전도 들어 있어야 '더 최신 버전' 규칙이 동작합니다.
@@ -285,6 +288,7 @@ def validate(
         selected_docs.append(doc)
         findings.extend(run_document_rules(ref, doc, scope, registry))
     findings.extend(check_required_evidence(scope, selected_docs))
+    findings.extend(extra_findings)
 
     # 결과 순서를 고정해 재현 가능하게 함
     findings.sort(key=lambda f: (str(f.document.document_id) if f.document else "", f.rule_id))
