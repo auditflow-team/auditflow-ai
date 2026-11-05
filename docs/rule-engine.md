@@ -1,0 +1,56 @@
+# Rule Engine (초안)
+
+담당: 신예림 · 상태: **초안** · 코드: `backend/app/governance/rule_engine.py` · 규칙 세트 버전: `2026.11.05-metadata-draft`
+
+입력·출력 계약은 [contracts.md §5-B](contracts.md#b-검색-결과--rule-engine)를 따릅니다. 규칙 표현과 실행 순서는 담당자 자율입니다.
+
+## 1. 원칙
+
+- 판정은 Python 규칙만 합니다. LLM 출력과 검색 점수는 입력으로 받지 않습니다.
+- 호출자는 DocRef(document_id·version·sha256)만 보냅니다. 판정은 **DB에 저장된 문서 정보**로 합니다.
+- 판단할 정보가 없으면 통과시키지 않습니다 (fail-closed).
+- 같은 입력과 같은 규칙 세트 버전이면 같은 결과를 냅니다. finding 순서도 고정합니다.
+- 결과의 `passed`는 BLOCKING finding이 없다는 뜻입니다. WARNING(`POTENTIAL_GAP`)은 차단하지 않지만, 결과에 남아 사람이 확인합니다.
+
+## 2. 규칙
+
+| 규칙 | 오류 코드 | 판정 |
+|---|---|---|
+| VER-00 | WRONG_VERSION | 등록되지 않은 문서 |
+| VER-01 | WRONG_VERSION | 기준일(보통 감사일)에 효력이 없음: 시작 전, 종료 후, 시작일 없음 |
+| VER-02 | WRONG_VERSION | 제출 버전 ≠ 등록 버전 |
+| VER-03 | WRONG_VERSION | 제출 파일 해시 ≠ 등록 해시, 또는 등록 해시 없음 |
+| VER-04 | WRONG_VERSION | 같은 문서번호의 더 최신 유효 버전이 있음 |
+| APR-01 | UNAPPROVED | 문서 승인 상태가 `APPROVED`가 아님 (사내 문서관리 기준. 외부 공개 승인과 다름) |
+| SCP-01·02·03 | SCOPE_MISMATCH | 문서가 특정 제품·Lot·변경번호에 한정돼 있는데, Action Item 범위와 다름. 문서 값이 NULL(공통·해당 없음)이면 검사하지 않음 |
+| RST-01 | RESTRICTED | 공개 등급이 `AUDIT_DISCLOSABLE`이 아님 |
+| REQ-00 | DOC_MISSING | 제출한 증빙이 없음 |
+| REQ-01 | DOC_MISSING | 필수 증빙 유형이 제출되지 않음 |
+| REQ-02 | POTENTIAL_GAP (WARNING) | 필수 증빙 기준(Required Evidence Matrix)이 아직 없음 → 사람 확인 |
+
+- **심각도:** `POTENTIAL_GAP`만 WARNING이고 나머지는 BLOCKING입니다 (contracts §4.2 PROPOSED).
+- **필수 증빙 기준:** 지금은 문서 유형 이름 목록으로 받습니다. 마스터 데이터 형식이 정해지면 증빙 유형 코드로 바꿉니다 (contracts §9 TBD).
+- **이번 버전에 없는 것:** 문서 본문을 봐야 하는 누락 판정(첨부·원자료 일부 누락)은 Context Checker(예정)가 맡습니다.
+
+## 3. 더미 데이터 평가
+
+`backend/scripts/evaluate_rules.py`는 메타데이터 엑셀의 정답 라벨과 메타데이터 규칙(VER-01·04, APR-01, SCP, RST-01)의 결과를 비교합니다. 정답 라벨은 이 스크립트만 읽고, Rule Engine에는 전달하지 않습니다.
+
+**측정 조건**
+- 데이터: `backend/dummy_data/AuditFlow_AI_문서더미_100건_핵심20음영.xlsx` (100건)
+- 범위: 제품 P-01 · Lot L-2507 · 변경 CHG-2507, 기준일 2026-11-05
+- 방식: 문서 1건을 증빙 1건으로 제출했다고 보고 판정. 파일 해시 규칙(VER-03)은 제외 (파일이 있는 문서가 20건뿐이라서)
+- 날짜·환경: 2026-11-05, 로컬 실행
+
+**결과**
+
+| 지표 | 값 |
+|---|---|
+| 혼동행렬 | TP 20 · FP 0 · FN 3 · TN 77 |
+| 정밀도 / 재현율 | 1.000 / 0.870 |
+| 메타데이터로 판정 가능한 FAIL 20건 중 오류 코드 일치 | 20건 |
+| 놓친 3건 | DOC-025·DOC-078(필수 첨부 누락), DOC-041(원자료 일부 누락). 모두 본문 확인 필요 → Context Checker 범위 |
+
+**해석할 때 주의할 점**
+- 규칙은 contracts의 오류 코드 정의를 기준으로 썼습니다. 다만 이 데이터를 **본 뒤에** 작성했기 때문에, 이 수치는 처음 보는 데이터에서의 성능이 아닙니다. 남은 더미 문서나 새 시나리오로 다시 측정해야 합니다.
+- 이 데이터에서는 Lot이 다른 문서가 모두 변경번호도 달라서, **Lot 규칙(SCP-02)을 꺼도 평가 수치가 그대로**였습니다. 단위 테스트가 이 경우를 잡습니다. 더미 데이터에 "Lot만 다른 문서"를 추가하면 평가로도 확인할 수 있습니다.
