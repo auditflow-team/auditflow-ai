@@ -73,8 +73,11 @@
 
 | 하위 경로 | 담당 | 등록일 |
 |---|---|---|
+| `frontend/` 기반 설정 (`package.json`, `vite.config.ts`, `tsconfig*.json`, `index.html`, `components.json`, `src/main.tsx`, `src/index.css`) | 공용 (초안: 유수환) | 2026-11-04 |
+| `frontend/src/shared/` (계약 타입, API 클라이언트, UI 기본 컴포넌트) | 공용 (초안: 유수환) — §6 참고 | 2026-11-04 |
+| `frontend/src/app/`, `frontend/src/pages/`, `frontend/src/mocks/` | 유수환 | 2026-11-04 |
+| `frontend/src/features/{front-room,action-items,back-room-frame,room-status,schedule}/` | 유수환 | 2026-11-04 |
 | `backend/dummy_data/` | 유수환 (합성 문서 최종 검수. 문서 작성은 세 명 공동) | 2026-11-05 |
-| (아직 없음) | | |
 
 ## 5. 담당자 자율 영역
 
@@ -99,6 +102,8 @@
 | Back Room 틀과 패널 사이에 주고받는 데이터 ([contracts.md §5-E](contracts.md#e-back-room-틀과-패널)) | 유수환, 최윤지, 신예림 |
 | 공통 파일: `docs/contracts.md`, `docs/glossary.md`, `docs/ownership.md`, `CLAUDE.md`, `.env.example`, `.gitignore`, 루트 설정 파일 | 전원 |
 | 여러 담당자가 함께 import하는 코드 (만들어지면 이 표에 추가) | 사용하는 담당자 전원 |
+| ↳ `frontend/src/shared/` (contracts.md를 옮긴 타입, `/api/v1` 클라이언트, UI 기본 컴포넌트) | 유수환, 최윤지, 신예림 |
+| ↳ `frontend/src/features/back-room-frame/BackRoomContext.ts` (Back Room 틀 → 패널 데이터, contracts §5-E) | 유수환, 최윤지, 신예림 |
 
 합의한 변경은 **같은 PR에서 해당 문서를 갱신**하고, 관련 담당자 전원을 리뷰어로 지정합니다.
 
@@ -113,7 +118,7 @@
 
 | 데이터 | 규칙 |
 |---|---|
-| 합성 문서 | 세 명이 나눠 작성하고 유수환이 최종 검수합니다. v1(109건)은 `backend/dummy_data/`에 있으며, 저장 경로는 **PROPOSED**입니다 ([ADR-008](architecture-decisions.md#adr-008-합성-문서-더미-v1-109건과-저장-위치)). 메타데이터 정본은 같은 폴더의 xlsx입니다. `.gitignore`가 최상위 `/data/`를 무시하므로, 커밋할 합성 데이터는 그 경로에 두지 않습니다. |
+| 합성 문서 | 세 명이 나눠 작성하고 유수환이 최종 검수합니다. v1(109건)은 `backend/dummy_data/`에 있으며, 저장 경로는 **PROPOSED**입니다 ([ADR-009](architecture-decisions.md#adr-009-합성-문서-더미-v1-109건과-저장-위치)). 메타데이터 정본은 같은 폴더의 xlsx입니다. `.gitignore`가 최상위 `/data/`를 무시하므로, 커밋할 합성 데이터는 그 경로에 두지 않습니다. |
 | 마스터 데이터 (증빙 유형, 부서 매핑표, Required Evidence Matrix) | 도메인 내용은 유수환이, Rule Engine 적용은 신예림이 맡습니다. 두 사람이 함께 쓰는 **데이터 형식은 TBD**입니다. |
 | Gold Set | 관련성 라벨은 최윤지, 적격성 라벨은 신예림이 만듭니다. 시험셋은 분리 후 동결하며, 바꾸려면 두 사람이 모두 동의하고 [ADR](architecture-decisions.md)에 기록합니다. 초안(48건, `dev`/`holdout` 분리)이 `backend/dummy_data/` xlsx의 Gold Set 시트에 있으며, **라벨 담당자 검토 전**입니다. 저장 경로와 형식은 **TBD**입니다. |
 

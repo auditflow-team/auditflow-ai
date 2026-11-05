@@ -49,7 +49,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 
 ## 1-1. 합성 데이터와 시연 시나리오 (v1, 초안)
 
-> 상세: [backend/dummy_data/README.md](backend/dummy_data/README.md) · 결정 기록: [ADR-008](docs/architecture-decisions.md#adr-008-합성-문서-더미-v1-109건과-저장-위치) (검토 중)
+> 상세: [backend/dummy_data/README.md](backend/dummy_data/README.md) · 결정 기록: [ADR-009](docs/architecture-decisions.md#adr-009-합성-문서-더미-v1-109건과-저장-위치) (검토 중)
 
 | 항목 | 내용 |
 |---|---|
