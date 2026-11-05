@@ -1,0 +1,111 @@
+{
+  "_source": "docs/e2e-demo-scenario.md §4 — 표를 바꾸면 이 파일도 함께 바꿉니다",
+  "cases": [
+    {
+      "id": "X1",
+      "text": "[요청] 2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요. 관련 Deviation도 있었나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        },
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        },
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "X2",
+      "text": "[요청] P-01 Lot L-2507의 Stability 원자료와 결과표를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "X3",
+      "text": "[요청] DEV-2507-03 조사 기록과 CAPA 효과성 확인 근거를 주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "_note": "조사 기록과 CAPA를 1건(유형 2개)으로 볼지 2건으로 볼지는 평가 시 개수만 다르게 허용 (accept_counts)",
+      "accept_counts": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "X4",
+      "text": "[요청] CHG-2507 변경 승인 기록과 변경 전후 규격을 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "X5",
+      "text": "[요청] 오후 일정은 3시에 마무리할까요?",
+      "expected": []
+    },
+    {
+      "id": "X6",
+      "text": "[요청] CHG-2507 변경 승인 기록과 Validation Report를 함께 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        },
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "_note": "부서가 달라(QA / Validation) 2건으로 나뉨 — 제안 P2"
+    }
+  ]
+}

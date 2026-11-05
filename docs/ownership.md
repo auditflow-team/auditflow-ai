@@ -90,6 +90,7 @@
 | `backend/app/api/<영역>.py` 라우터 | 각 담당자. 처음 만들 때 이 표에 등록 | — |
 | `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py` | 신예림 | 2026-11-05 |
 | `backend/app/api/page_source.py` (PDF 파서 연결) | 공용 (처음 추가: 신예림, 파서는 최윤지) | 2026-11-05 |
+| `backend/app/action_items/`, `backend/scripts/evaluate_extraction.py`, `tests/backend/action_items/` | 유수환 | 2026-11-05 |
 
 ## 5. 담당자 자율 영역
 
