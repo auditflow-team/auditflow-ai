@@ -73,6 +73,10 @@
 
 | 하위 경로 | 담당 | 등록일 |
 |---|---|---|
+| `frontend/` 기반 설정 (`package.json`, `vite.config.ts`, `tsconfig*.json`, `index.html`, `components.json`, `src/main.tsx`, `src/index.css`) | 공용 (초안: 유수환) | 2026-11-04 |
+| `frontend/src/shared/` (계약 타입, API 클라이언트, UI 기본 컴포넌트) | 공용 (초안: 유수환) — §6 참고 | 2026-11-04 |
+| `frontend/src/app/`, `frontend/src/pages/`, `frontend/src/mocks/` | 유수환 | 2026-11-04 |
+| `frontend/src/features/{front-room,action-items,back-room-frame,room-status,schedule}/` | 유수환 | 2026-11-04 |
 | `backend/app/db/` (모델·enum·세션), `backend/alembic/`, `backend/alembic.ini` | 신예림 | 2026-11-05 |
 | `backend/scripts/seed_documents.py` | 신예림 | 2026-11-05 |
 | `tests/backend/db/` | 신예림 | 2026-11-05 |
@@ -102,6 +106,8 @@
 | Back Room 틀과 패널 사이에 주고받는 데이터 ([contracts.md §5-E](contracts.md#e-back-room-틀과-패널)) | 유수환, 최윤지, 신예림 |
 | 공통 파일: `docs/contracts.md`, `docs/glossary.md`, `docs/ownership.md`, `CLAUDE.md`, `.env.example`, `.gitignore`, 루트 설정 파일 | 전원 |
 | 여러 담당자가 함께 import하는 코드 (만들어지면 이 표에 추가) | 사용하는 담당자 전원 |
+| ↳ `frontend/src/shared/` (contracts.md를 옮긴 타입, `/api/v1` 클라이언트, UI 기본 컴포넌트) | 유수환, 최윤지, 신예림 |
+| ↳ `frontend/src/features/back-room-frame/BackRoomContext.ts` (Back Room 틀 → 패널 데이터, contracts §5-E) | 유수환, 최윤지, 신예림 |
 
 합의한 변경은 **같은 PR에서 해당 문서를 갱신**하고, 관련 담당자 전원을 리뷰어로 지정합니다.
 
