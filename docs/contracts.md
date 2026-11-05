@@ -128,6 +128,13 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `status` | enum | §4.1 |
 | `department_codes` | string[] | 부서 매핑 결과 |
 | `source` | `LLM` \| `MANUAL` | 생성 출처 |
+| `product_code`, `lot_code`, `change_number` | string \| null | 검증·검색 범위 (2026-11-05 세 명 합의). Action Item 추출 단계에서 요청문으로 채우고, 확인 화면에서 수정합니다. |
+
+**범위 칸의 NULL 의미** — 2026-11-05 세 명 합의
+- `DRAFT`(사용자 확인 전)의 NULL은 **미확인**입니다. 이 단계에서는 검색·검증에 쓰지 않습니다.
+- `CONFIRMED` 이후의 NULL은 **제한 없음**(범위 검사 안 함)입니다.
+- 확인 화면은 빈 칸마다 "제한 없음(범위 검사 안 함)"을 체크해야만 확정할 수 있습니다 (유수환). 서버도 같은 조건을 다시 확인합니다: 확정 요청에 빈 칸 이름을 `unrestricted_scope_fields`로 보내지 않으면 409 `INVALID_STATE_TRANSITION` (신예림, 상태 머신).
+- 검색(최윤지)과 Rule Engine(신예림)은 같은 범위 칸을 `action_item_id`로 읽습니다. 문서 쪽 NULL(`공통`·`해당 없음`)은 통과합니다 (값 = X 또는 NULL).
 
 ### 3.2 공개 승인
 
@@ -273,7 +280,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 영역 | `event_type` | 기록하는 모듈 |
 |---|---|---|
 | 감사 요청 | `AUDIT_REQUEST_CREATED` | 유수환 |
-| Action Item | `ACTION_ITEMS_EXTRACTED`(모델·프롬프트 버전 포함), `ACTION_ITEM_EDITED`, `ACTION_ITEM_CONFIRMED` | 유수환 |
+| Action Item | `ACTION_ITEMS_EXTRACTED`(모델·프롬프트 버전 포함), `ACTION_ITEM_EDITED`, `ACTION_ITEM_CONFIRMED`(확정한 범위와 '제한 없음' 확정 칸 포함) | 유수환 |
 | 부서 매핑 | `DEPARTMENT_ASSIGNED`(적용 규칙 포함) | 유수환 |
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
 | 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
@@ -349,7 +356,8 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 
 | 직접 읽는 모듈 | 테이블·필드 | 등록일 |
 |---|---|---|
-| (아직 없음) | | |
+| 최윤지 (검색 범위 필터) | `action_items`: `id`, `status`, `product_code`, `lot_code`, `change_number` | 2026-11-05 |
+| 신예림 (Rule Engine 검증 범위) | `action_items`: `product_code`, `lot_code`, `change_number` / `audit_sessions`: `audit_date` | 2026-11-05 |
 
 ---
 
