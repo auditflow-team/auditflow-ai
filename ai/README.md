@@ -28,6 +28,55 @@ submit_evidence(..., page_source=service.get_document_pages)
 - 저장 키는 `(document_id, sha256)`입니다. PDF가 바뀌어도 `document_id`가 같을 수 있어서 해시별로 따로 저장합니다.
 - `parser_version`: `pymupdf{바인딩}-mupdf{엔진}-v{추출 방식}` (예: `pymupdf2.1-mupdf1.28.6-v1`)
 
+## 청커 (`chunker`)
+
+파서가 돌려준 `list[ParsedPage]`를 검색 청크로 나눕니다. 결과 필드는 DB `document_chunks`와 같은 이름입니다
+(`document_id`, `document_sha256`, `chunk_index`, `page_start`, `page_end`, `section_path`, `text`, `index_text`, `chunker_version`).
+임베딩·검색은 여기서 하지 않습니다.
+
+`max_chars=800`은 **엄격한 상한이 아니라 목표 길이**입니다(공백 제외). 긴 문단·표 행은 경계 보존을 위해 목표 길이를 초과할 수 있습니다.
+
+```python
+from chunker import fixed_size_chunks, structure_chunks
+
+chunks = structure_chunks(service.get_document_pages(ref))   # 절·표·문단 경계 보존 (max_chars=800, 공백 제외)
+baseline = fixed_size_chunks(service.get_document_pages(ref)) # 글자 수로만 자르는 비교 기준선 (size=500, 공백 포함)
+```
+
+| 항목 | 내용 |
+|---|---|
+| `text` | 원문 그대로. 한 문서의 청크 `text`를 `chunk_index` 순서로 이으면 원문과 같음 (누락·중복·겹침 없음) |
+| `index_text` | 색인용. 식별 정보 없는 반복 머리글·바닥글만 제거. 문서번호·버전·제품코드·Lot·변경번호가 든 줄은 보존. LLM 문맥(Contextual Retrieval)은 넣지 않음 |
+| Fixed-size 예외 | 기본 500자(공백 포함)로 자르되, 공백 또는 고정 문구만 남아 색인할 내용이 없는 조각은 이웃 청크에 합침. 이 경우 500자를 초과할 수 있음 |
+| 절 제목 | `N. 제목`, `N.M 제목` (40자 이하, 열 간격 없음). 번호가 붙은 표 행은 제목으로 보지 않음 |
+| 표 | 이어진 표 행은 한 묶음. `max_chars`보다 큰 표만 **행 경계에서** 나눔 (행 안은 자르지 않음) |
+| 한계 | 문단 하나가 `max_chars`보다 커도 자르지 않음 (더미 109건에서 최대 802자). 규칙은 더미 109건의 템플릿 기준이라 다른 양식의 문서에서는 다시 확인이 필요함 |
+
+
+### 더미 109건 검증 (2026-11-05)
+
+Python 3.12.10, `pymupdf2.1-mupdf1.28.6-v1`, PDF 109건·451쪽 기준입니다.
+Gold Set dev/holdout은 사용하지 않았습니다. 길이는 바이트가 아닌 Python 문자열 문자 수입니다.
+
+| 측정 | Structure-aware | Fixed-size |
+|---|---:|---:|
+| 청크 수 | 1,393 | 1,331 |
+| 원문 길이 최소 / 평균 / 중앙값 / P95 / 최대 (공백 포함) | 91 / 462.66 / 434 / 967 / 1,651 | 1 / 484.21 / 500 / 500 / 634 |
+| 원문 길이 최소 / 평균 / 중앙값 / P95 / 최대 (공백 제외) | 65 / 242.94 / 221 / 455 / 802 | 1 / 254.26 / 252 / 366 / 391 |
+| 색인 길이 최소 / 평균 / 중앙값 / P95 / 최대 (공백 포함) | 91 / 429.19 / 423 / 902 / 1,651 | 1 / 449.18 / 500 / 500 / 501 |
+| 식별자 누락 청크 | 0 | 0 |
+| 제거 문자 수 (공백·줄바꿈 포함) | 46,628 | 46,628 |
+| 표 행 중간 분할 | 0 | 704 |
+
+- 두 방식 모두 원문 복원·연속 구간·페이지 범위·문서 ID·해시 검증을 통과했습니다.
+- 삭제 허용 목록은 페이지의 첫·마지막 비공백 줄에서 독립적으로 판별합니다. 이 구간만 뺀 정확한 문자열과 각 `index_text`를 비교하며, 청크 중간에서 잘린 고정 문구도 원문 좌표로 검증합니다. 식별자는 중복 출현 횟수와 청크 경계를 넘는 원문 위치까지 확인합니다.
+- 식별 정보 없는 머리글 148줄과 바닥글 316줄을 제거했습니다. 식별 정보가 있는 머리글·바닥글과 본문의 같은 문구는 남깁니다.
+- Structure-aware는 절 제목 1,326개와 모든 원문 줄 경계를 보존했습니다. 공백 제외 800자를 넘는 청크는 2개(최대 802자)입니다.
+- Fixed-size는 구조를 보지 않는 기준선으로, 줄 중간 분할 1,179건·표 행 중간 분할 704건이 있습니다. 바닥글 조각만 담긴 20개 청크를 이웃에 합쳤으며, 원문은 버리지 않았습니다. 한 글자짜리 작은 청크도 남을 수 있습니다.
+- 본문 전체가 고정 문구뿐인 입력은 원문 청크를 보존하되 `index_text`가 비어 있을 수 있습니다. 이번 109건에는 빈 색인 청크가 없습니다.
+- 이 검증은 파서 추출 문자열의 보존에 대한 것입니다. PDF 시각적 배치·OCR·임의 양식에서의 절/표 인식 정확도를 보장하지 않습니다.
+- PR 전 `origin/main` `0c20e6b`를 확인했습니다. 기존 `ai/`, Rule Engine·청크 DB 모델은 같고 새 파일 경로도 겹치지 않습니다. 최신 Context Checker와 대응 단위 테스트를 파일 교체 없이 메모리·임시 테스트 경로에서 실행하여 AI 56개와 단위 22개, 총 78개 통과를 확인했습니다. main 병합이나 rebase는 하지 않았습니다.
+
 ## 테스트
 
 Python 3.12 가상환경에서 실행합니다 (저장소 루트 기준, `.venv`는 커밋하지 않음).
@@ -41,3 +90,15 @@ py -3.12 -m venv .venv
 - `test_pdf_parser.py`: 합성 PDF로 §5-F 조건별 확인 (순서, 빈 페이지, 표, 해시 불일치, 미파싱, 파일 변경 등)
 - `test_dummy_pdfs.py`: 더미 PDF 109건(451쪽) 파싱·저장·재조회
 - `test_context_checker_link.py`: 파서를 Context Checker의 `page_source`로 연결 (backend 코드는 import만 함)
+- `test_chunker.py`: 청커 규칙별 확인 (원문 복원, 절 경계, 표 행 보존, 머리글·바닥글, 오류 입력)
+- `test_chunker_dummy.py`: 더미 109건을 파서 → 청커로 처리 (원문 복원, 페이지 범위, 절 경계 보존, 크기 분포)
+
+통계 재현 (출력의 P95는 nearest-rank):
+```bash
+.venv/Scripts/python -m pytest ai/tests/test_chunker_dummy.py -k measurements -q -s -p no:cacheprovider
+```
+
+최종 실행 결과: `ai/tests` **56 passed**, `tests/backend/rules/test_context_checker.py` **22 passed**.
+두 묶음은 기존 `conftest` 모듈 이름 충돌을 피하기 위해 별도 프로세스로 실행했습니다.
+추가 Context Checker 단위 테스트에는 기존 `backend/requirements.txt`의 SQLAlchemy·Alembic도 필요합니다.
+DB를 사용하는 테스트는 실행하지 않았습니다.
