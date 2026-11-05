@@ -62,7 +62,7 @@ DOCUMENT_COLUMNS = [
 ]  # fmt: skip
 LABEL_COLUMNS = [
     "시나리오 관계", "연결 Action Item", "정답셋 구분", "규칙 검증 기대값", "의도된 오류 유형",
-    "기대 오류 코드 (PROPOSED)",
+    "기대 오류 코드",
 ]  # fmt: skip
 
 

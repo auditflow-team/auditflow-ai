@@ -24,7 +24,7 @@ def _row(**overrides):
         "담당부서": "Validation", "담당 역할": "Validation 담당자", "공개 구분": "내부·감사 공개 가능",
         "시나리오 관계": "정답 증빙", "연결 Action Item": "AI-01", "정답셋 구분": "정답 후보",
         "규칙 검증 기대값": "PASS", "의도된 오류 유형": "없음", "데이터 출처": "SIMULATION",
-        "기대 오류 코드 (PROPOSED)": "-",
+        "기대 오류 코드": "-",
     }  # fmt: skip
     base.update(overrides)
     return [base[h] for h in HEADER]
