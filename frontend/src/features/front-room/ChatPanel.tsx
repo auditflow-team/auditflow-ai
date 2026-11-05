@@ -1,96 +1,46 @@
 // Front Room 대화 창: 시간순 기록 + 메시지를 감사 요청으로 등록
-import { useState, type KeyboardEvent } from "react";
-import { FilePlus2, Send } from "lucide-react";
+import { useState } from "react";
+import { Send } from "lucide-react";
 import { Card, CardHeader } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
-import { cn } from "@/shared/lib/utils";
 import type { MockMessage } from "@/mocks";
-import { useCreateAuditRequest, useMessages, useSendMessage } from "./hooks";
+import { cn } from "@/shared/lib/utils";
 
-const AUTHORS = ["Scribe", "Host"] as const;
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
-
-export function ChatPanel() {
-  const { data: messages = [] } = useMessages();
-  const send = useSendMessage();
-  const register = useCreateAuditRequest();
-  const [author, setAuthor] = useState<(typeof AUTHORS)[number]>("Scribe");
-  const [text, setText] = useState("");
-
-  async function submit(asRequest: boolean) {
-    const t = text.trim();
-    if (!t) return;
-    try {
-      const m = await send.mutateAsync({ author, text: t });
-      setText("");
-      if (asRequest) register.mutate(m);
-    } catch {
-      // 전송 실패 시 입력값 유지
-    }
-  }
-
-  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      submit(false);
-    }
-  };
+export function ChatPanel({ messages }: { messages: MockMessage[] }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
 
   return (
-    <Card className="flex h-full min-h-0 flex-col">
-      <CardHeader title="Front Room 대화" extra={<span className="text-xs text-muted">Scribe가 기록 · 요청은 감사 요청으로 등록</span>} />
+    <Card className="flex h-full flex-col">
+      <CardHeader title="Front Room 대화" />
       <ul className="flex-1 space-y-2 overflow-auto p-4">
         {messages.map((m) => (
-          <MessageRow key={m.id} m={m} pending={register.isPending && register.variables?.id === m.id} onRegister={() => register.mutate(m)} />
+          <li key={m.id}>
+            <button
+              onClick={() => setSelected(m.id === selected ? null : m.id)}
+              className={cn("w-full rounded-lg border border-line p-3 text-left text-sm", selected === m.id && "ring-2 ring-amber")}
+            >
+              <div className="mb-1 text-xs text-muted">{m.author} · {m.time}</div>
+              <div>{m.text}</div>
+              {m.audit_request_id && <Badge tone="navy" className="mt-2">감사 요청 등록됨</Badge>}
+            </button>
+          </li>
         ))}
       </ul>
-      {register.error && <p className="px-4 pb-2 text-xs text-bad">{(register.error as Error).message}</p>}
       <div className="space-y-2 border-t border-line p-3">
-        <div className="flex gap-1">
-          {AUTHORS.map((a) => (
-            <button key={a} onClick={() => setAuthor(a)} className={cn("rounded-md px-2.5 py-1 text-xs", author === a ? "bg-navy text-white" : "bg-canvas text-muted")}>
-              {a}
-            </button>
-          ))}
-        </div>
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={onKey}
-          rows={2}
-          placeholder="감사관 질문·요청을 기록하세요 (Enter 전송, Shift+Enter 줄바꿈)"
-          className="w-full resize-none rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-navy"
-        />
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" disabled={!text.trim() || send.isPending} onClick={() => submit(false)}>
-            <Send className="size-4" /> 전송
-          </Button>
-          <Button size="sm" disabled={!text.trim() || send.isPending} onClick={() => submit(true)}>
-            <FilePlus2 className="size-4" /> 전송 + 감사 요청 등록
-          </Button>
+        {/* TODO: POST /api/v1/audit-requests 연결 (미구현) */}
+        <Button variant="outline" size="sm" disabled={!selected}>선택한 메시지를 감사 요청으로 등록</Button>
+        <div className="flex gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="메시지 입력…"
+            className="h-9 flex-1 rounded-lg border border-line px-3 text-sm outline-none focus:border-navy"
+          />
+          <Button disabled><Send className="size-4" /> 전송</Button>
         </div>
       </div>
     </Card>
-  );
-}
-
-function MessageRow({ m, pending, onRegister }: { m: MockMessage; pending: boolean; onRegister: () => void }) {
-  return (
-    <li className={cn("group rounded-lg border p-3 text-sm", m.audit_request_id ? "border-navy/30 bg-navy-soft/30" : "border-line")}>
-      <div className="mb-1 flex items-center justify-between text-xs text-muted">
-        <span>{m.author} · {hhmm(m.created_at)}</span>
-        {m.audit_request_id ? (
-          <Badge tone="navy">감사 요청</Badge>
-        ) : pending ? (
-          <span className="text-amber">Action Item 추출 중…</span>
-        ) : (
-          <button onClick={onRegister} className="rounded px-1.5 py-0.5 text-navy opacity-0 hover:bg-navy-soft group-hover:opacity-100 focus:opacity-100">
-            감사 요청으로 등록
-          </button>
-        )}
-      </div>
-      <div>{m.text}</div>
-    </li>
   );
 }

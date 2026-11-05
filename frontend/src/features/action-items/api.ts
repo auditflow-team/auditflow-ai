@@ -1,33 +1,9 @@
 // Action Item API (제공: 유수환, contracts §3). 경로는 PROPOSED.
-import { apiFetch, apiList } from "@/shared/api/client";
-import type { ActionItem, ScopeField } from "@/shared/contracts";
-import { USE_MOCK } from "@/mocks";
-import { mockServer } from "@/mocks/server.mock";
-
-export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>;
+import { apiList } from "@/shared/api/client";
+import type { ActionItem } from "@/shared/contracts";
+import { MOCK_ACTION_ITEMS, mockDelay, USE_MOCK } from "@/mocks";
 
 export async function listActionItems(audit_session_id: string): Promise<ActionItem[]> {
-  if (USE_MOCK) return mockServer.listActionItems();
+  if (USE_MOCK) return mockDelay(MOCK_ACTION_ITEMS);
   return (await apiList<ActionItem>(`/action-items?audit_session_id=${audit_session_id}`)).items;
-}
-
-/** DRAFT 수정 → 서버가 ACTION_ITEM_EDITED 기록 */
-export async function updateActionItem(id: string, patch: ActionItemPatch): Promise<ActionItem> {
-  if (USE_MOCK) return mockServer.updateActionItem(id, patch);
-  return apiFetch(`/action-items/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
-}
-
-/**
- * 확인 → 서버가 CONFIRMED 전이 + 부서 매핑 규칙 적용 (ACTION_ITEM_CONFIRMED, DEPARTMENT_ASSIGNED 기록)
- * unrestricted_scope_fields: 빈 범위 칸 중 사용자가 '제한 없음'을 체크한 칸 (contracts §3.1)
- */
-export async function confirmActionItem(id: string, unrestricted_scope_fields: ScopeField[]): Promise<ActionItem> {
-  if (USE_MOCK) return mockServer.confirmActionItem(id, unrestricted_scope_fields);
-  return apiFetch(`/action-items/${id}/confirm`, { method: "POST", body: JSON.stringify({ unrestricted_scope_fields }) });
-}
-
-/** 수동 추가 (source: MANUAL) */
-export async function addManualActionItem(audit_request_id: string): Promise<ActionItem> {
-  if (USE_MOCK) return mockServer.addManualActionItem(audit_request_id);
-  return apiFetch(`/action-items`, { method: "POST", body: JSON.stringify({ audit_request_id, source: "MANUAL" }) });
 }
