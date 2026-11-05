@@ -127,7 +127,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `audit_session_id` | UUID | |
 | `audit_request_id` | UUID | |
 | `title`, `description` | string | |
-| `evidence_type_codes` | string[] | 요구되는 증빙 유형 코드 (코드 목록은 마스터 데이터, 형식 TBD) |
+| `evidence_type_codes` | string[] | 요구되는 증빙 유형 코드 (코드 목록은 마스터 데이터 `EVIDENCE_TYPES`, [master-data.md](master-data.md)) |
 | `status` | enum | §4.1 |
 | `department_codes` | string[] | 부서 매핑 결과 |
 | `source` | `LLM` \| `MANUAL` | 생성 출처 |
@@ -398,7 +398,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 역할 전환 UI와 서버 측 actor 전달 방식, 역할 값 목록 | 전원 |
 | 이 문서의 PROPOSED 필드명·경로 확정 | 각 연결 지점의 제공자·사용자 |
 | LangGraph 도입 여부 | 최윤지 (도입 시 다른 모듈과의 연결 지점을 이 문서에 추가) |
-| 마스터 데이터 형식 (증빙 유형, 부서 매핑표, Required Evidence Matrix) | 유수환, 신예림 |
+| 마스터 데이터 형식 중 **Required Evidence Matrix** (증빙 유형 코드·부서 매핑표는 2026-11-05 확정: `backend/app/master_data.py`의 코드 12개·변환 함수·부서 매핑, 문서별 코드는 `documents.evidence_type_code`) | 유수환, 신예림 |
 | 문서 접근 등급의 값 형식 (합성 데이터의 공개 구분: `내부·감사 공개 가능` / `제한 공개` / `내부 참고 전용`) | 최윤지, 신예림 |
 | 합성 데이터와 Gold Set의 저장 경로·형식 (합성 문서 v1은 `backend/dummy_data/`에 있음 — PROPOSED, [ADR-009](architecture-decisions.md#adr-009-합성-문서-더미-v1-109건과-저장-위치)) | 전원 |
 | 검색 ACL 허용 범위의 형식 (§5-A) | 신예림, 최윤지 |

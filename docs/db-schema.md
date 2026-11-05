@@ -1,6 +1,6 @@
 # DB 스키마 (초안)
 
-담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19`)
+담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19` → 증빙 유형 코드 `d61b69ce8029`)
 
 DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5-담당자-자율-영역)).
 다른 모듈과 연결되는 엔티티·필드는 [contracts.md §8](contracts.md#8-db-연동-규칙)을 따르며, 이 문서는 그 구현을 설명합니다.
@@ -14,7 +14,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | `audit_requests` | AuditRequest | Front Room 요청 원문 |
 | `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금) |
 | `department_assignments` | DepartmentAssignment | Action Item × 부서. 적용 규칙 `rule_id` 기록 |
-| `documents` | Document | 문서 **버전** 1건 = 1행. `id`가 DocRef의 `document_id` |
+| `documents` | Document | 문서 **버전** 1건 = 1행. `id`가 DocRef의 `document_id`. `evidence_type_code`(NULL 허용)는 마스터 데이터의 증빙 유형 코드 |
 | `evidence_selections` | EvidenceSelection | 선택 당시 `document_version`·`document_sha256`을 복사해 보관. `status`: `SELECTED`·`EXCLUDED`·`SUBMITTED` (PROPOSED) |
 | `error_tickets` | ErrorTicket | 오류 코드·심각도·상태는 contracts §4.2·§4.3 값만 허용 |
 | `release_approvals` | ReleaseApproval | DocRef 단위 공개 승인. `ACTIVE`·`REVOKED` |
@@ -47,6 +47,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 |---|---|---|
 | 문서ID | `doc_key` | 그대로. `id`는 `doc_key`에서 UUIDv5로 계산 → 재실행해도 같은 ID |
 | 문서번호 · 버전 · 문서명 · 문서유형 | `document_number` · `version` · `title` · `document_type` | 그대로 |
+| (문서유형 + 문서번호로 계산) | `evidence_type_code` | 마스터 데이터의 `evidence_code_for(문서유형, 문서번호)` 결과 (증빙 유형 코드 12개 중 하나, [master-data.md](master-data.md)). 시드는 규칙을 다시 구현하지 않고 이 함수를 그대로 부릅니다 |
 | 승인상태 | `approval_status` | 승인·합성 예시·개선 계획→`APPROVED` (합성 예시·개선 계획은 더미 README §6 제안 수용), 검토중→`IN_REVIEW`, 초안→`DRAFT`, 미승인→`UNAPPROVED` |
 | 공개 구분 | `disclosure_class` | 내부·감사 공개 가능→`AUDIT_DISCLOSABLE`, 제한 공개→`RESTRICTED`, 내부 참고 전용→`INTERNAL_ONLY` |
 | 효력 시작일 · 종료일 | `effective_from` · `effective_to` | 날짜. 종료일 공란은 NULL |
@@ -92,8 +93,6 @@ TEST_DATABASE_URL="postgresql+psycopg://<user>:<password>@localhost:5432/<test_d
 | 항목 | 관련 담당 |
 |---|---|
 | 승인상태·공개 구분 코드 값 확정 (contracts §9 "문서 접근 등급 값 형식") | 최윤지, 신예림 |
-| `document_type` → 증빙 유형 코드 매핑 (마스터 데이터 형식) | 유수환, 신예림 |
-| 부서 코드 목록 | 유수환 |
 | AuditSession·EvidenceSelection 상태 값 | 전원 |
-| 검색용 테이블(청크·임베딩, pgvector) | 최윤지가 필요한 데이터 정의 → 신예림이 마이그레이션 |
 | 더미 데이터 저장 경로 확정 (현재 `backend/dummy_data/`) | 전원 |
+| Required Evidence Matrix 형식과 Rule Engine REQ-01을 `evidence_type_code` 기준으로 바꿀지 | 유수환, 신예림 |
