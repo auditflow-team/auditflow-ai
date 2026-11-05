@@ -44,7 +44,7 @@ frontend/
 
 ## Back Room 패널 붙이는 법 (최윤지 · 신예림)
 
-`BackRoomFrame`은 슬롯 3개를 제공합니다. 패널은 각자 폴더에서 만들고 `pages/BackRoomPage.tsx`의 슬롯에 넣습니다 (이 한 줄 수정은 PR에서 유수환 리뷰).
+`BackRoomFrame`은 슬롯 3개를 제공합니다. 패널은 각자 폴더에서 만들고 `pages/BackRoomPage.tsx`의 슬롯에 넣습니다 (이 한 줄 수정은 유수환에게 미리 알림).
 
 ```tsx
 <BackRoomFrame context={...} actionList={...}
