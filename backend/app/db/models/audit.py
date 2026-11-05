@@ -1,0 +1,90 @@
+"""감사 세션 · 감사 요청 · Action Item · 부서 배정."""
+
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, enum_check
+from app.db.enums import ActionItemSource, ActionItemStatus, AuditSessionStatus
+from app.db.models._common import created_at, updated_at, uuid_pk
+
+
+class AuditSession(Base):
+    """contracts §8: id, status. 시작 방식은 TBD."""
+
+    __tablename__ = "audit_sessions"
+    __table_args__ = (enum_check("status", AuditSessionStatus),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)  # 예: AUD-2026-01
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    audit_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=AuditSessionStatus.ACTIVE.value
+    )
+    closed_by: Mapped[str | None] = mapped_column(String(64))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at()
+
+
+class AuditRequest(Base):
+    """contracts §8: id, audit_session_id."""
+
+    __tablename__ = "audit_requests"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    audit_session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("audit_sessions.id"), nullable=False, index=True
+    )
+    raw_text: Mapped[str] = mapped_column(Text, nullable=False)  # 감사관 요청 원문
+    received_by: Mapped[str | None] = mapped_column(String(64))
+    received_at: Mapped[datetime] = created_at()
+
+
+class ActionItem(Base):
+    """contracts §3.1 공통 표현. 상태 전이 규칙은 상태 머신(신예림)에서 다룹니다."""
+
+    __tablename__ = "action_items"
+    __table_args__ = (
+        enum_check("status", ActionItemStatus),
+        enum_check("source", ActionItemSource),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    audit_session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("audit_sessions.id"), nullable=False, index=True
+    )
+    audit_request_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("audit_requests.id"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    evidence_type_codes: Mapped[list[str]] = mapped_column(
+        ARRAY(String(64)), nullable=False, default=list
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=ActionItemStatus.DRAFT.value
+    )
+    source: Mapped[str] = mapped_column(String(8), nullable=False)
+    # 낙관적 잠금: 동시에 두 사람이 고치면 나중 저장이 실패합니다 (StaleDataError)
+    row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = created_at()
+    updated_at: Mapped[datetime] = updated_at()
+
+    __mapper_args__ = {"version_id_col": row_version}
+
+
+class DepartmentAssignment(Base):
+    """contracts §8: action_item_id, department_code. 부서 코드 목록은 마스터 데이터(수환)."""
+
+    __tablename__ = "department_assignments"
+
+    action_item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("action_items.id"), primary_key=True
+    )
+    department_code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    rule_id: Mapped[str | None] = mapped_column(String(64))  # 적용한 매핑 규칙 (QA fallback 포함)
+    assigned_at: Mapped[datetime] = created_at()

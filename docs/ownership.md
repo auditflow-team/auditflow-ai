@@ -73,7 +73,10 @@
 
 | 하위 경로 | 담당 | 등록일 |
 |---|---|---|
-| (아직 없음) | | |
+| `backend/app/db/` (모델·enum·세션), `backend/alembic/`, `backend/alembic.ini` | 신예림 | 2026-11-05 |
+| `backend/scripts/seed_documents.py` | 신예림 | 2026-11-05 |
+| `tests/backend/db/` | 신예림 | 2026-11-05 |
+| `backend/requirements.txt`, `tests/backend/conftest.py` | 공용 (처음 추가: 신예림) | 2026-11-05 |
 
 ## 5. 담당자 자율 영역
 

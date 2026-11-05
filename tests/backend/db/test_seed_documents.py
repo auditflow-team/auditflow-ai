@@ -1,0 +1,119 @@
+"""문서 메타데이터 시드 테스트."""
+
+from pathlib import Path
+
+import pytest
+from openpyxl import Workbook
+
+from sqlalchemy import text
+
+from scripts import seed_documents as seed
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DUMMY_DIR = REPO_ROOT / "backend" / "dummy_data"
+METADATA_XLSX = next(DUMMY_DIR.glob("*.xlsx"), None)
+
+HEADER = seed.DOCUMENT_COLUMNS + seed.LABEL_COLUMNS + ["데이터 출처"]
+
+
+def _row(**overrides):
+    base = {
+        "문서ID": "DOC-900", "문서번호": "VR-0001", "문서명": "테스트 Validation Report",
+        "문서유형": "Validation", "버전": "v1.0", "승인상태": "승인", "효력 시작일": "2025-08-01",
+        "효력 종료일": None, "제품ID": "P-01", "Lot ID": "L-2507", "변경번호": "CHG-2507",
+        "담당부서": "Validation", "담당 역할": "Validation 담당자", "공개 구분": "내부·감사 공개 가능",
+        "시나리오 관계": "정답 증빙", "연결 Action Item": "AI-01", "정답셋 구분": "정답 후보",
+        "규칙 검증 기대값": "PASS", "의도된 오류 유형": "없음", "데이터 출처": "SIMULATION",
+    }  # fmt: skip
+    base.update(overrides)
+    return [base[h] for h in HEADER]
+
+
+def _write_xlsx(path: Path, rows: list[list]) -> Path:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = seed.SHEET_NAME
+    ws.append(["제목 줄 (헤더 위의 설명)"])
+    ws.append([])
+    ws.append(HEADER)
+    for r in rows:
+        ws.append(r)
+    wb.save(path)
+    return path
+
+
+# ---------- DB 없이 도는 단위 테스트 ----------
+
+
+def test_maps_korean_values_and_hides_answer_labels(tmp_path):
+    xlsx = _write_xlsx(tmp_path / "m.xlsx", [_row()])
+    [record] = seed.build_records(xlsx, None)
+    assert record["approval_status"] == "APPROVED"
+    assert record["disclosure_class"] == "AUDIT_DISCLOSABLE"
+    assert record["sha256"] is None  # 파일이 없으면 해시 없음
+    # 정답 라벨은 DB 레코드 어디에도 들어가지 않아야 함
+    for label in seed.LABEL_COLUMNS:
+        assert label not in record
+        assert label not in record["raw_metadata"]
+
+
+def test_common_and_not_applicable_become_null(tmp_path):
+    xlsx = _write_xlsx(
+        tmp_path / "m.xlsx", [_row(**{"제품ID": "공통", "Lot ID": "해당 없음", "변경번호": "해당 없음"})]
+    )
+    [record] = seed.build_records(xlsx, None)
+    assert record["product_code"] is None
+    assert record["lot_code"] is None
+    assert record["change_number"] is None
+
+
+def test_unknown_value_stops_instead_of_guessing(tmp_path):
+    xlsx = _write_xlsx(tmp_path / "m.xlsx", [_row(**{"승인상태": "반려"})])
+    with pytest.raises(seed.SeedError, match="반려"):
+        seed.build_records(xlsx, None)
+
+
+def test_duplicate_doc_key_is_rejected(tmp_path):
+    xlsx = _write_xlsx(tmp_path / "m.xlsx", [_row(), _row(**{"문서번호": "VR-0002"})])
+    with pytest.raises(seed.SeedError, match="중복"):
+        seed.build_records(xlsx, None)
+
+
+def test_document_id_is_stable_and_file_hash_is_computed(tmp_path):
+    files = tmp_path / "files"
+    files.mkdir()
+    (files / "DOC-900_VR-0001_v1.0.docx").write_bytes(b"synthetic file")
+    xlsx = _write_xlsx(tmp_path / "m.xlsx", [_row()])
+    first = seed.build_records(xlsx, files)[0]
+    second = seed.build_records(xlsx, files)[0]
+    assert first["id"] == second["id"]
+    assert first["sha256"] == seed.sha256_of(files / "DOC-900_VR-0001_v1.0.docx")
+    assert len(first["sha256"]) == 64
+
+
+def test_file_without_metadata_is_rejected(tmp_path):
+    files = tmp_path / "files"
+    files.mkdir()
+    (files / "DOC-999_UNKNOWN_v1.0.docx").write_bytes(b"x")
+    xlsx = _write_xlsx(tmp_path / "m.xlsx", [_row()])
+    with pytest.raises(seed.SeedError, match="DOC-999"):
+        seed.build_records(xlsx, files)
+
+
+# ---------- 실제 더미 데이터 + DB 통합 테스트 ----------
+
+
+def scalar_count(engine, sql: str) -> int:
+    with engine.connect() as conn:
+        return conn.execute(text(sql)).scalar_one()
+
+
+def test_real_dummy_metadata_seeds_twice_with_same_result(migrated_db):
+    assert METADATA_XLSX is not None, "backend/dummy_data에 메타데이터 엑셀이 없습니다 (경로가 바뀌었으면 테스트도 고쳐 주세요)"
+    assert seed.main(["--metadata", str(METADATA_XLSX), "--files", str(DUMMY_DIR)]) == 0
+    first_ids = scalar_count(migrated_db, "SELECT count(*) FROM documents")
+    assert seed.main(["--metadata", str(METADATA_XLSX), "--files", str(DUMMY_DIR)]) == 0
+    assert scalar_count(migrated_db, "SELECT count(*) FROM documents") == first_ids == 100
+    hashed = scalar_count(migrated_db, "SELECT count(*) FROM documents WHERE sha256 IS NOT NULL")
+    docx_count = len(list(DUMMY_DIR.glob("DOC-*.docx")))
+    assert hashed == docx_count
