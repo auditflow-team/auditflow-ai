@@ -1,0 +1,156 @@
+"""상태 머신 DB 통합 테스트."""
+
+import uuid
+
+import pytest
+from sqlalchemy.orm import Session
+
+from app.db.models import ActionItem, AuditRequest, AuditSession, ErrorTicket
+from app.governance.audit_trail import ActorContext, list_events
+from app.governance.state_machine import (
+    InvalidTransition,
+    NotFound,
+    StaleVersion,
+    create_error_ticket,
+    transition_action_item,
+    transition_error_ticket,
+)
+
+USER = ActorContext("dept-user", "DEPARTMENT", "QA")
+QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
+
+
+def _item(engine, status="DRAFT") -> uuid.UUID:
+    with Session(engine) as s, s.begin():
+        sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
+        s.add(sess)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        s.add(req)
+        s.flush()
+        item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="i", source="LLM", status=status)
+        s.add(item)
+        s.flush()
+        return item.id
+
+
+def _move(engine, item_id, to, actor=USER, **kw):
+    with Session(engine) as s, s.begin():
+        return transition_action_item(s, item_id, to, actor=actor, **kw).status
+
+
+def _ticket(engine, item_id, severity="BLOCKING") -> uuid.UUID:
+    with Session(engine) as s, s.begin():
+        t = create_error_ticket(
+            s, action_item_id=item_id, error_code="SCOPE_MISMATCH", severity=severity, rule_id="SCP-02",
+            rule_set_version="test", message="Lot 불일치", actor=USER,
+        )  # fmt: skip
+        return t.id
+
+
+def _tmove(engine, ticket_id, to, **kw):
+    with Session(engine) as s, s.begin():
+        return transition_error_ticket(s, ticket_id, to, actor=USER, **kw).status
+
+
+def _events(engine, entity_type, entity_id):
+    with Session(engine) as s:
+        return [(e.event_type, e.payload.get("after")) for e in list_events(s, entity_type=entity_type, entity_id=entity_id)]
+
+
+# ---------- Action Item ----------
+
+
+def test_happy_path_to_audit_ready_records_events(migrated_db):
+    item_id = _item(migrated_db)
+    for to in ("CONFIRMED", "ASSIGNED", "COLLECTING", "SUBMITTED", "QA_REVIEW"):
+        assert _move(migrated_db, item_id, to) == to
+    assert _move(migrated_db, item_id, "AUDIT_READY", actor=QA) == "AUDIT_READY"
+    assert _events(migrated_db, "action_item", item_id) == [
+        ("ACTION_ITEM_CONFIRMED", "CONFIRMED"),
+        ("EVIDENCE_SUBMITTED", "SUBMITTED"),
+        ("QA_REVIEW_DECIDED", "AUDIT_READY"),
+    ]
+
+
+def test_invalid_transition_changes_nothing(migrated_db):
+    item_id = _item(migrated_db)
+    with pytest.raises(InvalidTransition):
+        _move(migrated_db, item_id, "AUDIT_READY")
+    with Session(migrated_db) as s:
+        assert s.get(ActionItem, item_id).status == "DRAFT"
+    assert _events(migrated_db, "action_item", item_id) == []
+
+
+def test_open_blocking_ticket_blocks_qa_review(migrated_db):
+    item_id = _item(migrated_db, status="SUBMITTED")
+    ticket_id = _ticket(migrated_db, item_id)
+    with pytest.raises(InvalidTransition, match="SCOPE_MISMATCH"):
+        _move(migrated_db, item_id, "QA_REVIEW")
+    # 티켓을 해결하면 넘어갈 수 있음
+    _tmove(migrated_db, ticket_id, "ASSIGNED", assigned_department="Validation")
+    for to in ("FIX_IN_PROGRESS", "RECHECK", "RESOLVED"):
+        _tmove(migrated_db, ticket_id, to)
+    assert _move(migrated_db, item_id, "QA_REVIEW") == "QA_REVIEW"
+
+
+def test_warning_ticket_does_not_block(migrated_db):
+    item_id = _item(migrated_db, status="SUBMITTED")
+    _ticket(migrated_db, item_id, severity="WARNING")
+    assert _move(migrated_db, item_id, "QA_REVIEW") == "QA_REVIEW"
+
+
+def test_qa_rejection_needs_reason(migrated_db):
+    item_id = _item(migrated_db, status="QA_REVIEW")
+    with pytest.raises(InvalidTransition, match="사유"):
+        _move(migrated_db, item_id, "COLLECTING", actor=QA)
+    assert _move(migrated_db, item_id, "COLLECTING", actor=QA, reason="Lot 범위 재확인") == "COLLECTING"
+    [(event, after)] = _events(migrated_db, "action_item", item_id)
+    assert (event, after) == ("QA_REVIEW_DECIDED", "COLLECTING")
+
+
+def test_stale_version_is_rejected(migrated_db):
+    item_id = _item(migrated_db)
+    with Session(migrated_db) as s:
+        seen_version = s.get(ActionItem, item_id).row_version
+    _move(migrated_db, item_id, "CONFIRMED")  # 다른 사람이 먼저 바꿈
+    with pytest.raises(StaleVersion):
+        _move(migrated_db, item_id, "ASSIGNED", expected_row_version=seen_version)
+
+
+def test_unknown_item(migrated_db):
+    with pytest.raises(NotFound):
+        _move(migrated_db, uuid.uuid4(), "CONFIRMED")
+
+
+# ---------- Error Ticket ----------
+
+
+def test_ticket_lifecycle_and_events(migrated_db):
+    item_id = _item(migrated_db, status="SUBMITTED")
+    ticket_id = _ticket(migrated_db, item_id)
+    with pytest.raises(InvalidTransition, match="담당 부서"):
+        _tmove(migrated_db, ticket_id, "ASSIGNED")
+    _tmove(migrated_db, ticket_id, "ASSIGNED", assigned_department="Validation")
+    _tmove(migrated_db, ticket_id, "FIX_IN_PROGRESS")
+    _tmove(migrated_db, ticket_id, "RECHECK")
+    _tmove(migrated_db, ticket_id, "FIX_IN_PROGRESS")  # 재검증 실패 → 다시 수정
+    _tmove(migrated_db, ticket_id, "RECHECK")
+    _tmove(migrated_db, ticket_id, "RESOLVED")
+    with pytest.raises(InvalidTransition):
+        _tmove(migrated_db, ticket_id, "OPEN")  # 종결된 티켓은 다시 열 수 없음
+    events = _events(migrated_db, "error_ticket", ticket_id)
+    assert events[0] == ("ERROR_TICKET_CREATED", None)
+    assert [after for _, after in events[1:]] == [
+        "ASSIGNED", "FIX_IN_PROGRESS", "RECHECK", "FIX_IN_PROGRESS", "RECHECK", "RESOLVED",
+    ]  # fmt: skip
+
+
+def test_reject_needs_reason(migrated_db):
+    item_id = _item(migrated_db, status="SUBMITTED")
+    ticket_id = _ticket(migrated_db, item_id)
+    with pytest.raises(InvalidTransition, match="사유"):
+        _tmove(migrated_db, ticket_id, "REJECTED")
+    assert _tmove(migrated_db, ticket_id, "REJECTED", reason="오탐: 공통 절차 문서") == "REJECTED"
+    with Session(migrated_db) as s:
+        assert s.get(ErrorTicket, ticket_id).status == "REJECTED"

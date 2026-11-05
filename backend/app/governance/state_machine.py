@@ -1,0 +1,245 @@
+"""업무 상태 머신 — Action Item·Error Ticket 상태 전이 (담당: 신예림).
+
+contracts §4.1(Action Item 상태, PROPOSED)·§4.3(Error Ticket 상태, CONFIRMED)의 값을 쓰고,
+'어떤 상태에서 어떤 상태로 갈 수 있는지'(전이 규칙)는 이 모듈이 정합니다 (contracts §4.1, 담당자 자율).
+
+원칙
+- 허용되지 않은 전이는 InvalidTransition으로 거부합니다 → API에서는 409 INVALID_STATE_TRANSITION.
+- 호출자가 마지막으로 본 row_version을 보내면, 그사이 다른 사람이 바꿨을 때 StaleVersion으로 거부합니다.
+- 상태 변경과 Audit Trail 기록은 같은 트랜잭션에 들어갑니다. commit은 호출자가 합니다.
+- 다른 모듈은 상태 값을 직접 쓰지 않고 이 함수들을 거칩니다 (contracts §4.1).
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Mapping
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.enums import ActionItemStatus as AIS
+from app.db.enums import ErrorTicketStatus as ETS
+from app.db.enums import RuleErrorCode, Severity
+from app.db.models import ActionItem, ErrorTicket
+from app.governance.audit_trail import ActorContext, EventType, record_event
+
+
+class StateMachineError(Exception):
+    """상태 머신 오류의 공통 부모."""
+
+    error_code = "INVALID_STATE_TRANSITION"
+
+
+class NotFound(StateMachineError):
+    error_code = "NOT_FOUND"
+
+
+class InvalidTransition(StateMachineError):
+    error_code = "INVALID_STATE_TRANSITION"
+
+
+class StaleVersion(StateMachineError):
+    # contracts에 전용 코드가 없어 409 응답 코드는 TBD (docs/state-machine.md)
+    error_code = "STALE_VERSION"
+
+
+# ---------------------------------------------------------------------------
+# 전이 표 (PROPOSED)
+# ---------------------------------------------------------------------------
+
+ACTION_ITEM_TRANSITIONS: Mapping[AIS, frozenset[AIS]] = {
+    AIS.DRAFT: frozenset({AIS.CONFIRMED}),  # 사용자 확인
+    AIS.CONFIRMED: frozenset({AIS.ASSIGNED}),  # 부서 매핑
+    AIS.ASSIGNED: frozenset({AIS.COLLECTING}),  # 증빙 수집 시작
+    AIS.COLLECTING: frozenset({AIS.SUBMITTED}),  # 증빙 제출
+    AIS.SUBMITTED: frozenset({AIS.QA_REVIEW, AIS.COLLECTING}),  # 검증 통과 / 검증 실패 → 보완
+    AIS.QA_REVIEW: frozenset({AIS.AUDIT_READY, AIS.COLLECTING}),  # QA 승인 / QA 반려 → 보완
+    AIS.AUDIT_READY: frozenset({AIS.COLLECTING}),  # 다시 열기 (문서 변경·승인 무효화 등)
+}
+
+ERROR_TICKET_TRANSITIONS: Mapping[ETS, frozenset[ETS]] = {
+    ETS.OPEN: frozenset({ETS.ASSIGNED, ETS.REJECTED}),
+    ETS.ASSIGNED: frozenset({ETS.FIX_IN_PROGRESS, ETS.REJECTED}),
+    ETS.FIX_IN_PROGRESS: frozenset({ETS.RECHECK, ETS.REJECTED}),
+    ETS.RECHECK: frozenset({ETS.RESOLVED, ETS.FIX_IN_PROGRESS, ETS.REJECTED}),  # 재검증 실패 → 다시 수정
+    ETS.RESOLVED: frozenset(),  # 종결
+    ETS.REJECTED: frozenset(),  # 유효하지 않은 티켓으로 종결
+}
+OPEN_TICKET_STATUSES = frozenset(ETS) - {ETS.RESOLVED, ETS.REJECTED}
+
+# 전이별 Audit 이벤트 (contracts §6.1). None = contracts에 맞는 이름이 없음.
+# 이 전이들은 호출하는 모듈의 이벤트로 남깁니다 (예: →ASSIGNED는 DEPARTMENT_ASSIGNED,
+# SUBMITTED→QA_REVIEW/COLLECTING은 VALIDATION_RUN). 전용 이벤트 이름은 contracts에 제안 필요.
+ACTION_ITEM_EVENTS: Mapping[tuple[AIS, AIS], EventType | None] = {
+    (AIS.DRAFT, AIS.CONFIRMED): EventType.ACTION_ITEM_CONFIRMED,
+    (AIS.CONFIRMED, AIS.ASSIGNED): None,
+    (AIS.ASSIGNED, AIS.COLLECTING): None,
+    (AIS.COLLECTING, AIS.SUBMITTED): EventType.EVIDENCE_SUBMITTED,
+    (AIS.SUBMITTED, AIS.QA_REVIEW): None,
+    (AIS.SUBMITTED, AIS.COLLECTING): None,
+    (AIS.QA_REVIEW, AIS.AUDIT_READY): EventType.QA_REVIEW_DECIDED,
+    (AIS.QA_REVIEW, AIS.COLLECTING): EventType.QA_REVIEW_DECIDED,
+    (AIS.AUDIT_READY, AIS.COLLECTING): None,
+}
+
+
+def _check_version(entity: str, current: int, expected: int | None) -> None:
+    if expected is not None and expected != current:
+        raise StaleVersion(f"{entity}이(가) 다른 사용자에 의해 바뀌었습니다 (보낸 버전 {expected}, 현재 {current})")
+
+
+# ---------------------------------------------------------------------------
+# Action Item
+# ---------------------------------------------------------------------------
+
+
+def open_blocking_tickets(session: Session, action_item_id: uuid.UUID) -> list[ErrorTicket]:
+    stmt = select(ErrorTicket).where(
+        ErrorTicket.action_item_id == action_item_id,
+        ErrorTicket.severity == Severity.BLOCKING.value,
+        ErrorTicket.status.in_([s.value for s in OPEN_TICKET_STATUSES]),
+    )
+    return list(session.scalars(stmt))
+
+
+def transition_action_item(
+    session: Session,
+    action_item_id: uuid.UUID,
+    to_status: AIS | str,
+    *,
+    actor: ActorContext,
+    expected_row_version: int | None = None,
+    reason: str | None = None,
+) -> ActionItem:
+    """Action Item 상태를 바꾸고, 해당 이벤트가 있으면 Audit Trail에 함께 기록합니다."""
+    item = session.get(ActionItem, action_item_id, with_for_update=True)
+    if item is None:
+        raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    _check_version("Action Item", item.row_version, expected_row_version)
+
+    current, target = AIS(item.status), AIS(to_status)
+    if target not in ACTION_ITEM_TRANSITIONS[current]:
+        raise InvalidTransition(f"Action Item을 {current}에서 {target}(으)로 바꿀 수 없습니다")
+    # 막는 오류가 남아 있으면 QA 검토·대응 준비 완료로 넘어갈 수 없음
+    if target in (AIS.QA_REVIEW, AIS.AUDIT_READY):
+        blocking = open_blocking_tickets(session, item.id)
+        if blocking:
+            codes = sorted({t.error_code for t in blocking})
+            raise InvalidTransition(f"해결되지 않은 BLOCKING 오류가 있어 {target}(으)로 갈 수 없습니다: {codes}")
+    if (current, target) == (AIS.QA_REVIEW, AIS.COLLECTING) and not reason:
+        raise InvalidTransition("QA 반려에는 사유가 필요합니다")
+
+    item.status = target.value
+    event = ACTION_ITEM_EVENTS[(current, target)]
+    if event is not None:
+        payload = {"before": current, "after": target, "reason": reason}
+        if event == EventType.QA_REVIEW_DECIDED:
+            payload["decision"] = "APPROVED" if target == AIS.AUDIT_READY else "REJECTED"
+        record_event(
+            session,
+            event_type=event,
+            actor=actor,
+            entity_type="action_item",
+            entity_id=item.id,
+            audit_session_id=item.audit_session_id,
+            payload=payload,
+        )
+    session.flush()  # row_version 증가와 동시 수정 충돌을 여기서 확인
+    return item
+
+
+# ---------------------------------------------------------------------------
+# Error Ticket
+# ---------------------------------------------------------------------------
+
+
+def create_error_ticket(
+    session: Session,
+    *,
+    action_item_id: uuid.UUID,
+    error_code: RuleErrorCode | str,
+    severity: Severity | str,
+    rule_id: str,
+    rule_set_version: str,
+    message: str,
+    actor: ActorContext,
+    document_id: uuid.UUID | None = None,
+    assigned_department: str | None = None,
+) -> ErrorTicket:
+    """Rule Engine finding 1건으로 Error Ticket을 만들고 ERROR_TICKET_CREATED를 기록합니다."""
+    item = session.get(ActionItem, action_item_id)
+    if item is None:
+        raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ticket = ErrorTicket(
+        action_item_id=action_item_id,
+        document_id=document_id,
+        error_code=RuleErrorCode(error_code).value,
+        severity=Severity(severity).value,
+        rule_id=rule_id,
+        rule_set_version=rule_set_version,
+        message=message,
+        status=ETS.OPEN.value,
+        assigned_department=assigned_department,
+    )
+    session.add(ticket)
+    session.flush()
+    record_event(
+        session,
+        event_type=EventType.ERROR_TICKET_CREATED,
+        actor=actor,
+        entity_type="error_ticket",
+        entity_id=ticket.id,
+        audit_session_id=item.audit_session_id,
+        payload={
+            "action_item_id": action_item_id,
+            "error_code": ticket.error_code,
+            "severity": ticket.severity,
+            "rule_id": rule_id,
+            "rule_set_version": rule_set_version,
+            "document_id": document_id,
+        },
+    )
+    return ticket
+
+
+def transition_error_ticket(
+    session: Session,
+    ticket_id: uuid.UUID,
+    to_status: ETS | str,
+    *,
+    actor: ActorContext,
+    expected_row_version: int | None = None,
+    reason: str | None = None,
+    assigned_department: str | None = None,
+) -> ErrorTicket:
+    """Error Ticket 상태를 바꾸고 ERROR_TICKET_STATUS_CHANGED를 기록합니다."""
+    ticket = session.get(ErrorTicket, ticket_id, with_for_update=True)
+    if ticket is None:
+        raise NotFound(f"Error Ticket {ticket_id}이(가) 없습니다")
+    _check_version("Error Ticket", ticket.row_version, expected_row_version)
+
+    current, target = ETS(ticket.status), ETS(to_status)
+    if target not in ERROR_TICKET_TRANSITIONS[current]:
+        raise InvalidTransition(f"Error Ticket을 {current}에서 {target}(으)로 바꿀 수 없습니다")
+    if target == ETS.REJECTED and not reason:
+        raise InvalidTransition("티켓을 REJECTED로 종결하려면 사유가 필요합니다")
+    if target == ETS.ASSIGNED:
+        department = assigned_department or ticket.assigned_department
+        if not department:
+            raise InvalidTransition("ASSIGNED로 바꾸려면 담당 부서가 필요합니다")
+        ticket.assigned_department = department
+
+    ticket.status = target.value
+    item = session.get(ActionItem, ticket.action_item_id)
+    record_event(
+        session,
+        event_type=EventType.ERROR_TICKET_STATUS_CHANGED,
+        actor=actor,
+        entity_type="error_ticket",
+        entity_id=ticket.id,
+        audit_session_id=item.audit_session_id if item else None,
+        payload={"before": current, "after": target, "reason": reason, "assigned_department": ticket.assigned_department},
+    )
+    session.flush()
+    return ticket
