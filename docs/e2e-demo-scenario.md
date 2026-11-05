@@ -1,0 +1,316 @@
+# E2E 시연 시나리오 (초안)
+
+담당: 유수환 · 상태: **초안** · 기준 데이터: [`backend/dummy_data/`](../backend/dummy_data/README.md) (합성 문서 109건)
+
+> ⚠️ **SIMULATION / NOT FOR REGULATORY USE** — 모든 인물·문서·기록은 합성 데이터입니다.
+
+감사관 요청 하나가 **접수 → Action Item → 검색 → 증빙 검증 → QA → 공개 승인 → ZIP Export**까지 가는 시연 대본입니다.
+각 모듈 담당자가 "시연에서 내 기능이 어떤 입력을 받고 무엇을 보여줘야 하는지" 확인하는 기준으로 씁니다.
+
+- 단계 번호는 [ADR-007](architecture-decisions.md#adr-007-업무-파이프라인-v02-12단계)의 12단계를 따릅니다.
+- 문서 ID(`DOC-xxx`)는 xlsx 문서목록의 더미 키입니다. 시스템에서는 DocRef(UUID·버전·해시)로 다룹니다.
+- 증빙 유형 코드(`VALIDATION` 등)와 부서 코드(`QA` 등)는 **예시 값**입니다. 마스터 데이터 형식은 contracts §9에서 TBD입니다.
+- 이 문서는 시연 순서와 기대 결과만 정합니다. 각 단계의 **구현 방식은 담당자 자율**이고, 계약은 [contracts.md](contracts.md)를 따릅니다.
+
+---
+
+## 1. 시연 설정
+
+| 항목 | 값 |
+|---|---|
+| 감사 건 | `AUD-2026-01` — 2026-11-05 하루 감사 (FDA 모의 감사) |
+| 메인 시나리오 | 원자재 RM-17 변경 **CHG-2507**의 Validation · Stability · Deviation 확인 |
+| 기준 범위 | 제품 **P-01** · Lot **L-2507** · 변경 **CHG-2507** |
+| 등장 역할 | 감사관, Scribe(Front Room 기록), Back Room Lead, 담당자(부서별 1명), 책임자(담당자마다 등록), QA(공개 승인), 일정 담당자, QA Head |
+| 시연 시간 목표 | 약 10분 (TBD) |
+
+역할 값 목록과 역할 전환 방식은 contracts §9에서 TBD입니다. 시연에서는 한 화면에서 역할을 바꿔 가며 진행한다고 가정합니다.
+
+담당자·책임자 배정, Front Room 문서 열기, 결과 표시는 [제안 문서](proposal-assignment-front-room.md)(PROPOSED, 합의 전)를 따릅니다. 합의 결과에 따라 이 대본도 바뀝니다.
+
+## 2. 한눈에 보기
+
+```
+[Front Room]                [Back Room]                                               [Schedule · Front Room]        [Post-Audit]
+요청 ─▶ Action Item 3건 ─▶ 검색 후보 ─▶ 증빙 선택·제출 ─▶ Rule Engine ─▶ 책임자 review ─▶ 일정 배치 ─▶ 문서 열기·결과 표시 ─▶ 종료·ZIP
+ (2)   (3 추출 · 4 확인·배정)  (5)          (6)            (6·7 자동)      (8 + 공개 승인)     (9)        (Release Gate)            (11·12)
+                                              └── 함정 문서 선택 → Error Ticket → 보완 → 재검증
+```
+
+| Action Item | 내용 | 정답 증빙 | 함정 문서 (기대 오류) |
+|---|---|---|---|
+| **AI-01** Validation | CHG-2507 변경의 Validation 계획·결과 | DOC-036 `VR-0412` v2.0, DOC-037 `VP-0412` v1.0 (변경 승인 기록 DOC-023은 변경관리 Action Item 대상 → 참고) | DOC-039 `VP-0412-OLD` v0.9 (`WRONG_VERSION`), DOC-038 `VR-0398` P-02/L-2409 (`SCOPE_MISMATCH`), DOC-099 `EMAIL-2507` 내부 참고 전용 (`RESTRICTED`), DOC-041 `VR-0412-ATT` 원자료 누락 (`DOC_MISSING`) |
+| **AI-02** Stability | 변경 원자재 안정성 시험 | DOC-056 `STB-0107`, DOC-058 `STB-0107-DATA`, DOC-057 `STB-0107-PLAN` | DOC-059 `STB-0108` L-2508 (`SCOPE_MISMATCH`) |
+| **AI-03** Deviation·CAPA | 변경 관련 일탈과 조치 | DOC-071 `DEV-2507-03`, DOC-072 `DEV-2507-03-INV`, DOC-073 `DEV-2507-03-CAPA` | DOC-074 `DEV-2507-03-DRAFT` 미승인 (`UNAPPROVED`), DOC-076 `DEV-2507-04` L-2508 (`SCOPE_MISMATCH`) |
+
+정답·함정 구분과 기대 오류 코드는 xlsx 문서목록의 "시나리오 관계"와 U열 "기대 오류 코드"를 따릅니다.
+
+---
+
+## 3. 단계별 대본
+
+### 장면 1. Front Room — 요청 접수 (단계 2~4) · 유수환
+
+**대화 (Scribe 기록)**
+
+| # | 화자 | 내용 | 감사 요청 등록 |
+|---|---|---|:---:|
+| M1 | 감사관 → Scribe | [요청] 2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요. 관련 Deviation도 있었나요? | ✅ |
+| M2 | Host | Validation Report부터 확인 후 보여드리겠습니다. | — |
+
+`[요청]` 표시는 xlsx 메타데이터정의의 "요청 표기" 규칙을 따릅니다. Action Item으로 만들 대화에만 붙입니다.
+
+**기대 결과**
+
+1. M1을 감사 요청으로 등록하면 Action Item **DRAFT 3건**이 원문 순서대로 생깁니다.
+   - Action Item 하나는 **부서 1개**입니다. 증빙 유형이 서로 다른 부서로 가면 추출 직후 DRAFT 단계에서 나눕니다 (제안 P2). M1의 세 건은 각각 한 부서라 나눌 것이 없습니다.
+2. 사용자가 확인 화면에서 확정합니다.
+   - 범위: 변경번호 CHG-2507은 추출되고, 제품·Lot은 비어 있습니다 (미확인). 사용자가 **P-01 / L-2507을 입력**합니다.
+   - 시연 포인트: 빈 칸을 그냥 두면 확정 버튼이 꺼져 있고, "제한 없음"을 체크해야만 확정할 수 있습니다 (contracts §3.1).
+   - 다른 부서 증빙(예: AI-01에 `변경관리`)을 같은 카드에 넣으면 저장되지 않고 "새 Action Item으로 추가"를 안내합니다 (제안 P2).
+3. 확정하면 `CONFIRMED` → 부서 매핑([master-data §3](master-data.md#3-부서-매핑--departments_forevidence_codes), 확정) → 인원 등록표로 **담당자 1명·책임자 1명** 자동 배정 → `ASSIGNED` (제안 P3·P4).
+4. 시연 포인트 — **담당자 변경**: AI-02 담당자가 "내 담당 아님"으로 같은 부서 동료에게 넘깁니다. 책임자도 새 담당자의 책임자로 자동으로 바뀝니다 (제안 P5).
+
+| AI | 추출 제목 (예) | 증빙 유형 | 범위 (추출 → 확정) | 부서 (확정 규칙) |
+|---|---|---|---|---|
+| AI-01 | Validation Report | `VALIDATION` | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | Validation |
+| AI-02 | Stability Test 자료 | `STABILITY` | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | Validation |
+| AI-03 | Deviation 기록 | `DEVIATION` → 확인 화면에서 `CAPA` 추가 (같은 QA 부서라 가능) | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | QA |
+
+부서 매핑은 "누가 자료를 모으는지"를 정하며, 문서의 소유 부서와 비교하지 않습니다 (master-data §3). 그래서 AI-01은 Validation 부서가 모으지만 정답 VR-0412의 소유 부서는 QA입니다. 검색 권한을 부서 단위로 막으면 이 문서가 안 보일 수 있어, 제안 문서 §4에서 확인을 요청했습니다.
+
+**Audit Trail**: `AUDIT_REQUEST_CREATED`, `ACTION_ITEMS_EXTRACTED`, `ACTION_ITEM_CONFIRMED`(범위 포함), `DEPARTMENT_ASSIGNED`, `ASSIGNEE_CHANGED`(제안)
+
+### 장면 2. Back Room — 검색과 증빙 선택 (단계 5~6) · 최윤지 · 신예림
+
+1. Back Room에서 AI-01을 선택합니다. 검색 패널(최윤지)이 후보를 최대 5건 보여줍니다.
+   - 후보에는 정답과 함정이 섞일 수 있습니다. **검색 점수는 표시용**이고, 적격성 판단에 쓰지 않습니다 (contracts §0-6).
+2. 시연 포인트 — **함정 선택**: 담당자가 실수로 DOC-039 `VP-0412-OLD` v0.9를 선택해 제출합니다.
+3. Rule Engine(신예림)이 `WRONG_VERSION`(BLOCKING)을 냅니다. AI-01은 `SUBMITTED → COLLECTING`으로 돌아가고, Error Ticket이 생깁니다.
+
+**Audit Trail**: `SEARCH_EXECUTED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_CREATED`
+
+### 장면 3. Error Ticket — 보완과 재검증 (단계 7) · 신예림
+
+1. Error List에 AI-01 `WRONG_VERSION` 티켓이 보입니다 (`OPEN → ASSIGNED → FIX_IN_PROGRESS`).
+2. 담당자가 DOC-039를 제외하고 DOC-037 `VP-0412` v1.0을 선택해 다시 제출합니다.
+3. 재검증 통과 → 티켓 `RECHECK → RESOLVED`, AI-01은 `QA_REVIEW`(= 책임자 review)로 갑니다.
+
+**Audit Trail**: `EVIDENCE_EXCLUDED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_STATUS_CHANGED`
+
+### 장면 4. 책임자 review와 공개 승인 (단계 8) · 신예림
+
+상태 값은 기존 `QA_REVIEW`이고, 결정하는 사람은 그 Action Item의 **책임자**입니다 (제안 P6).
+
+1. AI-01의 책임자가 증빙을 review하고 승인합니다 → `AUDIT_READY`(감사 대기).
+2. 시연 포인트 — **`AUDIT_READY` ≠ 공개 승인**: 이 시점에는 아직 아무 문서도 Front Room에서 열 수 없습니다.
+3. 공개 승인은 **QA만** 합니다 (제안 P7).
+   - 책임자가 QA이면: 같은 화면에서 DOC-036 `VR-0412` v2.0과 DOC-037 `VP-0412` v1.0을 **문서 버전 단위로** 공개 승인합니다.
+   - 책임자가 QA가 아니면: 책임자 승인 뒤 QA가 공개 승인만 추가로 합니다.
+
+**Audit Trail**: `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`
+
+### 장면 5. Ready & Schedule (단계 9) · 유수환 (알림: 최윤지)
+
+1. 일정 담당자가 감사 대기(`AUDIT_READY`) 목록의 AI-01을 감사관 일정의 빈 시간에 배치합니다.
+2. 담당자에게 30분 전·10분 전 알림이 갑니다. Room 현황에서 담당자가 Back Room → 복도 → Front Room으로 이동합니다.
+
+API·데이터 구조는 contracts §3.3에서 **TBD**입니다. 시연 범위에 넣을지 결정이 필요합니다.
+
+**Audit Trail**: `NOTIFICATION_SENT`
+
+### 장면 6. Front Room — 문서 열기와 결과 표시 · 유수환 (Release Gate: 신예림)
+
+감독관이 직접 열지 않고, **담당자·책임자·관련인이 Front Room에서 PDF를 열어 보여줍니다.** 감독관에게 보여주는 것도 외부 공개이므로 Release Gate를 거칩니다 (contracts §0-9, 제안 P7).
+
+1. 담당자가 AI-01의 DOC-036을 "열기" → 그 순간 Release Gate 판정 → 공개 승인됨 → PDF가 열립니다.
+2. 시연 포인트 — **미승인 문서는 열리지 않음**: 공개 승인을 받지 않은 DOC-023을 열려고 하면 `NOT_APPROVED`로 막힙니다.
+3. 결과를 표시합니다: `대응 중` → `Pass` / `Fail` (제안 P8). Action Item 상태는 `AUDIT_READY` 그대로입니다.
+4. 감독관이 "Protocol 원자료도 보여주세요"라고 하면 Scribe가 **새 감사 요청 → 새 Action Item**으로 등록합니다.
+
+Fail 이후 Major / Minor Impact 분류(Quality Issue)는 이번 범위 밖입니다.
+
+**Audit Trail**: `RELEASE_GATE_EVALUATED`, `DOCUMENT_PRESENTED`(제안), `FRONT_ROOM_RESULT_RECORDED`(제안)
+
+### 장면 7. 감사 종료와 ZIP Export (단계 10~12) · 유수환 (Release Gate: 신예림)
+
+1. QA Head가 감사를 종료합니다. 시연 포인트 — **감사 종료 ≠ 공개 승인**: 종료해도 미승인 문서는 나가지 않습니다.
+2. ZIP 다운로드를 요청하면 **그 순간** Release Gate가 다시 판정합니다.
+   - 포함: DOC-036, DOC-037 (공개 승인됨)
+   - 제외: 공개 승인이 없는 나머지 증빙 → `excluded[]`에 `NOT_APPROVED`
+3. 시연 포인트 — **승인 무효화**: QA가 DOC-037 공개 승인을 무효화한 뒤 다시 내려받으면 DOC-037이 빠집니다 (`APPROVAL_REVOKED`).
+
+**Audit Trail**: `AUDIT_SESSION_CLOSED`, `EXPORT_REQUESTED`, `RELEASE_GATE_EVALUATED`, `EXPORT_COMPLETED`, `RELEASE_APPROVAL_REVOKED`
+
+ZIP 내부 구성과 미완료 요청이 있을 때 종료 허용 여부는 contracts §9에서 **TBD**입니다.
+
+---
+
+## 4. Action Item 추출 테스트 케이스
+
+Action Item 추출 모듈(유수환)의 테스트 입력과 기대값입니다. **범위 칸은 요청문에 적힌 값만** 채웁니다 (추측하지 않음, contracts §3.1의 DRAFT NULL = 미확인).
+
+| ID | 요청문 | 기대 Action Item 수 | 기대 증빙 유형 (순서대로) | 기대 범위 (제품 / Lot / 변경) |
+|---|---|:---:|---|---|
+| X1 | M1 (장면 1) | 3 | `VALIDATION` · `STABILITY` · `DEVIATION` | null / null / CHG-2507 |
+| X2 | [요청] P-01 Lot L-2507의 Stability 원자료와 결과표를 보여주세요. | 1 | `STABILITY` | P-01 / L-2507 / null |
+| X3 | [요청] DEV-2507-03 조사 기록과 CAPA 효과성 확인 근거를 주세요. | 1 (2도 허용) | `DEVIATION` · `CAPA` (둘 다 QA라 1건 가능) | null / null / null |
+| X4 | [요청] CHG-2507 변경 승인 기록과 변경 전후 규격을 보여주세요. | 1 | `CHANGE_CONTROL` | null / null / CHG-2507 |
+| X6 | [요청] CHG-2507 변경 승인 기록과 Validation Report를 함께 보여주세요. | 2 | `CHANGE_CONTROL` · `VALIDATION` (부서가 달라 분리, 제안 P2) | null / null / CHG-2507 (두 건 모두) |
+| X5 | [요청] 오후 일정은 3시에 마무리할까요? | 0 | — (문서 요청 아님 → 추출 없음, 필요하면 직접 추가) | — |
+
+- X3처럼 문서번호(DEV-2507-03)만 있고 제품·Lot·변경번호가 없으면 범위는 비워 둡니다. 확인 화면에서 사용자가 채웁니다.
+- 제목·설명 문구는 정확히 맞추지 않습니다. 개수·증빙 유형·범위만 비교합니다.
+- X5: 현재 프론트 MOCK은 증빙 유형이 빈 DRAFT 1건을 만듭니다. 실제 추출 모듈 기준(0건)에 맞춰 MOCK을 고칠 예정입니다.
+
+---
+
+## 5. 평가용 시나리오 (10개 · Action Item 15개)
+
+데이터: [`tests/e2e/scenarios.json`](../tests/e2e/scenarios.json) · 라벨 대조 테스트: [`tests/e2e/test_scenarios_data.py`](../tests/e2e/test_scenarios_data.py) · 상태: **초안** (관련성 라벨은 최윤지, 규칙 기대값은 신예림 확인 전)
+
+### 5.1 왜 Gold Set과 따로 두는가
+
+| | Gold Set (48, 최윤지) | 평가용 시나리오 (이 절) |
+|---|---|---|
+| 단위 | 질문 1개 → 관련 문서 | **감사 요청 1개 → Action Item → 검색 → 검증** |
+| 범위 필터 | 질의마다 `metadata_filters`로 직접 지정 | Action Item의 **확정 범위**(contracts §3.1)에서 나옴 |
+| 재는 것 | 검색 구성별 관련성 (E0/E1/E2) | 단계가 이어졌을 때의 결과: 추출 오류가 검색에 미치는 영향, 함정을 어느 방어선이 막는지 |
+
+실제 시스템에서 검색을 일으키는 입력은 질문이 아니라 Action Item입니다 (contracts §5-A: `action_item_id` + `query_text`, 범위는 Action Item에서 읽음). 그래서 Gold Set만으로는 "요청 → Action Item → 검색" 연결을 잴 수 없어 이 시나리오를 둡니다. **Gold Set을 대체하지 않습니다.**
+
+### 5.2 왜 10개인가
+
+- **시연 1개(S1) + 평가 9개.** 시연은 한 흐름이 길어야 하고, 평가는 조건이 다양해야 해서 나눴습니다.
+- Action Item 15개로 아래 조건을 **각각 1회 이상** 덮습니다. 이보다 늘리면 같은 문서 묶음(109건 중 시나리오 핵심 약 30건)을 반복하게 되고, 줄이면 조건이 빠집니다.
+  - Action Item 유형: 변경관리 · Validation · Stability · Deviation·CAPA · MBR · SOP · CoA
+  - 범위 확정 방식: 3칸 모두 값 / 일부 '제한 없음' / 3칸 모두 '제한 없음' / 맞는 문서 없음
+  - 함정 방어선: 범위 필터 · Rule Engine(4개 코드) · 검색 순위만
+  - 요청 형태: 요청 1개 → AI 1·2·3개, 식별자만 있는 요청, 문서 요청이 아닌 문장(추출 케이스 X5)
+- 15건은 **통계적 비교용이 아닙니다.** 검색 구성 간 수치 비교는 Gold Set(48)으로 하고, 시나리오는 단계 연결 확인과 오류 사례 발견에 씁니다.
+
+### 5.3 dev / test 나누기 (Gold Set과 같은 원칙)
+
+- **dev 6개(S1~S6)**: 프롬프트·질의 생성·규칙을 고치면서 봐도 됩니다.
+- **test 4개(S7~S10)**: 고칠 때 보지 않고 마지막에 한 번 잽니다. Gold Set holdout 문서 묶음(DEV-2510·2514·2515, MBR 실행 기록, SOP 버전)을 주로 씁니다.
+- 시나리오 요청문은 Gold Set holdout 질의를 그대로 쓰지 않습니다 (테스트로 확인).
+
+### 5.4 시나리오 목록과 방어선
+
+함정 문서마다 **어느 방어선이 막아야 하는지**를 확정 범위 기준으로 계산했습니다. (`–` = 제한 없음)
+
+| ID | 구분 | 요청 요지 | 확정 범위 | 정답 | 범위 필터로 빠짐 | Rule Engine이 막음 | 검색 순위로만 구분 |
+|---|---|---|---|:---:|---|---|---|
+| S1-AI-01 | dev·시연 | Validation | P-01/L-2507/CHG-2507 | 2 | 038, 047 | 039 버전, 040 미승인, 041 누락, 099 제한 | — |
+| S1-AI-02 | dev·시연 | Stability | P-01/L-2507/CHG-2507 | 2 | 059, 069 | 060 미승인 | — |
+| S1-AI-03 | dev·시연 | Deviation | P-01/L-2507/CHG-2507 | 3 | 076, 089, 090 | 074 미승인, 075 제한, 078 누락 | — |
+| S2 | dev | 변경 승인·영향평가 | –/–/CHG-2507 | 2 | 026, 035 | 034 미승인, 025 누락, 012 제한 | — |
+| S3 | dev | Stability 원자료 | P-01/L-2507/– | 2 | 059, 069 | 060 미승인 | — |
+| S4 | dev | DEV-2507-03 + CAPA (식별자만) | –/–/– | 2 | — | 074, 075, 078 | **076, 089, 090** (다른 Lot·제품), 077 |
+| S5 | dev | VP-0412 최신본 + VR-0412 | P-01/L-2507/CHG-2507 | 2 | 038, 047 | 039 버전, 040 미승인, 041 누락 | — |
+| S6-A | dev | CoA | P-01/L-2507/CHG-2507 | 1 | 095 | 099 제한 | — |
+| S6-B | dev | MBR 발췌 | P-01/L-2507/CHG-2507 | 1 | 092 | — | — |
+| S7 | test | DEV-2510 + 후속 CAPA | P-01/L-2507/– | 2 | — | — | 073, 077 (다른 사건 CAPA) |
+| S8-A | test | DEV-2514 + CAPA | P-01/L-2507/– | 2 | 076, 089 | — | 084, 103 (옆 사건) |
+| S8-B | test | DEV-2515 + CAPA | P-01/L-2507/– | 2 | — | — | 083, 102, 067, 070 |
+| S9-A | test | MBR Master·단계 기록 | P-01/L-2507/– | 3 | 092 | — | — |
+| S9-B | test | 변경관리 SOP 현재 유효본 | P-01/L-2507/– | 1 | — | 001 구버전 (SOP는 '공통'이라 필터 통과) | — |
+| S10 | test | P-02 L-2507 Stability (근거 없음) | P-02/L-2507/– | **0** | 058, 056, 057 | — | — |
+
+**발견한 점 (S4)**: 범위를 3칸 모두 '제한 없음'으로 확정하면, 다른 Lot·제품 문서(xlsx 기대 코드 `SCOPE_MISMATCH`)를 **범위 필터도 Rule Engine도 막지 못합니다.** 둘 다 Action Item의 같은 범위 칸을 쓰기 때문입니다 (contracts §3.1). 이 경우 남은 방어선은 검색 순위와 사람 판단뿐입니다. → 확인 화면에서 범위를 모두 비우고 확정할 때 경고를 보여줄지 검토합니다 (§8).
+
+### 5.5 단계별로 재는 것
+
+| 단계 | 지표 | 기준 (초안) | 담당 |
+|---|---|---|---|
+| 추출 | Action Item 개수·증빙 유형·추출 범위 일치 | 케이스별 일치/불일치 (§4 X1~X5 + 시나리오 요청문) | 유수환 |
+| 검색 | 정답 문서 Recall@5 | 측정 후 정함 | 최윤지 |
+| 검색 | "범위 필터로 빠짐" 문서가 결과에 나온 수 | **0이어야 함** | 최윤지 |
+| 검색 | "검색 순위로만 구분" 문서가 정답보다 위에 온 수 | 측정 후 정함 | 최윤지 |
+| 검색 | S10에서 빈 결과를 돌려주는지 | 빈 `hits` (오류 아님, contracts §5-A) | 최윤지 |
+| 검증 | "Rule Engine이 막음" 문서를 선택했을 때 기대 코드가 나오는지 | 전부 일치 | 신예림 |
+| 공개 | ZIP에 공개 승인 문서만 들어가는지 | 미승인 0건 | 유수환 · 신예림 |
+| 공개 | Front Room에서 공개 승인 안 된 문서가 열리는지 | **0건이어야 함** | 유수환 · 신예림 |
+
+수치는 실제로 측정한 값만, 날짜·모델·데이터 조건과 함께 적습니다 (CLAUDE.md §12). 현재는 **모두 미측정**입니다.
+
+---
+
+## 6. 시뮬레이션 실행 방법 (제안)
+
+### 6.1 필요한가 — **필요합니다. 다만 지금은 데이터만, 실행기는 검색 모듈이 생긴 뒤에.**
+
+| 이유 | 설명 |
+|---|---|
+| 단계 연결은 모듈별 테스트로 안 보임 | 추출이 Lot을 놓치면 → 범위가 비고 → 다른 Lot 문서가 검색에 섞이는 식의 **오류 전파**는 이어서 돌려야 보입니다 (S4가 예). |
+| 방어선이 실제로 겹쳐 작동하는지 | "검색이 함정을 올려도 Rule Engine이 막는다"는 이 서비스의 핵심 주장을 숫자로 보여줄 수 있습니다. |
+| 시연 리허설 | 발표 전에 같은 결과가 나오는지 반복 확인할 수 있습니다. |
+
+지금 실행기를 만들지 않는 이유: main에 검색 모듈과 API가 아직 없어서, 지금 만들면 가짜 부품만 연결한 코드가 됩니다 (CLAUDE.md §11). 시나리오 데이터와 라벨 대조 테스트는 지금도 바로 쓸 수 있습니다 — 최윤지는 검색 함수만 있으면 §5.5 검색 지표를 Action Item 단위로 잴 수 있습니다.
+
+### 6.2 두 가지 실행 방식
+
+```
+(A) 단계별 정답 주입 — 모듈마다 따로 채점
+    요청문 ─▶ [추출] ─채점          정답 Action Item ─▶ [검색] ─채점          정답·함정 선택 ─▶ [Rule Engine] ─채점
+                                   (scenarios.json의 확정 범위)
+
+(B) 이어서 실행 — 오류가 다음 단계에 미치는 영향
+    요청문 ─▶ [추출] ─▶ 확정(정책) ─▶ [검색] ─▶ 증빙 선택(정책) ─▶ [Rule Engine] ─▶ QA·공개 ─▶ [ZIP] ─채점
+```
+
+- (A)로 각 모듈의 성능을 따로 보고, (B)와의 차이로 단계 사이 오류 전파를 봅니다.
+- CI에서는 실제 LLM을 부르지 않으므로 (A)의 추출 단계는 가짜 LLM, (B)는 로컬에서만 실제 LLM으로 돌립니다 (docs/ci-design.md).
+
+### 6.3 사람 역할 흉내 (정책)
+
+사람이 하는 두 지점(범위 확정, 증빙 선택)은 정책을 바꿔 가며 돌립니다.
+
+| 지점 | 정책 | 보려는 것 |
+|---|---|---|
+| 범위 확정 | `정답 입력`: scenarios.json의 확정 범위 / `그대로 확정`: 추출된 값만 두고 나머지는 '제한 없음' | 사용자가 범위를 안 채우면 얼마나 위험해지는지 |
+| 증빙 선택 | `정답만`: 정답 문서만 선택 / `상위 그대로`: 검색 상위 N건을 모두 선택 | `상위 그대로`에서 함정이 Rule Engine에 **모두 막히는지** — 서비스 핵심 주장 |
+
+### 6.4 단계적 도입 (안)
+
+| 시점 | 할 일 | 담당 |
+|---|---|---|
+| 지금 | 시나리오 데이터 + 라벨 대조 테스트 (이 PR) | 유수환 |
+| 지금 | 추출 단계 (A) 평가: `backend/scripts/evaluate_extraction.py` | 유수환 |
+| 검색 함수가 main에 생기면 | 검색 단계 (A) 평가 — scenarios.json의 확정 범위로 Action Item을 만들어 호출 | 최윤지 (데이터 제공: 유수환) |
+| 검색·증빙 API가 생기면 | (B) 실행기 `tests/e2e/` — 정책 조합별 결과표 | 유수환 |
+
+---
+
+## 7. 구현 상태 (main `2c0d8a2` 기준, 2026-11-05)
+
+> 아래는 **코드 존재 여부**이며, 시연 흐름 전체가 연결된 것은 아닙니다.
+
+| 장면 | 필요한 기능 | 담당 | 상태 |
+|---|---|---|---|
+| 1 | Front Room 화면 (요청 등록·DRAFT 확인·범위 칸) | 유수환 | MOCK 화면 병합됨 (#20) |
+| 1 | Action Item 추출 (GPT-4o-mini) | 유수환 | 브랜치 작업 중 (PR 전) · 실제 LLM 정확도 미측정 |
+| 1 | 마스터 데이터 (증빙 유형·부서 매핑·필수 증빙) | 유수환 | 병합됨 (#30·#32) |
+| 1 | 담당자·책임자 배정, 인원 등록표 | 유수환 (DB 신예림) | 제안 단계 ([제안 문서](proposal-assignment-front-room.md)) |
+| 1 | 감사 요청·Action Item API | 유수환 | 미구현 (공통 API 앱은 있음, ADR-010) |
+| 2 | 파싱·색인·검색 | 최윤지 | 청킹 병합됨 (#34) · 검색 API 미구현 |
+| 2~3 | 증빙 선택·제출, Rule Engine, Context Checker, Error Ticket | 신예림 | 모듈·API 병합됨 (#33 등) · 화면 미구현 |
+| 4 | 책임자 review(`qa-decision`), 공개 승인·무효화, Release Gate | 신예림 | 모듈·API 병합됨 · 책임자·QA 역할 확인은 제안 단계 |
+| 5 | Ready & Schedule | 유수환 (알림 최윤지) | MOCK 화면 · API TBD |
+| 6 | Front Room 문서 열기, 결과 표시 | 유수환 (Release Gate 신예림) | 제안 단계 |
+| 7 | 감사 종료, ZIP Export | 유수환 (종료 API 신예림 PROPOSED) | 미구현 |
+| 전체 | Audit Trail 기록 | 신예림 (인터페이스) | 병합됨 (#6) · 새 이벤트 3개는 제안 단계 |
+
+## 8. 열린 질문
+
+| 질문 | 관련 담당 |
+|---|---|
+| [제안 문서](proposal-assignment-front-room.md) P1~P9 합의 (담당자·책임자, Front Room 열기, 결과 표시, 역할 값) | 유수환, 신예림, 최윤지 |
+| 평가용 시나리오 라벨 검토 — 관련성(정답·참고·순위 함정)은 최윤지, 규칙 기대값은 신예림 | 최윤지, 신예림 |
+| 범위를 3칸 모두 '제한 없음'으로 확정할 때 경고할지 (§5.4 S4) | 유수환 (화면), 신예림 (상태 머신) |
+| 시나리오 검색 질의(`query_text`)를 Action Item 제목·설명에서 어떻게 만들지 (contracts §5-A, 최윤지 자율) | 최윤지 |
+| 장면 5(Ready & Schedule)를 시연 범위에 넣을지 | 전원 |
+| 장면 2에서 함정 문서를 검색 후보에 보이게 할지, 사용자가 직접 고르는 방식으로 연출할지 | 최윤지, 신예림 |
+| 역할 전환 UI 방식 (contracts §9) | 전원 |
+
+해결됨 (2026-11-05): 부서 매핑 기준과 CoA 증빙 코드는 [master-data.md](master-data.md)에서 확정됐습니다 (`VALIDATION`→Validation 부서, `COA`→생산).

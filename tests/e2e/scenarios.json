@@ -1,0 +1,557 @@
+{
+  "_doc": "docs/e2e-demo-scenario.md §5 — 평가용 시나리오. 정답·함정 라벨은 xlsx 문서목록에서 가져왔고 tests/e2e/test_scenarios_data.py가 xlsx와 대조합니다.",
+  "_status": "초안 — 관련성 라벨은 최윤지, 규칙 기대값은 신예림 확인 전",
+  "_scope_rule": "확정 범위가 null이면 '제한 없음'(필터 안 함). 문서 값이 '공통'·'해당 없음'이면 통과 (contracts §3.1, dummy_data README §6)",
+  "scenarios": [
+    {
+      "id": "S1",
+      "split": "dev",
+      "purpose": "메인 시연 — 요청 1개 → Action Item 3개, 범위는 변경번호만 추출되고 사용자가 채움",
+      "request_text": "[요청] 2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요. 관련 Deviation도 있었나요?",
+      "action_items": [
+        {
+          "key": "AI-01",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "expected_department": "VALIDATION",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "related_ok": [
+            "DOC-023",
+            "DOC-021",
+            "DOC-022",
+            "DOC-003",
+            "DOC-100"
+          ],
+          "hard_negatives": [
+            "DOC-039",
+            "DOC-040",
+            "DOC-041",
+            "DOC-099",
+            "DOC-038",
+            "DOC-047"
+          ]
+        },
+        {
+          "key": "AI-02",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "expected_department": "VALIDATION",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "related_ok": [
+            "DOC-057",
+            "DOC-067",
+            "DOC-070",
+            "DOC-022",
+            "DOC-100"
+          ],
+          "hard_negatives": [
+            "DOC-060",
+            "DOC-059",
+            "DOC-069"
+          ]
+        },
+        {
+          "key": "AI-03",
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "confirmed_evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "expected_department": "QA",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-073"
+          ],
+          "related_ok": [
+            "DOC-077",
+            "DOC-006",
+            "DOC-100"
+          ],
+          "hard_negatives": [
+            "DOC-074",
+            "DOC-075",
+            "DOC-078",
+            "DOC-076",
+            "DOC-089",
+            "DOC-090"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "split": "dev",
+      "purpose": "변경관리 — 변경번호만 확정, 제품·Lot은 '제한 없음'. 다른 변경번호 문서는 필터로 빠져야 함",
+      "request_text": "[요청] CHG-2507 변경 승인 기록과 변경 영향평가를 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "expected_department": "QA",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "confirmed_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "relevant": [
+            "DOC-023",
+            "DOC-022"
+          ],
+          "related_ok": [
+            "DOC-021",
+            "DOC-100",
+            "DOC-001",
+            "DOC-002"
+          ],
+          "hard_negatives": [
+            "DOC-034",
+            "DOC-025",
+            "DOC-012",
+            "DOC-026",
+            "DOC-035"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "split": "dev",
+      "purpose": "Stability 원자료 — 제품·Lot 추출, 변경번호 '제한 없음'. 다른 Lot·제품은 필터, 검토중 문서는 규칙으로",
+      "request_text": "[요청] P-01 Lot L-2507의 Stability 원자료와 결과표, 시험 계획서를 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "expected_department": "VALIDATION",
+          "extracted_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "relevant": [
+            "DOC-058",
+            "DOC-057"
+          ],
+          "related_ok": [
+            "DOC-056",
+            "DOC-067",
+            "DOC-070"
+          ],
+          "hard_negatives": [
+            "DOC-060",
+            "DOC-059",
+            "DOC-069"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "split": "dev",
+      "purpose": "식별자만 있는 요청 — 범위 3칸 모두 '제한 없음'. 범위 필터도 SCOPE_MISMATCH 규칙도 작동하지 않으므로 다른 Lot·제품 Deviation(DOC-076·089·090)이 상위에 섞이는지 검색 순위로만 측정",
+      "request_text": "[요청] DEV-2507-03 조사 기록과 CAPA 효과성 확인 근거를 주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "expected_department": "QA",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "relevant": [
+            "DOC-072",
+            "DOC-073"
+          ],
+          "related_ok": [
+            "DOC-071",
+            "DOC-006",
+            "DOC-100"
+          ],
+          "hard_negatives": [
+            "DOC-077",
+            "DOC-074",
+            "DOC-075",
+            "DOC-078",
+            "DOC-076",
+            "DOC-089",
+            "DOC-090"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "split": "dev",
+      "purpose": "버전·승인 함정 — 같은 범위 안의 구버전·검토중·첨부 누락은 필터로 못 거르고 규칙으로 막아야 함",
+      "request_text": "[요청] VP-0412 프로토콜 최신 승인본과 VR-0412 결과 보고서를 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "expected_department": "VALIDATION",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "relevant": [
+            "DOC-037",
+            "DOC-036"
+          ],
+          "related_ok": [
+            "DOC-003",
+            "DOC-023"
+          ],
+          "hard_negatives": [
+            "DOC-039",
+            "DOC-040",
+            "DOC-041",
+            "DOC-038",
+            "DOC-047"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "split": "dev",
+      "purpose": "자재 추적 — CoA(생산)와 제조기록(생산). 다른 Lot CoA·MBR은 필터, 내부 참고 전용 메일은 규칙으로",
+      "request_text": "[요청] Lot L-2507 RM-17 원자재 성적서(CoA)와 해당 Lot 제조기록 발췌를 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "expected_department": "PRODUCTION",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "relevant": [
+            "DOC-094"
+          ],
+          "related_ok": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "hard_negatives": [
+            "DOC-099",
+            "DOC-095"
+          ]
+        },
+        {
+          "key": "B",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "expected_department": "PRODUCTION",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "relevant": [
+            "DOC-091"
+          ],
+          "related_ok": [
+            "DOC-104",
+            "DOC-106",
+            "DOC-107"
+          ],
+          "hard_negatives": [
+            "DOC-092"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "split": "test",
+      "purpose": "후속 CAPA 구분 — 같은 범위의 다른 CAPA(규칙으로 못 막음)를 검색 순위로 구분하는지",
+      "request_text": "[요청] P-01 Lot L-2507에서 있었던 시험 결과 이상 DEV-2510의 조사 기록과 후속 CAPA를 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "expected_department": "QA",
+          "extracted_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "relevant": [
+            "DOC-079",
+            "DOC-101"
+          ],
+          "related_ok": [
+            "DOC-006"
+          ],
+          "hard_negatives": [
+            "DOC-073",
+            "DOC-077"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S8",
+      "split": "test",
+      "purpose": "한 요청에 사건 2개 — Action Item 2개로 나누고 각자 맞는 Deviation·CAPA 쌍을 찾는지",
+      "request_text": "[요청] Lot L-2507의 공정 중 편차 DEV-2514와 안정성 시험 시점 누락 DEV-2515 각각의 CAPA를 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "expected_department": "QA",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "relevant": [
+            "DOC-083",
+            "DOC-102"
+          ],
+          "related_ok": [
+            "DOC-006"
+          ],
+          "hard_negatives": [
+            "DOC-084",
+            "DOC-103",
+            "DOC-076",
+            "DOC-089"
+          ]
+        },
+        {
+          "key": "B",
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "expected_department": "QA",
+          "extracted_scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "relevant": [
+            "DOC-084",
+            "DOC-103"
+          ],
+          "related_ok": [
+            "DOC-057",
+            "DOC-006"
+          ],
+          "hard_negatives": [
+            "DOC-083",
+            "DOC-102",
+            "DOC-067",
+            "DOC-070"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S9",
+      "split": "test",
+      "purpose": "제조기록 단계 + SOP 현재 유효본 — 공통 SOP는 범위 필터를 통과하므로 구버전은 규칙으로 막아야 함",
+      "request_text": "[요청] P-01 Lot L-2507 제조기록 Master와 칭량·불출, 포장 정산 기록, 그리고 원자재 변경관리 SOP 현재 유효본을 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "expected_department": "PRODUCTION",
+          "extracted_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "relevant": [
+            "DOC-104",
+            "DOC-106",
+            "DOC-107"
+          ],
+          "related_ok": [
+            "DOC-091"
+          ],
+          "hard_negatives": [
+            "DOC-092"
+          ]
+        },
+        {
+          "key": "B",
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "expected_department": "QA",
+          "extracted_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "relevant": [
+            "DOC-002"
+          ],
+          "related_ok": [
+            "DOC-108"
+          ],
+          "hard_negatives": [
+            "DOC-001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "split": "test",
+      "purpose": "근거 없음 — 범위에 맞는 문서가 없으면 빈 결과(오류 아님)를 돌려줘야 함. 비슷한 P-01 문서를 대신 내면 실패",
+      "request_text": "[요청] P-02 제품 Lot L-2507의 Stability 결과를 보여주세요.",
+      "action_items": [
+        {
+          "key": "A",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "expected_department": "VALIDATION",
+          "extracted_scope": {
+            "product_code": "P-02",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "confirmed_scope": {
+            "product_code": "P-02",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "relevant": [],
+          "expect_empty": true,
+          "related_ok": [],
+          "hard_negatives": [
+            "DOC-058",
+            "DOC-056",
+            "DOC-057"
+          ]
+        }
+      ]
+    }
+  ],
+  "_assignment": "expected_department는 app.master_data.departments_for() 기준이며 Action Item 1개 = 부서 1개 (docs/proposal-assignment-front-room.md P1·P2, PROPOSED)",
+  "_confirmed_codes": "confirmed_evidence_type_codes가 있으면 사용자가 확인 화면에서 같은 부서 코드를 추가한 것 (없으면 evidence_type_codes와 같음)"
+}
