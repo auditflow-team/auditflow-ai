@@ -25,7 +25,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 **검색용 테이블 주의점** (마이그레이션 `97a03e298c19`)
 - 두 테이블 모두 **실제로 파싱한 PDF의 SHA-256**을 함께 저장합니다. 파일이 바뀌어 `documents.sha256`이 달라지면, 예전 해시의 행은 현재 문서 버전의 텍스트가 아닙니다. 조회할 때 `documents.sha256 = document_sha256` 조건을 걸어야 합니다.
 - 범위(제품·Lot·변경)는 `documents`에서 조인해 쓰고, 이 테이블에는 저장하지 않습니다.
-- **임베딩 차원 1024**는 BAAI/bge-m3 명세 값입니다. 실제 모델을 로드해 확인하기 전입니다(최윤지 확인 후 확정). 바꾸려면 새 마이그레이션이 필요합니다.
+- **임베딩 차원 1024**는 BAAI/bge-m3 dense 출력 차원입니다. 최윤지가 공식 모델 카드로 확인했습니다(2026-11-05). 실제 모델을 실행할 때의 차원 검증은 검색 코드에서 추가할 예정입니다. 바꾸려면 새 마이그레이션이 필요합니다.
 - alembic은 `vector` 타입을 알아보지 못합니다. 그래서 `alembic check`(테스트 `test_models_match_migration`)는 차원이 달라져도 감지하지 못하고 경고(`Did not recognize type 'vector'`)만 냅니다. 이 부분은 `tests/backend/db/test_search_tables.py`가 실제 컬럼 타입을 직접 확인합니다.
 - 벡터 검색 인덱스(HNSW 등)는 아직 만들지 않았습니다. 시연 데이터 규모에서는 전체 비교로 충분하다고 봅니다. 필요하면 최윤지 요청으로 추가합니다.
 
@@ -64,7 +64,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 
 ## 4. 실행 방법 (로컬)
 
-**pgvector 확장 (한 번만, 관리자 권한):** 앱 DB 계정은 관리자가 아니라서 확장을 직접 설치할 수 없습니다. DB를 준비할 때 관리자가 한 번 실행합니다. Docker에서는 초기화 스크립트로 넣습니다(최윤지).
+**pgvector 확장 (한 번만, 관리자 권한):** 앱 DB 계정은 관리자가 아니라서 확장을 직접 설치할 수 없습니다. DB를 준비할 때 관리자가 한 번 실행합니다. Docker Compose와 GitHub Actions에서는 pgvector 지원 이미지와 초기화 단계의 `CREATE EXTENSION IF NOT EXISTS vector`로 처리합니다(최윤지).
 
 ```bash
 sudo -u postgres psql -d <db> -c "CREATE EXTENSION IF NOT EXISTS vector"       # 개발 DB

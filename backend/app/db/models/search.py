@@ -19,7 +19,7 @@ from app.db.base import Base
 from app.db.models._common import created_at, uuid_pk
 from app.db.types import Vector
 
-# BAAI/bge-m3 dense 출력 차원 (명세 값, 실제 모델 로드 검증 전 — 최윤지 확인 후 확정)
+# BAAI/bge-m3 dense 출력 차원. 공식 모델 카드로 확인(최윤지, 2026-11-05). 실행 시 차원 검증은 검색 코드에서 추가 예정
 EMBEDDING_DIM = 1024
 
 
