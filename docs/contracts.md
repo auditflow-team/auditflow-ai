@@ -60,6 +60,9 @@
 | `version` | string | 문서에 표기된 버전 (예: `Rev.3`) |
 | `sha256` | string | 파일 바이트의 SHA-256 hex |
 
+- 세 필드는 모두 **필수**입니다(`null` 불가). 해시가 없는 DocRef를 받으면 받는 쪽이 거부합니다 — CONFIRMED (2026-11-05)
+- `document_id`는 PDF 파일이 바뀌어도 같을 수 있습니다(seed가 같은 행의 `sha256`만 갱신). 파일을 특정할 때는 `sha256`까지 함께 봅니다.
+
 ### ActorContext — 요청 주체
 
 ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입니다.
@@ -221,11 +224,17 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 |---|---|
 | 제공자 / 호출자 | 최윤지 (검색) / 검색 패널, Action Item 정보는 유수환 제공 |
 | 입력 | `audit_session_id`, `action_item_id` (필수), `query_text` (필수), `evidence_type_codes`, `department_codes`, `top_k`, ActorContext |
-| 출력 | `action_item_id`, `hits[]` — 각 hit: `document`(DocRef, 필수), `title`, `snippet`, `page`, `relevance_score`, `rank` |
+| `top_k` | 정수 1–5, 기본 5. Action Item마다 최대 5건 — CONFIRMED (2026-11-05) |
+| 범위 | 제품 · Lot · 변경번호는 입력으로 받지 않고 `action_item_id`로 §3.1의 `product_code`, `lot_code`, `change_number`를 읽음. Rule Engine과 같은 값이며, NULL 의미는 §3.1을 따름 — CONFIRMED (2026-11-05) |
+| 출력 | `action_item_id`, `hits[]` — 각 hit: `document`(DocRef, 필수), `title`, `snippet`, `page`, `relevance_score`, `rank` — CONFIRMED (2026-11-05) |
 | 금지 | 출력에 적격성, 승인 여부, 추천 판정 같은 필드를 넣지 않음 — CONFIRMED |
-| 권한 | **최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공 |
+| 판단 경계 | 검색은 관련 문서 **후보**만 돌려줍니다. 승인 상태 · 공개 등급 · 문서 유효성(버전·효력 기간) 같은 적격성 판단은 Rule Engine(§5-B)이 하며, 검색은 이 값으로 결과를 걸러내지 않습니다 — CONFIRMED (2026-11-05) |
+| 입력 세부 — PROPOSED | `audit_session_id`가 `action_item_id`가 속한 세션과 다르면 422 · `query_text`가 공백뿐이면 422 · `evidence_type_codes`·`department_codes`는 받기만 하고 검색에는 쓰지 않음 (문서 → 증빙 유형 매핑 TBD) · `DRAFT` Action Item(범위 미확인)은 검색하지 않음 → 409 `INVALID_STATE_TRANSITION` |
+| 출력 세부 — PROPOSED | hit 1개 = 문서 버전 1개 (같은 DocRef는 한 번만) · `page`: 1부터 세는 PDF 물리 페이지 · `snippet`: 그 페이지 원문 추출 텍스트의 일부 (생성·요약 문장 아님) · `relevance_score`: 표시용, 같은 응답 안에서만 비교 · `rank`: 1부터 |
+| 권한 | **최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공. 허용 범위의 형식은 TBD (역할 값 목록 TBD, §9) |
 | 오류 | `action_item_id` 없음 → 404 / 허용 범위가 비어 있음 → 빈 `hits` (오류 아님) / 검색 장애 → 503 `SEARCH_UNAVAILABLE` |
-| 자율 | 검색 알고리즘, 질의 생성 방식, 점수 산출 방식, ACL 범위 적용 방식 (최윤지) |
+| 기록 — PROPOSED | 검색 1회마다 `SEARCH_EXECUTED` (§6.1). `entity_type`=`action_item`, `entity_id`=`action_item_id`, `payload`=`{query_text, top_k, scope, hits: [DocRef]}` |
+| 자율 | 검색 알고리즘, 질의 생성 방식, 점수 산출 방식, ACL 범위 적용 방식, 청크 단위와 저장 구조 (최윤지) |
 
 ### B. 검색 결과 → Rule Engine
 
@@ -270,6 +279,18 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 검색 → 증빙 패널로 넘기는 후보 | `document`(DocRef), `title`, `relevance_score`(표시용) |
 | 조건 | 후보로 넘겨도 **선택된 증빙이 아님**. 증빙 패널에서 선택해야 증빙이 됨 — CONFIRMED. 각 패널은 자기 담당 API를 호출하고, 권한 검사는 그 API 담당자가 함 |
 | 자율 | 전달 방식(Context, props, 상태 관리 등), 컴포넌트 구조, 화면 배치. 세 명이 구현할 때 정함 |
+
+### F. PDF 파서 → 검색 · Context Checker — PROPOSED
+
+Context Checker 담당(신예림)이 파서의 추출 텍스트를 재사용하기를 요청했습니다. 아래는 **제안**이며, 신예림과 최종 합의하기 전까지 확정된 계약으로 구현하지 않습니다. **아직 구현되지 않았습니다.**
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 사용자 | 최윤지 (파서) / 최윤지 (검색), 신예림 (Context Checker) |
+| 조회 | `get_document_pages(ref: DocRef) -> list[ParsedPage]` |
+| `ParsedPage` | `document`(DocRef), `page`(1부터 세는 PDF 물리 페이지, §5-A `page`와 같음), `text`(추출한 원문 그대로, 요약·생성 문장 아님), `parser_version` |
+| 갱신 | `document_id`는 PDF가 바뀌어도 같을 수 있으므로 결과는 `sha256`과 함께 다룸. `sha256`이 바뀌면 다시 파싱하고 이전 결과를 현재 결과로 쓰지 않음 |
+| 전달·저장 방식 | 함수 반환 / DB 저장 / 파일 저장 중 미정 — TBD. DB에 저장한다면 최윤지가 필드를 정의하고 신예림이 마이그레이션을 만듦 (§8-5) |
 
 ---
 
@@ -377,3 +398,5 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 마스터 데이터 형식 (증빙 유형, 부서 매핑표, Required Evidence Matrix) | 유수환, 신예림 |
 | 문서 접근 등급의 값 형식 (합성 데이터의 공개 구분: `내부·감사 공개 가능` / `제한 공개` / `내부 참고 전용`) | 최윤지, 신예림 |
 | 합성 데이터와 Gold Set의 저장 경로·형식 (합성 문서 v1은 `backend/dummy_data/`에 있음 — PROPOSED, [ADR-009](architecture-decisions.md#adr-009-합성-문서-더미-v1-109건과-저장-위치)) | 전원 |
+| 검색 ACL 허용 범위의 형식 (§5-A) | 신예림, 최윤지 |
+| 파서 텍스트 공유 인터페이스와 전달·저장 방식 (§5-F) | 최윤지, 신예림 |

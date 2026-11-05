@@ -51,6 +51,13 @@ export interface ActionItem {
   status: ActionItemStatus;
   department_codes: string[];
   source: "LLM" | "MANUAL";
+  /**
+   * §3.1 범위 (2026-11-05 세 명 합의, DB: action_items, PR #15)
+   * null: DRAFT에서는 미확인, CONFIRMED 이후에는 사용자가 확인한 "제한 없음"
+   */
+  product_code: string | null;
+  lot_code: string | null;
+  change_number: string | null;
 }
 
 /** §4.2 Rule Engine 오류 코드 — 목록 CONFIRMED */
@@ -99,6 +106,33 @@ export interface BackRoomPanelContext {
   department_code: string | null;
   action_item_id: Uuid | null;
   actor: ActorContext;
+}
+
+/** §5-A 검색 요청. 범위는 보내지 않고 서버가 action_item_id로 읽음 (CONFIRMED) */
+export interface SearchRequest {
+  audit_session_id: Uuid;
+  action_item_id: Uuid;
+  query_text: string;
+  evidence_type_codes?: string[]; // 받기만 하고 검색에는 아직 쓰지 않음 (매핑 TBD)
+  department_codes?: string[];
+  top_k?: number; // 1–5, 기본 5 (CONFIRMED)
+  // ActorContext는 서버가 정함 (전달 방식 TBD, §1)
+}
+
+/** §5-A 검색 결과 1건. 적격성·승인·판정 필드를 넣지 않음 (CONFIRMED) */
+export interface SearchHit {
+  document: DocRef;
+  title: string;
+  snippet: string; // 해당 페이지 원문 추출 텍스트의 일부 (PROPOSED)
+  page: number; // 1부터 세는 PDF 물리 페이지 (PROPOSED)
+  relevance_score: number; // 표시용. 같은 응답 안에서만 비교
+  rank: number; // 1부터
+}
+
+/** §5-A 검색 응답 (CONFIRMED) */
+export interface SearchResponse {
+  action_item_id: Uuid;
+  hits: SearchHit[];
 }
 
 /** §5-E 검색 → 증빙 패널로 넘기는 후보. 후보는 "선택된 증빙"이 아님 (CONFIRMED) */
