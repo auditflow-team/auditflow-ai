@@ -153,12 +153,20 @@ class ContextRun:
 def run_context_checks(refs: Iterable[DocRef], page_source: PageSource | None) -> ContextRun:
     """제출된 문서마다 본문 검사를 합니다.
 
-    page_source가 없으면(파서 미연결) 검사하지 않고 status=NOT_CONNECTED로 알려 줍니다.
+    page_source가 없으면(파서 미연결) 본문 검사를 하지 못한 것이므로 조용히 넘어가지 않고
+    POTENTIAL_GAP(WARNING, CTX-NA) 1건을 남깁니다 (status=NOT_CONNECTED). — 2026-11-05 유수환 요청
     파서가 오류를 내면(해시 불일치·미파싱 등) 통과시키지 않고 POTENTIAL_GAP으로 남깁니다.
+    WARNING은 진행을 막지 않습니다. 본문에 적힌 누락을 BLOCKING으로 막으려면 파서가 연결돼야 합니다.
     """
     refs = list(refs)
     if page_source is None:
-        return ContextRun((), "NOT_CONNECTED", {}, ())
+        if not refs:
+            return ContextRun((), "NOT_CONNECTED", {}, ())
+        gap = _finding(
+            RuleErrorCode.POTENTIAL_GAP, "CTX-NA", None,
+            "본문 검사(파서)가 연결되지 않아 첨부·원자료 누락 여부를 확인하지 못했습니다. 사람이 확인해야 합니다",
+        )  # fmt: skip
+        return ContextRun((gap,), "NOT_CONNECTED", {}, ())
     findings, versions, unavailable = [], {}, []
     for ref in refs:
         try:

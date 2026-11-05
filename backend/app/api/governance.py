@@ -1,0 +1,236 @@
+"""증빙·검증·Error Ticket·QA·공개 승인 API (담당: 신예림).
+
+경로는 contracts §3의 PROPOSED 경로를 따릅니다. 처리 로직은 app.governance 모듈을 호출만 합니다.
+- 요청 주체는 get_actor(MOCK, 헤더). 역할별 권한(ACL)은 역할 값이 TBD라 아직 검사하지 않습니다.
+- 입력 모델은 모르는 필드를 거부합니다(extra="forbid"). 검색 점수 같은 값이 판정에 섞이지 않게 하기 위해서입니다 (contracts §5-B).
+- commit은 TransactionalRoute가 응답 직전에 합니다.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from app.api.deps import TransactionalRoute, get_actor, get_db
+from app.api.page_source import get_page_source
+from app.db.enums import ActionItemStatus as AIS
+from app.db.models import ErrorTicket, EvidenceSelection, ReleaseApproval
+from app.governance import evidence, queries, release_gate, rule_engine, state_machine
+from app.governance.audit_trail import ActorContext, to_json_value
+from app.governance.context_checker import PageSource
+
+router = APIRouter(route_class=TransactionalRoute, tags=["governance (신예림)"])
+
+
+class _In(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class DocRefIn(_In):
+    """contracts §1 DocRef."""
+
+    document_id: uuid.UUID
+    version: str = Field(min_length=1)
+    sha256: str = Field(min_length=64, max_length=64)
+
+
+class SelectEvidenceIn(_In):
+    document: DocRefIn
+    attached_manually: bool = False
+
+
+class ReasonIn(_In):
+    reason: str = Field(min_length=1)
+
+
+class SubmitEvidenceIn(_In):
+    expected_row_version: int | None = None
+
+
+class QaDecisionIn(_In):
+    decision: Literal["APPROVE", "REJECT"]
+    reason: str | None = None
+    expected_row_version: int | None = None
+
+
+class TicketStatusIn(_In):
+    to_status: str
+    expected_row_version: int | None = None
+    reason: str | None = None
+    assigned_department: str | None = None
+
+
+class ReleaseApprovalIn(_In):
+    audit_session_id: uuid.UUID
+    document: DocRefIn
+    comment: str | None = None
+
+
+def _selection_out(s: EvidenceSelection) -> dict:
+    return to_json_value({
+        "action_item_id": s.action_item_id,
+        "document": {"document_id": s.document_id, "version": s.document_version, "sha256": s.document_sha256},
+        "status": s.status,
+        "attached_manually": s.attached_manually,
+        "exclusion_reason": s.exclusion_reason,
+        "selected_by": s.selected_by,
+    })  # fmt: skip
+
+
+def _ticket_out(t: ErrorTicket) -> dict:
+    return to_json_value({
+        "id": t.id, "action_item_id": t.action_item_id, "document_id": t.document_id, "error_code": t.error_code,
+        "severity": t.severity, "rule_id": t.rule_id, "status": t.status,
+        "assigned_department": t.assigned_department, "row_version": t.row_version,
+    })  # fmt: skip
+
+
+def _approval_out(a: ReleaseApproval) -> dict:
+    """contracts §3.2 응답 필드."""
+    return to_json_value({
+        "id": a.id,
+        "document": {"document_id": a.document_id, "version": a.document_version, "sha256": a.document_sha256},
+        "status": a.status, "approved_by": a.approved_by, "approved_at": a.approved_at,
+        "revoked_by": a.revoked_by, "revoked_at": a.revoked_at,
+    })  # fmt: skip
+
+
+# ---------- 증빙 (contracts §3 "/api/v1/action-items/{id}/evidence...") ----------
+
+
+@router.get("/action-items/{action_item_id}/evidence")
+def get_evidence(action_item_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+    return to_json_value(queries.evidence_status(db, action_item_id))
+
+
+@router.post("/action-items/{action_item_id}/evidence", status_code=201)
+def select_evidence(
+    action_item_id: uuid.UUID,
+    body: SelectEvidenceIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    d = body.document
+    selection = evidence.select_evidence(
+        db, action_item_id, rule_engine.DocRef(d.document_id, d.version, d.sha256),
+        actor=actor, attached_manually=body.attached_manually,
+    )  # fmt: skip
+    return _selection_out(selection)
+
+
+@router.post("/action-items/{action_item_id}/evidence/{document_id}/exclude")
+def exclude_evidence(
+    action_item_id: uuid.UUID,
+    document_id: uuid.UUID,
+    body: ReasonIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    return _selection_out(evidence.exclude_evidence(db, action_item_id, document_id, actor=actor, reason=body.reason))
+
+
+@router.post("/action-items/{action_item_id}/evidence/submit")
+def submit_evidence(
+    action_item_id: uuid.UUID,
+    body: SubmitEvidenceIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+    page_source: PageSource | None = Depends(get_page_source),
+) -> dict:
+    """제출 → 검증. 검증 실패는 API 오류가 아니라 정상 응답 안의 결과입니다 (contracts §2).
+
+    필수 증빙 기준은 Required Evidence Matrix가 정해지기 전이라 None으로 둡니다(→ POTENTIAL_GAP).
+    호출자가 필수 기준을 보내 판정을 바꾸지 못하게, 요청으로 받지 않습니다.
+    """
+    result = evidence.submit_evidence(
+        db, action_item_id, actor=actor, required_document_types=None,
+        page_source=page_source, expected_row_version=body.expected_row_version,
+    )  # fmt: skip
+    return to_json_value(result)
+
+
+# ---------- Error Ticket (contracts §3 "/api/v1/error-tickets...") ----------
+
+
+@router.get("/error-tickets")
+def list_error_tickets(
+    db: Session = Depends(get_db),
+    audit_session_id: uuid.UUID | None = None,
+    action_item_id: uuid.UUID | None = None,
+    status: list[str] | None = Query(default=None),
+    severity: list[str] | None = Query(default=None),
+    assigned_department: str | None = None,
+    open_only: bool = False,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict:
+    page = queries.list_error_tickets(
+        db, audit_session_id=audit_session_id, action_item_id=action_item_id, statuses=status,
+        severities=severity, assigned_department=assigned_department, open_only=open_only,
+        limit=limit, offset=offset,
+    )  # fmt: skip
+    return to_json_value(page)
+
+
+@router.post("/error-tickets/{ticket_id}/status")
+def change_ticket_status(
+    ticket_id: uuid.UUID,
+    body: TicketStatusIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    ticket = state_machine.transition_error_ticket(
+        db, ticket_id, body.to_status, actor=actor, expected_row_version=body.expected_row_version,
+        reason=body.reason, assigned_department=body.assigned_department,
+    )  # fmt: skip
+    return _ticket_out(ticket)
+
+
+# ---------- QA Review ----------
+
+
+@router.get("/audit-sessions/{audit_session_id}/qa-review")
+def qa_review_queue(audit_session_id: uuid.UUID, limit: int = 50, offset: int = 0, db: Session = Depends(get_db)) -> dict:
+    return to_json_value(queries.qa_review_queue(db, audit_session_id, limit=limit, offset=offset))
+
+
+@router.post("/action-items/{action_item_id}/qa-decision")
+def qa_decision(
+    action_item_id: uuid.UUID,
+    body: QaDecisionIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    """QA 승인(→ AUDIT_READY) / 반려(→ COLLECTING, 사유 필수). AUDIT_READY는 외부 공개 승인이 아닙니다 (contracts §4.4).
+
+    QA 역할인지 확인하는 것은 역할 값이 TBD라 아직 하지 않습니다.
+    """
+    target = AIS.AUDIT_READY if body.decision == "APPROVE" else AIS.COLLECTING
+    item = state_machine.transition_action_item(
+        db, action_item_id, target, actor=actor, expected_row_version=body.expected_row_version, reason=body.reason
+    )
+    return {"action_item_id": str(item.id), "status": item.status, "row_version": item.row_version}
+
+
+# ---------- 공개 승인 · 무효화 (contracts §3.2) ----------
+
+
+@router.post("/release-approvals", status_code=201)
+def approve_release(body: ReleaseApprovalIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)) -> dict:
+    d = body.document
+    approval = release_gate.approve_release(
+        db, audit_session_id=body.audit_session_id, document=release_gate.DocRef(d.document_id, d.version, d.sha256),
+        actor=actor, comment=body.comment,
+    )  # fmt: skip
+    return _approval_out(approval)
+
+
+@router.post("/release-approvals/{approval_id}/revoke")
+def revoke_release(
+    approval_id: uuid.UUID, body: ReasonIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)
+) -> dict:
+    return _approval_out(release_gate.revoke_release_approval(db, approval_id, actor=actor, reason=body.reason))

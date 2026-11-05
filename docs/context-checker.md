@@ -27,12 +27,13 @@ findings = check_document_text(DocRef(...), body_text)   # 본문 텍스트(문�
 
 | 상황 | 처리 | `VALIDATION_RUN.context_check` |
 |---|---|---|
-| `page_source` 없음 (파서 연결 전) | 본문 검사를 하지 않습니다. 경고도 만들지 않습니다. | `status: NOT_CONNECTED` |
+| `page_source` 없음 (파서 연결 전) | 본문 검사를 하지 못했으므로 조용히 넘어가지 않고 `POTENTIAL_GAP`(WARNING, `CTX-NA`) 1건을 남깁니다 (2026-11-05 유수환 요청). WARNING이라 진행은 막지 않습니다 | `status: NOT_CONNECTED` |
 | 본문에 누락 상태가 적혀 있음 | `DOC_MISSING`(BLOCKING). 근거에 페이지 번호(`p.N`, 페이지 경계면 "페이지 경계")를 남깁니다. | `status: RUN`, `parser_versions` |
 | 파서 오류 (해시 불일치·미파싱 등) | 판정을 보류하고 `POTENTIAL_GAP`(WARNING, `CTX-00`)을 남깁니다. QA가 확인합니다. | `unavailable_documents`에 문서 ID |
 | 다른 버전의 페이지가 섞임, 텍스트가 비어 있음 | `POTENTIAL_GAP`(WARNING, `CTX-00`) | `status: RUN` |
 
-- 파서가 연결되면 실제 호출 경로(API)에서 `page_source`를 반드시 넘기도록 필수 인자로 바꿀 예정입니다. 지금 기본값이 `None`인 이유는 파서가 아직 없어서입니다.
+- API(`POST /api/v1/action-items/{id}/evidence/submit`)는 환경변수 `PARSED_PAGES_DIR`가 있으면 파서(`PdfPageService` + `JsonDirPageStore`)를 연결합니다 (`backend/app/api/page_source.py`). 없으면 위의 미연결 경고가 남습니다.
+- **본문에 적힌 누락을 BLOCKING으로 막으려면 파서가 연결돼야 합니다.** 미연결 경고(WARNING)만으로는 진행이 막히지 않습니다.
 - 파서 오류의 종류는 파서 구현에서 정합니다. 그래서 종류와 상관없이 판정을 보류하고, 오류 이름과 메시지를 근거에 남깁니다.
 
 ## 2. 규칙
