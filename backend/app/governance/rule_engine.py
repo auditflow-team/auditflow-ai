@@ -7,7 +7,7 @@
 - 같은 입력과 같은 RULE_SET_VERSION이면 항상 같은 결과를 냅니다 (재현 가능).
 
 이번 버전은 문서 '메타데이터'로 판정할 수 있는 규칙만 있습니다. 문서 본문을 봐야 하는
-누락(예: 첨부·원자료 일부 누락)은 Context Checker(예정)가 POTENTIAL_GAP으로 다룹니다.
+누락(예: 첨부·원자료 일부 누락)은 Context Checker(context_checker.py)가 DOC_MISSING으로 판정합니다.
 """
 
 from __future__ import annotations
@@ -268,9 +268,12 @@ def validate(
     scope: ValidationScope,
     registry: Mapping[uuid.UUID, DocumentFacts],
     *,
+    extra_findings: Iterable[Finding] = (),
     now: datetime | None = None,
 ) -> ValidationResult:
     """contracts §5-B: 선택된 증빙(DocRef 목록)을 검증합니다.
+
+    extra_findings: 같은 검증에 포함할 다른 판정 결과 (Context Checker의 본문 검사 등).
 
     registry: 판정에 쓸 저장된 문서 정보 (document_id → DocumentFacts).
         같은 문서번호의 다른 버전도 들어 있어야 '더 최신 버전' 규칙이 동작합니다.
@@ -285,6 +288,7 @@ def validate(
         selected_docs.append(doc)
         findings.extend(run_document_rules(ref, doc, scope, registry))
     findings.extend(check_required_evidence(scope, selected_docs))
+    findings.extend(extra_findings)
 
     # 결과 순서를 고정해 재현 가능하게 함
     findings.sort(key=lambda f: (str(f.document.document_id) if f.document else "", f.rule_id))

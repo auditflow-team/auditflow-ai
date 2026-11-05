@@ -52,13 +52,17 @@ export interface ActionItem {
   department_codes: string[];
   source: "LLM" | "MANUAL";
   /**
-   * §3.1 범위 (2026-11-05 세 명 합의, DB: action_items, PR #15)
-   * null: DRAFT에서는 미확인, CONFIRMED 이후에는 사용자가 확인한 "제한 없음"
+   * 검증·검색 범위 (2026-11-05 세 명 합의, contracts §3.1)
+   * DRAFT의 null = 미확인 / CONFIRMED 이후 null = 제한 없음(범위 검사 안 함)
    */
   product_code: string | null;
   lot_code: string | null;
   change_number: string | null;
 }
+
+/** 범위 칸 이름 — 확정 요청의 unrestricted_scope_fields 값 (contracts §3.1) */
+export const SCOPE_FIELDS = ["product_code", "lot_code", "change_number"] as const;
+export type ScopeField = (typeof SCOPE_FIELDS)[number];
 
 /** §4.2 Rule Engine 오류 코드 — 목록 CONFIRMED */
 export type RuleErrorCode =

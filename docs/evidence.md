@@ -10,7 +10,7 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 |---|---|---|
 | `select_evidence(s, action_item_id, DocRef, actor=, attached_manually=False)` | 문서 버전 하나를 증빙으로 고릅니다. Action Item이 `ASSIGNED`면 `COLLECTING`으로 옮깁니다. 제외했던 문서는 같은 행을 되살립니다. | `EVIDENCE_SELECTED` (직접 첨부면 `EVIDENCE_ATTACHED`) |
 | `exclude_evidence(s, action_item_id, document_id, actor=, reason=)` | 고른 증빙을 뺍니다. 사유가 필요하고, 행은 `EXCLUDED`로 남습니다. | `EVIDENCE_EXCLUDED` |
-| `submit_evidence(s, action_item_id, actor=, required_document_types=None, expected_row_version=)` | 제출하고 Rule Engine으로 검증한 뒤, Error Ticket을 정리하고 다음 상태로 옮깁니다. | `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_*` |
+| `submit_evidence(s, action_item_id, actor=, required_document_types=None, page_source=None, expected_row_version=)` | 제출하고 Rule Engine으로 검증한 뒤, Error Ticket을 정리하고 다음 상태로 옮깁니다. | `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_*` |
 
 - 증빙은 `COLLECTING` 상태에서만 바꿀 수 있습니다. 다른 상태에서 바꾸려고 하면 `EvidenceError`가 납니다 (API에서는 409 `INVALID_STATE_TRANSITION`).
 - commit은 호출자가 합니다. 중간에 실패하면 상태 변경, 티켓, 이벤트가 모두 함께 취소됩니다.
@@ -22,6 +22,7 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 
 1. `COLLECTING → SUBMITTED`로 옮깁니다. 선택된 증빙은 `SUBMITTED`가 됩니다.
 2. Rule Engine으로 검증하고 `VALIDATION_RUN`을 기록합니다. 기록에는 규칙 버전, 통과 여부, finding 목록이 들어갑니다.
+   - `page_source`를 주면 Context Checker가 본문도 검사합니다. 검사 상태와 파서 버전은 `context_check`에 남습니다 ([context-checker.md](context-checker.md)).
 3. Error Ticket을 정리합니다.
 
 | 경우 | 처리 |
