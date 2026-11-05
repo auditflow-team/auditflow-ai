@@ -11,7 +11,7 @@ AI-powered medical device audit response platform with evidence-grounded RAG, ac
 | 팀명 | 감사합니다 |
 | 프로젝트명 | AuditFlow AI |
 | 저장소 | https://github.com/auditflow-team/auditflow-ai |
-| 현재 단계 | **초기 설계** — 기능 구현 전 |
+| 현재 단계 | **초기 설계** — 기능 구현 전 (합성 문서 더미 v1 109건 업로드, 검수 중) |
 
 > 📌 이 README는 개발이 진행되면서 계속 바뀝니다. 기술 스택과 업무 흐름은 확정된 것이 아니라 **설계안**이며, 바뀐 내용과 이유는 [docs/architecture-decisions.md](docs/architecture-decisions.md)에 기록합니다.
 
@@ -26,6 +26,7 @@ AI-powered medical device audit response platform with evidence-grounded RAG, ac
 | 3 | [docs/contracts.md](docs/contracts.md) | 모듈 간 연결 계약 (API 데이터, 인터페이스, 공통 코드) |
 | 4 | [docs/glossary.md](docs/glossary.md) | 용어 정의 |
 | 5 | [docs/architecture-decisions.md](docs/architecture-decisions.md) | 설계 결정 기록 (ADR) |
+| 6 | [backend/dummy_data/README.md](backend/dummy_data/README.md) | 합성 문서 더미 109건 — 시나리오, 메타데이터, Gold Set 초안 |
 
 ## 1. 프로젝트 목적
 
@@ -46,13 +47,27 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 - `AUDIT_READY` ≠ `APPROVED_FOR_RELEASE`, QA 공개 승인 ≠ QA Head 감사 종료
 - 로그인·회원가입 화면은 없습니다. 시연용 역할 전환 방식은 TBD입니다.
 
+## 1-1. 합성 데이터와 시연 시나리오 (v1, 초안)
+
+> 상세: [backend/dummy_data/README.md](backend/dummy_data/README.md) · 결정 기록: [ADR-009](docs/architecture-decisions.md#adr-009-합성-문서-더미-v1-109건과-저장-위치) (검토 중)
+
+| 항목 | 내용 |
+|---|---|
+| 감사 건 | `AUD-2026-01` — 하루 감사 1회 |
+| 메인 시나리오 | 원자재 변경 **CHG-2507**의 Validation · Stability · Deviation 확인 |
+| 기준 범위 | 제품 **P-01** · Lot **L-2507** · 변경 **CHG-2507** |
+| 합성 문서 | PDF 109건 — SOP 20, 변경관리 15, Validation 20, Stability 15, Deviation 17, CAPA 6, MBR 5, 기타 8, QI 3 |
+| 함정 문서 | 규칙 검증 기대값 `FAIL` 23건 — 구버전, 미승인, 제품·Lot·변경번호 불일치, 공개 제한, 첨부 누락 |
+| 평가 데이터 | RAG 질문 예시 Q01~Q19, Gold Set 초안 48건 (`dev` 30 / `holdout` 18) — 담당자 라벨 검토 전 |
+| 위치 | `backend/dummy_data/` (PROPOSED) — 메타데이터 정본은 같은 폴더의 xlsx |
+
 ## 2. 주요 기능 (계획)
 
 > 아래 기능은 모두 **구현 전** 계획입니다. 구현되면 상태를 갱신합니다.
 
 | 기능 | 설명 | 담당 | 상태 |
 |---|---|---|---|
-| 문서 파싱·색인 | 합성 PDF/DOCX 파싱, 구조 단위 청킹, Contextual 문맥 생성 | 최윤지 | 계획 |
+| 문서 파싱·색인 | 합성 PDF/DOCX 파싱, 구조 단위 청킹, Contextual 문맥 생성 (합성 문서 v1은 PDF만 있음) | 최윤지 | 계획 |
 | 감사 요청 접수 (Front Room) | 감사 요청 등록 | 유수환 | 계획 |
 | Action Item 추출 | GPT-4o-mini Structured Outputs 추출, 사용자 확인 | 유수환 | 계획 |
 | 부서 매핑 | Python 규칙 기반 담당 부서 매핑 | 유수환 | 계획 |
@@ -118,7 +133,8 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 auditflow-ai/
 ├── frontend/   # 공통 레이아웃·페이지: 유수환 / 검색 패널: 최윤지 / 증빙·검증·QA 패널: 신예림
 ├── backend/    # Action Item·부서 매핑·ZIP Export: 유수환 / 검색 API·스케줄러: 최윤지
-│               # DB 모델·Alembic·Rule Engine·QA·Release Gate·ACL·Audit Trail: 신예림
+│   │           # DB 모델·Alembic·Rule Engine·QA·Release Gate·ACL·Audit Trail: 신예림
+│   └── dummy_data/  # 합성 문서 더미 109건 + 메타데이터 xlsx: 유수환 (최종 검수)
 ├── ai/         # 파싱, 청킹, 검색, 평가, AI 서비스 컨테이너: 최윤지
 ├── tests/      # E2E 시나리오: 유수환 / 차단·보안 테스트: 신예림 / 단위 테스트: 각 모듈 담당자
 ├── docs/       # 공통 문서 (변경 시 관련 담당자 리뷰)
