@@ -59,6 +59,11 @@ def _classes_for(actor: ActorContext, grants: Mapping[str, frozenset[str]]) -> f
     return classes
 
 
+def ensure_search_grant(actor: ActorContext, *, grants: Mapping[str, frozenset[str]] = MOCK_SEARCH_GRANTS) -> None:
+    """문서·Action Item을 조회하기 **전에** 부릅니다. 권한 없는 사용자가 404·403 차이로 존재 여부를 알지 못하게 (최윤지 요청)."""
+    _classes_for(actor, grants)
+
+
 def search_allowed_document_ids(
     session: Session,
     actor: ActorContext,

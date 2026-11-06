@@ -116,10 +116,12 @@ def test_tampered_file_is_409_and_not_served(world):
     assert b"tampered" not in r.content and _events(engine, "DOCUMENT_VIEWED") == []
 
 
-def test_unknown_document_item_or_missing_file_is_404(world):
+def test_unknown_item_or_missing_file_is_404_but_unknown_document_is_403(world):
     client, engine, (_, item), docs, sha, files = world
-    assert _get(client, uuid.uuid4(), item, sha, FULL).status_code == 404
-    assert _get(client, docs["open"], uuid.uuid4(), sha, FULL).status_code == 404
+    # 없는 문서는 범위 밖 문서와 같은 403 (존재 여부를 알려주지 않음, 최윤지 요청)
+    r = _get(client, uuid.uuid4(), item, sha, FULL)
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+    assert _get(client, docs["open"], uuid.uuid4(), sha, FULL).status_code == 404  # 권한 있는 사용자에게만
     (files / "vr.pdf").unlink()
     r = _get(client, docs["open"], item, sha, FULL)
     assert r.status_code == 404 and r.json()["error"]["code"] == "NOT_FOUND"
@@ -146,3 +148,12 @@ def test_bad_query_is_422(world):
     assert _get(client, docs["open"], item, "short", FULL).status_code == 422
     r = client.get(f"{API_PREFIX}/documents/{docs['open']}/file", headers=FULL)
     assert r.status_code == 422
+
+
+def test_unregistered_actor_gets_403_before_any_lookup(world):
+    # 권한 없는 사용자는 Action Item·문서가 있든 없든 같은 403 (404로 존재 여부를 알 수 없음)
+    client, engine, (_, item), docs, sha, _ = world
+    for doc_id, item_id in [(docs["open"], item), (uuid.uuid4(), uuid.uuid4()), (docs["open"], uuid.uuid4())]:
+        r = _get(client, doc_id, item_id, sha, STRANGER)
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "ACTOR_NOT_REGISTERED"}
+    assert len(_events(engine, "ACCESS_DENIED")) == 3  # 없는 Action Item이어도 거부 기록은 남음
