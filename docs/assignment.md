@@ -6,7 +6,7 @@
 | 코드 | [`backend/app/action_items/assignment.py`](../backend/app/action_items/assignment.py) |
 | 테스트 | [`tests/backend/action_items/test_assignment_with_db.py`](../tests/backend/action_items/test_assignment_with_db.py) |
 | 계약 | [contracts §3.1](contracts.md) "담당자·책임자 배정", [proposal-people-registry.md](proposal-people-registry.md) |
-| 상태 | 서비스 함수 구현. **API 엔드포인트(확인·배정 호출)는 아직 없음** — Action Item API PR에서 연결 |
+| 상태 | 구현. API: `POST /api/v1/action-items/{id}/confirm`가 `confirm_and_assign`을 부름, 목록·단건 조회에 `needs_reassignment` ([api.md §4](api.md#4-등록된-라우터)) |
 
 ## 흐름
 
@@ -46,5 +46,4 @@ department_assignments 1행 + action_items.assignee_id·reviewer_id 저장 → �
 | 할 일 | 담당 |
 |---|---|
 | "ASSIGNED부터 assignee_id·reviewer_id 필수" DB CHECK 제약 | 신예림 (이 함수가 값을 채우므로 이제 추가 가능) |
-| Action Item API: 목록(`needs_reassignment` 포함)·수정·확정(`confirm_and_assign`)·수동 추가 | 유수환 |
 | 담당자 변경 / 비활성 인원 재배정(`BACK_ROOM_LEAD`, `ASSIGNEE_CHANGED`) | 유수환 (+ 서버 권한 확인 신예림) |
