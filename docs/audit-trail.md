@@ -45,3 +45,21 @@ events = list_events(s, audit_session_id=session_id, event_types=[EventType.RELE
 
 - DB 트리거가 `audit_events`의 UPDATE·DELETE·TRUNCATE를 거부합니다 (append-only, contracts §6.3).
 - 잘못 기록했으면 정정 이벤트를 **추가**해야 합니다. 정정 이벤트 이름은 아직 contracts에 없어 TBD입니다.
+
+## API로 조회하기 (Command Center 등)
+
+`GET /api/v1/audit-events` — 읽기 전용입니다. 기록을 만들거나 바꾸는 API 경로는 없습니다. 기록은 각 업무 처리 안에서 `record_event`로만 남습니다 (append-only, contracts §6.3).
+
+| 쿼리 | 설명 |
+|---|---|
+| `audit_session_id` | 감사 세션 |
+| `entity_type`, `entity_id` | 대상 (예: `action_item`, `release_approval`) |
+| `event_type` | 여러 번 줄 수 있음. contracts §6.1에 없는 이름은 422 |
+| `order` | `newest`(기본) · `oldest` |
+| `limit`, `offset` | 1~500, 0 이상 (아니면 422) |
+
+응답은 contracts §2 목록 형식 `{items, total, limit, offset}`입니다. 항목 하나는 `{id, event_type, actor{actor_id, role, department_code}, audit_session_id, entity_type, entity_id, payload, occurred_at}`입니다.
+
+- 함수: `list_events(..., newest_first=)`, `count_events(...)` (같은 조건의 전체 건수)
+- 역할별 조회 권한은 역할 값이 TBD라 아직 검사하지 않습니다.
+

@@ -32,7 +32,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import AuditEvent
@@ -151,20 +151,14 @@ def record_event(
     return event
 
 
-def list_events(
-    session: Session,
+def _filtered(
+    stmt,
     *,
-    audit_session_id: uuid.UUID | None = None,
-    entity_type: str | None = None,
-    entity_id: uuid.UUID | str | None = None,
-    event_types: list[EventType] | None = None,
-    limit: int = 50,
-    offset: int = 0,
-) -> list[AuditEvent]:
-    """기록 순서(오래된 것부터)대로 조회합니다. 목록 API(contracts §2 limit/offset)에서 씁니다."""
-    if not 1 <= limit <= 500:
-        raise AuditTrailError("limit은 1~500 사이여야 합니다")
-    stmt = select(AuditEvent).order_by(AuditEvent.id)
+    audit_session_id: uuid.UUID | None,
+    entity_type: str | None,
+    entity_id: uuid.UUID | str | None,
+    event_types: list[EventType] | None,
+):
     if audit_session_id is not None:
         stmt = stmt.where(AuditEvent.audit_session_id == audit_session_id)
     if entity_type is not None:
@@ -173,4 +167,42 @@ def list_events(
         stmt = stmt.where(AuditEvent.entity_id == str(entity_id))
     if event_types:
         stmt = stmt.where(AuditEvent.event_type.in_([EventType(t).value for t in event_types]))
+    return stmt
+
+
+def list_events(
+    session: Session,
+    *,
+    audit_session_id: uuid.UUID | None = None,
+    entity_type: str | None = None,
+    entity_id: uuid.UUID | str | None = None,
+    event_types: list[EventType] | None = None,
+    newest_first: bool = False,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[AuditEvent]:
+    """기록 순서(기본: 오래된 것부터, newest_first=True면 최신부터)대로 조회합니다. 목록 API(contracts §2 limit/offset)에서 씁니다."""
+    if not 1 <= limit <= 500:
+        raise AuditTrailError("limit은 1~500 사이여야 합니다")
+    order = AuditEvent.id.desc() if newest_first else AuditEvent.id
+    stmt = _filtered(
+        select(AuditEvent).order_by(order), audit_session_id=audit_session_id, entity_type=entity_type,
+        entity_id=entity_id, event_types=event_types,
+    )  # fmt: skip
     return list(session.scalars(stmt.limit(limit).offset(offset)))
+
+
+def count_events(
+    session: Session,
+    *,
+    audit_session_id: uuid.UUID | None = None,
+    entity_type: str | None = None,
+    entity_id: uuid.UUID | str | None = None,
+    event_types: list[EventType] | None = None,
+) -> int:
+    """list_events와 같은 조건의 전체 건수 (목록 응답의 total)."""
+    stmt = _filtered(
+        select(func.count()).select_from(AuditEvent), audit_session_id=audit_session_id,
+        entity_type=entity_type, entity_id=entity_id, event_types=event_types,
+    )  # fmt: skip
+    return session.scalar(stmt)
