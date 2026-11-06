@@ -33,6 +33,10 @@ class CorpusDocument:
     product_code: str | None
     lot_code: str | None
     change_number: str | None
+    # Search-side metadata (E4 contextual indexing). Never approval status, disclosure class or dates.
+    document_number: str | None = None
+    document_type: str | None = None
+    evidence_type_code: str | None = None
 
 
 @dataclass(frozen=True)
@@ -76,6 +80,7 @@ def load_corpus(url: str, experiment: str, model_tag: str) -> Corpus:
             rows = conn.execute(text("""
                 SELECT d.id, d.doc_key, d.version, d.sha256, d.title,
                        d.product_code, d.lot_code, d.change_number,
+                       d.document_number, d.document_type, d.evidence_type_code,
                        c.chunk_index, c.page_start, c.page_end, c.section_path, c.text, c.index_text,
                        c.embedding::text AS embedding
                 FROM public.document_chunks c JOIN public.documents d
@@ -95,7 +100,8 @@ def load_corpus(url: str, experiment: str, model_tag: str) -> Corpus:
     for r in rows:
         document = documents.setdefault(r["id"], CorpusDocument(
             DocRef(r["id"], r["version"], r["sha256"]), r["doc_key"], r["title"],
-            r["product_code"], r["lot_code"], r["change_number"]))
+            r["product_code"], r["lot_code"], r["change_number"],
+            r["document_number"], r["document_type"], r["evidence_type_code"]))
         chunks.append(CorpusChunk(document, r["chunk_index"], r["page_start"], r["page_end"],
                                   r["section_path"], r["text"], r["index_text"]))
     vectors = validate_vectors([json.loads(r["embedding"]) for r in rows], len(rows))
