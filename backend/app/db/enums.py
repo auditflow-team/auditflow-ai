@@ -34,6 +34,14 @@ class Role(StrEnum):
     ADMIN = "ADMIN"
 
 
+class FrontRoomResult(StrEnum):
+    """contracts §5-H Front Room 결과 — CONFIRMED (2026-11-06, P8). Action Item 상태가 아닙니다."""
+
+    IN_FRONT_ROOM = "IN_FRONT_ROOM"  # 대응 중
+    PASS = "PASS"
+    FAIL = "FAIL"
+
+
 class ActionItemSource(StrEnum):
     """contracts §3.1"""
 
