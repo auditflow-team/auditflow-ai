@@ -8,15 +8,17 @@ import time
 from types import SimpleNamespace
 import uuid
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.testclient import TestClient
 import numpy as np
 import pytest
 
 from app.api import errors
 from app.api import search as search_api
-from app.api.deps import get_db
+from app.api.deps import get_actor, get_db
+from app.api.errors import ApiError
 from app.governance.acl import search_allowed_document_ids
+from app.governance.audit_trail import ActorContext
 from app.search import runtime as rt
 from app.search.service import SearchRuntime, SearchService
 from rag_service.compat import STEP1_INDEXING_SPEC, STEP1_MODEL_TAG, CorpusConfig, EncoderIncompatible
@@ -224,11 +226,22 @@ SESSION = uuid.uuid4()
 HEADERS = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}
 
 
+def header_actor(x_actor_id: str | None = Header(default=None),
+                 x_actor_role: str | None = Header(default=None)) -> ActorContext:
+    """[TEST ONLY] Stand-in for ``get_actor`` (no DB here, so a people-registry ``get_actor`` cannot run).
+    X-Actor-Department is ignored (department None); missing headers keep 403 ACCESS_DENIED."""
+    if not x_actor_id or not x_actor_role:
+        raise ApiError(403, "ACCESS_DENIED", "요청 주체(X-Actor-Id, X-Actor-Role)가 없습니다")
+    return ActorContext(x_actor_id, x_actor_role, None)
+
+
 def client(service):
+    """A private app per call: the overrides live on this app only and never reach ``app.main.app``."""
     app = FastAPI()
     errors.install(app)
     app.include_router(search_api.router, prefix="/api/v1")
     app.dependency_overrides[get_db] = lambda: object()
+    app.dependency_overrides[get_actor] = header_actor
     app.dependency_overrides[search_api.get_search_service] = lambda: service
     return TestClient(app)
 
