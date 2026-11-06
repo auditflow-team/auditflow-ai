@@ -32,8 +32,11 @@ search_allowed_document_ids(session, actor: ActorContext, action_item: ActionIte
 
 | `actor_id` | 허용 공개 등급 | 용도 |
 |---|---|---|
-| `demo-user` | 감사 공개 가능 · 제한 공개 · 내부 참고 전용 | 시연 기본 사용자. 함정 문서가 검색돼야 Rule Engine이 막는 장면을 보여줄 수 있음 |
-| `demo-limited` | 감사 공개 가능 | 권한 차이 검증용 |
+| 시연 인원 9명: `qa-1`, `qa-2`, `val-1`, `val-2`, `prd-1`, `prd-2`, `scribe-1`, `lead-1`, `head-1` (people 시드, 유수환) | 감사 공개 가능 · 제한 공개 · 내부 참고 전용 | 시연. 함정 문서도 검색돼야 Rule Engine·Release Gate가 막는 장면을 보여줄 수 있음 (2026-11-06 세 명 합의) |
+| `demo-user` | 감사 공개 가능 · 제한 공개 · 내부 참고 전용 | 테스트용 |
+| `demo-limited` | 감사 공개 가능 | 권한 차이(일부 허용) 검증용 — 유지 (최윤지 요청) |
+
+`admin-1`(`ADMIN`)은 문서 권한이 없어 이 표에 넣지 않습니다. 표에 없는 사용자는 `AclDenied`(403)입니다.
 
 실제 정책이 정해지면 이 표만 바꾸고 함수 모양은 유지합니다.
 
