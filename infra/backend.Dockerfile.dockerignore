@@ -1,8 +1,17 @@
-# Build context is the repository root; only backend/ is needed (see infra/backend.Dockerfile).
+# Build context is the repository root. Only what infra/backend.Dockerfile copies is allowed in:
+# backend/, ai/ (search runtime code, without tests) and infra/requirements-search.txt.
 *
 !backend/
+!ai/
+!infra/requirements-search.txt
 backend/**/__pycache__/
 backend/**/*.pyc
 backend/**/.pytest_cache/
 backend/**/.env
 backend/**/.env.*
+ai/tests/
+ai/**/__pycache__/
+ai/**/*.pyc
+ai/**/.pytest_cache/
+ai/**/.env
+ai/**/.env.*
