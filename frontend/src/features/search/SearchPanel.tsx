@@ -1,0 +1,83 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { ActionItem, EvidenceCandidate } from "@/shared/contracts";
+import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
+import { listMockSearchResults } from "@/features/evidence/api";
+import { Button } from "@/shared/ui/button";
+
+// Existing mock results have no extracted page/snippet. Never manufacture source text.
+interface MockHit extends EvidenceCandidate {
+  page?: number;
+  snippet?: string;
+}
+
+export function SearchPanel({ actionItem }: { actionItem?: ActionItem }) {
+  const { action_item_id } = useBackRoomContext();
+  // Remount on both identity and status changes; returning to an item starts fresh.
+  return <ItemSearch key={`${action_item_id}:${actionItem?.status}`} actionItem={actionItem} />;
+}
+
+function ItemSearch({ actionItem }: { actionItem?: ActionItem }) {
+  const ctx = useBackRoomContext();
+  const allowed = !!ctx.action_item_id && actionItem?.id === ctx.action_item_id
+    && (actionItem.status === "ASSIGNED" || actionItem.status === "COLLECTING");
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<MockHit[]>([]);
+  const [phase, setPhase] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [notice, setNotice] = useState("");
+  const generation = useRef(0);
+  useEffect(() => () => { generation.current += 1; }, []);
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    if (!allowed || !query.trim() || phase === "loading") return;
+    const request = ++generation.current;
+    setPhase("loading");
+    setHits([]);
+    setNotice("");
+    try {
+      // Mock only: never call the search endpoint before the ACL policy is agreed.
+      const results: MockHit[] = await listMockSearchResults(ctx.action_item_id!);
+      if (request !== generation.current) return;
+      const text = query.trim().toLocaleLowerCase();
+      const unique = results.filter((hit, index, all) =>
+        all.findIndex((other) => sameDocRef(other.document, hit.document)) === index);
+      setHits(unique.filter((hit) => `${hit.title} ${hit.snippet ?? ""}`.toLocaleLowerCase().includes(text))
+        .sort((a, b) => b.relevance_score - a.relevance_score).slice(0, 5));
+      setPhase("done");
+    } catch {
+      if (request === generation.current) setPhase("error");
+    }
+  }
+
+  return (
+    <section className="space-y-3 p-3" aria-label="문서 검색">
+      <p className="text-xs text-muted">MOCK · 현재 Action Item의 가상 목록에서 제목·snippet을 검색합니다. 실제 사용자 접근 권한을 검증한 결과가 아닙니다. 실제 검색 API는 연결하지 않았습니다.</p>
+      <p className="text-xs text-muted">관련도는 표시·정렬용입니다. 후보 전달은 증빙 등록·적격성 판정·QA 승인·공개 승인이 아닙니다.</p>
+      {!allowed && <p role="status" className="text-sm text-muted">{ctx.action_item_id ? "ASSIGNED 또는 COLLECTING 상태에서만 검색할 수 있습니다." : "왼쪽에서 Action Item을 고르세요."}</p>}
+      <form onSubmit={search} className="flex gap-2">
+        <input aria-label="검색어" className="min-w-0 flex-1 rounded-md border border-line p-2 text-sm" value={query} disabled={!allowed} onChange={(e) => setQuery(e.target.value)} />
+        <Button type="submit" disabled={!allowed || !query.trim() || phase === "loading"}>{phase === "loading" ? "검색 중…" : "Mock 검색"}</Button>
+      </form>
+      {phase === "error" && <p role="alert">Mock 검색 결과를 불러오지 못했습니다. 다시 시도하세요.</p>}
+      {phase === "done" && <p role="status" className="text-xs text-muted">{hits.length ? `${hits.length}건 · 문서 버전별 최대 5건` : "검색 결과가 없습니다."}</p>}
+      <p role="status" className="text-xs text-muted">{notice}</p>
+      <ul className="space-y-2">
+        {hits.map((hit) => {
+          const sent = ctx.candidates.some((c) => sameDocRef(c.document, hit.document));
+          return (
+            <li key={JSON.stringify(hit.document)} className="space-y-2 rounded-md border border-line p-3">
+              <h3 className="text-sm font-semibold">{hit.title}</h3>
+              <p className="text-xs text-muted">버전 {hit.document.version} · 페이지: {hit.page ?? "Mock 미제공"} · 관련도: {hit.relevance_score.toFixed(2)}</p>
+              <p className="whitespace-pre-wrap text-sm">원문 snippet: {hit.snippet ?? "Mock 미제공 (원문 추출 데이터 없음)"}</p>
+              <Button type="button" size="sm" disabled={!allowed || sent} onClick={() => {
+                if (!allowed || ctx.candidates.some((c) => sameDocRef(c.document, hit.document))) return;
+                const candidate: EvidenceCandidate = { document: hit.document, title: hit.title, relevance_score: hit.relevance_score };
+                setNotice(ctx.addCandidate(candidate) ? "후보로 전달했습니다. 증빙 등록은 증빙 패널에서 별도로 진행하세요." : "이미 전달했거나 현재 Action Item에 추가할 수 없습니다.");
+              }}>{sent ? "보냄" : "후보로 보내기"}</Button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
