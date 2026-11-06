@@ -5,7 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
 import { cn } from "@/shared/lib/utils";
-import { MOCK_EVIDENCE_TYPES } from "@/mocks/masterData.mock";
+import { MOCK_EVIDENCE_TYPES, departmentLabel, departmentOf } from "@/mocks/masterData.mock";
 import { useConfirmActionItem, useUpdateActionItem } from "@/features/action-items/hooks";
 import { SCOPE_LABEL, ScopeFields, missingScope, type ScopeValues } from "./ScopeFields";
 
@@ -22,6 +22,7 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
   const [codes, setCodes] = useState<string[]>(item.evidence_type_codes);
   const [scope, setScope] = useState<ScopeValues>(scopeOf(item));
   const [unrestricted, setUnrestricted] = useState<ScopeField[]>([]);
+  const [deptWarning, setDeptWarning] = useState<string | null>(null);
   const update = useUpdateActionItem();
   const confirm = useConfirmActionItem();
 
@@ -32,7 +33,21 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
   const busy = update.isPending || confirm.isPending;
   const error = (update.error ?? confirm.error) as Error | null;
 
-  const toggle = (c: string) => setCodes((cur) => (cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]));
+  // Action Item 1개 = 부서 1개 (제안 P1·P2): 이미 고른 증빙과 부서가 다르면 추가하지 않음
+  const currentDept = codes.length ? departmentOf(codes[0]) : null;
+  const toggle = (c: string) => {
+    if (codes.includes(c)) {
+      setCodes(codes.filter((x) => x !== c));
+      setDeptWarning(null);
+      return;
+    }
+    if (currentDept && departmentOf(c) !== currentDept) {
+      setDeptWarning(`${MOCK_EVIDENCE_TYPES.find((t) => t.code === c)?.label ?? c}는 ${departmentLabel(departmentOf(c))} 부서 증빙이라 이 Action Item(${departmentLabel(currentDept)})에 넣을 수 없습니다. 아래 "직접 추가"로 새 Action Item을 만드세요.`);
+      return;
+    }
+    setCodes([...codes, c]);
+    setDeptWarning(null);
+  };
   const changeScope = (f: ScopeField, v: string) => {
     setScope((s) => ({ ...s, [f]: v }));
     if (v.trim()) setUnrestricted((u) => u.filter((x) => x !== f)); // 값을 넣으면 '제한 없음' 해제
@@ -87,18 +102,26 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
         <div className="flex flex-wrap gap-1">
           {MOCK_EVIDENCE_TYPES.map((t) => {
             const on = codes.includes(t.code);
+            const otherDept = !on && currentDept !== null && departmentOf(t.code) !== currentDept;
             return (
               <button
                 key={t.code}
                 type="button"
                 onClick={() => toggle(t.code)}
-                className={cn("rounded-md border px-2 py-0.5 text-xs", on ? "border-navy bg-navy text-white" : "border-line bg-surface text-muted hover:border-navy")}
+                title={otherDept ? `${departmentLabel(departmentOf(t.code))} 부서 — 새 Action Item으로 추가` : undefined}
+                className={cn(
+                  "rounded-md border px-2 py-0.5 text-xs",
+                  on ? "border-navy bg-navy text-white" : "border-line bg-surface text-muted hover:border-navy",
+                  otherDept && "border-dashed opacity-50",
+                )}
               >
                 {t.label}
               </button>
             );
           })}
         </div>
+        {deptWarning && <p className="mt-1.5 text-xs text-bad">{deptWarning}</p>}
+        {currentDept && <p className="mt-1 text-[11px] text-muted">담당 부서: {departmentLabel(currentDept)}</p>}
       </div>
 
       <ScopeFields values={scope} unrestricted={unrestricted} onChange={changeScope} onToggleUnrestricted={toggleUnrestricted} />

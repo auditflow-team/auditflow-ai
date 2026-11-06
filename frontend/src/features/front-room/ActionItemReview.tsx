@@ -35,6 +35,9 @@ export function ActionItemReview() {
                 <p className="line-clamp-2 text-sm">{m.text}</p>
               </div>
               <div className="space-y-2">
+                {list.length === 0 && (
+                  <p className="rounded-lg border border-dashed border-line p-3 text-xs text-muted">문서·자료 요청을 찾지 못해 Action Item을 만들지 않았습니다. 필요하면 직접 추가하세요.</p>
+                )}
                 {list.map((i: ActionItem) => (i.status === "DRAFT" ? <ActionItemDraftEditor key={i.id} item={i} /> : <ActionItemCard key={i.id} item={i} />))}
                 <Button variant="ghost" size="sm" disabled={addManual.isPending} onClick={() => addManual.mutate(m.audit_request_id!)}>
                   <Plus className="size-4" /> 직접 추가
