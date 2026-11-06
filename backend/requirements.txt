@@ -12,5 +12,12 @@ httpx>=0.27,<1        # 테스트: FastAPI TestClient가 사용
 pytest>=8,<9
 APScheduler==3.11.3  # Standalone MOCK reminder runner (no web app integration)
 
+# 검색 API (최윤지): app.main이 검색 라우터를 import할 때 필요 (rag_service: numpy, pdf_parser: pymupdf, 저장 벡터: pgvector).
+# 범위는 ai/requirements.txt·CI와 같음. BGE-M3 실행용 torch 등은 여기 넣지 않습니다 — 검색 런타임을 만들 때만 필요하며
+# Docker 이미지는 infra/requirements-search.txt로 설치합니다. 없으면 검색만 503 SEARCH_NOT_CONFIGURED.
+numpy>=2,<3
+pymupdf>=2.1,<3
+pgvector>=0.3,<1
+
 # Action Item 추출 (유수환)
 openai>=1.40,<2    # GPT-4o-mini Structured Outputs. 테스트에서는 호출하지 않음 (pydantic은 fastapi와 함께 설치됨)
