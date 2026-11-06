@@ -68,3 +68,52 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 | 선택할 때의 ACL 검사 (contracts §5-B 권한) | 하지 않습니다. 역할 값이 TBD이기 때문입니다. 외부 공개는 Release Gate가 따로 막습니다. |
 | 티켓 담당 부서 자동 지정 | 하지 않습니다. 담당자가 `ASSIGNED`로 옮길 때 부서를 지정합니다. |
 | HTTP API | 아직 없습니다. FastAPI 앱이 생기면 `/api/v1/action-items/{id}/evidence...`로 연결합니다. |
+
+## 미리 검사 API (PROPOSED)
+
+> 코드: `backend/app/governance/precheck.py`, 라우터 `backend/app/api/governance.py` · 테스트: `tests/backend/api/test_precheck_api.py`, `tests/backend/db/test_release_safety_e2e.py`
+> 상태: **PROPOSED** — 2026-11-06 최윤지·유수환·신예림 방향 합의. 계약 문서(contracts.md) 반영은 유수환, 최종 확인 후 확정. 사용처: 검색 패널 Top 5 카드 배지(최윤지)
+
+**최종 판정이 아닙니다.** Action Item 상태·증빙 선택·Error Ticket·공개 승인을 바꾸지 않고, Audit Trail에도 기록하지 않습니다 (MVP 합의). 최종 판정은 '제출하고 검증'에서만 하고 그때 기록합니다.
+
+```
+POST /api/v1/action-items/{action_item_id}/evidence/precheck
+헤더: X-Actor-Id, X-Actor-Role (MOCK)
+요청: { "documents": [ DocRef, ... ] }      1~10건, DocRef 중복 금지, 모르는 필드(검색 점수 등) 422
+```
+
+응답 200:
+
+```json
+{
+  "action_item_id": "…",
+  "final": false,
+  "rule_set_version": "2026.11.05-matrix-v1",
+  "context_check_status": "RUN",
+  "checked_at": "2026-11-06T06:20:00Z",
+  "results": [
+    { "document": { "document_id": "…", "version": "v1.0", "sha256": "…" },
+      "verdict": "BLOCKING",
+      "findings": [ { "error_code": "UNAPPROVED", "severity": "BLOCKING", "rule_id": "APR-01", "document": { … }, "message": "…" } ] }
+  ]
+}
+```
+
+- `results`는 요청 순서 그대로. `verdict`: `BLOCKING`(막는 오류) · `WARNING`(경고만) · `CLEAR`(이 검사에서 걸린 것 없음).
+- 검사 범위: 문서 하나씩 보는 규칙(승인·범위·버전·해시·공개 제한·효력일)과 본문 누락 검사(Context Checker). **필수 증빙(REQ)은 묶음 판정이라 하지 않습니다.**
+- `context_check_status`가 `NOT_CONNECTED`면 본문 검사를 하지 않은 것입니다. 이때 `CLEAR`는 본문 확인 없이 나온 결과입니다 (화면이 표시, 최윤지).
+
+| 상황 | 응답 |
+|---|---|
+| 문서 0건·11건 이상·중복, 모르는 필드 | 422 `VALIDATION_ERROR` |
+| Action Item 없음 | 404 |
+| Action Item이 `ASSIGNED`·`COLLECTING`이 아님 (검색 API와 같은 조건) | 409 `INVALID_STATE_TRANSITION` |
+| `ADMIN` | 403 `ACCESS_DENIED`, `reason: NO_DOCUMENT_ACCESS` |
+| 검색 허용 범위 밖이거나 **없는** 문서가 하나라도 있음, 검색 권한 없는 사용자 | 403 `ACCESS_DENIED`, `reason: OUTSIDE_ACL_SCOPE`. 어느 문서인지·존재하는지 알려주지 않음. **버전·해시 판정보다 먼저** 확인 (최윤지 요청) |
+| 등록된(허용 범위 안) 문서의 버전·해시가 다름 | 오류가 아니라 결과의 `WRONG_VERSION` |
+
+- 판정은 최종 검증과 같은 규칙을 씁니다. 그래서 `VER-04`(같은 문서번호의 더 최신 버전) 메시지에는 그 최신 버전의 **버전 표기**가 나옵니다. 문서 ID·제목·본문은 나오지 않습니다.
+- 공통 요청 주체 확인(acl.md §6)은 다른 API와 함께 연결합니다.
+- 화면 문구 제안: "미리 검사: 막는 오류" / "미리 검사: 확인 필요" / "미리 검사: 걸린 항목 없음". "적격·통과·승인"은 쓰지 않습니다. API 오류(403·404·409·422·503)는 BLOCKING이 아니라 "미리 검사 불가"로 표시 (최윤지).
+
+테스트: API 12개. 뮤테이션 5개(ACL 범위 확인 끔, ADMIN 차단 끔, 상태 조건 끔, 본문 검사 결과 누락, 중복 허용) 모두 잡힘. 실제 더미 109건 + 실제 파서: 미리 검사 BLOCKING = 정답 라벨 FAIL 23건과 정확히 일치, 상태·티켓 변화 없음.
