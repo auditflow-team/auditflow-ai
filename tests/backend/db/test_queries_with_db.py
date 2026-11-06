@@ -188,9 +188,11 @@ def test_qa_queue_shows_submitted_warnings_and_release_status_per_docref(migrate
     with Session(migrated_db) as s, s.begin():
         approval_id = approve_release(s, audit_session_id=sid, document=GateRef(*ref.__dict__.values()), actor=QA).id
     assert queue().items[0].release_status == {str(ref.document_id): "ACTIVE"}
+    assert queue().items[0].active_approval_ids == {str(ref.document_id): str(approval_id)}  # 무효화 요청에 씀
     with Session(migrated_db) as s, s.begin():
         revoke_release_approval(s, approval_id, actor=QA, reason="재검토")
     assert queue().items[0].release_status == {str(ref.document_id): "REVOKED"}
+    assert queue().items[0].active_approval_ids == {}
     with Session(migrated_db) as s, s.begin():
         approve_release(s, audit_session_id=sid, document=GateRef(*ref.__dict__.values()), actor=QA)
     assert queue().items[0].release_status == {str(ref.document_id): "ACTIVE"}  # 재승인

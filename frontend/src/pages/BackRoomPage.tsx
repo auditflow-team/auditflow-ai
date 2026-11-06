@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BackRoomFrame } from "@/features/back-room-frame/BackRoomFrame";
 import { ActionItemCard } from "@/features/action-items/ActionItemCard";
 import { useActionItems } from "@/features/action-items/hooks";
+import { EvidencePanel } from "@/features/evidence/EvidencePanel";
 import { MOCK_SESSION } from "@/mocks";
 
 // 역할 전환 UI·actor 전달 방식은 TBD (contracts §9) → 임시 actor
@@ -29,6 +30,7 @@ export function BackRoomPage() {
           ))}
         </div>
       }
+      evidencePanel={<EvidencePanel />}
     />
   );
 }
