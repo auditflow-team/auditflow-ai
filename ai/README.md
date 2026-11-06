@@ -5,6 +5,11 @@
 Gold Set dev 평가 하네스와 실제 BGE-M3/pgvector 적재는 [rag_step1/README.md](rag_step1/README.md)를 참고하세요.
 실험별 전용 DB를 사용하며 운영 DB, 기존 마이그레이션, 공통 계약은 변경하지 않습니다.
 
+## Advanced RAG STEP 2
+
+BM25 · Dense · RRF 오프라인 검색기와 E1/E2 dev 평가는 [rag_step2/README.md](rag_step2/README.md)를 참고하세요.
+STEP 1 실험 DB를 읽기 전용으로 사용합니다. 검색 API가 아니며 ACL을 적용하지 않습니다(형식 TBD).
+
 ## PDF 파서 (`pdf_parser`) — contracts §5-F
 
 PDF를 페이지별 원문 텍스트로 미리 파싱해 저장하고, `get_document_pages(ref)`로 돌려줍니다.
