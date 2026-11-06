@@ -1,11 +1,14 @@
 """검색 API 라우터 (담당: 최윤지) — contracts §5-A ``POST /api/v1/search``.
 
-**Not registered in app.main.ROUTERS.** The search ACL allowed-scope format is TBD (contracts §9), so the
-default service is fail-closed: every request gets 503 ``SEARCH_UNAVAILABLE`` with
-``details.reason = "ACL_NOT_CONFIGURED"`` — never a normal empty result.
+**Not registered in app.main.ROUTERS.** The default service has the search ACL (``app.governance.acl``,
+신예림, #60) but no search runtime (operational corpus engine, BGE-M3 query encoder, page source), so every
+request gets 503 ``SEARCH_UNAVAILABLE`` with ``details.reason = "SEARCH_NOT_CONFIGURED"`` — never a normal empty
+result — until the runtime is wired (team decision).
 
 - Request: unknown fields are rejected (422). ``evidence_type_codes`` / ``department_codes`` are accepted and
   not used for search (contracts §5-A). Scope is read from the Action Item, never from the request.
+- ACL: an actor the ACL does not know (``AclDenied``) -> 403 ``ACCESS_DENIED``. A known actor with no allowed
+  document -> 200 with ``hits: []``. The actor comes from the MOCK ``get_actor`` headers (contracts §1·§9 TBD).
 - Response: ``action_item_id``, ``hits[]`` with ``document`` (DocRef), ``title``, ``snippet``, ``page``,
   ``relevance_score``, ``rank`` only — no eligibility / approval / recommendation fields.
 """
@@ -20,9 +23,10 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
+from app.governance.acl import search_allowed_document_ids
 from app.governance.audit_trail import ActorContext
-from app.search.service import (SearchInvalidState, SearchNotFound, SearchQuery, SearchService, SearchUnavailable,
-                                SearchValidationError)
+from app.search.service import (SearchForbidden, SearchInvalidState, SearchNotFound, SearchQuery, SearchService,
+                                SearchUnavailable, SearchValidationError)
 
 router = APIRouter(route_class=TransactionalRoute, tags=["search"])
 
@@ -58,12 +62,12 @@ class SearchResponseOut(BaseModel):
     hits: list[SearchHitOut]
 
 
-_FAIL_CLOSED = SearchService()  # no ACL, no runtime
+_DEFAULT = SearchService(acl=search_allowed_document_ids)  # ACL wired; no runtime yet -> 503 SEARCH_NOT_CONFIGURED
 
 
 def get_search_service() -> SearchService:
-    """FastAPI dependency. Fail-closed until the ACL provider and search runtime are wired (team decision)."""
-    return _FAIL_CLOSED
+    """FastAPI dependency. Fail-closed (503) until the search runtime is wired (team decision)."""
+    return _DEFAULT
 
 
 @router.post("/search", response_model=SearchResponseOut)
@@ -76,6 +80,8 @@ def search(body: SearchRequestIn, db: Session = Depends(get_db), actor: ActorCon
                                                        body.query_text, body.top_k))
     except SearchUnavailable as exc:
         raise ApiError(503, "SEARCH_UNAVAILABLE", str(exc), {"reason": exc.reason}) from exc
+    except SearchForbidden as exc:
+        raise ApiError(403, "ACCESS_DENIED", str(exc)) from exc
     except SearchNotFound as exc:
         raise ApiError(404, NOT_FOUND, str(exc)) from exc
     except SearchValidationError as exc:

@@ -1,27 +1,32 @@
 """Search orchestration (contracts §5-A). Fail-closed on every missing dependency.
 
 Order:
-1. ACL provider missing -> ``SearchUnavailable("ACL_NOT_CONFIGURED")`` **before** any DB read. ACL is not
-   implemented (allowed-scope format TBD, contracts §9, 신예림). This is an explicit error, never an empty result.
+1. ACL provider missing -> ``SearchUnavailable("ACL_NOT_CONFIGURED")`` **before** any DB read. Never an empty result.
 2. Search runtime missing (corpus, query encoder, page source) -> ``SearchUnavailable("SEARCH_NOT_CONFIGURED")``.
 3. Action Item: not found -> 404, other audit session -> 422, status not ASSIGNED/COLLECTING -> 409.
 4. Scope = the Action Item's product / Lot / change number (contracts §3.1, §5-A; same fields as the Rule Engine).
-5. Allowed documents = the ACL provider's decision. An *implemented* ACL that allows nothing yields ``hits=[]``
-   (contracts §5-A "허용 범위가 비어 있음 → 빈 hits").
-6. Retrieval + hit validation; any corpus / encoder / consistency failure -> ``SearchUnavailable("SEARCH_FAILED")``.
+5. Allowed documents = the ACL provider (``app.governance.acl.search_allowed_document_ids``, 신예림), decided
+   **before** the corpus is touched and before BM25 / dense ranking:
+   - ``AclDenied`` (unregistered actor etc.) -> ``SearchForbidden`` (API 403 ``ACCESS_DENIED``), nothing searched
+     or recorded. Never turned into an empty result.
+   - an empty set (registered, nothing allowed) -> ``hits=[]`` without touching the corpus (contracts §5-A).
+   - anything else that is not a set of UUIDs, or an ACL error -> ``SearchUnavailable("ACL_FAILED")``.
+6. Retrieval with the allowed set as a mask on both BM25 and dense candidates + hit validation; any corpus /
+   encoder / consistency failure -> ``SearchUnavailable("SEARCH_FAILED")``.
 7. ``SEARCH_EXECUTED`` recorded through the Audit Trail interface (payload PROPOSED in contracts §5-A).
 
-The mock actor from ``get_actor`` is never used for an authorization decision here; it is only passed to the
-ACL provider (which must verify it) and to the Audit Trail record.
+The actor comes from the MOCK ``get_actor`` headers (contracts §1·§9 TBD). This module makes no authorization
+decision of its own: it passes the actor to the ACL module and to the Audit Trail record only.
 """
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 import logging
 import uuid
 
 from app.db.enums import ActionItemStatus
 from app.db.models import ActionItem
+from app.governance.acl import AclDenied
 from app.governance.audit_trail import ActorContext, EventType, record_event
 
 from app import search as _ai_path  # noqa: F401  (puts ai/ on the import path)
@@ -33,8 +38,9 @@ logger = logging.getLogger(__name__)
 
 SEARCHABLE = frozenset({ActionItemStatus.ASSIGNED.value, ActionItemStatus.COLLECTING.value})
 
-# (session, actor, action item) -> allowed document ids. Provided by the ACL module (신예림) once agreed.
-AclProvider = Callable[[object, ActorContext, ActionItem], Iterable[uuid.UUID]]
+# (session, actor, action item) -> allowed document ids (contracts §5-A PROPOSED, 신예림):
+# app.governance.acl.search_allowed_document_ids. Raises AclDenied for actors it does not know.
+AclProvider = Callable[[object, ActorContext, ActionItem], frozenset[uuid.UUID]]
 
 
 class SearchError(Exception):
@@ -45,6 +51,10 @@ class SearchUnavailable(SearchError):
     def __init__(self, reason: str, message: str):
         super().__init__(message)
         self.reason = reason
+
+
+class SearchForbidden(SearchError):
+    """The ACL refused to compute a scope for this actor (AclDenied). Not an empty result."""
 
 
 class SearchNotFound(SearchError):
@@ -98,7 +108,7 @@ class SearchService:
 
     def search(self, session, actor: ActorContext, query: SearchQuery) -> SearchResult:
         if self.acl is None:
-            raise SearchUnavailable("ACL_NOT_CONFIGURED", "검색 ACL이 아직 구현·합의되지 않아 검색을 차단합니다 (contracts §5-A, §9)")
+            raise SearchUnavailable("ACL_NOT_CONFIGURED", "검색 ACL 제공자가 설정되지 않아 검색을 차단합니다 (contracts §5-A)")
         if self.runtime is None or self.runtime.corpus_cache is None or self.runtime.page_source is None:
             raise SearchUnavailable("SEARCH_NOT_CONFIGURED", "검색 코퍼스·질의 임베딩·페이지 원문 출처가 설정되지 않았습니다")
         if not query.query_text.strip():
@@ -111,11 +121,13 @@ class SearchService:
         if item.status not in SEARCHABLE:
             raise SearchInvalidState(f"Action Item이 {item.status} 상태라 검색할 수 없습니다 (ASSIGNED·COLLECTING만 가능)")
         scope = Scope(item.product_code, item.lot_code, item.change_number)
-        allowed = set(self.acl(session, actor, item))
+        allowed = self._allowed_documents(session, actor, item)  # decided before any corpus read / ranking
         try:
-            retriever, _ = self.runtime.corpus_cache.get()
-            hits = (search_hits(retriever, query.query_text, scope, allowed, query.top_k, self.runtime.page_source)
-                    if allowed else [])
+            if allowed:
+                retriever, _ = self.runtime.corpus_cache.get()
+                hits = search_hits(retriever, query.query_text, scope, allowed, query.top_k, self.runtime.page_source)
+            else:
+                hits = []  # registered actor with nothing allowed: empty result, corpus not touched
         except (CorpusUnavailable, HitInconsistency) as exc:
             logger.warning("search failed: %s", exc)
             raise SearchUnavailable("SEARCH_FAILED", "검색을 수행하지 못했습니다") from exc
@@ -124,3 +136,16 @@ class SearchService:
             raise SearchUnavailable("SEARCH_FAILED", "검색을 수행하지 못했습니다") from exc
         self.recorder(session, actor, item, query, scope, hits)
         return SearchResult(item.id, hits)
+
+    def _allowed_documents(self, session, actor: ActorContext, item) -> frozenset[uuid.UUID]:
+        try:
+            allowed = self.acl(session, actor, item)
+        except AclDenied as exc:
+            raise SearchForbidden(str(exc)) from exc
+        except Exception as exc:  # ACL / DB failure: block, do not guess a scope
+            logger.exception("search ACL failed")
+            raise SearchUnavailable("ACL_FAILED", "검색 권한 범위를 계산하지 못했습니다") from exc
+        if not isinstance(allowed, (set, frozenset)) or not all(isinstance(d, uuid.UUID) for d in allowed):
+            logger.error("search ACL returned %s, expected a set of UUIDs", type(allowed).__name__)
+            raise SearchUnavailable("ACL_FAILED", "검색 권한 범위 형식이 계약과 다릅니다")
+        return frozenset(allowed)

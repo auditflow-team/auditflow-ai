@@ -1,4 +1,4 @@
-"""Search service (담당: 최윤지) — contracts §5-A. Not registered in app.main yet (ACL TBD).
+"""Search service (담당: 최윤지) — contracts §5-A. Not registered in app.main yet (search runtime not wired).
 
 [임시] The ``ai/`` packages are put on the import path the same way as ``app.api.page_source`` does, until the
 packaging decision of ADR-010 is made. Importing this package needs the ``ai/`` dependencies (numpy).
