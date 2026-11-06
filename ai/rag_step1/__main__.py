@@ -18,7 +18,8 @@ def load_environment(path: Path | None):
                 os.environ[key.strip()] = value.strip()
 
 
-def main(argv=None):
+def build_parser() -> argparse.ArgumentParser:
+    from rag_step1.embedding import PINNED_REVISION
     parser = argparse.ArgumentParser(description="Offline RAG STEP 1; holdout evaluation is disabled")
     parser.add_argument("--env-file", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -31,7 +32,8 @@ def main(argv=None):
         if name == "prepare":
             p.add_argument("--metadata", type=Path, required=True)
         if name == "index":
-            p.add_argument("--revision", default="main")
+            p.add_argument("--revision", default=PINNED_REVISION,
+                           help="Hugging Face commit SHA or branch/tag (resolved to a SHA); default is pinned")
             p.add_argument("--device", choices=("cpu", "cuda"))
             p.add_argument("--batch-size", type=int, default=8)
             p.add_argument("--cache", default="hf_cache")
@@ -44,7 +46,11 @@ def main(argv=None):
     p.add_argument("--gold", type=Path, required=True)
     p.add_argument("--predictions", type=Path, required=True)
     p.add_argument("--report", type=Path, required=True)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
     load_environment(args.env_file)
     if args.command in ("gold-info", "evaluate-dev"):
         from rag_step1.gold import load_dev_gold

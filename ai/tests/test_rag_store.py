@@ -76,6 +76,19 @@ def test_actual_pgvector_roundtrip_idempotency_and_no_label_input(store, documen
     assert rows[0]["embedding"].startswith("[0.03125,")
 
 
+def test_stored_text_is_unmodified_source_and_index_text_is_separate(store, document):
+    pages = pages_for(document)
+    index_document(store, FakeEmbedder(), document, pages)
+    chunks = structure_chunks(pages)
+    with store.engine.connect() as conn:
+        rows = conn.execute(text("""
+            SELECT text,index_text FROM document_chunks WHERE document_id=:id ORDER BY chunk_index
+        """), {"id": document.document_id}).all()
+    assert [r.text for r in rows] == [c.text for c in chunks]
+    assert [r.index_text for r in rows] == [c.index_text for c in chunks]
+    assert "".join(r.text for r in rows) == "".join(p.text for p in pages)  # byte-for-byte source
+
+
 def test_hash_change_hides_old_rows_and_replaces_atomically(store, document):
     embedder = FakeEmbedder()
     index_document(store, embedder, document, pages_for(document))

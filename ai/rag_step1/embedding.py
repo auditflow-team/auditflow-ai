@@ -10,6 +10,9 @@ import numpy as np
 
 MODEL_ID = "BAAI/bge-m3"
 DIMENSION = 1024
+# Revision used for the recorded STEP 1 corpus run (README). Default for CLI and BgeM3 so that
+# omitting --revision reproduces the same model instead of resolving the moving "main" branch.
+PINNED_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
 
 
 def validate_vectors(vectors, count: int) -> np.ndarray:
@@ -51,7 +54,7 @@ class EmbeddingSpec:
 
 
 class BgeM3:
-    def __init__(self, revision: str = "main", device: str | None = None, batch_size: int = 8,
+    def __init__(self, revision: str = PINNED_REVISION, device: str | None = None, batch_size: int = 8,
                  max_tokens: int = 8192, cache_folder: str | None = None):
         import torch
         from huggingface_hub import HfApi

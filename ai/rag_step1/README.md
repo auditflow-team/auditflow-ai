@@ -45,6 +45,8 @@ DB 모델·마이그레이션·공통 contracts를 수정하지 않습니다. �
 
 - 모델: [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), dense output.
 - 실행 리비전: `5617a9f61b028005a4858fdac845db406aefb181`.
+  `embedding.PINNED_REVISION`이며 `index --revision`과 `BgeM3()`의 기본값입니다. 생략해도 이 리비전을 씁니다.
+  다른 값을 명시하면 기존처럼 40자리 SHA는 그대로, 브랜치·태그는 실행 시점의 SHA로 해석해 태그·보고서에 기록합니다.
 - 실제 probe 및 2,724개 적재 벡터 모두 **1024차원, 유한값**을 확인했습니다. 차원 축소나 가짜 벡터 대체는 없습니다.
 - float32, L2 정규화, batch=8, max_tokens=8192, CUDA. 토큰 한도를 넘으면 조용히 잘라 넣지 않고 실패합니다. 빈 index_text와 0벡터도 거부합니다.
 - `sentence-transformers 5.7.0`, `transformers 5.22.1`, `torch 2.11.0+cu128`, Python 3.12.10.
@@ -128,6 +130,11 @@ Windows 11, RTX 4070 Laptop GPU 8GB, PostgreSQL 16/pgvector 0.8.7.
 원시 실행 증빙: `storage/rag/structure-first.json`, `fixed-first.json`, `structure-rerun.json`,
 `fixed-rerun.json`, `db-audit.json` (로컬, Git 제외).
 
+2026-11-06 읽기 전용 재확인 (`default_transaction_read_only=on` 세션, SELECT만): 두 실험 DB 모두 Alembic `d61b69ce8029`,
+문서 109건 전부 청크 보유, 청크 1,393 / 1,331행이 보고서와 일치, `embedding_model` 1종(위 고정 리비전 태그),
+청커 버전 1종, `documents.sha256` 불일치·고아 행·UNIQUE 중복·순서 이상·빈 text 0건, 차원 1024만 존재,
+L2 norm 0.99999993–1.0000001.
+
 테스트 전 test DB를 동일한 prepare 명령으로 준비하고 URL 변수를 설정합니다.
 
 ```powershell
@@ -136,10 +143,13 @@ Windows 11, RTX 4070 Laptop GPU 8GB, PostgreSQL 16/pgvector 0.8.7.
 .\.venv\Scripts\python.exe -m pytest tests/backend/rules/test_context_checker.py -q -p no:cacheprovider
 ```
 
-최종 AI 전체 **90 passed** (기존 56개 포함), Context Checker **22 passed**.
+최종 결과 (2026-11-06, 같은 컨테이너, test DB `auditflow_rag_test_structure`, 브랜치 기준 `97c110b` + 리비전 고정 변경):
+AI 전체 **93 passed, 0 skipped, 0 failed** (기존 56개 포함, 실제 DB 테스트 6개 포함), Context Checker **22 passed**.
+`RAG_TEST_STRUCTURE_DATABASE_URL` 없이 실행하면 DB 테스트 6개가 skip되고 87 passed, 6 skipped입니다.
 두 테스트 묶음은 기존 conftest 이름 충돌을 피하려고 별도 프로세스로 실행합니다.
 DB 테스트는 실제 PostgreSQL에서 왕복·중복·동시 쓰기·해시 변경·설정 변경·잘못된 벡터 거부·
-삽입 후 PostgreSQL 오류(division by zero) 롤백과 재시도를 검사합니다.
+삽입 후 PostgreSQL 오류(division by zero) 롤백과 재시도, 저장된 `text`의 원문 보존을 검사합니다.
+테스트 전후 test DB의 `documents`·`document_chunks` 행 수는 같았습니다 (109 / 0).
 테스트 더블 임베딩은 단위/장애 테스트에만 쓰며 위 2,724개 벡터는 실제 BGE-M3 출력입니다.
 
 ## E1 준비 상태와 한계

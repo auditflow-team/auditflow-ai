@@ -1,7 +1,26 @@
+import inspect
+from pathlib import Path
+
 import numpy as np
 import pytest
 
-from rag_step1.embedding import BgeM3, EmbeddingSpec, validate_vectors
+from rag_step1.__main__ import build_parser
+from rag_step1.embedding import PINNED_REVISION, BgeM3, EmbeddingSpec, validate_vectors
+
+INDEX_ARGS = ["index", "--experiment", "structure", "--url-env", "X", "--report", "r.json"]
+
+
+def test_default_revision_is_pinned_commit_recorded_in_readme():
+    readme = (Path(__file__).resolve().parents[1] / "rag_step1" / "README.md").read_text(encoding="utf-8")
+    assert f"실행 리비전: `{PINNED_REVISION}`" in readme
+    assert EmbeddingSpec(PINNED_REVISION).revision == PINNED_REVISION  # immutable 40-hex SHA
+    assert build_parser().parse_args(INDEX_ARGS).revision == PINNED_REVISION
+    assert inspect.signature(BgeM3).parameters["revision"].default == PINNED_REVISION
+
+
+def test_explicit_revision_is_passed_through_unchanged():
+    for revision in ("b" * 40, "main"):  # SHA used as-is; branch/tag still resolved to a SHA by BgeM3
+        assert build_parser().parse_args([*INDEX_ARGS, "--revision", revision]).revision == revision
 
 
 @pytest.mark.parametrize("vectors,count", [
