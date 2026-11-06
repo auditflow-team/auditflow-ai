@@ -39,6 +39,11 @@ STEP 1 실험 DB를 읽기 전용으로 사용합니다. 검색 API가 아니며
 | 확인할 것 | 후보 ①·②는 순위 결과가 달라질 수 있어 Gold Set dev 재평가(STEP 2 지표 비교)가 필요합니다. 실제 사용자 권한 정책(TBD)이 정해진 뒤 범위 조합 수를 보고 결정합니다 |
 | 이번 상태 | 검색 알고리즘은 바꾸지 않았습니다 (PR #55) |
 
+## BGE-M3 CPU 호환성 실험 (`rag_cpu_compat`)
+
+저장된 GPU 임베딩을 CPU 질의 임베딩으로 검색할 수 있는지 확인한 오프라인 실험입니다. 결과·재현 방법은 [rag_cpu_compat/README.md](rag_cpu_compat/README.md)를 참고하세요.
+결론(2026-11-06 승인): 기존 GPU 임베딩 재사용, CPU 재색인 안 함. 호환성 검사는 다음 STEP에서 구현합니다.
+
 ## PDF 파서 (`pdf_parser`) — contracts §5-F
 
 PDF를 페이지별 원문 텍스트로 미리 파싱해 저장하고, `get_document_pages(ref)`로 돌려줍니다.

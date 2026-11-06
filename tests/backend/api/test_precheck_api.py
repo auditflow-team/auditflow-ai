@@ -1,0 +1,166 @@
+"""증빙 미리 검사 API (POST /api/v1/action-items/{id}/evidence/precheck, PROPOSED) 테스트."""
+
+import uuid
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.api.page_source import get_page_source
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document, ErrorTicket, EvidenceSelection
+from app.main import API_PREFIX, create_app
+
+USER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}  # 시연 인원: 검색 허용 3종
+LIMITED = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}  # 감사 공개 가능 문서만
+MISSING_BODY: set[str] = set()
+
+
+class _Page:
+    def __init__(self, ref, text):
+        self.document, self.page, self.text, self.parser_version = ref, 1, text, "parser-test-1"
+
+
+def fake_pages(ref):
+    return [_Page(ref, "첨부 현재 상태 누락 1건" if str(ref.document_id) in MISSING_BODY else "정상 본문")]
+
+
+@pytest.fixture
+def api(migrated_db):
+    MISSING_BODY.clear()
+    app = create_app()
+    app.dependency_overrides[get_page_source] = lambda: fake_pages
+    return TestClient(app, raise_server_exceptions=False), app, migrated_db
+
+
+def _item(engine, status="COLLECTING", codes=("VALIDATION",)) -> uuid.UUID:
+    with Session(engine) as s, s.begin():
+        sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
+        s.add(sess)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        s.add(req)
+        s.flush()
+        item = ActionItem(
+            audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status=status,
+            evidence_type_codes=list(codes), product_code="P-01", lot_code="L-2507", change_number="CHG-2507",
+        )  # fmt: skip
+        s.add(item)
+        s.flush()
+        return item.id
+
+
+def _doc(engine, **overrides) -> dict:
+    doc_id = uuid.uuid4()
+    values = dict(
+        id=doc_id, doc_key=f"DOC-{doc_id.hex[:6]}", document_number=f"VR-{doc_id.hex[:6]}", version="v1.0",
+        sha256=doc_id.hex * 2, title="VR", document_type="Validation", evidence_type_code="VALIDATION",
+        approval_status="APPROVED", effective_from=date(2025, 8, 1), product_code="P-01", lot_code="L-2507",
+        change_number="CHG-2507", owner_department="VALIDATION", disclosure_class="AUDIT_DISCLOSABLE", raw_metadata={},
+    )  # fmt: skip
+    values.update(overrides)
+    with Session(engine) as s, s.begin():
+        s.add(Document(**values))
+    return {"document_id": str(doc_id), "version": values["version"], "sha256": values["sha256"]}
+
+
+def _post(client, item_id, docs, headers=USER, **extra):
+    return client.post(f"{API_PREFIX}/action-items/{item_id}/evidence/precheck", json={"documents": docs, **extra},
+                       headers=headers)  # fmt: skip
+
+
+def _counts(engine):
+    with Session(engine) as s:
+        return tuple(s.scalar(select(func.count()).select_from(m)) for m in (AuditEvent, ErrorTicket, EvidenceSelection))
+
+
+def test_verdict_per_document_in_request_order_and_not_final(api):
+    client, _, engine = api
+    item = _item(engine)
+    bad, good = _doc(engine, approval_status="DRAFT"), _doc(engine)
+    r = _post(client, item, [bad, good])
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["final"] is False and body["context_check_status"] == "RUN" and body["rule_set_version"]
+    assert [x["document"] for x in body["results"]] == [bad, good]
+    assert [x["verdict"] for x in body["results"]] == ["BLOCKING", "CLEAR"]
+    assert [f["error_code"] for f in body["results"][0]["findings"]] == ["UNAPPROVED"]
+    assert body["results"][1]["findings"] == []
+
+
+def test_nothing_changes_and_nothing_is_recorded(api):
+    client, _, engine = api
+    item = _item(engine)
+    before = _counts(engine)
+    assert _post(client, item, [_doc(engine, approval_status="DRAFT")]).status_code == 200
+    assert _counts(engine) == before  # 기록·티켓·증빙 선택 그대로
+    with Session(engine) as s:
+        assert (s.get(ActionItem, item).status, s.get(ActionItem, item).row_version) == ("COLLECTING", 1)
+
+
+def test_required_evidence_is_not_checked_but_body_and_version_are(api):
+    client, _, engine = api
+    item = _item(engine, codes=("VALIDATION", "SOP"))  # SOP가 없어도 REQ 판정은 하지 않음 (묶음 판정)
+    missing = _doc(engine)
+    MISSING_BODY.add(missing["document_id"])
+    stale = _doc(engine)
+    stale_ref = {**stale, "version": "v0.9"}  # 등록된 문서의 다른 버전 → 오류가 아니라 WRONG_VERSION 결과
+    body = _post(client, item, [missing, stale_ref]).json()
+    codes = [{f["error_code"] for f in x["findings"]} for x in body["results"]]
+    assert codes == [{"DOC_MISSING"}, {"WRONG_VERSION"}]
+    assert all(f["rule_id"].startswith(("CTX", "VER")) for x in body["results"] for f in x["findings"])
+
+
+def test_parser_not_connected_is_reported_not_hidden(api):
+    client, app, engine = api
+    app.dependency_overrides[get_page_source] = lambda: None
+    body = _post(client, _item(engine), [_doc(engine)]).json()
+    assert body["context_check_status"] == "NOT_CONNECTED"  # CLEAR라도 본문 검사를 안 했음을 화면이 표시
+
+
+def test_outside_acl_or_unknown_document_is_403_without_details(api):
+    client, _, engine = api
+    item = _item(engine)
+    restricted = _doc(engine, disclosure_class="RESTRICTED", approval_status="DRAFT", version="v1.0")
+    ok = _doc(engine)
+    stale_restricted = {**restricted, "version": "v9.9"}  # 버전도 틀렸지만 ACL을 먼저 봄
+    unknown = {"document_id": str(uuid.uuid4()), "version": "v1.0", "sha256": "a" * 64}
+    for docs in ([ok, restricted], [stale_restricted], [unknown]):
+        r = _post(client, item, docs, headers=LIMITED)
+        assert r.status_code == 403, r.text
+        err = r.json()["error"]
+        assert err["code"] == "ACCESS_DENIED" and err["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+        assert "WRONG_VERSION" not in r.text and "UNAPPROVED" not in r.text
+    r = _post(client, item, [unknown], headers=USER)  # 모든 등급이 허용된 사용자도 없는 문서는 같은 403 (존재 여부 구분 안 함)
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+
+
+def test_unregistered_actor_and_admin_are_403(api):
+    client, _, engine = api
+    item, doc = _item(engine), _doc(engine)
+    assert _post(client, item, [doc], headers={"X-Actor-Id": "stranger", "X-Actor-Role": "ASSIGNEE"}).status_code == 403
+    r = _post(client, item, [doc], headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NO_DOCUMENT_ACCESS"}
+
+
+@pytest.mark.parametrize("status", ["DRAFT", "CONFIRMED", "QA_REVIEW", "AUDIT_READY"])
+def test_only_assigned_or_collecting(api, status):
+    client, _, engine = api
+    r = _post(client, _item(engine, status=status), [_doc(engine)])
+    assert r.status_code == 409 and r.json()["error"]["code"] == "INVALID_STATE_TRANSITION"
+
+
+def test_unknown_item_is_404(api):
+    client, _, engine = api
+    assert _post(client, uuid.uuid4(), [_doc(engine)]).status_code == 404
+
+
+def test_bad_requests_are_422(api):
+    client, _, engine = api
+    item, doc = _item(engine), _doc(engine)
+    assert _post(client, item, []).status_code == 422
+    assert _post(client, item, [_doc(engine) for _ in range(11)]).status_code == 422
+    assert _post(client, item, [doc, doc]).status_code == 422
+    assert _post(client, item, [doc], relevance_score=0.9).status_code == 422  # 검색 점수는 받지 않음
+    assert _post(client, item, [{**doc, "relevance_score": 0.9}]).status_code == 422

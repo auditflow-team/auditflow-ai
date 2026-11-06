@@ -61,7 +61,7 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 | 라우터 | 담당 | 경로 (모두 `/api/v1` 아래) |
 |---|---|---|
 | `health` | 공용 | `GET /health` |
-| `governance` | 신예림 | 증빙: `GET·POST /action-items/{id}/evidence`, `POST .../evidence/{document_id}/exclude`, `POST .../evidence/submit` · Error Ticket: `GET /error-tickets`, `POST /error-tickets/{id}/status` · QA: `GET /audit-sessions/{id}/qa-review`, `POST /action-items/{id}/qa-decision` · 공개 승인: `POST /release-approvals`, `POST /release-approvals/{id}/revoke` · Audit Trail: `GET /audit-events` (읽기 전용) · 파일 열람: `GET /documents/{document_id}/file` ([acl.md §5](acl.md#5-문서-파일-내부-열람-api)) · Front Room 문서 제시: `GET /document-presentations/{document_id}/file` ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
+| `governance` | 신예림 | 증빙: `GET·POST /action-items/{id}/evidence`, `POST .../evidence/{document_id}/exclude`, `POST .../evidence/submit`, `POST .../evidence/precheck`(미리 검사, PROPOSED, [evidence.md](evidence.md#미리-검사-api-proposed)) · Error Ticket: `GET /error-tickets`, `POST /error-tickets/{id}/status` · QA: `GET /audit-sessions/{id}/qa-review`, `POST /action-items/{id}/qa-decision` · 공개 승인: `POST /release-approvals`, `POST /release-approvals/{id}/revoke` · Audit Trail: `GET /audit-events` (읽기 전용) · 파일 열람: `GET /documents/{document_id}/file` ([acl.md §5](acl.md#5-문서-파일-내부-열람-api)) · Front Room 문서 제시: `GET /document-presentations/{document_id}/file` ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 
 - 증빙 제출은 `PARSED_PAGES_DIR`가 있으면 PDF 파서(최윤지)를 연결해 본문 검사까지 합니다 (`app/api/page_source.py`, 공용). 파서를 쓰려면 `ai/requirements.txt`도 설치합니다.
 - 입력 모델은 모르는 필드를 거부합니다(422). 예: 검색 점수, 필수 증빙 기준을 요청으로 보내 판정을 바꿀 수 없습니다.

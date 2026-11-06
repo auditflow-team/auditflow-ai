@@ -12,12 +12,13 @@ import uuid
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, AuditRequest, AuditSession, Document, ErrorTicket
 from app.governance.audit_trail import ActorContext
 from app.governance.evidence import select_evidence, submit_evidence
+from app.governance.precheck import precheck_documents
 from app.governance.presentation import present_document
 from app.governance.release_gate import (
     DocRef as GateRef,
@@ -183,6 +184,39 @@ def test_with_real_parser_front_room_presents_only_pass_documents(migrated_db, r
     assert presented & fail_docs == set(), f"FAIL 문서가 Front Room에서 제시됨: {sorted(presented & fail_docs)}"
     assert presented == {k for k, v in labels.items() if v["expected"] == "PASS"}  # 과잉 차단 없음
     assert set(refused.values()) == {"InvalidStateTransition"}  # FAIL 문서는 AUDIT_READY에 오지 못해 막힘
+
+
+def test_with_real_parser_precheck_blocks_exactly_the_fail_documents(migrated_db, real_page_source):
+    # 미리 검사(배지용, 최종 판정 아님)도 실제 109건에서 FAIL만 BLOCKING이어야 함. 아무것도 바꾸지 않음
+    assert seed.main(["--metadata", str(METADATA_XLSX), "--files", str(DUMMY_DIR)]) == 0
+    with Session(migrated_db) as s, s.begin():
+        sess = AuditSession(code="AUD-PRE", title="precheck", audit_date=SCENARIO_SCOPE.reference_date)
+        s.add(sess)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, raw_text="미리 검사")
+        s.add(req)
+        s.flush()
+        item = ActionItem(
+            audit_session_id=sess.id, audit_request_id=req.id, title="pre", source="MANUAL", status="ASSIGNED",
+            product_code=SCENARIO_SCOPE.product_code, lot_code=SCENARIO_SCOPE.lot_code,
+            change_number=SCENARIO_SCOPE.change_number,
+        )  # fmt: skip
+        s.add(item)
+        s.flush()
+        item_id = item.id
+        refs = {d.doc_key: DocRef(d.id, d.version, d.sha256) for d in s.scalars(select(Document))}
+    keys = sorted(refs)
+    blocking = set()
+    for i in range(0, len(keys), 10):
+        with Session(migrated_db) as s:
+            result = precheck_documents(s, actor=ActorContext("val-1", "ASSIGNEE", None), action_item_id=item_id,
+                                        refs=[refs[k] for k in keys[i:i + 10]], page_source=real_page_source)  # fmt: skip
+        assert result.final is False and result.context_check_status == "RUN"
+        blocking |= {k for k, r in zip(keys[i:i + 10], result.results) if r.verdict == "BLOCKING"}
+    labels = _labels()
+    assert blocking == {k for k, v in labels.items() if v["expected"] == "FAIL"}
+    with Session(migrated_db) as s:
+        assert s.get(ActionItem, item_id).status == "ASSIGNED" and s.scalar(select(func.count()).select_from(ErrorTicket)) == 0
 
 
 def test_blocked_documents_have_ticket_with_expected_code(migrated_db):

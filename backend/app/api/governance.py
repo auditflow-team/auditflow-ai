@@ -21,7 +21,8 @@ from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.page_source import get_page_source
 from app.db.enums import ActionItemStatus as AIS
 from app.db.models import Document, ErrorTicket, EvidenceSelection, ReleaseApproval
-from app.governance import evidence, file_access, presentation, queries, release_gate, rule_engine, state_machine
+from app.governance import evidence, file_access, precheck, presentation, queries, release_gate, rule_engine, state_machine
+from app.governance.actor_check import ActorRejected
 from app.api.errors import ApiError, VALIDATION_ERROR
 from app.governance.audit_trail import ActorContext, EventType, count_events, list_events, to_json_value
 from app.governance.context_checker import PageSource
@@ -44,6 +45,12 @@ class DocRefIn(_In):
 class SelectEvidenceIn(_In):
     document: DocRefIn
     attached_manually: bool = False
+
+
+class PrecheckIn(_In):
+    """미리 검사 요청. 모르는 필드(검색 점수 등)는 422 — 점수가 판정에 섞이지 않게."""
+
+    documents: list[DocRefIn] = Field(min_length=1, max_length=precheck.MAX_DOCUMENTS)
 
 
 class ReasonIn(_In):
@@ -154,6 +161,32 @@ def submit_evidence(
     result = evidence.submit_evidence(
         db, action_item_id, actor=actor, page_source=page_source, expected_row_version=body.expected_row_version,
     )  # fmt: skip
+    return to_json_value(result)
+
+
+@router.post("/action-items/{action_item_id}/evidence/precheck")
+def precheck_evidence(
+    action_item_id: uuid.UUID,
+    body: PrecheckIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+    page_source: PageSource | None = Depends(get_page_source),
+) -> dict:
+    """미리 검사 (PROPOSED): 검색 Top 5 카드 배지용. **최종 판정이 아니며 아무것도 바꾸지 않습니다** (final=false).
+
+    문서별 BLOCKING·WARNING·CLEAR. 필수 증빙(REQ) 검사는 하지 않습니다. 검색 허용 범위 밖·없는 문서가 섞이면
+    어느 것인지 알려주지 않고 403입니다 (버전 판정보다 먼저 확인).
+    """
+    refs = [rule_engine.DocRef(d.document_id, d.version, d.sha256) for d in body.documents]
+    try:
+        result = precheck.precheck_documents(
+            db, actor=actor, action_item_id=action_item_id, refs=refs, page_source=page_source
+        )
+    except (ActorRejected, precheck.PrecheckDenied) as exc:
+        reason = exc.reason if isinstance(exc, ActorRejected) else "OUTSIDE_ACL_SCOPE"
+        raise ApiError(403, "ACCESS_DENIED", "미리 검사할 권한이 없는 문서가 있습니다", {"reason": reason}) from exc
+    except precheck.PrecheckInvalid as exc:
+        raise ApiError(422, VALIDATION_ERROR, str(exc)) from exc
     return to_json_value(result)
 
 
