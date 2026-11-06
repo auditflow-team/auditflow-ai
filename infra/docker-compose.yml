@@ -48,7 +48,12 @@ services:
 
   backend:
     image: auditflow-dev-backend
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # Internal PDF file API (backend/app/governance/file_access.py) reads documents.file_name under this folder
+      # and re-checks the SHA-256. The 109 dummy PDFs are already in the image: infra/backend.Dockerfile copies
+      # backend/ to /app/backend, so no volume is mounted. A PDF changed on the host needs an image rebuild.
+      DOCUMENT_STORAGE_PATH: /app/backend/dummy_data
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     depends_on:
       migrate:
