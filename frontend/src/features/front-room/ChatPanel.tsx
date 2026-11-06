@@ -46,6 +46,11 @@ export function ChatPanel() {
         ))}
       </ul>
       {register.error && <p className="px-4 pb-2 text-xs text-bad">{(register.error as Error).message}</p>}
+      {register.data?.extraction?.status === "FAILED" && (
+        <p role="status" className="px-4 pb-2 text-xs text-amber">
+          요청은 등록됐지만 자동 추출에 실패했습니다. 오른쪽에서 Action Item을 직접 추가하세요.
+        </p>
+      )}
       <div className="space-y-2 border-t border-line p-3">
         <div className="flex gap-1">
           {AUTHORS.map((a) => (

@@ -52,7 +52,7 @@
 | 감사 요청 접수 API | PROPOSED: 유수환 (Front Room과 연결) |
 | Audit Session 생성 API | 세션 시작 방식이 TBD |
 | QA Head 감사 종료 API | PROPOSED: 신예림 (상태 머신) / UI는 유수환 |
-| Ready & Schedule, Post-Audit 백엔드 | UI는 유수환, 알림은 최윤지. 나머지 API 담당 TBD |
+| Ready & Schedule, Post-Audit 백엔드 | UI는 유수환, 알림은 최윤지. **Ready & Schedule API는 유수환 (PROPOSED, 2026-11-06, contracts §3.4)**, 일정 테이블 마이그레이션은 신예림. Post-Audit API 담당 TBD |
 
 ## 4. 폴더 담당
 
@@ -89,6 +89,7 @@
 | 제안 문서: `docs/proposal-assignment-front-room.md` (합의 전, 합의 후 contracts.md로 옮김) | 유수환 | 2026-11-05 |
 | 제안 문서: `docs/proposal-people-registry.md` (P4 변경, 합의 내용은 contracts.md에 반영) | 유수환 | 2026-11-06 |
 | 시연 인원 시드: `backend/app/demo_people.py`, `backend/scripts/seed_people.py`, `tests/backend/master_data/test_demo_people.py`, `tests/backend/db/test_seed_people_with_db.py` | 유수환 | 2026-11-06 |
+| 시연 감사 세션 시드: `backend/scripts/seed_demo_session.py`, `tests/backend/db/test_seed_demo_session_with_db.py` | 유수환 | 2026-11-06 |
 | `backend/app/main.py`, `backend/app/api/__init__.py`·`deps.py`·`errors.py`·`health.py`, `tests/backend/api/test_app.py` (공통 API 앱, [ADR-010](architecture-decisions.md#adr-010-backend-공통-api-앱-구조와-담당자별-라우터)) | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/api/<영역>.py` 라우터 | 각 담당자. 처음 만들 때 이 표에 등록 | — |
 | `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py`, `tests/backend/api/test_audit_events_api.py`, `tests/backend/api/test_document_file_api.py`, `tests/backend/api/test_document_presentation_api.py`, `tests/backend/api/test_precheck_api.py` | 신예림 | 2026-11-05 |
