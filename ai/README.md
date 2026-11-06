@@ -20,6 +20,13 @@ STEP 1 실험 DB를 읽기 전용으로 사용합니다. 검색 API가 아니며
 
 - **ACL 적용:** 검색 ACL(`app.governance.acl.search_allowed_document_ids`, 신예림)이 돌려준 허용 문서 집합을 BM25·Dense **후보 선택 전에** 마스크로 겁니다. 비인가 문서는 순위·RRF 융합·Top-k에 들어가지 않습니다. `validate_hits`가 응답마다 다시 확인합니다.
 - **런타임 미연결:** 운영 DB `document_chunks` 적재, BGE-M3 질의 인코더, 페이지 원문 출처가 아직 연결되지 않아 검색 API는 503 `SEARCH_NOT_CONFIGURED`를 냅니다.
+- **질의 인코더 (`encoder.py`):** `QueryEncoder` 인터페이스와 CPU용 `BgeM3QueryEncoder`(고정 revision `PINNED_REVISION`, 출력 형태·유한값·정규화 확인, 실패하면 `EncoderError`). 테스트 전용 `fake_encoder.py`(**FAKE**, 검색에 쓰지 않음).
+- **호환성 검사 (`compat.py`):** 저장된 GPU 임베딩을 CPU 인코더로 재사용해도 되는지 판정합니다 (근거: [CPU 호환성 실험](rag_cpu_compat/README.md), PR #73).
+  - 코퍼스는 **저장된 태그**와 `chunker_version`으로 지정합니다 (`CorpusConfig`, 환경변수 `SEARCH_CORPUS_MODEL_TAG`·`SEARCH_CORPUS_CHUNKER_VERSION`). 태그는 검토된 등록표 `KNOWN_CORPORA`에 있어야 하며, 등록표의 spec이 그 태그를 다시 만들어내는지 import할 때 확인합니다. `model_tag` 생성 규칙은 바꾸지 않았습니다.
+  - 모델 필드(model_id, revision, dimension, normalize, dtype, max_tokens)만 비교하고, 실행 환경 값(device, batch_size, 라이브러리 빌드)만 다른 것은 실패로 보지 않습니다.
+  - 저장된 청크 8개(고르게 분산, 결정적)의 `index_text`를 다시 임베딩해 모두 cosine ≥ **0.9999(후보 기준, 채택 전)** 이어야 하고, `encode_query` 경로도 같은 값을 내야 합니다.
+  - 설정 누락·모르는 코퍼스·코퍼스 불일치·모델 불일치·인코더 오류·probe 실패는 모두 `EncoderIncompatible(reason)`으로 막습니다 (fail-closed). 검색 런타임 연결은 다음 STEP입니다.
+- ML 런타임 결정 초안: [rag_service/ADR-011-draft.md](rag_service/ADR-011-draft.md) (팀 합의 후 `docs/architecture-decisions.md`로 옮김)
 
 ### 개선 과제 — BM25 통계의 비인가 문서 영향 (미착수, 2026-11-06 기록)
 
