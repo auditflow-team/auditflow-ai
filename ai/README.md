@@ -1,5 +1,10 @@
 # ai/ — 파싱·검색 (담당: 최윤지)
 
+## Advanced RAG STEP 1
+
+Gold Set dev 평가 하네스와 실제 BGE-M3/pgvector 적재는 [rag_step1/README.md](rag_step1/README.md)를 참고하세요.
+실험별 전용 DB를 사용하며 운영 DB, 기존 마이그레이션, 공통 계약은 변경하지 않습니다.
+
 ## PDF 파서 (`pdf_parser`) — contracts §5-F
 
 PDF를 페이지별 원문 텍스트로 미리 파싱해 저장하고, `get_document_pages(ref)`로 돌려줍니다.
