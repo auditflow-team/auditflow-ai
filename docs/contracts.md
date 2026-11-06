@@ -70,10 +70,24 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 필드 | 타입 | 설명 | 상태 |
 |---|---|---|---|
 | `actor_id` | string | 시연용 사용자 식별자 | PROPOSED |
-| `role` | enum | 역할. 값 목록은 TBD (예: QA Reviewer, QA Head) | 필드 PROPOSED / 값 TBD |
+| `role` | enum | **지금 행동하는 역할 1개** (아래 값) | 필드 PROPOSED / 값 CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P9) |
 | `department_code` | string \| null | 소속 부서 | PROPOSED |
 
-- 역할 전환 UI와, 서버에 actor를 전달하는 방식은 **TBD**입니다.
+**역할 값** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P9)
+
+| 값 | 역할 | 주로 하는 일 |
+|---|---|---|
+| `SCRIBE` | Scribe | 감사 요청 등록 |
+| `BACK_ROOM_LEAD` | Back Room Lead | 배정 현황 관리 |
+| `ASSIGNEE` | 담당자 | 증빙 선택·제출, 담당자 변경 |
+| `REVIEWER` | 책임자 | 책임자 review |
+| `QA` | QA | 공개 승인·무효화 |
+| `SCHEDULER` | 일정 담당자 | 일정 배치 |
+| `QA_HEAD` | QA Head | 감사 종료 |
+
+- 한 사람은 인원 등록표(§3.1 배정 규칙)에 여러 역할을 가질 수 있고, 요청의 `role`은 그중 **지금 행동하는 1개**입니다. 서버는 요청의 `role`이 그 사람의 등록 역할에 있는지 대조합니다 (신예림).
+- **역할 값은 업무 행동 권한에만 씁니다. 문서 검색 권한은 역할 값과 따로 정의**합니다 (§5-A 권한, 최윤지 조건).
+- 역할 전환 UI와, 서버에 actor를 전달하는 방식은 **TBD**입니다. 지금 API는 actor를 헤더로 받는 Mock이라([api.md §5](api.md#5-요청-주체-mock)) 역할 확인은 **시뮬레이션 수준**입니다.
 
 ---
 
@@ -107,12 +121,14 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | API (PROPOSED 경로) | 제공 | 주요 사용처 | 권한 검사 책임 |
 |---|---|---|---|
 | `POST /api/v1/audit-requests` | 유수환 | Front Room | 유수환 |
-| Action Item 조회·수정·확인 (`/api/v1/action-items/...`) | 유수환 | Command Center, Back Room 패널(최윤지·신예림) | 유수환 |
+| Action Item 조회·수정·확인·담당자 변경 (`/api/v1/action-items/...`) | 유수환 | Command Center, Back Room 패널(최윤지·신예림) | 유수환 |
 | `POST /api/v1/search` | 최윤지 | 검색 패널 | 최윤지 (ACL 범위는 신예림 제공, §5-A) |
 | 증빙 선택·제출·검증 결과 (`/api/v1/action-items/{id}/evidence...`) | 신예림 | 증빙 패널, Command Center | 신예림 |
 | Error Ticket 조회·상태 변경·재검증 (`/api/v1/error-tickets...`) | 신예림 | Error List, Command Center | 신예림 |
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
 | QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
+| **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
+| Front Room 결과 기록·조회 (§5-H) | 유수환 (PROPOSED) | Front Room, Command Center | 유수환 |
 | QA Head 감사 종료 | 신예림 (PROPOSED) | 종료 UI(유수환) | 신예림 |
 | ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
 | Audit Trail 조회 | 신예림 | Command Center 등 | 신예림 |
@@ -129,7 +145,9 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `title`, `description` | string | |
 | `evidence_type_codes` | string[] | 요구되는 증빙 유형 코드 (코드 목록은 마스터 데이터 `EVIDENCE_TYPES`, [master-data.md](master-data.md)) |
 | `status` | enum | §4.1 |
-| `department_codes` | string[] | 부서 매핑 결과 |
+| `department_codes` | string[] | 부서 매핑 결과. **`ASSIGNED`부터 항상 1개** (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P1). 배열 형식은 유지 |
+| `assignee_id` | string \| null | 담당자 (`actor_id`와 같은 형식). **`ASSIGNED`부터 필수** (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3) |
+| `reviewer_id` | string \| null | 책임자. **`ASSIGNED`부터 필수**, `assignee_id`와 같을 수 없음 (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3) |
 | `source` | `LLM` \| `MANUAL` | 생성 출처 |
 | `product_code`, `lot_code`, `change_number` | string \| null | 검증·검색 범위 (2026-11-05 세 명 합의). Action Item 추출 단계에서 요청문으로 채우고, 확인 화면에서 수정합니다. |
 
@@ -138,6 +156,17 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - `CONFIRMED` 이후의 NULL은 **제한 없음**(범위 검사 안 함)입니다.
 - 확인 화면은 빈 칸마다 "제한 없음(범위 검사 안 함)"을 체크해야만 확정할 수 있습니다 (유수환). 서버도 같은 조건을 다시 확인합니다: 확정 요청에 빈 칸 이름을 `unrestricted_scope_fields`로 보내지 않으면 409 `INVALID_STATE_TRANSITION` (신예림, 상태 머신).
 - 검색(최윤지)과 Rule Engine(신예림)은 같은 범위 칸을 `action_item_id`로 읽습니다. 문서 쪽 NULL(`공통`·`해당 없음`)은 통과합니다 (값 = X 또는 NULL).
+
+**부서 1개와 분리** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P1·P2)
+- Action Item 하나의 `evidence_type_codes`는 `app.master_data.departments_for()` 결과가 **부서 1개**여야 합니다. 서로 다른 부서로 가는 증빙이 섞이면 **추출 직후 DRAFT 단계에서** Action Item을 나눕니다 (유수환, 추출 모듈).
+- 확인 화면에서 다른 부서의 증빙 코드를 같은 Action Item에 넣으면 저장하지 않습니다 (422). 새 Action Item으로 추가합니다.
+- 부서 매핑은 **누가 자료를 모으는지**만 정합니다. 문서의 소유 부서와 비교하지 않고, 검색 권한에도 쓰지 않습니다 (§5-A 권한).
+
+**담당자·책임자 배정** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3·P4·P5)
+- 인원 등록표는 `backend/app/master_data.py`처럼 **Python 모듈**로 둡니다 (내용 유수환, 형식 신예림과 합의). 필드: `person_id`(= `actor_id`), `name`, `department_code`, `roles`(§1 역할 값, 여러 개 가능), `reviewer_id`(이 사람이 담당자일 때의 책임자), `backup_id`(선택).
+- 확정 → 부서 매핑 → 그 부서의 기본 담당자와 그 담당자의 등록 책임자를 배정 → `ASSIGNED`. 배정할 때 **값을 Action Item에 그대로 저장**하므로, 나중에 등록표가 바뀌어도 이미 배정된 Action Item은 바뀌지 않습니다.
+- `ASSIGNED` 전이 시 담당자·책임자 필수와 자기 검토 금지(`assignee_id ≠ reviewer_id`)는 **서버 검사 + DB CHECK 제약**으로 겁니다 (신예림).
+- **담당자 변경**: 현재 담당자 본인(`actor_id == assignee_id`)만, `ASSIGNED`·`COLLECTING`에서만 할 수 있습니다. 책임자는 새 담당자의 등록 책임자로 자동으로 바뀝니다. `ASSIGNEE_CHANGED`를 기록합니다 (§6.1). 다른 부서 사람으로 바꾸는 경우는 TBD (§9).
 
 ### 3.2 공개 승인
 
@@ -151,7 +180,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - Audit Session 시작
 - Ready & Schedule
 - Post-Audit
-- 개인 담당자 수동 지정
+- 담당자를 다른 부서 사람으로 바꾸는 방식 (같은 부서 안 변경은 §3.1에서 합의)
 
 ---
 
@@ -165,7 +194,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 |---|---|---|
 | `DRAFT` | LLM 추출 직후, 사용자 확인 전 | 유수환 |
 | `CONFIRMED` | 사용자 확인 완료 | 유수환 |
-| `ASSIGNED` | 부서 매핑 완료 | 유수환 |
+| `ASSIGNED` | 부서 매핑과 담당자·책임자 배정 완료 | 유수환 |
 | `COLLECTING` | 증빙 수집 중 | 신예림 |
 | `SUBMITTED` | 증빙 제출, 검증 대상 | 신예림 |
 | `QA_REVIEW` | 검증 통과, QA 검토 중 | 신예림 |
@@ -232,7 +261,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 판단 경계 | 검색은 관련 문서 **후보**만 돌려줍니다. 승인 상태 · 공개 등급 · 문서 유효성(버전·효력 기간) 같은 적격성 판단은 Rule Engine(§5-B)이 하며, 검색은 이 값으로 결과를 걸러내지 않습니다 — CONFIRMED (2026-11-05) |
 | 입력 세부 — PROPOSED | `audit_session_id`가 `action_item_id`가 속한 세션과 다르면 422 · `query_text`가 공백뿐이면 422 · `evidence_type_codes`·`department_codes`는 받기만 하고 검색에는 쓰지 않음 (문서별 증빙 유형 조회 기준은 아래 참조. 검색 필터 적용은 별도 미결정) |
 | 출력 세부 — PROPOSED | hit 1개 = 문서 버전 1개 (같은 DocRef는 한 번만) · `page`: 1부터 세는 PDF 물리 페이지 · `snippet`: 그 페이지 원문 추출 텍스트의 일부 (생성·요약 문장 아님) · `relevance_score`: 표시용, 같은 응답 안에서만 비교 · `rank`: 1부터 |
-| 권한 | **최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공. 허용 범위의 형식은 TBD (역할 값 목록 TBD, §9) |
+| 권한 | **최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공. **허용 범위는 담당 부서·부서 매핑이 아니라 사용자 권한과 문서 공개 등급으로 계산**하며, 역할 값(§1)과도 따로 정의합니다. 공개 등급만으로 허용하지 않고 기존 사용자 권한·문서 ACL 계약을 유지합니다 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) §4, 최윤지·신예림). 예: Validation 부서 담당자도 권한이 허용하면 QA 소유 VR-0412를 검색할 수 있음. 허용 범위의 형식은 TBD (§9) |
 | 오류 | `action_item_id` 없음 → 404 / 허용 범위가 비어 있음 → 빈 `hits` (오류 아님) / 검색 장애 → 503 `SEARCH_UNAVAILABLE` |
 | 기록 — PROPOSED | 검색 1회마다 `SEARCH_EXECUTED` (§6.1). `entity_type`=`action_item`, `entity_id`=`action_item_id`, `payload`=`{query_text, top_k, scope, hits: [DocRef]}` |
 | 자율 | 검색 알고리즘, 질의 생성 방식, 점수 산출 방식, ACL 범위 적용 방식, 청크 단위와 저장 구조 (최윤지) |
@@ -306,6 +335,30 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 오류 | 빈 리스트로 대신하지 않고 명시적 오류를 냅니다: `ref.sha256`이 실제 파일의 SHA-256과 다를 때, 아직 파싱되지 않은 문서일 때. 오류 이름·HTTP 코드는 파서 구현에서 정합니다 (받는 쪽은 종류와 상관없이 판정을 보류) |
 | 저장 | DB `document_pages`. `document_sha256`에 파싱한 파일의 해시를 저장합니다. `document_id`는 PDF가 바뀌어도 같을 수 있으므로, 해시가 바뀌면 다시 파싱하고 이전 해시의 결과는 현재 결과로 쓰지 않습니다. 필드는 최윤지가 정의하고 마이그레이션은 신예림이 만듭니다 (§8-5) |
 
+### G. Front Room 문서 제시 → Release Gate — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7)
+
+Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에게 보여주는 것도 **외부 공개**입니다 (§0-9). 감독관이 직접 열지 않습니다.
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 신예림 ('문서 제시' API) / 유수환 (Front Room 화면) |
+| 입력 | `audit_session_id`, `action_item_id`, `document`(DocRef), ActorContext |
+| 처리 | 한 API 안에서 ① Release Gate 재판정 ② 파일 해시 확인 ③ `DOCUMENT_PRESENTED` 기록. **요청마다** 다시 판정하고 이전 판정을 재사용하지 않음 (§5-C와 같은 원칙). Front Room 화면은 Release Gate를 직접 부르지 않음 — 공개 판단을 한 곳에만 둠 |
+| 출력 | 허용되면 문서를 열 수 있는 응답, 아니면 §5-C 제외 사유(`NOT_APPROVED` 등). 세부 형식은 신예림 자율 (PROPOSED) |
+| 공개 승인 권한 | 공개 승인·무효화는 **`QA` 역할만** 합니다. 책임자가 QA면 책임자 review 화면에서 공개 승인도 함께(API·기록은 따로), 아니면 QA가 공개 승인만 추가로 합니다 |
+| 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) |
+
+### H. Front Room 결과 표시 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8)
+
+| 항목 | 내용 |
+|---|---|
+| 값 | `IN_FRONT_ROOM`(대응 중) · `PASS` · `FAIL` |
+| 상태 | Action Item 상태(`AUDIT_READY`)는 **그대로** 둡니다. 상태 머신을 바꾸지 않습니다 |
+| 저장 | 별도 테이블에 **이력으로 쌓습니다** (덮어쓰지 않음). `AUDIT_READY` 이후에만 기록할 수 있고, 그 전이면 409 `INVALID_STATE_TRANSITION`. 테이블 마이그레이션은 신예림 (§8-1) |
+| 기록 | `FRONT_ROOM_RESULT_RECORDED` (§6.1) — payload: 결과, 기록자, 메모 |
+| 추가 자료 요청 | 결과 값이 아닙니다. Front Room에서 **새 감사 요청 → 새 Action Item**으로 처리합니다 (원 요청과 연결할지는 TBD, §9) |
+| 범위 밖 | `FAIL` 이후 Quality Issue · Major/Minor Impact 분류 |
+
 ---
 
 ## 6. Audit Trail 연동 조건
@@ -317,6 +370,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 감사 요청 | `AUDIT_REQUEST_CREATED` | 유수환 |
 | Action Item | `ACTION_ITEMS_EXTRACTED`(모델·프롬프트 버전 포함), `ACTION_ITEM_EDITED`, `ACTION_ITEM_CONFIRMED`(확정한 범위와 '제한 없음' 확정 칸 포함) | 유수환 |
 | 부서 매핑 | `DEPARTMENT_ASSIGNED`(적용 규칙 포함) | 유수환 |
+| 담당자 변경 | `ASSIGNEE_CHANGED`(이전·새 담당자, 이전·새 책임자, 사유) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P5 | 유수환 |
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
 | 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
 | 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
@@ -325,6 +379,8 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | Release Gate | `RELEASE_GATE_EVALUATED`(allowed/excluded) | 신예림 |
 | ZIP Export | `EXPORT_REQUESTED`, `EXPORT_COMPLETED`(포함 DocRef), `EXPORT_BLOCKED` | 유수환 |
 | 파일 열람 | `DOCUMENT_VIEWED`, `ACCESS_DENIED` | 신예림 |
+| Front Room 제시 | `DOCUMENT_PRESENTED`(DocRef, Action Item, 보여준 사람) — '문서 제시' API가 기록, 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7 | 신예림 |
+| Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, 기록자, 메모) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
 | 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED` | TBD / 신예림 |
 | 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` | 최윤지 |
 
@@ -382,11 +438,12 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | AuditSession | `id`, `status` |
 | AuditRequest | `id`, `audit_session_id` |
 | ActionItem | §3.1 |
-| DepartmentAssignment | `action_item_id`, `department_code` |
+| DepartmentAssignment | `action_item_id`, `department_code` (Action Item당 1행, §3.1) |
 | Document | DocRef 3필드, `title`, 접근 등급 (값 형식 TBD) |
 | EvidenceSelection | `action_item_id`, `document`(DocRef), 선택 상태 |
 | ErrorTicket | `id`, `action_item_id`, `error_code`, `status` |
 | ReleaseApproval | `document`(DocRef), `status`(`ACTIVE`/`REVOKED`) |
+| FrontRoomResult | `action_item_id`, `result`(§5-H), `recorded_by`, `recorded_at` — 이력 (덮어쓰지 않음) |
 | AuditEvent | §6.2 |
 
 | 직접 읽는 모듈 | 테이블·필드 | 등록일 |
@@ -405,8 +462,11 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 감사 세션 시작 방식 | 전원 |
 | 미완료 요청이 있을 때 감사 종료 허용 여부 | 유수환, 신예림 |
 | ZIP 내부 폴더 및 파일 구성 | 유수환, 신예림 |
-| 개인 담당자 수동 지정 방식 | 유수환, 신예림 |
-| 역할 전환 UI와 서버 측 actor 전달 방식, 역할 값 목록 | 전원 |
+| 담당자를 다른 부서 사람으로 바꾸는 방식 (같은 부서 안 변경은 §3.1에서 합의) | 유수환, 신예림 |
+| 역할 전환 UI와 서버 측 actor 전달 방식 (역할 값은 §1에서 합의) | 전원 |
+| `QA_REVIEW` 결정자(책임자)와 용어 "QA Review" → "책임자 검토" ([제안 문서](proposal-assignment-front-room.md) P6, 최윤지 확인 대기) | 전원 |
+| 추가 자료 요청으로 만든 Action Item을 원 요청과 연결할지 (§5-H) | 유수환 |
+| 책임자 부재 시 `backup_id`로 자동 위임할지 (§3.1) | 유수환 |
 | 이 문서의 PROPOSED 필드명·경로 확정 | 각 연결 지점의 제공자·사용자 |
 | LangGraph 도입 여부 | 최윤지 (도입 시 다른 모듈과의 연결 지점을 이 문서에 추가) |
 | 문서 접근 등급의 값 형식 (합성 데이터의 공개 구분: `내부·감사 공개 가능` / `제한 공개` / `내부 참고 전용`) | 최윤지, 신예림 |
