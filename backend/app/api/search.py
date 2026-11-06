@@ -1,9 +1,10 @@
 """검색 API 라우터 (담당: 최윤지) — contracts §5-A ``POST /api/v1/search``.
 
-**Not registered in app.main.ROUTERS.** The default service has the search ACL (``app.governance.acl``,
-신예림, #60) but no search runtime (operational corpus engine, BGE-M3 query encoder, page source), so every
-request gets 503 ``SEARCH_UNAVAILABLE`` with ``details.reason = "SEARCH_NOT_CONFIGURED"`` — never a normal empty
-result — until the runtime is wired (team decision).
+**Not registered in app.main.ROUTERS** (shared file, separate step). The service uses the search ACL
+(``app.governance.acl``, 신예림) and the search runtime from ``app.search.runtime`` (CPU BGE-M3 query encoder +
+operational corpus + compatibility check + temporary page source). When the runtime is not configured or cannot be
+built, every request gets 503 ``SEARCH_UNAVAILABLE`` with ``details.reason = "SEARCH_NOT_CONFIGURED"`` — never a
+normal empty result.
 
 - Request: unknown fields are rejected (422). ``evidence_type_codes`` / ``department_codes`` are accepted and
   not used for search (contracts §5-A). Scope is read from the Action Item, never from the request.
@@ -25,6 +26,7 @@ from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.governance.acl import search_allowed_document_ids
 from app.governance.audit_trail import ActorContext
+from app.search.runtime import get_search_runtime
 from app.search.service import (SearchForbidden, SearchInvalidState, SearchNotFound, SearchQuery, SearchService,
                                 SearchUnavailable, SearchValidationError)
 
@@ -62,12 +64,13 @@ class SearchResponseOut(BaseModel):
     hits: list[SearchHitOut]
 
 
-_DEFAULT = SearchService(acl=search_allowed_document_ids)  # ACL wired; no runtime yet -> 503 SEARCH_NOT_CONFIGURED
-
-
 def get_search_service() -> SearchService:
-    """FastAPI dependency. Fail-closed (503) until the search runtime is wired (team decision)."""
-    return _DEFAULT
+    """FastAPI dependency: the real ACL + the process-wide search runtime (``app.search.runtime``).
+
+    If the runtime cannot be built (settings missing, encoder not loadable, page storage missing), ``runtime`` is
+    ``None`` and every request gets 503 ``SEARCH_NOT_CONFIGURED`` — never an empty result. The cause is logged.
+    """
+    return SearchService(acl=search_allowed_document_ids, runtime=get_search_runtime())
 
 
 @router.post("/search", response_model=SearchResponseOut)

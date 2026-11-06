@@ -9,14 +9,16 @@ The real ACL against a real DB is covered by test_search_acl_with_db.py.
 from types import SimpleNamespace
 import uuid
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.testclient import TestClient
 import numpy as np
 import pytest
 
 from app.api import errors
-from app.api.deps import get_db
+from app.api.deps import get_actor, get_db
+from app.api.errors import ApiError
 from app.api import search as search_api
+from app.governance.audit_trail import ActorContext
 from app.governance.acl import AclDenied, search_allowed_document_ids
 from app.search.service import SearchRuntime, SearchService
 from rag_service.corpus import CorpusUnavailable
@@ -59,11 +61,25 @@ def item(status="ASSIGNED", session=SESSION, change="CHG-2507"):
                            product_code=None, lot_code=None, change_number=change)
 
 
+def header_actor(x_actor_id: str | None = Header(default=None),
+                 x_actor_role: str | None = Header(default=None)) -> ActorContext:
+    """[TEST ONLY] Stand-in for ``get_actor``: these tests have no DB, so a people-registry ``get_actor`` cannot run.
+
+    Reads only X-Actor-Id / X-Actor-Role (X-Actor-Department is ignored; department is None). Missing headers keep
+    the existing 403 ACCESS_DENIED. Search authorization itself is still the ACL under test.
+    """
+    if not x_actor_id or not x_actor_role:
+        raise ApiError(403, "ACCESS_DENIED", "요청 주체(X-Actor-Id, X-Actor-Role)가 없습니다")
+    return ActorContext(x_actor_id, x_actor_role, None)
+
+
 def client(service=None):
+    """A private app per call: the overrides live on this app only and never reach ``app.main.app``."""
     app = FastAPI()
     errors.install(app)
     app.include_router(search_api.router, prefix="/api/v1")
     app.dependency_overrides[get_db] = lambda: object()  # no DB in these tests
+    app.dependency_overrides[get_actor] = header_actor  # test-only actor (see header_actor)
     if service is not None:
         app.dependency_overrides[search_api.get_search_service] = lambda: service
     return TestClient(app)
@@ -125,7 +141,11 @@ def test_invalid_requests_are_422(extra):
 
 def test_missing_actor_headers_are_rejected():
     it = item()
-    assert client(service(it)).post("/api/v1/search", json=body(it)).status_code == 403
+    for headers in ({}, {"X-Actor-Id": "val-1"}, {"X-Actor-Role": "ASSIGNEE"}):
+        r = client(service(it)).post("/api/v1/search", json=body(it), headers=headers)
+        assert r.status_code == 403 and r.json()["error"]["code"] == "ACCESS_DENIED"
+    from app.main import app as real_app
+    assert real_app.dependency_overrides == {}  # the test-only actor never leaks into the real app
 
 
 # ---------- contract errors ----------
@@ -235,9 +255,11 @@ def test_acl_is_decided_before_the_corpus_is_read():
 
 def test_acl_receives_the_request_actor_and_the_action_item():
     it, seen = item(), []
-    client(service(it, acl=lambda s, a, i: seen.append((a.actor_id, a.role, i.id)) or frozenset())).post(
-        "/api/v1/search", json=body(it), headers={"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"})
-    assert seen == [("demo-limited", "ASSIGNEE", it.id)]
+    acl = lambda s, a, i: seen.append((a.actor_id, a.role, a.department_code, i.id)) or frozenset()  # noqa: E731
+    client(service(it, acl=acl)).post(
+        "/api/v1/search", json=body(it),
+        headers={"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE", "X-Actor-Department": "QA"})
+    assert seen == [("demo-limited", "ASSIGNEE", None, it.id)]  # header department is not used
 
 
 def _boom(s, a, i):

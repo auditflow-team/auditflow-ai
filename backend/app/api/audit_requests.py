@@ -1,0 +1,124 @@
+"""감사 요청 등록 API (담당: 유수환). contracts §3 `POST /api/v1/audit-requests`, ADR-007 2~3단계.
+
+요청 원문 저장(AUDIT_REQUEST_CREATED) → LLM 추출(app.action_items.extraction) → DRAFT Action Item 저장
+(ACTION_ITEMS_EXTRACTED, 모델·프롬프트 버전 포함). 결과는 모두 DRAFT 후보이고, 사용자가 확인해야 다음 단계로 갑니다.
+
+- LLM은 요청문을 Action Item 후보로 나누는 일만 합니다. 판정·승인은 하지 않습니다 (contracts §0-3, ADR-004).
+- **추출이 실패해도 요청 원문은 저장합니다.** Scribe가 다시 입력하지 않고 Action Item을 직접 추가할 수 있게 하기 위함입니다.
+  응답의 extraction.status = "FAILED"로 알리고, 실패도 ACTION_ITEMS_EXTRACTED(status=FAILED)로 남깁니다 (PROPOSED).
+- LLM은 get_llm 의존성으로 받습니다. 테스트·CI는 가짜 LLM으로 바꿉니다 (실제 API 호출 없음, docs/ci-design.md).
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from app.action_items.extraction import PROMPT_VERSION, ExtractionError, StructuredLLM, extract_action_items
+from app.api.action_items import items_out
+from app.api.deps import TransactionalRoute, get_actor, get_db
+from app.api.errors import NOT_FOUND, ApiError
+from app.db.enums import ActionItemStatus as AIS
+from app.db.enums import AuditSessionStatus
+from app.db.models import ActionItem, AuditRequest, AuditSession
+from app.governance.audit_trail import ActorContext, EventType, record_event
+
+router = APIRouter(route_class=TransactionalRoute, tags=["audit-requests (유수환)"])
+
+MAX_REQUEST_TEXT = 4000
+
+
+class _Unavailable:
+    """LLM을 만들 수 없을 때(키 없음·패키지 없음) 쓰는 자리표시. parse에서 ExtractionError를 냅니다."""
+
+    model = "unavailable"
+
+    def __init__(self, reason: str):
+        self.reason = reason
+
+    def parse(self, system, user, schema):
+        raise ExtractionError(self.reason)
+
+
+def get_llm() -> StructuredLLM:
+    """요청마다 LLM 클라이언트. 만들 수 없으면 실패 자리표시를 돌려줘 요청 원문 저장은 계속합니다."""
+    try:
+        from app.action_items.openai_client import OpenAIStructuredLLM
+
+        return OpenAIStructuredLLM()
+    except Exception as exc:  # 키 없음(ExtractionError), openai 패키지 없음(ImportError) 등
+        return _Unavailable(f"LLM을 사용할 수 없습니다: {exc}")
+
+
+class AuditRequestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    audit_session_id: uuid.UUID
+    raw_text: str = Field(min_length=1, max_length=MAX_REQUEST_TEXT)
+
+
+@router.post("/audit-requests", status_code=201)
+def create_audit_request(
+    body: AuditRequestIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+    llm: StructuredLLM = Depends(get_llm),
+):
+    session = db.get(AuditSession, body.audit_session_id)
+    if session is None:
+        raise ApiError(404, NOT_FOUND, f"감사 세션 {body.audit_session_id}이(가) 없습니다")
+    if session.status != AuditSessionStatus.ACTIVE.value:
+        raise ApiError(409, "INVALID_STATE_TRANSITION", "종료된 감사 세션에는 요청을 등록할 수 없습니다")
+    text = body.raw_text.strip()
+    if not text:
+        raise ApiError(422, "VALIDATION_ERROR", "요청 원문이 비어 있습니다")
+
+    req = AuditRequest(audit_session_id=session.id, raw_text=text, received_by=actor.actor_id)
+    db.add(req)
+    db.flush()
+    record_event(
+        db, event_type=EventType.AUDIT_REQUEST_CREATED, actor=actor, entity_type="audit_request", entity_id=req.id,
+        audit_session_id=session.id, payload={"raw_text": text},
+    )  # fmt: skip
+
+    model = getattr(llm, "model", "unknown")
+    try:
+        result = extract_action_items(text, llm)
+    except ExtractionError as exc:
+        record_event(
+            db, event_type=EventType.ACTION_ITEMS_EXTRACTED, actor=actor, entity_type="audit_request", entity_id=req.id,
+            audit_session_id=session.id,
+            payload={"status": "FAILED", "model": model, "prompt_version": PROMPT_VERSION, "error": str(exc), "action_item_ids": []},
+        )  # fmt: skip
+        return {
+            "audit_request_id": str(req.id),
+            "action_items": [],
+            "extraction": {"status": "FAILED", "message": "자동 추출에 실패했습니다. Action Item을 직접 추가하세요.",
+                           "model": model, "prompt_version": PROMPT_VERSION, "corrections": []},
+        }  # fmt: skip
+
+    items = [
+        ActionItem(
+            audit_session_id=session.id, audit_request_id=req.id, title=x.title[:255], description=x.description,
+            evidence_type_codes=list(x.evidence_type_codes), status=AIS.DRAFT.value, source="LLM",
+            product_code=x.product_code, lot_code=x.lot_code, change_number=x.change_number,
+        )
+        for x in result.items
+    ]  # fmt: skip
+    db.add_all(items)
+    db.flush()
+    record_event(
+        db, event_type=EventType.ACTION_ITEMS_EXTRACTED, actor=actor, entity_type="audit_request", entity_id=req.id,
+        audit_session_id=session.id,
+        payload={"status": "OK", "model": result.model, "prompt_version": result.prompt_version,
+                 "corrections": result.corrections, "action_item_ids": [i.id for i in items]},
+    )  # fmt: skip
+    return {
+        "audit_request_id": str(req.id),
+        "action_items": items_out(db, items),
+        "extraction": {"status": "OK", "message": None, "model": result.model, "prompt_version": result.prompt_version,
+                       "corrections": result.corrections},
+    }  # fmt: skip

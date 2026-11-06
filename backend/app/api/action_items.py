@@ -1,0 +1,200 @@
+"""Action Item API (담당: 유수환). contracts §3 "Action Item 조회·수정·확인", §3.1 공통 표현.
+
+경로는 contracts §3의 PROPOSED 경로(`/api/v1/action-items/...`)이고, 요청·응답 필드가 계약입니다.
+- 요청 주체는 get_actor(MOCK, 헤더). 공통 확인 함수(미등록·비활성·역할 불일치 → 403)는 신예림님이 모든 API에 연결합니다.
+- 입력 모델은 모르는 필드를 거부합니다(extra="forbid").
+- 상태 전이는 상태 머신(신예림), 부서·담당자 배정은 app.action_items.assignment(유수환)를 호출만 합니다.
+- commit은 TransactionalRoute가 응답 직전에 합니다. 오류가 나면 아무것도 저장되지 않습니다.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.action_items.assignment import AssignmentError, confirm_and_assign, needs_reassignment_map
+from app.api.deps import TransactionalRoute, get_actor, get_db
+from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
+from app.db.enums import ActionItemStatus as AIS
+from app.db.models import ActionItem, AuditRequest, DepartmentAssignment
+from app.governance.audit_trail import ActorContext, EventType, record_event, to_json_value
+from app.governance.state_machine import SCOPE_FIELDS
+from app.master_data import EVIDENCE_TYPES, departments_for
+
+router = APIRouter(route_class=TransactionalRoute, tags=["action-items (유수환)"])
+
+MAX_LIMIT = 200
+_EDITABLE = ("title", "description", "evidence_type_codes", *SCOPE_FIELDS)
+
+
+class _In(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ActionItemPatchIn(_In):
+    """DRAFT 수정. 보낸 칸만 바꿉니다. 범위 칸의 null = DRAFT에서는 '미확인' (contracts §3.1)."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = None
+    evidence_type_codes: list[str] | None = None
+    product_code: str | None = Field(default=None, max_length=32)
+    lot_code: str | None = Field(default=None, max_length=32)
+    change_number: str | None = Field(default=None, max_length=32)
+    expected_row_version: int | None = None
+
+
+class ConfirmIn(_In):
+    """확정: 빈 범위 칸은 '제한 없음'을 명시해야 함 — 서버(상태 머신)가 다시 확인 (contracts §3.1)."""
+
+    unrestricted_scope_fields: list[Literal["product_code", "lot_code", "change_number"]] = []
+    expected_row_version: int | None = None
+
+
+class ManualCreateIn(_In):
+    audit_request_id: uuid.UUID
+    source: Literal["MANUAL"] = "MANUAL"
+    title: str = Field(default="새 Action Item", min_length=1, max_length=255)
+    description: str = ""
+    evidence_type_codes: list[str] = []
+
+
+def _check_codes(codes: list[str]) -> None:
+    """모르는 증빙 코드 422, 서로 다른 부서로 가는 코드가 섞이면 422 (contracts §3.1 — 새 Action Item으로 추가)."""
+    if unknown := [c for c in codes if c not in EVIDENCE_TYPES]:
+        raise ApiError(422, VALIDATION_ERROR, f"마스터 데이터에 없는 증빙 코드입니다: {unknown}", {"reason": "UNKNOWN_EVIDENCE_CODE"})
+    if len(depts := departments_for(codes)) != 1:
+        raise ApiError(
+            422, VALIDATION_ERROR, "서로 다른 부서로 가는 증빙은 한 Action Item에 넣을 수 없습니다. 새 Action Item으로 추가하세요",
+            {"reason": "MULTIPLE_DEPARTMENTS", "departments": [d for d, _ in depts]},
+        )  # fmt: skip
+
+
+def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
+    """contracts §3.1 응답 모양 (감사 요청 등록 API도 같이 씀)."""
+    ids = [i.id for i in items]
+    depts: dict[uuid.UUID, list[str]] = {i: [] for i in ids}
+    if ids:
+        for row in db.scalars(select(DepartmentAssignment).where(DepartmentAssignment.action_item_id.in_(ids))):
+            depts[row.action_item_id].append(row.department_code)
+    needs = needs_reassignment_map(db, items)
+    return [
+        to_json_value({
+            "id": i.id, "audit_session_id": i.audit_session_id, "audit_request_id": i.audit_request_id,
+            "title": i.title, "description": i.description, "evidence_type_codes": list(i.evidence_type_codes),
+            "status": i.status, "department_codes": sorted(depts[i.id]),
+            "assignee_id": i.assignee_id, "reviewer_id": i.reviewer_id, "needs_reassignment": needs[i.id],
+            "source": i.source, "product_code": i.product_code, "lot_code": i.lot_code, "change_number": i.change_number,
+            "row_version": i.row_version,
+        })
+        for i in items
+    ]  # fmt: skip
+
+
+def _get(db: Session, action_item_id: uuid.UUID, *, lock: bool = False) -> ActionItem:
+    item = db.get(ActionItem, action_item_id, with_for_update=lock)
+    if item is None:
+        raise ApiError(404, NOT_FOUND, f"Action Item {action_item_id}이(가) 없습니다")
+    return item
+
+
+@router.get("/action-items")
+def list_action_items(
+    audit_session_id: uuid.UUID,
+    status: AIS | None = None,
+    limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+):
+    """contracts §2 목록 응답. needs_reassignment는 조회할 때 계산합니다(저장하지 않음)."""
+    cond = [ActionItem.audit_session_id == audit_session_id]
+    if status is not None:
+        cond.append(ActionItem.status == status.value)
+    total = db.scalar(select(func.count()).select_from(ActionItem).where(*cond))
+    items = list(db.scalars(select(ActionItem).where(*cond).order_by(ActionItem.created_at, ActionItem.id).limit(limit).offset(offset)))
+    return {"items": items_out(db, items), "total": total, "limit": limit, "offset": offset}
+
+
+@router.get("/action-items/{action_item_id}")
+def get_action_item(action_item_id: uuid.UUID, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
+    return items_out(db, [_get(db, action_item_id)])[0]
+
+
+@router.patch("/action-items/{action_item_id}")
+def update_action_item(
+    action_item_id: uuid.UUID, body: ActionItemPatchIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)
+):
+    """DRAFT만 수정합니다. 바뀐 칸의 전·후 값을 ACTION_ITEM_EDITED로 남깁니다."""
+    item = _get(db, action_item_id, lock=True)
+    if item.status != AIS.DRAFT.value:
+        raise ApiError(409, "INVALID_STATE_TRANSITION", f"{item.status} 상태의 Action Item은 수정할 수 없습니다 (DRAFT만)")
+    if body.expected_row_version is not None and body.expected_row_version != item.row_version:
+        raise ApiError(409, "ROW_VERSION_CONFLICT", "다른 사람이 먼저 수정했습니다. 새로 불러온 뒤 다시 시도하세요")
+    sent = body.model_dump(exclude_unset=True, exclude={"expected_row_version"})
+    if "title" in sent and sent["title"] is None:
+        raise ApiError(422, VALIDATION_ERROR, "제목은 비울 수 없습니다")
+    if "evidence_type_codes" in sent:
+        sent["evidence_type_codes"] = list(dict.fromkeys(sent["evidence_type_codes"] or []))  # 순서 유지, 중복 제거
+        _check_codes(sent["evidence_type_codes"])
+    if "description" in sent and sent["description"] is None:
+        sent["description"] = ""
+    before = {f: getattr(item, f) for f in sent if f in _EDITABLE}
+    changed = {f: v for f, v in sent.items() if f in _EDITABLE and before[f] != v}
+    if changed:
+        for f, v in changed.items():
+            setattr(item, f, v)
+        db.flush()
+        record_event(
+            db, event_type=EventType.ACTION_ITEM_EDITED, actor=actor, entity_type="action_item", entity_id=item.id,
+            audit_session_id=item.audit_session_id,
+            payload={"before": {f: before[f] for f in changed}, "after": changed},
+        )  # fmt: skip
+    return items_out(db, [item])[0]
+
+
+@router.post("/action-items/{action_item_id}/confirm")
+def confirm_action_item(
+    action_item_id: uuid.UUID, body: ConfirmIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)
+):
+    """확인 화면의 '확정': DRAFT → CONFIRMED(ACTION_ITEM_CONFIRMED) → 부서·담당자·책임자 배정 → ASSIGNED(DEPARTMENT_ASSIGNED).
+
+    한 트랜잭션입니다. 배정을 못 하면(기본 담당자 비활성 등) 확정도 저장되지 않습니다.
+    """
+    item = _get(db, action_item_id)
+    _check_codes(list(item.evidence_type_codes))  # 부서 섞임은 확정 전에 422로 (DRAFT에서 나누기)
+    try:
+        item = confirm_and_assign(
+            db, action_item_id, actor=actor,
+            unrestricted_scope_fields=body.unrestricted_scope_fields, expected_row_version=body.expected_row_version,
+        )  # fmt: skip
+    except AssignmentError as exc:
+        raise ApiError(exc.http_status, exc.error_code, str(exc), {"reason": exc.reason} if exc.reason else {}) from exc
+    return items_out(db, [item])[0]
+
+
+@router.post("/action-items", status_code=201)
+def create_manual_action_item(body: ManualCreateIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
+    """확인 화면에서 직접 추가 (source = MANUAL, DRAFT). 감사 요청에 속해야 합니다."""
+    req = db.get(AuditRequest, body.audit_request_id)
+    if req is None:
+        raise ApiError(404, NOT_FOUND, f"감사 요청 {body.audit_request_id}이(가) 없습니다")
+    codes = list(dict.fromkeys(body.evidence_type_codes))
+    if codes:
+        _check_codes(codes)
+    item = ActionItem(
+        audit_session_id=req.audit_session_id, audit_request_id=req.id, title=body.title, description=body.description,
+        evidence_type_codes=codes, status=AIS.DRAFT.value, source="MANUAL",
+    )  # fmt: skip
+    db.add(item)
+    db.flush()
+    record_event(
+        db, event_type=EventType.ACTION_ITEM_EDITED, actor=actor, entity_type="action_item", entity_id=item.id,
+        audit_session_id=item.audit_session_id,
+        payload={"change": "CREATED_MANUALLY", "after": {"title": item.title, "evidence_type_codes": codes, "source": "MANUAL"}},
+    )  # fmt: skip
+    return items_out(db, [item])[0]

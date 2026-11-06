@@ -1,0 +1,176 @@
+"""Action Item API 테스트 (담당: 유수환). contracts §3, §3.1."""
+
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Person
+from app.main import API_PREFIX, create_app
+from scripts.seed_people import seed_people
+
+SCRIBE = {"X-Actor-Id": "scribe-1", "X-Actor-Role": "SCRIBE", "X-Actor-Department": "QA"}
+SCOPE = {"product_code": "P-01", "lot_code": "L-2507", "change_number": "CHG-2507"}
+
+
+@pytest.fixture
+def api(migrated_db):
+    with Session(migrated_db) as s, s.begin():
+        seed_people(s)
+        sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
+        s.add(sess)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation Report")
+        s.add(req)
+        s.flush()
+        ids = {"session": sess.id, "request": req.id}
+    return TestClient(create_app(), raise_server_exceptions=False), migrated_db, ids
+
+
+def _draft(engine, ids, codes=("VALIDATION",), **kw) -> str:
+    with Session(engine) as s, s.begin():
+        item = ActionItem(audit_session_id=ids["session"], audit_request_id=ids["request"], title="VR", source="LLM",
+                          status="DRAFT", evidence_type_codes=list(codes), **{**SCOPE, **kw})  # fmt: skip
+        s.add(item)
+        s.flush()
+        return str(item.id)
+
+
+def _events(engine, kind):
+    with Session(engine) as s:
+        return [e.payload for e in s.scalars(select(AuditEvent).where(AuditEvent.event_type == kind).order_by(AuditEvent.id))]
+
+
+def test_actor_headers_are_required(api):
+    client, _, ids = api
+    r = client.get(f"{API_PREFIX}/action-items", params={"audit_session_id": str(ids["session"])})
+    assert (r.status_code, r.json()["error"]["code"]) == (403, "ACCESS_DENIED")
+
+
+def test_list_returns_contract_fields(api):
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    r = client.get(f"{API_PREFIX}/action-items", params={"audit_session_id": str(ids["session"])}, headers=SCRIBE)
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["total"], body["limit"], body["offset"]) == (1, 50, 0)
+    [item] = body["items"]
+    assert item["id"] == item_id
+    assert set(item) >= {"id", "audit_session_id", "audit_request_id", "title", "description", "evidence_type_codes", "status",
+                         "department_codes", "assignee_id", "reviewer_id", "needs_reassignment", "source",
+                         "product_code", "lot_code", "change_number", "row_version"}  # fmt: skip
+    assert (item["status"], item["department_codes"], item["assignee_id"], item["needs_reassignment"]) == ("DRAFT", [], None, False)
+
+
+def test_confirm_assigns_department_assignee_and_reviewer(api):
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    r = client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={"unrestricted_scope_fields": []}, headers=SCRIBE)
+    assert r.status_code == 200, r.text
+    item = r.json()
+    assert (item["status"], item["department_codes"], item["assignee_id"], item["reviewer_id"]) == ("ASSIGNED", ["VALIDATION"], "val-1", "qa-1")
+    [confirmed] = _events(engine, "ACTION_ITEM_CONFIRMED")
+    [assigned] = _events(engine, "DEPARTMENT_ASSIGNED")
+    assert (assigned["assignee_id"], assigned["reviewer_id"]) == ("val-1", "qa-1")
+
+
+def test_confirm_requires_unrestricted_for_empty_scope(api):
+    client, engine, ids = api
+    item_id = _draft(engine, ids, lot_code=None)
+    r = client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={"unrestricted_scope_fields": []}, headers=SCRIBE)
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")
+    ok = client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={"unrestricted_scope_fields": ["lot_code"]}, headers=SCRIBE)
+    assert ok.status_code == 200, ok.text
+
+
+def test_confirm_with_unavailable_default_assignee_saves_nothing(api):
+    client, engine, ids = api
+    with Session(engine) as s, s.begin():
+        s.get(Person, "val-1").active = False
+    item_id = _draft(engine, ids)
+    r = client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={}, headers=SCRIBE)
+    err = r.json()["error"]
+    assert (r.status_code, err["code"], err["details"]["reason"]) == (409, "DEFAULT_ASSIGNEE_UNAVAILABLE", "ASSIGNEE_UNAVAILABLE")
+    with Session(engine) as s:  # 확정도 저장되지 않음 (한 트랜잭션)
+        assert s.get(ActionItem, uuid.UUID(item_id)).status == "DRAFT"
+    assert _events(engine, "ACTION_ITEM_CONFIRMED") == []
+
+
+def test_confirm_rejects_mixed_departments(api):
+    client, engine, ids = api
+    item_id = _draft(engine, ids, codes=("VALIDATION", "DEVIATION"))
+    r = client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={}, headers=SCRIBE)
+    assert (r.status_code, r.json()["error"]["details"]["reason"]) == (422, "MULTIPLE_DEPARTMENTS")
+
+
+def test_confirm_twice_is_a_state_error(api):
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    assert client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={}, headers=SCRIBE).status_code == 200
+    r = client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={}, headers=SCRIBE)
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")
+
+
+def test_patch_draft_records_changed_fields_only(api):
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    r = client.patch(f"{API_PREFIX}/action-items/{item_id}",
+                     json={"title": "VR-0412", "evidence_type_codes": ["VALIDATION", "STABILITY", "VALIDATION"], "lot_code": "L-2507"},
+                     headers=SCRIBE)  # fmt: skip
+    assert r.status_code == 200, r.text
+    assert (r.json()["title"], r.json()["evidence_type_codes"]) == ("VR-0412", ["VALIDATION", "STABILITY"])
+    [edited] = _events(engine, "ACTION_ITEM_EDITED")
+    assert set(edited["after"]) == {"title", "evidence_type_codes"}  # lot_code는 같은 값이라 기록 안 함
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [({"evidence_type_codes": ["VALIDATION", "DEVIATION"]}, "MULTIPLE_DEPARTMENTS"),
+     ({"evidence_type_codes": ["NOT_A_CODE"]}, "UNKNOWN_EVIDENCE_CODE")],
+)  # fmt: skip
+def test_patch_rejects_bad_codes(api, body, reason):
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    r = client.patch(f"{API_PREFIX}/action-items/{item_id}", json=body, headers=SCRIBE)
+    assert (r.status_code, r.json()["error"]["details"]["reason"]) == (422, reason)
+
+
+def test_patch_rules(api):
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    assert client.patch(f"{API_PREFIX}/action-items/{item_id}", json={"relevance_score": 0.9}, headers=SCRIBE).status_code == 422
+    assert client.patch(f"{API_PREFIX}/action-items/{item_id}", json={"title": None}, headers=SCRIBE).status_code == 422
+    stale = client.patch(f"{API_PREFIX}/action-items/{item_id}", json={"title": "x", "expected_row_version": 99}, headers=SCRIBE)
+    assert (stale.status_code, stale.json()["error"]["code"]) == (409, "ROW_VERSION_CONFLICT")
+    client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={}, headers=SCRIBE)
+    after = client.patch(f"{API_PREFIX}/action-items/{item_id}", json={"title": "x"}, headers=SCRIBE)
+    assert (after.status_code, after.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")  # DRAFT만
+
+
+def test_manual_create(api):
+    client, engine, ids = api
+    r = client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": str(ids["request"]), "source": "MANUAL"}, headers=SCRIBE)
+    assert r.status_code == 201, r.text
+    item = r.json()
+    assert (item["status"], item["source"], item["audit_session_id"]) == ("DRAFT", "MANUAL", str(ids["session"]))
+    [created] = _events(engine, "ACTION_ITEM_EDITED")
+    assert created["change"] == "CREATED_MANUALLY"
+    missing = client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": str(uuid.uuid4())}, headers=SCRIBE)
+    assert missing.status_code == 404
+
+
+def test_list_shows_needs_reassignment_and_filters_status(api):
+    client, engine, ids = api
+    a = _draft(engine, ids)
+    _draft(engine, ids, codes=("MBR",))
+    client.post(f"{API_PREFIX}/action-items/{a}/confirm", json={}, headers=SCRIBE)
+    with Session(engine) as s, s.begin():
+        s.get(Person, "qa-1").active = False  # a의 책임자
+    r = client.get(f"{API_PREFIX}/action-items", params={"audit_session_id": str(ids["session"]), "status": "ASSIGNED"}, headers=SCRIBE)
+    [item] = r.json()["items"]
+    assert (item["id"], item["status"], item["needs_reassignment"]) == (a, "ASSIGNED", True)
+    one = client.get(f"{API_PREFIX}/action-items/{a}", headers=SCRIBE).json()
+    assert one["needs_reassignment"] is True
+    assert client.get(f"{API_PREFIX}/action-items/{uuid.uuid4()}", headers=SCRIBE).status_code == 404

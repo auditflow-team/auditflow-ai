@@ -62,6 +62,8 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 | 라우터 | 담당 | 경로 (모두 `/api/v1` 아래) |
 |---|---|---|
 | `health` | 공용 | `GET /health` |
+| `action_items` | 유수환 | `GET /action-items?audit_session_id=&status=&limit=&offset=`(목록, `needs_reassignment` 포함) · `GET /action-items/{id}` · `PATCH /action-items/{id}`(DRAFT만, 부서 섞임·모르는 코드 422) · `POST /action-items/{id}/confirm`(확정 → 부서·담당자·책임자 배정 → ASSIGNED, 배정 불가 409 `DEFAULT_ASSIGNEE_UNAVAILABLE`) · `POST /action-items`(수동 추가, DRAFT) — 경로 PROPOSED, [assignment.md](assignment.md) |
+| `audit_requests` | 유수환 | `POST /audit-requests`(요청 원문 저장 → LLM 추출 → DRAFT Action Item, `ACTION_ITEMS_EXTRACTED`에 모델·프롬프트 버전). 추출 실패·LLM 미설정이어도 원문은 저장하고 `extraction.status = FAILED`로 응답 (수동 추가로 이어감) — 경로 PROPOSED |
 | `governance` | 신예림 | 증빙: `GET·POST /action-items/{id}/evidence`, `POST .../evidence/{document_id}/exclude`, `POST .../evidence/submit`, `POST .../evidence/precheck`(미리 검사, PROPOSED, [evidence.md](evidence.md#미리-검사-api-proposed)) · Error Ticket: `GET /error-tickets`, `POST /error-tickets/{id}/status` · QA: `GET /audit-sessions/{id}/qa-review`, `POST /action-items/{id}/qa-decision` · 공개 승인: `POST /release-approvals`, `POST /release-approvals/{id}/revoke` · Audit Trail: `GET /audit-events` (읽기 전용) · 파일 열람: `GET /documents/{document_id}/file` ([acl.md §5](acl.md#5-문서-파일-내부-열람-api)) · Front Room 문서 제시: `GET /document-presentations/{document_id}/file` ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 
 - 증빙 제출은 `PARSED_PAGES_DIR`가 있으면 PDF 파서(최윤지)를 연결해 본문 검사까지 합니다 (`app/api/page_source.py`, 공용). 파서를 쓰려면 `ai/requirements.txt`도 설치합니다.

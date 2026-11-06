@@ -5,7 +5,7 @@ import { BackRoomFrame } from "@/features/back-room-frame/BackRoomFrame";
 import { ActionItemCard } from "@/features/action-items/ActionItemCard";
 import { useActionItems } from "@/features/action-items/hooks";
 import { EvidencePanel } from "@/features/evidence/EvidencePanel";
-import { InternalPdfSearchPanel } from "@/features/search/InternalPdfSearchPanel";
+import { PrecheckedSearchPanel } from "@/features/search/PrecheckedSearchPanel";
 import { MOCK_SESSION } from "@/mocks";
 import { useCurrentActorOption } from "@/app/actor";
 
@@ -31,7 +31,7 @@ export function BackRoomPage() {
           ))}
         </div>
       }
-      searchPanel={<InternalPdfSearchPanel actionItem={selected} />}
+      searchPanel={<PrecheckedSearchPanel actionItem={selected} />}
       evidencePanel={<EvidencePanel />}
     />
   );
