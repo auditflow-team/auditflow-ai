@@ -25,7 +25,7 @@ with Session(engine) as s, s.begin():          # 업무 변경과 같은 트랜�
 - `record_event`는 **commit하지 않습니다.** 호출자의 트랜잭션에 기록을 추가만 합니다.
   - 업무 변경과 기록이 함께 저장되거나 함께 취소됩니다.
   - 기록이 실패하면 업무 변경도 완료되지 않습니다 (contracts §5-D, PROPOSED).
-- `event_type`은 contracts §6.1에 있는 29개 이름만 받습니다 (2026-11-06 #47 합의로 ASSIGNEE_CHANGED·DOCUMENT_PRESENTED·FRONT_ROOM_RESULT_RECORDED 추가). 새 이벤트가 필요하면 contracts §6.1을 먼저 고칩니다.
+- `event_type`은 contracts §6.1에 있는 33개 이름만 받습니다 (2026-11-06 #47 합의로 ASSIGNEE_CHANGED·DOCUMENT_PRESENTED·FRONT_ROOM_RESULT_RECORDED, #64 합의로 PERSON_REGISTERED·PERSON_UPDATED·PERSON_DEACTIVATED·DEFAULT_ASSIGNEE_CHANGED 추가). 새 이벤트가 필요하면 contracts §6.1을 먼저 고칩니다.
 - `payload`에는 UUID, 날짜, Enum, dataclass(DocRef 등), dict, list를 넣을 수 있습니다. JSON으로 바꿀 수 없는 값은 문자열로 대충 바꾸지 않고 오류를 냅니다.
 - `role` 값 목록은 아직 TBD라 빈 값만 막습니다.
 

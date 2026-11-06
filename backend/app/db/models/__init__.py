@@ -4,6 +4,7 @@ from app.db.models.audit import ActionItem, AuditRequest, AuditSession, Departme
 from app.db.models.audit_trail import AuditEvent
 from app.db.models.document import Document
 from app.db.models.governance import ErrorTicket, EvidenceSelection, ReleaseApproval
+from app.db.models.people import DefaultAssignee, Person
 from app.db.models.search import DocumentChunk, DocumentPage
 
 __all__ = [
@@ -11,11 +12,13 @@ __all__ = [
     "AuditEvent",
     "AuditRequest",
     "AuditSession",
+    "DefaultAssignee",
     "DepartmentAssignment",
     "Document",
     "DocumentChunk",
     "DocumentPage",
     "ErrorTicket",
     "EvidenceSelection",
+    "Person",
     "ReleaseApproval",
 ]

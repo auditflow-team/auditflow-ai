@@ -23,7 +23,7 @@ from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
 from app.db.enums import ReleaseApprovalStatus, Severity
-from app.db.models import ActionItem, AuditEvent, ErrorTicket, EvidenceSelection, ReleaseApproval
+from app.db.models import ActionItem, AuditEvent, Document, ErrorTicket, EvidenceSelection, ReleaseApproval
 from app.governance.audit_trail import EventType
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import OPEN_TICKET_STATUSES, NotFound
@@ -69,6 +69,7 @@ class SelectionView:
     attached_manually: bool
     exclusion_reason: str | None
     selected_by: str
+    title: str | None = None  # 문서 제목 (표시용). 검색 후보가 비워져도 화면에 이름을 보이려고 넣음
 
 
 @dataclass(frozen=True)
@@ -238,8 +239,9 @@ def evidence_status(session: Session, action_item_id: uuid.UUID) -> EvidenceStat
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
-    selections = session.scalars(
-        select(EvidenceSelection)
+    selections = session.execute(
+        select(EvidenceSelection, Document.title)
+        .join(Document, Document.id == EvidenceSelection.document_id)
         .where(EvidenceSelection.action_item_id == action_item_id)
         .order_by(EvidenceSelection.created_at, EvidenceSelection.id)
     )
@@ -250,9 +252,9 @@ def evidence_status(session: Session, action_item_id: uuid.UUID) -> EvidenceStat
         selections=tuple(
             SelectionView(
                 DocRef(s.document_id, s.document_version, s.document_sha256),
-                s.status, s.attached_manually, s.exclusion_reason, s.selected_by,
+                s.status, s.attached_manually, s.exclusion_reason, s.selected_by, title,
             )  # fmt: skip
-            for s in selections
+            for s, title in selections
         ),
         open_tickets=tuple(_ticket_view(t) for t in _open_tickets(session, [item.id])[item.id]),
         latest_validation=_latest_validations(session, [item.id]).get(str(item.id)),

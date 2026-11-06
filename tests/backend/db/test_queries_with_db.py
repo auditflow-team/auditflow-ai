@@ -158,6 +158,7 @@ def test_evidence_status_shows_selections_tickets_and_latest_validation(migrated
     assert view.status == "COLLECTING"  # UNAPPROVED 티켓이 아직 열려 있음 (RECHECK 전)
     assert [(sel.document, sel.status) for sel in view.selections] == [(bad, "EXCLUDED"), (good, "SUBMITTED")]
     assert view.selections[0].exclusion_reason == "초안"
+    assert [sel.title for sel in view.selections] == ["VR", "VR"]  # 후보 목록이 비어도 화면에 제목을 보일 수 있음
     assert [t.error_code for t in view.open_tickets] == ["UNAPPROVED"]
     assert view.latest_validation.passed is True  # 두 번째 제출 결과 (최신)
     assert view.latest_validation.context_check_status == "RUN"  # 본문 검사 상태가 조회에 나옴
