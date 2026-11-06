@@ -74,7 +74,8 @@ def _check_codes(codes: list[str]) -> None:
         )  # fmt: skip
 
 
-def _items_out(db: Session, items: list[ActionItem]) -> list[dict]:
+def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
+    """contracts §3.1 응답 모양 (감사 요청 등록 API도 같이 씀)."""
     ids = [i.id for i in items]
     depts: dict[uuid.UUID, list[str]] = {i: [] for i in ids}
     if ids:
@@ -116,12 +117,12 @@ def list_action_items(
         cond.append(ActionItem.status == status.value)
     total = db.scalar(select(func.count()).select_from(ActionItem).where(*cond))
     items = list(db.scalars(select(ActionItem).where(*cond).order_by(ActionItem.created_at, ActionItem.id).limit(limit).offset(offset)))
-    return {"items": _items_out(db, items), "total": total, "limit": limit, "offset": offset}
+    return {"items": items_out(db, items), "total": total, "limit": limit, "offset": offset}
 
 
 @router.get("/action-items/{action_item_id}")
 def get_action_item(action_item_id: uuid.UUID, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
-    return _items_out(db, [_get(db, action_item_id)])[0]
+    return items_out(db, [_get(db, action_item_id)])[0]
 
 
 @router.patch("/action-items/{action_item_id}")
@@ -153,7 +154,7 @@ def update_action_item(
             audit_session_id=item.audit_session_id,
             payload={"before": {f: before[f] for f in changed}, "after": changed},
         )  # fmt: skip
-    return _items_out(db, [item])[0]
+    return items_out(db, [item])[0]
 
 
 @router.post("/action-items/{action_item_id}/confirm")
@@ -173,7 +174,7 @@ def confirm_action_item(
         )  # fmt: skip
     except AssignmentError as exc:
         raise ApiError(exc.http_status, exc.error_code, str(exc), {"reason": exc.reason} if exc.reason else {}) from exc
-    return _items_out(db, [item])[0]
+    return items_out(db, [item])[0]
 
 
 @router.post("/action-items", status_code=201)
@@ -196,4 +197,4 @@ def create_manual_action_item(body: ManualCreateIn, db: Session = Depends(get_db
         audit_session_id=item.audit_session_id,
         payload={"change": "CREATED_MANUALLY", "after": {"title": item.title, "evidence_type_codes": codes, "source": "MANUAL"}},
     )  # fmt: skip
-    return _items_out(db, [item])[0]
+    return items_out(db, [item])[0]
