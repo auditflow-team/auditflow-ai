@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from fastapi import Header, Request
+from fastapi import Depends, Header, Request
 from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
 from app.db.session import get_session
-from app.governance.audit_trail import ActorContext
+from app.governance.actor_check import ActorRejected, verify_actor
+from app.governance.audit_trail import ActorContext, EventType, record_event
 
 
 def get_db(request: Request) -> Iterator[Session]:
@@ -49,15 +50,33 @@ class TransactionalRoute(APIRoute):
 
 
 def get_actor(
+    request: Request,
     x_actor_id: str | None = Header(default=None),
     x_actor_role: str | None = Header(default=None),
     x_actor_department: str | None = Header(default=None),
+    db: Session = Depends(get_db),
 ) -> ActorContext:
-    """[MOCK] 요청 주체를 헤더(X-Actor-Id, X-Actor-Role, X-Actor-Department)에서 읽습니다.
+    """요청 주체를 헤더(X-Actor-Id, X-Actor-Role)에서 읽고 인원 등록표(people)로 확인합니다.
 
-    시연용 임시 방식입니다. 서버에 actor를 전달하는 방식과 역할 값 목록은 contracts §1·§9에서 TBD입니다.
-    로그인 화면이 없는 시뮬레이션이라 헤더 값을 검증하지 않습니다 (contracts §0-2). 정해지면 이 함수만 바꿉니다.
+    [MOCK] 로그인이 없는 시뮬레이션이라 헤더로 받습니다 (화면의 시연용 역할 전환, contracts §1·§9).
+    공통 확인 (2026-11-06 합의, acl.md §6): 미등록·비활성·계약에 없는 역할·등록되지 않은 역할 → 403 ACCESS_DENIED.
+    - 부서는 헤더 값을 믿지 않고 등록표 값으로 바꿉니다 (X-Actor-Department는 무시).
+    - 거부는 ACCESS_DENIED로 기록하고 저장한 뒤 403을 냅니다 (예외 응답은 TransactionalRoute가 commit하지 않아서).
     """
     if not x_actor_id or not x_actor_role:
-        raise ApiError(403, "ACCESS_DENIED", "요청 주체(X-Actor-Id, X-Actor-Role)가 없습니다")
-    return ActorContext(x_actor_id, x_actor_role, x_actor_department or None)
+        raise ApiError(403, "ACCESS_DENIED", "요청 주체(X-Actor-Id, X-Actor-Role)가 없습니다", {"reason": "NO_ACTOR"})
+    claimed = ActorContext(x_actor_id, x_actor_role, None)
+    try:
+        person = verify_actor(db, claimed)
+    except ActorRejected as exc:
+        # 기록 칸 길이(actor_id 64, actor_role 32, entity_id 64)를 넘는 헤더·경로로 기록이 실패(500)하지 않게 자름
+        route = request.scope.get("route")
+        record_event(
+            db, event_type=EventType.ACCESS_DENIED,
+            actor=ActorContext(x_actor_id[:64], x_actor_role[:32], None), entity_type="api_request",
+            entity_id=(getattr(route, "name", None) or "unknown")[:64],
+            payload={"method": request.method, "path": request.url.path, "reason": exc.reason},
+        )  # fmt: skip
+        db.commit()
+        raise ApiError(403, "ACCESS_DENIED", "요청 주체를 확인할 수 없습니다", {"reason": exc.reason}) from exc
+    return ActorContext(person.person_id, x_actor_role, person.department_code)

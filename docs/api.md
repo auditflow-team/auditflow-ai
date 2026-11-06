@@ -68,6 +68,11 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 - 입력 모델은 모르는 필드를 거부합니다(422). 예: 검색 점수, 필수 증빙 기준을 요청으로 보내 판정을 바꿀 수 없습니다.
 - 검증 실패는 API 오류가 아니라 200 응답 안의 결과입니다 (contracts §2).
 
-## 5. 요청 주체 (MOCK)
+## 5. 요청 주체 (헤더는 MOCK, 확인은 실제)
 
-`get_actor`는 **임시로** 헤더에서 읽습니다: `X-Actor-Id`(필수), `X-Actor-Role`(필수), `X-Actor-Department`(선택). 서버에 actor를 전달하는 방식과 역할 값은 contracts §1·§9에서 TBD입니다. 로그인 없는 시뮬레이션이라 값을 검증하지 않습니다. 정해지면 이 함수만 바꿉니다.
+`get_actor`는 헤더에서 읽습니다: `X-Actor-Id`(필수), `X-Actor-Role`(필수). 로그인 없는 시뮬레이션이라 화면의 시연용 역할 전환(유수환)이 값을 넣습니다 (헤더 전달 자체가 MOCK).
+
+받은 값은 **인원 등록표(`people`)로 확인합니다** (2026-11-06 합의, [acl.md §6](acl.md#6-공통-요청-주체-확인)).
+- 미등록·비활성·계약에 없는 역할·그 사람에게 등록되지 않은 역할 → 403 `ACCESS_DENIED` + `details.reason`(`NO_ACTOR`·`NOT_REGISTERED`·`INACTIVE`·`UNKNOWN_ROLE`·`ROLE_NOT_REGISTERED`). 거부는 `ACCESS_DENIED`(entity_type `api_request`, entity_id = 라우트 이름, payload에 method·path·reason)로 기록하고 저장한 뒤 응답합니다.
+- `X-Actor-Department`는 무시하고 등록표의 부서를 씁니다.
+- 테스트: `tests/backend/conftest.py`의 `api_people` fixture가 시연 인원 시드 + 테스트 전용 3명(`demo-user`, `demo-limited`, `admin-1`)을 넣습니다. DB 없이 라우터만 시험할 때는 `app.dependency_overrides[get_actor]`로 바꿔 끼웁니다.

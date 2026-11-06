@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, Document
 from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
+from app.governance.actor_check import ensure_document_access
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.governance.release_gate import DocRef, HashMismatch, NotFound, VersionMismatch
 
@@ -93,6 +94,7 @@ def open_document_file(
     ref: DocRef,
     files_dir: Path | None,
 ) -> DocumentFile:
+    ensure_document_access(actor)  # ADMIN은 문서 권한 없음
     try:
         ensure_search_grant(actor)
     except AclDenied as exc:

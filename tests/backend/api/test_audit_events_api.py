@@ -10,11 +10,11 @@ from app.api.page_source import get_page_source
 from app.governance.audit_trail import ActorContext, record_event
 from app.main import API_PREFIX, create_app
 
-OWNER = {"X-Actor-Id": "val-1", "X-Actor-Role": "DEPARTMENT_OWNER", "X-Actor-Department": "VALIDATION"}
+OWNER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE", "X-Actor-Department": "VALIDATION"}
 
 
 @pytest.fixture
-def client(migrated_db):
+def client(migrated_db, api_people):
     app = create_app()
     app.dependency_overrides[get_page_source] = lambda: None
     return TestClient(app, raise_server_exceptions=False)

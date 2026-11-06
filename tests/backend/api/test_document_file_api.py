@@ -20,7 +20,7 @@ PDF = b"%PDF-1.4\n% test file\n%%EOF\n"
 
 
 @pytest.fixture
-def world(migrated_db, tmp_path, monkeypatch):
+def world(migrated_db, api_people, tmp_path, monkeypatch):
     monkeypatch.setenv(FILES_DIR_ENV, str(tmp_path))
     (tmp_path / "vr.pdf").write_bytes(PDF)
     sha = hashlib.sha256(PDF).hexdigest()
@@ -73,7 +73,7 @@ def test_allowed_view_returns_verified_bytes_and_records_view(world):
     assert e.payload["document"] == {"document_id": str(docs["restricted"]), "version": "v1.0", "sha256": sha}
 
 
-@pytest.mark.parametrize(("who", "reason"), [("limited", "OUTSIDE_ACL_SCOPE"), ("stranger", "ACTOR_NOT_REGISTERED")])
+@pytest.mark.parametrize(("who", "reason"), [("limited", "OUTSIDE_ACL_SCOPE"), ("stranger", "NOT_REGISTERED")])
 def test_acl_denial_is_403_and_recorded(world, who, reason):
     client, engine, (_, item), docs, sha, _ = world
     headers = LIMITED if who == "limited" else STRANGER
@@ -82,7 +82,9 @@ def test_acl_denial_is_403_and_recorded(world, who, reason):
     assert r.json()["error"]["details"] == {"reason": reason}
     assert PDF not in r.content
     [e] = _events(engine, "ACCESS_DENIED")  # 예외 응답이어도 거부 기록은 남음
-    assert e.payload["reason"].startswith(reason) and e.payload["action"] == "DOCUMENT_VIEW"
+    assert e.payload["reason"] == reason
+    # 미등록 사용자는 공통 확인(get_actor)에서 먼저 막혀 요청 단위로 기록됨, 등록 사용자는 문서 열람 거부로 기록됨
+    assert e.entity_type == ("document" if who == "limited" else "api_request")
     assert _events(engine, "DOCUMENT_VIEWED") == []
 
 
@@ -155,5 +157,12 @@ def test_unregistered_actor_gets_403_before_any_lookup(world):
     client, engine, (_, item), docs, sha, _ = world
     for doc_id, item_id in [(docs["open"], item), (uuid.uuid4(), uuid.uuid4()), (docs["open"], uuid.uuid4())]:
         r = _get(client, doc_id, item_id, sha, STRANGER)
-        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "ACTOR_NOT_REGISTERED"}
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NOT_REGISTERED"}
     assert len(_events(engine, "ACCESS_DENIED")) == 3  # 없는 Action Item이어도 거부 기록은 남음
+
+
+def test_admin_has_no_document_access(world):
+    client, engine, (_, item), docs, sha, _ = world
+    r = _get(client, docs["open"], item, sha, {"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NO_DOCUMENT_ACCESS"}
+    assert PDF not in r.content
