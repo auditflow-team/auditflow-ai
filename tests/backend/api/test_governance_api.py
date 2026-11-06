@@ -76,6 +76,7 @@ def test_happy_path_select_submit_qa_and_release(api, migrated_db):
 
     r = client.post(url(f"/action-items/{item}/evidence"), json={"document": ref}, headers=OWNER)
     assert r.status_code == 201 and r.json()["status"] == "SELECTED"
+    assert r.json()["title"] == "VR"  # 표시용 문서 제목
 
     r = client.post(url(f"/action-items/{item}/evidence/submit"), json={}, headers=OWNER)
     assert r.status_code == 200
@@ -130,6 +131,7 @@ def test_body_stated_omission_blocks_and_ticket_flow_works(api, migrated_db):
 
     evidence_view = client.get(url(f"/action-items/{item}/evidence")).json()
     assert evidence_view["latest_validation"]["context_check_status"] == "RUN"
+    assert [s["title"] for s in evidence_view["selections"]] == ["VR"]
 
 
 def test_parser_not_connected_leaves_warning(api, migrated_db):

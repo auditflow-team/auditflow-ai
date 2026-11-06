@@ -3,7 +3,7 @@
  * 새로고침하면 초기화됩니다. 실제 API가 연결되면(USE_MOCK=false) 쓰지 않습니다.
  *  - 문서별 판정(finding)은 실제 Rule Engine·Context Checker 결과를 옮긴 mockData.ts를 씁니다 (규칙을 다시 만들지 않음)
  *  - 필수 증빙(REQ-00·01), 티켓 생성·정리, 상태 이동은 backend/app/governance/evidence.py 흐름을 따라 합니다
- *  - 증빙 후보는 검색 패널(최윤지)이 연결되기 전이라 mockData.ts의 후보 목록을 씁니다
+ *  - searchResults: 검색 패널(최윤지, features/search)이 쓰는 MOCK 검색 결과. 증빙 패널은 쓰지 않음 (후보는 context로 받음)
  *  - Audit Trail 기록은 실제 서버에서 함. 여기서는 하지 않음
  * Action Item의 초기 상태·요청 코드는 frontend/src/mocks(유수환)에서 읽기만 합니다. 이 MOCK의 상태 변경은 그쪽 목록에 반영되지 않습니다.
  */
@@ -82,6 +82,10 @@ function view(id: string): EvidenceStatus {
   };
 }
 
+/** MOCK 문서 제목 (서버 응답의 selection.title 흉내) */
+const titleOf = (documentId: string) =>
+  Object.values(MOCK_CANDIDATES_BY_ITEM).flat().find((d) => d.document.document_id === documentId)?.title ?? null;
+
 const keyOf = (f: { error_code: string; rule_id: string; document_id: string | null }) => `${f.error_code}|${f.rule_id}|${f.document_id ?? ""}`;
 
 export const evidenceMock = {
@@ -101,7 +105,7 @@ export const evidenceMock = {
     const existing = it.selections.find((s) => s.document.document_id === document.document_id);
     if (existing && existing.status !== "EXCLUDED") throw invalid("이미 선택된 증빙입니다");
     if (existing) Object.assign(existing, { status: "SELECTED", exclusion_reason: null, document });
-    else it.selections.push({ document, status: "SELECTED", attached_manually: false, exclusion_reason: null, selected_by: "demo-user" });
+    else it.selections.push({ document, status: "SELECTED", attached_manually: false, exclusion_reason: null, selected_by: "demo-user", title: titleOf(document.document_id) });
     return mockDelay(view(itemId));
   },
 
