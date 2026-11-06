@@ -96,3 +96,11 @@ def test_acl_is_read_only(world):
 def test_mock_grants_use_only_known_classes():
     for classes in MOCK_SEARCH_GRANTS.values():
         assert classes <= {"AUDIT_DISCLOSABLE", "RESTRICTED", "INTERNAL_ONLY"}
+
+
+def test_demo_people_have_all_classes_and_admin_is_not_listed(world):
+    engine, item_id, docs = world
+    for person_id in ("qa-1", "qa-2", "val-1", "val-2", "prd-1", "prd-2", "scribe-1", "lead-1", "head-1"):
+        assert _allowed(engine, item_id, ActorContext(person_id, "ASSIGNEE", None)) == frozenset(docs.values())
+    with pytest.raises(AclDenied):  # ADMIN은 문서 권한 없음 → 검색 허용 표에 없음
+        _allowed(engine, item_id, ActorContext("admin-1", "ADMIN", None))

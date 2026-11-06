@@ -31,11 +31,18 @@ class AclDenied(Exception):
     """요청 주체가 권한 계산 대상이 아님 (등록되지 않은 사용자 등). 빈 결과로 바꾸지 않습니다."""
 
 
-# [MOCK] 테스트·시연 사용자별 검색 허용 공개 등급. 여기에 없는 사용자는 거부됩니다.
+_ALL_CLASSES = frozenset({DC.AUDIT_DISCLOSABLE, DC.RESTRICTED, DC.INTERNAL_ONLY})
+
+# 시연 인원 (people 시드, 유수환) — 2026-11-06 세 명 합의: 9명 모두 3종.
+# 함정 문서(제한 공개 등)도 검색돼야 Rule Engine·Release Gate가 막는 장면을 보여줄 수 있음. 외부 공개는 Release Gate가 따로 판정.
+# admin-1(ADMIN)은 문서 권한이 없으므로 넣지 않음 (contracts §1).
+DEMO_PEOPLE = ("qa-1", "qa-2", "val-1", "val-2", "prd-1", "prd-2", "scribe-1", "lead-1", "head-1")
+
+# [MOCK] 사용자별 검색 허용 공개 등급. 여기에 없는 사용자는 거부됩니다. 실제 권한 정책은 TBD (contracts §9)
 MOCK_SEARCH_GRANTS: Mapping[str, frozenset[str]] = {
-    # 시연 기본 사용자: 함정 문서(제한 공개 등)도 검색에 나와야 Rule Engine이 막는 장면을 보여줄 수 있음
-    "demo-user": frozenset({DC.AUDIT_DISCLOSABLE, DC.RESTRICTED, DC.INTERNAL_ONLY}),
-    # 권한 차이 검증용: 감사 공개 가능 문서만
+    **{person_id: _ALL_CLASSES for person_id in DEMO_PEOPLE},
+    # 테스트용: 전부 허용 / 권한 차이 검증용(감사 공개 가능 문서만, 차단 테스트 유지 — 최윤지 요청)
+    "demo-user": _ALL_CLASSES,
     "demo-limited": frozenset({DC.AUDIT_DISCLOSABLE}),
 }
 
