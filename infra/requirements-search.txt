@@ -1,0 +1,13 @@
+# Search runtime packages for the backend image (담당: 최윤지). Used only by infra/backend.Dockerfile.
+# CPU BGE-M3 query encoder + stored-corpus compatibility check + PDF page source (backend/app/search/runtime.py).
+# Pinned to the versions that passed the CPU checks of PR #73 (compatibility experiment) and PR #83 (runtime).
+# torch is installed separately from the PyTorch CPU index (torch==2.11.0 -> 2.11.0+cpu), see the Dockerfile,
+# so that sentence-transformers cannot pull a CUDA build.
+numpy==2.5.4
+pgvector==0.5.1
+pymupdf==2.1
+transformers==5.22.1
+sentence-transformers==5.7.0
+huggingface_hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0

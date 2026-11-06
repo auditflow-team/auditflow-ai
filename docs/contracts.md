@@ -88,14 +88,14 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 
 - 한 사람은 인원 등록표(§3.1 배정 규칙)에 여러 역할을 가질 수 있고, 요청의 `role`은 그중 **지금 행동하는 1개**입니다. 서버는 모든 API 앞의 공통 확인 함수에서 미등록·비활성이거나 요청의 `role`이 그 사람의 등록 역할에 없으면 403 `ACCESS_DENIED`로 거부합니다 (fail-closed, 신예림, 2026-11-06 합의 [제안 문서](proposal-people-registry.md)).
 - **역할 값은 업무 행동 권한에만 씁니다. 문서 검색 권한은 역할 값과 따로 정의**합니다 (§5-A 권한, 최윤지 조건).
-**역할 전환 UI와 actor 전달 방식** — PROPOSED (2026-11-06 유수환 제안, 역할 전환 UI는 #78로 구현)
+**역할 전환 UI와 actor 전달 방식** — 합의 (2026-11-06 유수환 제안·신예림 확인, 역할 전환 UI #78, 공통 확인 연결 #88)
 
 | 항목 | 내용 |
 |---|---|
 | 고르는 곳 | 앱 상단 바의 **시연용 역할 전환** 선택기 (유수환, `frontend/src/app/RoleSwitcher.tsx`). "실제 로그인 아님"을 함께 표시 |
 | 선택지 | 사람·역할 쌍 7개: `scribe-1`/`SCRIBE`, `val-1`/`ASSIGNEE`, `qa-1`/`REVIEWER`, `head-1`/`QA`, `lead-1`/`BACK_ROOM_LEAD`, `lead-1`/`SCHEDULER`, `head-1`/`QA_HEAD` (2026-11-06 합의한 역할 배정). 인원 등록표(`people`) 시드와 같은 값이어야 함 |
 | 서버로 전달 | **모든 API 요청**에 헤더 `X-Actor-Id`(필수), `X-Actor-Role`(필수), `X-Actor-Department`(선택). 화면은 현재 선택값으로 이 헤더를 붙이고, Back Room 패널은 틀의 `context.actor`를 씀 (§5-E) |
-| 서버 확인 | 공통 확인 함수(`verify_actor`, 신예림)가 헤더 값을 등록표와 대조. 실패하면 403 `ACCESS_DENIED` + `details.reason` (위 fail-closed 규칙) |
+| 서버 확인 | 공통 확인 함수(`verify_actor`, 신예림)가 **모든 API에서** 헤더 값을 등록표와 대조 (#88). 실패하면 403 `ACCESS_DENIED` + `details.reason` (위 fail-closed 규칙). 선택지 7개는 모두 시드의 등록 역할이라 통과 |
 | 한계 | 로그인이 없어 헤더를 바꾸면 다른 사람이 될 수 있습니다. 역할 확인은 **시뮬레이션 수준**이며 화면·문서에 그렇게 표시합니다 ([api.md §5](api.md#5-요청-주체-mock)) |
 
 ---
@@ -109,14 +109,19 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 ```json
 { "error": { "code": "UPPER_SNAKE_CASE", "message": "string", "details": {}, "request_id": "string" } }
 ```
-- **주요 HTTP 상태**:
+- **주요 HTTP 상태** — CONFIRMED (2026-11-06 유수환·최윤지·신예림 합의):
 
 | 상태 | 언제 | 코드 |
 |---|---|---|
-| 403 | 권한 없음 | `ACCESS_DENIED` |
-| 404 | 리소스 없음 | |
+| 403 | 권한 없음. 코드는 하나만 쓰고 사유는 `details.reason`으로 구분합니다 | `ACCESS_DENIED` |
+| 404 | 리소스 없음 (없는 경로 포함) | `NOT_FOUND` |
 | 409 | 현재 상태에서 할 수 없는 요청 | `INVALID_STATE_TRANSITION` |
-| 422 | 입력 검증 오류 | |
+| 409 | 다른 사람이 먼저 저장함 (`row_version` 불일치). 화면은 새로 불러온 뒤 다시 시도 | `ROW_VERSION_CONFLICT` |
+| 422 | 입력 검증 오류 (모르는 필드, 범위 밖 값, 중복 등) | `VALIDATION_ERROR` |
+| 500 | 서버 내부 오류. SQL·스택 등 내부 정보는 응답에 넣지 않고 로그에만 | `INTERNAL_ERROR` |
+| 503 | 의존하는 기능을 쓸 수 없음. `<영역>_UNAVAILABLE` + `details.reason` | `SEARCH_UNAVAILABLE`, `FILE_UNAVAILABLE` |
+
+- **403 `details.reason`은 존재 여부·내부 상태를 드러내지 않게** 씁니다. 권한 확인을 대상 조회보다 먼저 하고, 권한 밖 대상과 없는 대상을 같은 응답으로 돌려줍니다. 자세한 원인은 서버 로그·Audit Trail에서 확인합니다 (최윤지 조건). 화면은 사유를 그대로 보여주지 않아도 됩니다.
 
 - **목록 응답**: `{ "items": [], "total": 0, "limit": 50, "offset": 0 }`. 요청은 `?limit=&offset=`
 - Rule Engine의 **검증 실패는 API 오류가 아닙니다.** 정상 응답 안에 검증 결과(§5-B)로 담습니다.
@@ -185,7 +190,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - **비활성 인원 재배정** (2026-11-06 합의, [제안 문서](proposal-people-registry.md) §4): 담당자나 책임자가 비활성이면 그 사람은 행동할 수 없고, 이때만 `BACK_ROOM_LEAD`가 재배정합니다(서버가 비활성 여부 확인). 책임자만 비활성이면 담당자는 그대로 두고 책임자를 담당자의 현재 등록 책임자로 다시 지정합니다. 모두 `ASSIGNEE_CHANGED`(사유 포함).
 - 다른 사람의 `reviewer_id`·`backup_id`이거나 기본 담당자인 사람은 비활성화할 수 없습니다 (422 `PERSON_IN_USE`, 먼저 바꾼 뒤 비활성화). 관리자 API 수정은 `row_version`이 다르면 409 `ROW_VERSION_CONFLICT`.
 - **책임자 직접 제출** — PROPOSED (2026-11-06 신예림 제안·유수환 동의): 증빙 선택·제출은 담당자와 그 건의 책임자 모두 할 수 있습니다. 책임자가 직접 제출하면 다음 책임자 확인을 본인이 하게 되므로(자기 검토), **허용하되** 그 책임자 확인의 결정 기록 payload에 `submitter_is_decider: true`와 제출자 `actor_id`를 남깁니다. 마지막 방어선은 다른 사람이 하는 QA 최종 검토입니다. 화면 배지는 두지 않습니다.
-- **배정 구현 (유수환)**: 확정 → `ASSIGNED` 처리에서 `assignee_id`·`reviewer_id`를 반드시 채웁니다. 이 처리가 들어간 뒤 신예림이 "`ASSIGNED`부터 담당자·책임자 필수" DB CHECK를 추가합니다 ([db-schema.md](db-schema.md)).
+- **배정 구현 (유수환)**: 확정 → `ASSIGNED` 처리에서 `assignee_id`·`reviewer_id`를 반드시 채웁니다 — 구현됨 (#81, [assignment.md](assignment.md)). 신예림이 관련 테스트(`test_state_machine` 등)를 정리하면서 "`ASSIGNED`부터 담당자·책임자 필수" DB CHECK를 추가합니다 ([db-schema.md](db-schema.md)).
 
 **감사관 명단과 번호** — 합의 (2026-11-06 유수환 제안·신예림 동의)
 
@@ -323,12 +328,14 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 |---|---|
 | `ACCESS_DENIED` | 모든 API의 권한 거부 |
 | `INVALID_STATE_TRANSITION` | 상태상 허용되지 않는 요청 |
-| `SEARCH_UNAVAILABLE` | 검색 서비스 장애 (§5-A) |
+| `SEARCH_UNAVAILABLE` | 검색 서비스 장애 (§5-A). `details.reason`: `SEARCH_NOT_CONFIGURED`, `ACL_NOT_CONFIGURED`, `SEARCH_FAILED` |
+| `FILE_UNAVAILABLE` | 문서 파일 저장소를 쓸 수 없음 (파일 열람·문서 제시). `details.reason`: `FILE_STORE_NOT_CONFIGURED` |
+| `ROW_VERSION_CONFLICT` | 동시 수정 충돌 (모든 API 공통, §2) |
 | `HASH_MISMATCH` | 해시 불일치 (§3.2, §5-C) |
 | `NOT_APPROVED`, `APPROVAL_REVOKED`, `VERSION_MISMATCH`, `ACL_DENIED` | Release Gate 제외 사유 (§5-C) |
 | `NOTHING_TO_EXPORT` | 공개 가능한 문서가 없음 (§7) |
-| `PERSON_IN_USE`, `ROW_VERSION_CONFLICT`, `DEFAULT_ASSIGNEE_UNAVAILABLE` | 인원 관리·배정 (§3.1, [제안 문서](proposal-people-registry.md)) |
-| `SCHEDULE_CONFLICT` | 같은 감사관 일정이 겹침, 409 (§3.4) — PROPOSED |
+| `PERSON_IN_USE`, `DEFAULT_ASSIGNEE_UNAVAILABLE` | 인원 관리·배정 (§3.1, [제안 문서](proposal-people-registry.md)) |
+| `SCHEDULE_CONFLICT` | 같은 감사관 일정이 겹침, 409 (§3.4) — 합의 (2026-11-06 유수환 제안·신예림 동의) |
 
 ---
 
@@ -433,7 +440,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 제공자 / 호출자 | 신예림 ('문서 제시' API) / 유수환 (Front Room 화면) |
 | 입력 | `audit_session_id`, `action_item_id`, `document`(DocRef), ActorContext |
 | 처리 | 한 API 안에서 ① Release Gate 재판정 ② 파일 해시 확인 ③ `DOCUMENT_PRESENTED` 기록. **요청마다** 다시 판정하고 이전 판정을 재사용하지 않음 (§5-C와 같은 원칙). Front Room 화면은 Release Gate를 직접 부르지 않음 — 공개 판단을 한 곳에만 둠 |
-| 출력 | 허용되면 문서를 열 수 있는 응답, 아니면 §5-C 제외 사유(`NOT_APPROVED` 등). 세부 형식은 신예림 자율 (PROPOSED) — 구현: 허용이면 PDF 바이트, 막히면 403 `ACCESS_DENIED` + `details.reason`. 추가 확인 — 합의 (2026-11-06, 유수환): Action Item이 `AUDIT_READY`이고 문서가 그 Action Item에 제출된 증빙일 것. `ADMIN`은 403 (공통 확인 함수 적용 때 함께, [acl.md §6](acl.md#6-공통-요청-주체-확인-적용-전)) ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
+| 출력 | 허용되면 문서를 열 수 있는 응답, 아니면 §5-C 제외 사유(`NOT_APPROVED` 등). 세부 형식은 신예림 자율 (PROPOSED) — 구현: 허용이면 PDF 바이트, 막히면 403 `ACCESS_DENIED` + `details.reason`. 추가 확인 — 합의 (2026-11-06, 유수환): Action Item이 `AUDIT_READY`이고 문서가 그 Action Item에 제출된 증빙일 것. `ADMIN`은 403 ([acl.md §6](acl.md#6-공통-요청-주체-확인)) ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 | 공개 승인 권한 | 공개 승인·무효화는 **`QA` 역할만** 합니다. 책임자가 QA면 책임자 review 화면에서 공개 승인도 함께(API·기록은 따로), 아니면 QA가 공개 승인만 추가로 합니다 |
 | 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) |
 
@@ -560,7 +567,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | ~~미완료 요청이 있을 때 감사 종료 허용 여부~~ → §3.5 해결안 (PROPOSED, 2026-11-06) | 유수환, 신예림 |
 | ZIP 내부 폴더 및 파일 구성 | 유수환, 신예림 |
 | 담당자를 다른 부서 사람으로 바꾸는 방식 (같은 부서 안 변경은 §3.1에서 합의) | 유수환, 신예림 |
-| ~~역할 전환 UI와 서버 측 actor 전달 방식~~ → §1 해결안 (PROPOSED, 2026-11-06, UI는 #78) | 전원 |
+| ~~역할 전환 UI와 서버 측 actor 전달 방식~~ → §1 해결 (2026-11-06, UI #78, 공통 확인 #88) | 전원 |
 | `QA_REVIEW` 결정자(책임자)와 용어 "QA Review" → "책임자 검토" ([제안 문서](proposal-assignment-front-room.md) P6, 최윤지 확인 대기) | 전원 |
 | 추가 자료 요청으로 만든 Action Item을 원 요청과 연결할지 (§5-H) | 유수환 |
 | 책임자 부재 시 `backup_id`로 자동 위임할지 (§3.1) | 유수환 |

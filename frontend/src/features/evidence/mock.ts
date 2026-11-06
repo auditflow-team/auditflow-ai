@@ -40,7 +40,7 @@ const uuid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 const notFound = (m = "리소스 없음") => new ApiError(404, "NOT_FOUND", m, null);
 const invalid = (m: string) => new ApiError(409, "INVALID_STATE_TRANSITION", m, null);
-const stale = () => new ApiError(409, "INVALID_STATE_TRANSITION", "다른 사용자가 먼저 바꿨습니다 (STALE_VERSION)", null);
+const stale = () => new ApiError(409, "ROW_VERSION_CONFLICT", "다른 사용자가 먼저 바꿨습니다. 새로 불러온 뒤 다시 시도하세요", null);
 const sameRef = (a: DocRef, b: DocRef) => a.document_id === b.document_id && a.version === b.version && a.sha256 === b.sha256;
 
 const items = new Map<string, ItemState>(

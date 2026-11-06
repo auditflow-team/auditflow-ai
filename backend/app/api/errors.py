@@ -11,16 +11,19 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.governance import release_gate, state_machine
+from app.governance.actor_check import ActorRejected
 from app.governance.queries import QueryError
 
 logger = logging.getLogger(__name__)
 
-# contracts §2 표에서 404·422 코드는 비어 있습니다. 아래 두 값은 PROPOSED입니다 (팀 합의 필요).
+# contracts §2 — 2026-11-06 세 명 합의로 확정
 NOT_FOUND = "NOT_FOUND"
 VALIDATION_ERROR = "VALIDATION_ERROR"
+ROW_VERSION_CONFLICT = "ROW_VERSION_CONFLICT"  # 다른 사람이 먼저 저장함 (예전 INVALID_STATE_TRANSITION + reason STALE_VERSION)
 
 
 class ApiError(Exception):
@@ -33,7 +36,8 @@ class ApiError(Exception):
 
 # 도메인 예외 → (HTTP 상태, 코드, details). 위에서부터 먼저 맞는 것을 씁니다 (하위 클래스를 먼저).
 DOMAIN_ERRORS: list[tuple[type[Exception], int, str, dict]] = [
-    (state_machine.StaleVersion, 409, "INVALID_STATE_TRANSITION", {"reason": "STALE_VERSION"}),  # 전용 코드 TBD
+    (state_machine.StaleVersion, 409, ROW_VERSION_CONFLICT, {}),
+    (StaleDataError, 409, ROW_VERSION_CONFLICT, {}),  # ORM row_version(version_id_col) 충돌. 전에는 500으로 나갔음
     (state_machine.NotFound, 404, NOT_FOUND, {}),
     (state_machine.InvalidTransition, 409, "INVALID_STATE_TRANSITION", {}),  # EvidenceError 포함
     (release_gate.NotFound, 404, NOT_FOUND, {}),
@@ -74,6 +78,10 @@ def install(app: FastAPI) -> None:
     async def _http(request: Request, exc: StarletteHTTPException):
         code = NOT_FOUND if exc.status_code == 404 else f"HTTP_{exc.status_code}"
         return error_response(request, exc.status_code, code, str(exc.detail))
+
+    @app.exception_handler(ActorRejected)
+    async def _actor_rejected(request: Request, exc: ActorRejected):
+        return error_response(request, 403, "ACCESS_DENIED", str(exc), {"reason": exc.reason})
 
     for exc_type, status, code, details in DOMAIN_ERRORS:
 

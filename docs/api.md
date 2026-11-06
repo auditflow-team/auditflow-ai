@@ -46,13 +46,14 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 | 예외 | HTTP | code | 비고 |
 |---|---|---|---|
 | `ApiError(status, code, message, details)` | 지정값 | 지정값 | 라우터에서 직접 낼 때 |
-| `state_machine.NotFound`, `release_gate.NotFound`, 없는 경로 | 404 | `NOT_FOUND` | **PROPOSED** (contracts §2 표의 404 코드가 비어 있음) |
+| `state_machine.NotFound`, `release_gate.NotFound`, 없는 경로 | 404 | `NOT_FOUND` | contracts §2 |
 | `InvalidTransition`(`EvidenceError` 포함), `release_gate.InvalidStateTransition` | 409 | `INVALID_STATE_TRANSITION` | contracts §2 |
-| `StaleVersion` (동시 수정 충돌) | 409 | `INVALID_STATE_TRANSITION` + `details.reason = "STALE_VERSION"` | **PROPOSED** (전용 코드는 TBD) |
+| `StaleVersion`, ORM `StaleDataError` (동시 수정 충돌) | 409 | `ROW_VERSION_CONFLICT` | contracts §2 (2026-11-06 합의, 예전 `STALE_VERSION` 대체) |
 | `release_gate.HashMismatch` / `VersionMismatch` | 409 | `HASH_MISMATCH` / `VERSION_MISMATCH` | contracts §3.2·§4.5 |
-| 입력 검증 실패, `QueryError`, `ReleaseError` | 422 | `VALIDATION_ERROR` | **PROPOSED** (contracts §2 표의 422 코드가 비어 있음) |
+| 입력 검증 실패, `QueryError`, `ReleaseError` | 422 | `VALIDATION_ERROR` | contracts §2 |
 | 요청 주체 없음 | 403 | `ACCESS_DENIED` | contracts §2 |
-| 그 밖의 예외 | 500 | `INTERNAL_ERROR` | 내부 정보(SQL·스택)는 응답에 넣지 않고 로그에만 |
+| 그 밖의 예외 | 500 | `INTERNAL_ERROR` | contracts §2. 내부 정보(SQL·스택)는 응답에 넣지 않고 로그에만 |
+| 파일 저장소 미설정 | 503 | `FILE_UNAVAILABLE` + `details.reason` | contracts §2·§4.5 |
 
 다른 담당자의 도메인 예외는 `backend/app/api/errors.py`의 `DOMAIN_ERRORS`에 한 줄씩 추가합니다.
 
@@ -61,12 +62,19 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 | 라우터 | 담당 | 경로 (모두 `/api/v1` 아래) |
 |---|---|---|
 | `health` | 공용 | `GET /health` |
+| `action_items` | 유수환 | `GET /action-items?audit_session_id=&status=&limit=&offset=`(목록, `needs_reassignment` 포함) · `GET /action-items/{id}` · `PATCH /action-items/{id}`(DRAFT만, 부서 섞임·모르는 코드 422) · `POST /action-items/{id}/confirm`(확정 → 부서·담당자·책임자 배정 → ASSIGNED, 배정 불가 409 `DEFAULT_ASSIGNEE_UNAVAILABLE`) · `POST /action-items`(수동 추가, DRAFT) — 경로 PROPOSED, [assignment.md](assignment.md) |
+| `audit_requests` | 유수환 | `POST /audit-requests`(요청 원문 저장 → LLM 추출 → DRAFT Action Item, `ACTION_ITEMS_EXTRACTED`에 모델·프롬프트 버전). 추출 실패·LLM 미설정이어도 원문은 저장하고 `extraction.status = FAILED`로 응답 (수동 추가로 이어감) — 경로 PROPOSED |
 | `governance` | 신예림 | 증빙: `GET·POST /action-items/{id}/evidence`, `POST .../evidence/{document_id}/exclude`, `POST .../evidence/submit`, `POST .../evidence/precheck`(미리 검사, PROPOSED, [evidence.md](evidence.md#미리-검사-api-proposed)) · Error Ticket: `GET /error-tickets`, `POST /error-tickets/{id}/status` · QA: `GET /audit-sessions/{id}/qa-review`, `POST /action-items/{id}/qa-decision` · 공개 승인: `POST /release-approvals`, `POST /release-approvals/{id}/revoke` · Audit Trail: `GET /audit-events` (읽기 전용) · 파일 열람: `GET /documents/{document_id}/file` ([acl.md §5](acl.md#5-문서-파일-내부-열람-api)) · Front Room 문서 제시: `GET /document-presentations/{document_id}/file` ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 
 - 증빙 제출은 `PARSED_PAGES_DIR`가 있으면 PDF 파서(최윤지)를 연결해 본문 검사까지 합니다 (`app/api/page_source.py`, 공용). 파서를 쓰려면 `ai/requirements.txt`도 설치합니다.
 - 입력 모델은 모르는 필드를 거부합니다(422). 예: 검색 점수, 필수 증빙 기준을 요청으로 보내 판정을 바꿀 수 없습니다.
 - 검증 실패는 API 오류가 아니라 200 응답 안의 결과입니다 (contracts §2).
 
-## 5. 요청 주체 (MOCK)
+## 5. 요청 주체 (헤더는 MOCK, 확인은 실제)
 
-`get_actor`는 **임시로** 헤더에서 읽습니다: `X-Actor-Id`(필수), `X-Actor-Role`(필수), `X-Actor-Department`(선택). 서버에 actor를 전달하는 방식과 역할 값은 contracts §1·§9에서 TBD입니다. 로그인 없는 시뮬레이션이라 값을 검증하지 않습니다. 정해지면 이 함수만 바꿉니다.
+`get_actor`는 헤더에서 읽습니다: `X-Actor-Id`(필수), `X-Actor-Role`(필수). 로그인 없는 시뮬레이션이라 화면의 시연용 역할 전환(유수환)이 값을 넣습니다 (헤더 전달 자체가 MOCK).
+
+받은 값은 **인원 등록표(`people`)로 확인합니다** (2026-11-06 합의, [acl.md §6](acl.md#6-공통-요청-주체-확인)).
+- 미등록·비활성·계약에 없는 역할·그 사람에게 등록되지 않은 역할 → 403 `ACCESS_DENIED` + `details.reason`(`NO_ACTOR`·`NOT_REGISTERED`·`INACTIVE`·`UNKNOWN_ROLE`·`ROLE_NOT_REGISTERED`). 거부는 `ACCESS_DENIED`(entity_type `api_request`, entity_id = 라우트 이름, payload에 method·path·reason)로 기록하고 저장한 뒤 응답합니다.
+- `X-Actor-Department`는 무시하고 등록표의 부서를 씁니다.
+- 테스트: `tests/backend/conftest.py`의 `api_people` fixture가 시연 인원 시드 + 테스트 전용 3명(`demo-user`, `demo-limited`, `admin-1`)을 넣습니다. DB 없이 라우터만 시험할 때는 `app.dependency_overrides[get_actor]`로 바꿔 끼웁니다.

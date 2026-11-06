@@ -22,7 +22,7 @@ SHA = hashlib.sha256(PDF).hexdigest()
 
 
 @pytest.fixture
-def world(migrated_db, tmp_path, monkeypatch):
+def world(migrated_db, api_people, tmp_path, monkeypatch):
     monkeypatch.setenv(FILES_DIR_ENV, str(tmp_path))
     (tmp_path / "vr.pdf").write_bytes(PDF)
     with Session(migrated_db) as s, s.begin():
@@ -160,3 +160,12 @@ def test_files_dir_not_configured_is_503(world, monkeypatch):
     monkeypatch.delenv(FILES_DIR_ENV)
     r = _get(client, sid, item, docs["open"])
     assert r.status_code == 503 and r.json()["error"]["details"] == {"reason": "FILE_STORE_NOT_CONFIGURED"}
+
+
+def test_admin_cannot_present_even_approved_documents(world):
+    # ADMIN은 문서 권한 없음 (유수환 요청) — Release Gate를 통과할 문서여도 조회 전에 403
+    client, engine, (sid, item), docs, _ = world
+    _approve(engine, sid, docs["open"])
+    r = _get(client, sid, item, docs["open"], headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NO_DOCUMENT_ACCESS"}
+    assert _events(engine, "DOCUMENT_PRESENTED") == [] and PDF not in r.content

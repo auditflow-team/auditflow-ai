@@ -6,7 +6,8 @@
 #   or modify any existing container, database or volume (e.g. the RAG experiment container auditflow-rag-step1).
 # - Order: db (healthy) -> migrate (alembic upgrade head, exits 0) -> backend (uvicorn) -> frontend (Vite dev).
 # - The search API router is NOT registered in backend/app/main.py yet, so /api/v1/search is not served.
-# - No AI service container until the ML runtime is decided (ADR-010).
+# - Search runtime: the backend image carries ai/ + CPU BGE-M3 packages; the encoder runs inside the backend process
+#   (ADR-011 draft, option A, temporary). The model cache is a read-only bind mount. No separate AI container yet.
 # - All published ports bind to 127.0.0.1 only. Defaults avoid ports already used on the dev machine
 #   (55434 RAG experiment DB, 8080). Override them in infra/.env.
 name: auditflow-dev
@@ -54,6 +55,17 @@ services:
       # and re-checks the SHA-256. The 109 dummy PDFs are already in the image: infra/backend.Dockerfile copies
       # backend/ to /app/backend, so no volume is mounted. A PDF changed on the host needs an image rebuild.
       DOCUMENT_STORAGE_PATH: /app/backend/dummy_data
+      # Search runtime (backend/app/search/runtime.py): the STORED corpus to serve. Defaults = the STEP 1
+      # structure-v1-800 corpus built with BGE-M3 5617a9f6 (PR #73: reused by the CPU encoder, no re-index).
+      SEARCH_CORPUS_MODEL_TAG: ${SEARCH_CORPUS_MODEL_TAG:-BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181:a294c9f1611c0820}
+      SEARCH_CORPUS_CHUNKER_VERSION: ${SEARCH_CORPUS_CHUNKER_VERSION:-structure-v1-800}
+      # BGE-M3 weights come from the read-only Hugging Face cache mounted below; never downloaded at run time.
+      HF_HUB_CACHE: /models/hf
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      # Host Hugging Face hub cache that holds models--BAAI--bge-m3 at revision 5617a9f6 (STEP 1 README, hf_cache/).
+      # Read-only. If it is missing or empty, only search fails closed (503 SEARCH_NOT_CONFIGURED); other APIs work.
+      - ${SEARCH_MODEL_CACHE_DIR:-../hf_cache}:/models/hf:ro
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     depends_on:
       migrate:

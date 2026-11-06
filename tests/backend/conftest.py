@@ -56,3 +56,27 @@ def migrated_db(test_database_url, monkeypatch):
 @pytest.fixture
 def alembic_config():
     return _alembic_config()
+
+
+# ---------- API 테스트용 인원 (요청 주체 공통 확인, 담당: 신예림) ----------
+# get_actor가 people으로 요청 주체를 확인하므로, API 테스트는 등록된 사람으로 요청해야 합니다.
+# 시연 인원 시드(유수환, scripts.seed_people) + 테스트 전용 3명을 넣습니다.
+#   demo-user(3종 검색 허용), demo-limited(감사 공개 가능만 — ACL 일부 허용 검증), admin-1(ADMIN — 문서 권한 없음 검증)
+TEST_ONLY_PEOPLE = (
+    ("demo-user", "테스트 사용자", ("ASSIGNEE", "REVIEWER", "QA", "SCRIBE")),
+    ("demo-limited", "테스트 제한 사용자", ("ASSIGNEE",)),
+    ("admin-1", "테스트 관리자", ("ADMIN",)),
+)
+
+
+@pytest.fixture
+def api_people(migrated_db):
+    from sqlalchemy.orm import Session
+
+    from app.db.models import Person
+    from scripts.seed_people import seed_people
+
+    with Session(migrated_db) as s, s.begin():
+        seed_people(s)
+        s.add_all(Person(person_id=pid, name=name, department_code="QA", roles=list(roles)) for pid, name, roles in TEST_ONLY_PEOPLE)
+    return migrated_db

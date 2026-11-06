@@ -65,7 +65,7 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 | 3 | Action Item이 있음 (2를 통과한 사용자에게만 알려줌) | 404 `NOT_FOUND` |
 | 4 | 문서가 허용 범위 안. **없는 문서도 범위 밖과 같은 403** — 존재 여부·버전·해시 일치 여부를 알려주지 않음 (2026-11-06 최윤지 지적으로 수정) | 403 `ACCESS_DENIED`, `reason: OUTSIDE_ACL_SCOPE` |
 | 5 | 요청 버전·해시 = 등록 값 | 409 `VERSION_MISMATCH` / `HASH_MISMATCH` |
-| 6 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` 설정 | 503 `FILE_UNAVAILABLE` (`reason: FILE_STORE_NOT_CONFIGURED`) — 코드 PROPOSED |
+| 6 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` 설정 | 503 `FILE_UNAVAILABLE` (`reason: FILE_STORE_NOT_CONFIGURED`) — contracts §2 |
 | 7 | 파일이 저장 폴더 안에 있음(`../` 차단), 실제 바이트 해시 = 등록 해시 | 404 `NOT_FOUND` / 409 `HASH_MISMATCH` |
 | 8 | `DOCUMENT_VIEWED` 기록(`purpose: INTERNAL_VIEW`, DocRef, Action Item) | — |
 
@@ -73,7 +73,7 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 
 테스트 12개. 뮤테이션 6개(ACL 범위 무시, 거부 기록 commit 안 함, 실제 파일 해시 확인 끔, 폴더 밖 경로 허용, 열람 기록 안 함, 요청 해시 확인 끔) 모두 잡힘. 실제 더미 DOC-041로 uvicorn 확인: 허용 200(받은 파일 해시 일치), 미등록 403, 헤더 없음 403, 옛 버전 409.
 
-## 6. 공통 요청 주체 확인 (적용 전)
+## 6. 공통 요청 주체 확인
 
 > 코드: `backend/app/governance/actor_check.py` · 테스트: `tests/backend/db/test_actor_check_with_db.py`
 > 계약: contracts §1, [제안 문서](proposal-people-registry.md) §3 (2026-11-06 합의)
@@ -86,11 +86,8 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 - 부서는 요청 헤더가 아니라 등록표 값(`Person.department_code`)을 씁니다.
 - 검색 허용 범위(§1~§3)는 이 확인을 통과한 뒤 따로 계산합니다. 역할로 범위를 넓히지 않습니다.
 
-**아직 API에 연결하지 않았습니다** (2026-11-06 결정). 지금 연결하면 다음이 403이 됩니다.
-1. 화면의 임시 사용자가 `demo-user` / 역할 `TBD`라서 Back Room 실제 API 모드와 PDF 열람(#66)
-2. `people`에 아직 시연 인원이 없음 (시드: 유수환)
-3. 기존 테스트 다수가 계약에 없는 역할 값(`DEPARTMENT_OWNER`, `QA_REVIEWER` 등)을 씀
-
-연결 순서: 유수환 시연 인원 시드 병합 → 화면 임시 사용자를 등록 인원으로 교체 → 이 함수를 모든 API의 공통 의존성으로 연결(실패 시 403 `ACCESS_DENIED`, `details.reason`), 테스트 역할 값 정리, 시연 인원을 검색 허용 등급 표에 추가(최윤지 확인).
+**모든 API에 연결했습니다** — `app.api.deps.get_actor`가 `verify_actor`를 부릅니다 ([api.md §5](api.md#5-요청-주체-헤더는-mock-확인은-실제)). 순서는 합의대로 시연 인원 시드(#72) → 검색 허용 등급(#71) → 화면 역할 전환(#78) → 연결.
+- 문서 열람·제시·미리 검사는 `ensure_document_access`로 ADMIN을 조회 전에 403 처리합니다. 검색은 ADMIN이 검색 허용 표에 없어 403입니다.
+- 역할별 업무 권한(책임자 확인은 `reviewer_id`만, QA 최종 검토는 담당자·책임자와 다른 QA 등)은 새 검토 흐름(유수환 문서 PR) 반영 때 상태 머신에 넣습니다.
 
 테스트 10개. 뮤테이션 4개(비활성 허용, 등록 역할 대조 끔, 모르는 역할 허용, ADMIN 문서 차단 끔) 모두 잡힘.
