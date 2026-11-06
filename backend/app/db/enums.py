@@ -21,6 +21,19 @@ class ActionItemStatus(StrEnum):
     AUDIT_READY = "AUDIT_READY"
 
 
+class Role(StrEnum):
+    """contracts §1 역할 값 — CONFIRMED (2026-11-06, P9) + ADMIN (2026-11-06, 인원 등록표 제안)"""
+
+    SCRIBE = "SCRIBE"
+    BACK_ROOM_LEAD = "BACK_ROOM_LEAD"
+    ASSIGNEE = "ASSIGNEE"
+    REVIEWER = "REVIEWER"
+    QA = "QA"
+    SCHEDULER = "SCHEDULER"
+    QA_HEAD = "QA_HEAD"
+    ADMIN = "ADMIN"
+
+
 class ActionItemSource(StrEnum):
     """contracts §3.1"""
 
