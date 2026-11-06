@@ -36,10 +36,19 @@ class Hit:
 
 
 class Retriever:
-    def __init__(self, corpus: Corpus, encode_query: Callable[[str], np.ndarray]):
+    def __init__(self, corpus: Corpus, encode_query: Callable[[str], np.ndarray],
+                 bm25_texts: list[str] | None = None, vectors: np.ndarray | None = None):
+        """``bm25_texts`` / ``vectors`` replace the search-side representation only (E4); default is
+        the stored ``index_text`` and stored embeddings. Snippets always come from the source ``text``."""
         self.corpus = corpus
         self.encode_query = encode_query
-        self.bm25 = Bm25Index([tokenize(c.index_text) for c in corpus.chunks])
+        texts = [c.index_text for c in corpus.chunks] if bm25_texts is None else list(bm25_texts)
+        if len(texts) != len(corpus.chunks):
+            raise ValueError("bm25_texts must align with corpus chunks")
+        self.vectors = corpus.vectors if vectors is None else vectors
+        if self.vectors.shape != corpus.vectors.shape:
+            raise ValueError("vectors must align with corpus chunks")
+        self.bm25 = Bm25Index([tokenize(t) for t in texts])
         self._documents = [c.document for c in corpus.chunks]
 
     def allowed(self, scope: Scope) -> np.ndarray:
@@ -52,7 +61,7 @@ class Retriever:
             raise ValueError("query_text must not be blank")
         allowed = self.allowed(scope)
         bm25 = self.bm25.search(tokenize(query), depth, allowed) if mode != "dense" else None
-        dense = (dense_search(self.corpus.vectors, self.encode_query(query), depth, allowed)
+        dense = (dense_search(self.vectors, self.encode_query(query), depth, allowed)
                  if mode != "bm25" else None)
         if mode == "bm25":
             return bm25
