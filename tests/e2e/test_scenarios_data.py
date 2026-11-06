@@ -149,3 +149,25 @@ def test_answers_match_requested_evidence_type(docs, s, ai):
     for d in ai["relevant"]:
         row = catalog[d]
         assert evidence_code_for(row["문서유형"], row["문서번호"]) in ai.get("confirmed_evidence_type_codes", ai["evidence_type_codes"]), d
+
+
+SCOPE_INDEPENDENT = {"UNAPPROVED", "RESTRICTED", "WRONG_VERSION", "DOC_MISSING"}
+
+
+@pytest.mark.parametrize("s,ai", ITEMS, ids=IDS)
+def test_expected_verdicts_match_xlsx(docs, s, ai):
+    """expected_verdicts(시나리오별 기대 판정)가 확정 범위와 xlsx로 계산한 값과 같음.
+
+    - search: 범위 필터를 통과하면 included, 아니면 excluded
+    - rule: 범위가 달라 빠지는 문서는 SCOPE_MISMATCH, 범위와 무관한 xlsx 코드는 항상 포함.
+      범위가 '제한 없음'이라 필터를 통과한 문서의 xlsx SCOPE_MISMATCH는 나오지 않음 (빈 목록 = 통과)
+    """
+    catalog, _ = docs
+    verdicts = ai["expected_verdicts"]
+    assert set(verdicts) == set(ai["hard_negatives"])
+    for d, v in verdicts.items():
+        included = passes_scope(catalog[d], ai["confirmed_scope"])
+        code = rule_code(catalog[d])
+        rule = ([] if included else ["SCOPE_MISMATCH"]) + ([code] if code in SCOPE_INDEPENDENT else [])
+        assert v == {"search": "included" if included else "excluded", "rule": rule}, d
+        assert (v["search"], bool(v["rule"])) != ("included", False) or defense(catalog[d], ai["confirmed_scope"]) == "rank_only"

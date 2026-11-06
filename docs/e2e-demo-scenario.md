@@ -217,6 +217,8 @@ Action Item 추출 모듈(유수환)의 테스트 입력과 기대값입니다. 
 | S9-B | test | 변경관리 SOP 현재 유효본 | P-01/L-2507/– | 1 | — | 001 구버전 (SOP는 '공통'이라 필터 통과) | — |
 | S10 | test | P-02 L-2507 Stability (근거 없음) | P-02/L-2507/– | **0** | 058, 056, 057 | — | — |
 
+**기계가 읽는 기대 판정**: `scenarios.json`의 각 Action Item에 `expected_verdicts`가 있습니다. 함정 문서마다 `search`(`excluded` = 검색 결과에 나오면 안 됨 / `included`)와 `rule`(제출 시 Rule Engine이 내야 할 BLOCKING 코드, 빈 목록 = 통과)을 **그 시나리오의 확정 범위 기준**으로 적었습니다. xlsx 기대 코드는 메인 범위 기준이라 범위가 다른 시나리오에서는 이 칸을 기준으로 평가합니다 (검색 평가: 최윤지, 규칙 평가: 신예림). 값은 `test_expected_verdicts_match_xlsx`가 xlsx와 대조합니다.
+
 **발견한 점 (S4)**: 범위를 3칸 모두 '제한 없음'으로 확정하면, 다른 Lot·제품 문서(xlsx 기대 코드 `SCOPE_MISMATCH`)를 **범위 필터도 Rule Engine도 막지 못합니다.** 둘 다 Action Item의 같은 범위 칸을 쓰기 때문입니다 (contracts §3.1). 이 경우 남은 방어선은 검색 순위와 사람 판단뿐입니다. → 확인 화면에서 범위를 모두 비우고 확정할 때 경고를 보여줄지 검토합니다 (§8).
 
 ### 5.5 단계별로 재는 것
