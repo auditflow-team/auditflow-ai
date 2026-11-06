@@ -10,6 +10,11 @@ Gold Set dev 평가 하네스와 실제 BGE-M3/pgvector 적재는 [rag_step1/REA
 BM25 · Dense · RRF 오프라인 검색기와 E1/E2 dev 평가는 [rag_step2/README.md](rag_step2/README.md)를 참고하세요.
 STEP 1 실험 DB를 읽기 전용으로 사용합니다. 검색 API가 아니며 ACL을 적용하지 않습니다(형식 TBD).
 
+## E3 — Fixed-size vs Structure-aware 청킹
+
+운영 설정 비교(E3-A)와 크기 통제 비교(E3-B), 표·절 경계 지표, 사전 실패 분석은 [rag_e3/README.md](rag_e3/README.md)를 참고하세요.
+실험 DB는 읽기만 하고, 새 청크 벡터는 메모리와 로컬 캐시에만 둡니다.
+
 ## E4 — 메타데이터 Contextual Indexing
 
 규칙 기반 메타데이터 헤더 실험과 dev 결과는 [rag_e4/README.md](rag_e4/README.md)를 참고하세요. 원문·DB·저장된 임베딩은 바꾸지 않습니다.
