@@ -82,7 +82,11 @@ ADMIN ──관리자 API──▶ people / default_assignees 테이블 ──�
 
 ## 6. 처음 인원 데이터 (시연용)
 
-내용은 유수환이 데이터 파일로 만들고, 문서 시드와 같은 방식으로 넣습니다. **`person_id` 기준으로 덮어쓰므로 다시 돌려도 결과가 같습니다.** 감사 중 추가는 관리자 API로 합니다. 이름은 모두 합성입니다.
+내용은 유수환이 데이터 파일로 만들고, 문서 시드와 같은 방식으로 넣습니다. **`person_id` 기준으로 덮어쓰므로 다시 돌려도 결과가 같습니다.** 이름은 모두 합성입니다.
+
+> **구현 (2026-11-06):** 데이터 [`backend/app/demo_people.py`](../backend/app/demo_people.py), 넣는 스크립트 `backend/scripts/seed_people.py` (`python -m scripts.seed_people`). 넣기 전에 계약 규칙을 검사하고, 맞지 않으면 아무것도 넣지 않습니다.
+> **MVP 범위 (2026-11-06 팀 합의):** 관리자 인원 등록 API와 `ADMIN` 사용은 향후 고도화입니다. 그래서 **`admin-1`은 넣지 않고 9명**만 넣습니다. MVP에서 인원을 바꾸려면 데이터 파일을 고치고 시드를 다시 돌립니다 (빼는 사람은 `--deactivate-missing`으로 비활성화, 삭제 없음).
+> 역할: 문서 승인은 책임자(`qa-1`)·QA 최종(`head-1`, 담당자·책임자와 다른 사람), 배정·일정 관리는 승인 권한이 없는 `lead-1`.
 
 | `person_id` | 이름 | 부서 | 역할 | 책임자 |
 |---|---|---|---|---|
@@ -95,7 +99,7 @@ ADMIN ──관리자 API──▶ people / default_assignees 테이블 ──�
 | `scribe-1` | 윤재민 | QA | SCRIBE | — |
 | `lead-1` | 서지우 | QA | BACK_ROOM_LEAD, SCHEDULER | — |
 | `head-1` | 최현우 | QA | QA_HEAD, REVIEWER, QA | — |
-| `admin-1` | 시스템 관리자 | QA | ADMIN | — |
+| ~~`admin-1`~~ | ~~시스템 관리자~~ | — | ADMIN | MVP에서 제외 (향후 고도화) |
 
 기본 담당자 (초안):
 
