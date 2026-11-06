@@ -8,11 +8,17 @@
  */
 import { ApiError } from "@/shared/api/client";
 import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
-import { MOCK_ACTION_ITEMS, MOCK_MESSAGES, MOCK_SESSION, mockDelay, type MockMessage } from "./index";
+import { MOCK_ACTION_ITEMS, MOCK_MESSAGES, MOCK_SESSION, USE_MOCK, mockDelay, type MockMessage } from "./index";
 import { MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, departmentLabel, departmentsOf, evidenceLabel } from "./masterData.mock";
 
 const db = {
-  messages: [...MOCK_MESSAGES],
+  // 대화 메시지는 저장 API가 아직 없어(담당·경로 미정) 실제 API 모드에서도 이 브라우저 메모리를 씁니다.
+  // 실제 API 모드에서는 미리 넣어 둔 MOCK 요청 ID를 떼어 냅니다 (DB에 없는 요청이라 화면에 빈 묶음이 생김).
+  messages: USE_MOCK ? [...MOCK_MESSAGES] : MOCK_MESSAGES.map((m) => {
+    const copy = { ...m };
+    delete copy.audit_request_id;
+    return copy;
+  }),
   actionItems: [...MOCK_ACTION_ITEMS],
 };
 
@@ -62,6 +68,12 @@ export const mockServer = {
     const m: MockMessage = { id: uuid(), author, text, created_at: new Date().toISOString() };
     db.messages.push(m);
     return mockDelay(m);
+  },
+
+  /** 실제 API 모드: 서버가 만든 감사 요청 ID를 이 브라우저의 대화 메시지에 붙임 (메시지 저장 API가 없어서) */
+  linkMessage(message_id: string, audit_request_id: string) {
+    const m = db.messages.find((x) => x.id === message_id);
+    if (m) m.audit_request_id = audit_request_id;
   },
 
   /** POST /audit-requests — 요청 등록 + Action Item DRAFT 추출 */

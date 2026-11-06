@@ -1,11 +1,28 @@
 /**
  * ⚠️ MOCK — 백엔드 API가 준비되기 전 화면 작업용 가짜 데이터입니다. (CLAUDE.md §15)
  * 담당: 유수환. 값은 합성 데이터 메인 시나리오(원자재 변경 CHG-2507 · 제품 P-01 · Lot L-2507)를 따릅니다.
- * 실제 API가 생기면 USE_MOCK을 false로 바꾸고 이 폴더 의존을 제거합니다.
+ * 실제 API 모드: 주소에 ?api=real 을 붙여 한 번 열면 그 브라우저에서 계속 실제 API를 씁니다 (?api=mock 으로 되돌림).
+ * 빌드 환경변수 VITE_USE_MOCK=false 로도 끌 수 있습니다. 둘 다 없으면 MOCK (다른 담당자 개발·테스트 기본값).
  */
 import type { ActionItem } from "@/shared/contracts";
 
-export const USE_MOCK = true;
+const API_MODE_KEY = "auditflow.apiMode";
+
+/** 화면이 실제 API를 쓸지 MOCK을 쓸지. 페이지를 불러올 때 한 번 정합니다 (바꾸면 새로고침). */
+function resolveUseMock(): boolean {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("api");
+    if (asked === "real" || asked === "mock") window.localStorage.setItem(API_MODE_KEY, asked);
+    const saved = window.localStorage.getItem(API_MODE_KEY);
+    if (saved === "real") return false;
+    if (saved === "mock") return true;
+  } catch {
+    // 저장소를 못 쓰는 환경 → 아래 환경변수·기본값
+  }
+  return import.meta.env.VITE_USE_MOCK !== "false";
+}
+
+export const USE_MOCK = resolveUseMock();
 
 /** 가짜 지연 — 로딩 상태를 화면에서 확인하기 위함 */
 export const mockDelay = <T,>(value: T, ms = 250) => new Promise<T>((r) => setTimeout(() => r(value), ms));
