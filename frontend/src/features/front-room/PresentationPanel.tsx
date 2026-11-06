@@ -7,17 +7,15 @@ import { Card, CardHeader } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
-import type { ActorContext, DocRef } from "@/shared/contracts";
+import type { DocRef } from "@/shared/contracts";
 import { MOCK_SESSION, USE_MOCK } from "@/mocks";
 import { useActionItems } from "@/features/action-items/hooks";
 import { ActionStatusBadge } from "@/features/action-items/ActionStatusBadge";
 import { useEvidence } from "@/features/evidence/hooks";
 import { sameDocRef } from "@/features/back-room-frame/BackRoomContext";
 import { PdfEvidenceViewer, type PdfEvidence } from "@/features/pdf-viewer/PdfEvidenceViewer";
+import { useCurrentActorOption } from "@/app/actor";
 import { blockMessage, createPresentationResolver, type PresentationBlock } from "./presentation";
-
-// [MOCK] 시연용 고정 사용자. 역할 전환 UI·actor 전달 방식은 TBD (contracts §9) — Back Room과 같은 임시 값
-const FRONT_ROOM_ACTOR: ActorContext = { actor_id: "demo-user", role: "TBD", department_code: null };
 
 const shortRef = (ref: DocRef) => `${ref.version} · ${ref.sha256.slice(0, 8)}`;
 
@@ -28,17 +26,18 @@ export function PresentationPanel() {
   const [picked, setPicked] = useState<PdfEvidence | null>(null);
   const [block, setBlock] = useState<PresentationBlock | null>(null);
   const evidence = useEvidence(itemId);
+  const { actor } = useCurrentActorOption(); // [MOCK] 상단 시연용 역할 전환 (실제 로그인 아님)
 
   // 상태는 증빙 API가 주는 값(서버 기준)을 씁니다. 목록 값은 표시용.
   const ready = evidence.data?.status === "AUDIT_READY";
   const submitted = (evidence.data?.selections ?? []).filter((s) => s.status === "SUBMITTED");
   const item = items.find((i) => i.id === itemId) ?? null;
 
-  const scopeKey = JSON.stringify([sessionId, itemId, FRONT_ROOM_ACTOR]);
+  const scopeKey = JSON.stringify([sessionId, itemId, actor]);
   // [MOCK] MOCK 모드에는 Release Gate가 없으므로 resolver를 주지 않음 → 뷰어가 열기 버튼을 막고 안내를 보여줌
   const resolvePdf = useMemo(
-    () => (USE_MOCK || !itemId || !ready ? null : createPresentationResolver({ auditSessionId: sessionId, actionItemId: itemId, actor: FRONT_ROOM_ACTOR }, setBlock)),
-    [sessionId, itemId, ready],
+    () => (USE_MOCK || !itemId || !ready ? null : createPresentationResolver({ auditSessionId: sessionId, actionItemId: itemId, actor }, setBlock)),
+    [sessionId, itemId, ready, actor],
   );
 
   const chooseItem = (id: string) => {

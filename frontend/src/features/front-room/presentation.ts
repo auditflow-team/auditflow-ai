@@ -4,13 +4,10 @@
 import { API_PREFIX } from "@/shared/api/client";
 import type { ActorContext, ApiErrorBody, DocRef } from "@/shared/contracts";
 import type { PdfAccessResult, ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
+import { actorHeaders } from "@/app/actor";
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 
-/** [MOCK] 요청 주체 전달: 서버 get_actor가 헤더를 읽음 (contracts §1·§9 TBD) */
-function actorHeaders(actor: ActorContext): Record<string, string> {
-  return { "X-Actor-Id": actor.actor_id, "X-Actor-Role": actor.role, ...(actor.department_code ? { "X-Actor-Department": actor.department_code } : {}) };
-}
 
 export interface PresentationScope {
   auditSessionId: string;
