@@ -1,4 +1,4 @@
-// npm install --no-package-lock (lockfile ownership is coordinated separately)
+// npm ci
 // npm test
 import path from "node:path";
 import { defineConfig } from "vitest/config";

@@ -108,7 +108,7 @@ PDF parsing library is included.
 
 ```sh
 cd frontend
-npm install --no-package-lock
+npm ci
 npm test
 npm run typecheck
 npm run build
@@ -128,10 +128,9 @@ test runs do not load or modify the other worktrees.
 Test dependencies are declared in `package.json`, including the required
 `@testing-library/dom` peer dependency and jsdom environment. They no longer rely
 on an ad-hoc `--no-save` install. Existing package ranges were not changed.
-There is no tracked lockfile on main or this branch. PR #57 explicitly defers
-lockfile ownership to 유수환; this fix therefore does not generate/commit one.
-Direct test-tool versions are exact, but the full transitive dependency tree is
-not frozen until the shared lockfile is agreed and `npm ci` can be used.
+The shared lockfile from PR #61 is synchronized with the four test dependencies.
+Use `npm ci` for a clean locked install. Frontend CI also uses `npm ci` so a
+manifest/lockfile mismatch fails instead of silently resolving new versions.
 
 To preview manually in a local test harness, pass a resolver returning
 `{ status: "allowed", document: fixtureRef, source: { kind: "blob", blob: createPdfFixture() } }`
