@@ -106,10 +106,11 @@ POST /api/v1/action-items/{action_item_id}/evidence/precheck
 | 상황 | 응답 |
 |---|---|
 | 문서 0건·11건 이상·중복, 모르는 필드 | 422 `VALIDATION_ERROR` |
-| Action Item 없음 | 404 |
+| `ADMIN`, 검색 권한이 없는 사용자 — **Action Item·문서를 조회하기 전에** 확인 | 403 (`NO_DOCUMENT_ACCESS` / `OUTSIDE_ACL_SCOPE`). 권한 없는 사용자에게 Action Item 존재 여부(404)를 알려주지 않음 (2026-11-06 최윤지 지적으로 수정) |
+| Action Item 없음 (권한 있는 사용자) | 404 |
 | Action Item이 `ASSIGNED`·`COLLECTING`이 아님 (검색 API와 같은 조건) | 409 `INVALID_STATE_TRANSITION` |
 | `ADMIN` | 403 `ACCESS_DENIED`, `reason: NO_DOCUMENT_ACCESS` |
-| 검색 허용 범위 밖이거나 **없는** 문서가 하나라도 있음, 검색 권한 없는 사용자 | 403 `ACCESS_DENIED`, `reason: OUTSIDE_ACL_SCOPE`. 어느 문서인지·존재하는지 알려주지 않음. **버전·해시 판정보다 먼저** 확인 (최윤지 요청) |
+| 검색 허용 범위 밖이거나 **없는** 문서가 하나라도 있음 | 403 `ACCESS_DENIED`, `reason: OUTSIDE_ACL_SCOPE`. 어느 문서인지·존재하는지 알려주지 않음. **버전·해시 판정보다 먼저** 확인 (최윤지 요청) |
 | 등록된(허용 범위 안) 문서의 버전·해시가 다름 | 오류가 아니라 결과의 `WRONG_VERSION` |
 
 - 판정은 최종 검증과 같은 규칙을 씁니다. 그래서 `VER-04`(같은 문서번호의 더 최신 버전) 메시지에는 그 최신 버전의 **버전 표기**가 나옵니다. 문서 ID·제목·본문은 나오지 않습니다.

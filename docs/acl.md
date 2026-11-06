@@ -56,17 +56,18 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 헤더: X-Actor-Id, X-Actor-Role (MOCK, api.md §5)
 ```
 
-판정 순서 — 앞에서 막히면 뒤는 보지 않습니다.
+판정 순서 — 앞에서 막히면 뒤는 보지 않습니다. 2·4에서 막히면 `ACCESS_DENIED` 이벤트를 **commit한 뒤** 응답합니다.
 
 | 순서 | 확인 | 실패 시 |
 |---|---|---|
 | 1 | 요청 주체 헤더 | 403 `ACCESS_DENIED` |
-| 2 | Action Item·문서가 있음 | 404 `NOT_FOUND` |
-| 3 | ACL: 등록 사용자 + 허용 범위 안 문서. 권한 없는 사람에게 버전·해시 일치 여부를 알려주지 않으려고 먼저 봄 | 403 `ACCESS_DENIED`, `details.reason` = `ACTOR_NOT_REGISTERED` / `OUTSIDE_ACL_SCOPE`. `ACCESS_DENIED` 이벤트를 **commit한 뒤** 응답 |
-| 4 | 요청 버전·해시 = 등록 값 | 409 `VERSION_MISMATCH` / `HASH_MISMATCH` |
-| 5 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` 설정 | 503 `FILE_UNAVAILABLE` (`reason: FILE_STORE_NOT_CONFIGURED`) — 코드 PROPOSED |
-| 6 | 파일이 저장 폴더 안에 있음(`../` 차단), 실제 바이트 해시 = 등록 해시 | 404 `NOT_FOUND` / 409 `HASH_MISMATCH` |
-| 7 | `DOCUMENT_VIEWED` 기록(`purpose: INTERNAL_VIEW`, DocRef, Action Item) | — |
+| 2 | 검색 권한이 있는 사용자 — **아무것도 조회하기 전에** 확인 | 403 `ACCESS_DENIED`, `reason: ACTOR_NOT_REGISTERED` |
+| 3 | Action Item이 있음 (2를 통과한 사용자에게만 알려줌) | 404 `NOT_FOUND` |
+| 4 | 문서가 허용 범위 안. **없는 문서도 범위 밖과 같은 403** — 존재 여부·버전·해시 일치 여부를 알려주지 않음 (2026-11-06 최윤지 지적으로 수정) | 403 `ACCESS_DENIED`, `reason: OUTSIDE_ACL_SCOPE` |
+| 5 | 요청 버전·해시 = 등록 값 | 409 `VERSION_MISMATCH` / `HASH_MISMATCH` |
+| 6 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` 설정 | 503 `FILE_UNAVAILABLE` (`reason: FILE_STORE_NOT_CONFIGURED`) — 코드 PROPOSED |
+| 7 | 파일이 저장 폴더 안에 있음(`../` 차단), 실제 바이트 해시 = 등록 해시 | 404 `NOT_FOUND` / 409 `HASH_MISMATCH` |
+| 8 | `DOCUMENT_VIEWED` 기록(`purpose: INTERNAL_VIEW`, DocRef, Action Item) | — |
 
 성공 응답: `200 application/pdf`, **해시를 확인한 그 바이트**를 그대로 보냄. `Content-Disposition: inline`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. 기록은 바이트를 보내기 전에 commit됩니다 (TransactionalRoute).
 

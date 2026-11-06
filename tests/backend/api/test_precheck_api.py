@@ -164,3 +164,15 @@ def test_bad_requests_are_422(api):
     assert _post(client, item, [doc, doc]).status_code == 422
     assert _post(client, item, [doc], relevance_score=0.9).status_code == 422  # 검색 점수는 받지 않음
     assert _post(client, item, [{**doc, "relevance_score": 0.9}]).status_code == 422
+
+
+def test_unregistered_actor_gets_403_even_for_unknown_item(api):
+    # 권한 없는 사용자에게 Action Item 존재 여부(404)를 알려주지 않음 (최윤지 지적)
+    client, _, engine = api
+    stranger = {"X-Actor-Id": "stranger", "X-Actor-Role": "ASSIGNEE"}
+    doc = _doc(engine)
+    for item_id in (_item(engine), uuid.uuid4()):
+        r = _post(client, item_id, [doc], headers=stranger)
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+    r = _post(client, uuid.uuid4(), [doc], headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})
+    assert r.status_code == 403  # ADMIN도 조회 전에 막힘

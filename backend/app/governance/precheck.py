@@ -10,8 +10,9 @@
 
 판정 순서 (앞에서 막히면 뒤는 보지 않음)
 1. 요청 문서 1~10건, 중복 없음                                  → PrecheckInvalid (422)
-2. Action Item이 있고 ASSIGNED·COLLECTING (검색 API와 같은 조건) → NotFound (404) / InvalidTransition (409)
-3. ADMIN이 아님                                                → ActorRejected (403)
+2. ADMIN이 아니고 검색 권한이 있는 사용자 (아무것도 조회하기 전) → ActorRejected / PrecheckDenied (403)
+   권한 없는 사용자가 404·403 차이로 Action Item 존재 여부를 알지 못하게 (최윤지 지적)
+3. Action Item이 있고 ASSIGNED·COLLECTING (검색 API와 같은 조건) → NotFound (404) / InvalidTransition (409)
 4. 모든 문서가 그 사용자의 검색 허용 범위 안                     → PrecheckDenied (403)
    **버전·해시 판정보다 먼저** 봅니다. 없는 문서와 범위 밖 문서를 구분하지 않아(둘 다 403) 존재 여부도 드러나지 않습니다 (최윤지 요청).
 5. 문서별 규칙 + 본문 검사 → verdict BLOCKING / WARNING / CLEAR
@@ -27,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.db.enums import ActionItemStatus, Severity
 from app.db.models import ActionItem
-from app.governance.acl import AclDenied, search_allowed_document_ids
+from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
 from app.governance.actor_check import ensure_document_access
 from app.governance.audit_trail import ActorContext
 from app.governance.context_checker import PageSource, run_context_checks
@@ -83,16 +84,17 @@ def precheck_documents(
         raise PrecheckInvalid(f"미리 검사할 문서는 1~{MAX_DOCUMENTS}건이어야 합니다")
     if len(set(refs)) != len(refs):
         raise PrecheckInvalid("같은 문서(DocRef)가 중복됐습니다")
+    ensure_document_access(actor)
+    try:
+        ensure_search_grant(actor)
+    except AclDenied as exc:
+        raise PrecheckDenied("검색 권한이 없는 사용자입니다") from exc
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
     if item.status not in PRECHECKABLE:
         raise InvalidTransition(f"Action Item이 {item.status} 상태라 미리 검사할 수 없습니다 (ASSIGNED·COLLECTING만)")
-    ensure_document_access(actor)
-    try:
-        allowed = search_allowed_document_ids(session, actor, item)
-    except AclDenied as exc:
-        raise PrecheckDenied("검색 권한이 없는 사용자입니다") from exc
+    allowed = search_allowed_document_ids(session, actor, item)
     if any(ref.document_id not in allowed for ref in refs):
         raise PrecheckDenied("검색 허용 범위 밖의 문서가 포함돼 있습니다")
 

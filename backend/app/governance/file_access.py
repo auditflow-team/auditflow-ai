@@ -5,9 +5,11 @@ Back Room에서 담당자가 PDF를 띄워 보는 **내부 열람**입니다. �
 - 그래서 여기서는 공개 승인을 보지 않고, 검색과 같은 ACL 범위(acl.search_allowed_document_ids)로 판정합니다.
 
 판정 순서 (앞에서 막히면 뒤는 보지 않음)
-1. Action Item·문서가 있는지                  → NotFound (404)
-2. ACL: 등록 사용자이고 허용 범위 안의 문서인지  → AccessDenied (403). ACCESS_DENIED를 기록
-   (권한이 없는 사람에게는 버전·해시가 맞는지도 알려주지 않으려고 ACL을 먼저 봅니다)
+1. 검색 권한이 있는 사용자인지 (아무것도 조회하기 전)  → AccessDenied (403)
+2. Action Item이 있는지                              → NotFound (404)
+3. 문서가 허용 범위 안인지. **없는 문서도 범위 밖과 똑같이 403** → AccessDenied (403)
+   권한 없는 사람이 404·403 차이로 존재 여부나 버전·해시 일치 여부를 알지 못하게 합니다 (최윤지 요청).
+   1·3에서 막히면 ACCESS_DENIED를 기록
 3. 요청 DocRef의 버전·해시 = 등록 값            → VersionMismatch / HashMismatch (409)
 4. 파일 저장 위치 설정                         → FileStoreUnavailable (503)
 5. 실제 파일 바이트의 해시 = 등록 해시           → 파일 없음 NotFound (404), 다르면 HashMismatch (409)
@@ -24,7 +26,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, Document
-from app.governance.acl import AclDenied, search_allowed_document_ids
+from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.governance.release_gate import DocRef, HashMismatch, NotFound, VersionMismatch
 
@@ -57,11 +59,11 @@ def require_files_dir(files_dir: Path | None) -> Path:
     return files_dir
 
 
-def _deny(session: Session, actor: ActorContext, item: ActionItem, ref: DocRef, reason: str) -> AccessDenied:
+def _deny(session: Session, actor: ActorContext, item: ActionItem | None, item_id, ref: DocRef, reason: str) -> AccessDenied:
     record_event(
         session, event_type=EventType.ACCESS_DENIED, actor=actor, entity_type="document",
-        entity_id=ref.document_id, audit_session_id=item.audit_session_id,
-        payload={"action": "DOCUMENT_VIEW", "document": ref, "action_item_id": item.id, "reason": reason},
+        entity_id=ref.document_id, audit_session_id=item.audit_session_id if item else None,
+        payload={"action": "DOCUMENT_VIEW", "document": ref, "action_item_id": item_id, "reason": reason},
     )  # fmt: skip
     return AccessDenied(reason)
 
@@ -91,19 +93,16 @@ def open_document_file(
     ref: DocRef,
     files_dir: Path | None,
 ) -> DocumentFile:
+    try:
+        ensure_search_grant(actor)
+    except AclDenied as exc:
+        raise _deny(session, actor, None, action_item_id, ref, f"ACTOR_NOT_REGISTERED: {exc}") from exc
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
     doc = session.get(Document, ref.document_id)
-    if doc is None:
-        raise NotFound(f"문서 {ref.document_id}이(가) 없습니다")
-
-    try:
-        allowed = search_allowed_document_ids(session, actor, item)
-    except AclDenied as exc:
-        raise _deny(session, actor, item, ref, f"ACTOR_NOT_REGISTERED: {exc}") from exc
-    if doc.id not in allowed:
-        raise _deny(session, actor, item, ref, "OUTSIDE_ACL_SCOPE")
+    if doc is None or doc.id not in search_allowed_document_ids(session, actor, item):
+        raise _deny(session, actor, item, item.id, ref, "OUTSIDE_ACL_SCOPE")  # 없는 문서도 같은 응답
 
     if ref.version != doc.version:
         raise VersionMismatch(f"요청 버전 {ref.version}이(가) 등록 버전 {doc.version}과 다릅니다")
