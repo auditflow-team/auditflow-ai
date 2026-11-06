@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.db.models import ActionItem, AuditRequest, AuditSession, Document, ErrorTicket
 from app.governance.audit_trail import ActorContext
 from app.governance.evidence import select_evidence, submit_evidence
+from app.governance.presentation import present_document
 from app.governance.release_gate import (
     DocRef as GateRef,
     ReasonCode,
@@ -162,6 +163,26 @@ def test_with_real_parser_no_fail_document_reaches_release(migrated_db, real_pag
         unavailable = s.scalars(select(ErrorTicket).where(ErrorTicket.rule_id.in_(["CTX-00", "CTX-NA"]))).all()
     assert {k for k, item in run["items"].items() if item in missing} == {"DOC-025", "DOC-041", "DOC-078"}
     assert unavailable == []  # 109건 모두 본문을 받아 검사함 (파서 오류·미연결 없음)
+
+
+def test_with_real_parser_front_room_presents_only_pass_documents(migrated_db, real_page_source):
+    # Front Room 문서 제시(§5-G)도 외부 공개 경로: 109건 모두 제시를 시도해 FAIL 문서가 하나도 나가지 않는지 확인
+    run = _run_pipeline(migrated_db, page_source=real_page_source)
+    labels = _labels()
+    presented, refused = set(), {}
+    for key, ref in _all_refs(run).items():
+        try:
+            with Session(migrated_db) as s, s.begin():
+                f = present_document(s, actor=EXPORTER, audit_session_id=run["session_id"],
+                                     action_item_id=run["items"][key], ref=ref, files_dir=DUMMY_DIR)  # fmt: skip
+            assert f.content and f.document == ref
+            presented.add(key)
+        except Exception as exc:  # 상태(AUDIT_READY 아님)·Release Gate 등 어떤 이유로든 제시 안 됨
+            refused[key] = type(exc).__name__
+    fail_docs = {k for k, v in labels.items() if v["expected"] == "FAIL"}
+    assert presented & fail_docs == set(), f"FAIL 문서가 Front Room에서 제시됨: {sorted(presented & fail_docs)}"
+    assert presented == {k for k, v in labels.items() if v["expected"] == "PASS"}  # 과잉 차단 없음
+    assert set(refused.values()) == {"InvalidStateTransition"}  # FAIL 문서는 AUDIT_READY에 오지 못해 막힘
 
 
 def test_blocked_documents_have_ticket_with_expected_code(migrated_db):
