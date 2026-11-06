@@ -96,3 +96,33 @@ with Session(engine) as s, s.begin():
 | 다른 감사 세션의 승인 | 공개되지 않습니다 |
 
 참고: QA가 절차를 무시하고 Rule Engine에서 FAIL인 문서를 승인하면, 공개 구분이 '내부·감사 공개 가능'인 한 Gate는 막지 않습니다. 공개 승인의 전제 조건을 둘지는 §4의 TBD("승인 전제 조건")입니다.
+
+## 6. Front Room 문서 제시 API (contracts §5-G)
+
+> 코드: `backend/app/governance/presentation.py`, 라우터 `backend/app/api/governance.py` · 테스트: `tests/backend/api/test_document_presentation_api.py`, `tests/backend/db/test_release_safety_e2e.py`
+
+Front Room에서 감독관에게 PDF를 보여주는 것도 외부 공개입니다. Front Room 화면(유수환)은 Release Gate를 직접 부르지 않고 이 API만 부릅니다. **요청마다** Release Gate를 다시 판정합니다.
+
+```
+GET /api/v1/document-presentations/{document_id}/file?audit_session_id=&action_item_id=&version=&sha256=   (경로 PROPOSED)
+헤더: X-Actor-Id, X-Actor-Role (MOCK)
+```
+
+| 순서 | 확인 | 실패 시 |
+|---|---|---|
+| 1 | 요청 주체 헤더 | 403 `ACCESS_DENIED` |
+| 2 | Action Item이 있고 요청한 감사 세션의 것 | 404 `NOT_FOUND` / 422 `VALIDATION_ERROR` |
+| 3 | Action Item이 `AUDIT_READY` — PROPOSED | 409 `INVALID_STATE_TRANSITION` |
+| 4 | 문서가 그 Action Item에 **제출된 증빙**(DocRef 일치) — PROPOSED | 403, `reason: NOT_SUBMITTED_EVIDENCE` |
+| 5 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` | 503 `FILE_UNAVAILABLE` |
+| 6 | Release Gate 재판정(파일 해시 포함, `RELEASE_GATE_EVALUATED` 기록) | 403, `reason` = §5-C 제외 사유(`NOT_APPROVED`, `APPROVAL_REVOKED`, `ACL_DENIED`, `VERSION_MISMATCH`, `HASH_MISMATCH`) |
+| 7 | 파일 바이트 해시 재확인 → 그 바이트를 보냄 | 409 `HASH_MISMATCH` (판정과 전송 사이에 파일이 바뀐 경우) |
+| 8 | `DOCUMENT_PRESENTED` 기록 (DocRef, Action Item, 보여준 사람) | — |
+
+- 4·6에서 막히면 `ACCESS_DENIED`(`action: DOCUMENT_PRESENT`)와 Gate 판정 기록을 **commit한 뒤** 403을 냅니다.
+- 3번은 Front Room 단계인지 보는 것이지 공개 승인이 아닙니다 (`AUDIT_READY ≠ APPROVED_FOR_RELEASE`, §4.4). 공개 여부는 6번이 정합니다.
+- 4번 이유: 응답이 어떤 증빙에 근거하는지 추적되게 하려고, 그 Action Item에 제출한 증빙만 제시합니다.
+- 브라우저가 같은 URL을 다시 받으면(새로고침 등) 그때마다 다시 판정하고 다시 기록합니다.
+- 내부 열람(`GET /documents/{id}/file`, [acl.md §5](acl.md#5-문서-파일-내부-열람-api))과는 다른 기능입니다. 내부 열람은 공개 승인을 보지 않습니다.
+
+테스트: API 12개. 뮤테이션 7개(Gate 결과 무시, 제출 증빙 확인 끔, AUDIT_READY 확인 끔, 거부 기록 commit 안 함, 제시 기록 안 함, Gate 파일 해시 끔, 세션 일치 확인 끔) 모두 잡힘. 더미 109건 + 실제 파서 E2E: Front Room에서 제시된 문서 = PASS 86건, FAIL 23건은 0건(모두 `AUDIT_READY`에 오지 못해 막힘).
