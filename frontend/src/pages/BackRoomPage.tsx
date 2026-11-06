@@ -7,14 +7,14 @@ import { useActionItems } from "@/features/action-items/hooks";
 import { EvidencePanel } from "@/features/evidence/EvidencePanel";
 import { InternalPdfSearchPanel } from "@/features/search/InternalPdfSearchPanel";
 import { MOCK_SESSION } from "@/mocks";
-
-// 역할 전환 UI·actor 전달 방식은 TBD (contracts §9) → 임시 actor
-const TEMP_ACTOR = { actor_id: "demo-user", role: "TBD", department_code: null };
+import { useCurrentActorOption } from "@/app/actor";
 
 export function BackRoomPage() {
   const { data: items = [] } = useActionItems(MOCK_SESSION.audit_session_id);
   const [actionItemId, setActionItemId] = useState<string | null>(null);
   const selected = items.find((i) => i.id === actionItemId);
+  // [MOCK] 상단 시연용 역할 전환에서 고른 사람·역할 (실제 로그인 아님)
+  const { actor } = useCurrentActorOption();
 
   return (
     <BackRoomFrame
@@ -22,7 +22,7 @@ export function BackRoomPage() {
         audit_session_id: MOCK_SESSION.audit_session_id,
         department_code: selected?.department_codes[0] ?? null,
         action_item_id: actionItemId,
-        actor: TEMP_ACTOR,
+        actor,
       }}
       actionList={
         <div className="space-y-2 p-3">

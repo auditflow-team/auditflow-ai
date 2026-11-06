@@ -1,20 +1,21 @@
 // Action Item API (제공: 유수환, contracts §3). 경로는 PROPOSED.
-import { apiFetch, apiList } from "@/shared/api/client";
-import type { ActionItem, ScopeField } from "@/shared/contracts";
+import { apiFetch } from "@/shared/api/client";
+import type { ActionItem, ListResponse, ScopeField } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
 import { mockServer } from "@/mocks/server.mock";
+import { jsonActorHeaders } from "@/app/actor";
 
 export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>;
 
 export async function listActionItems(audit_session_id: string): Promise<ActionItem[]> {
   if (USE_MOCK) return mockServer.listActionItems();
-  return (await apiList<ActionItem>(`/action-items?audit_session_id=${audit_session_id}`)).items;
+  return (await apiFetch<ListResponse<ActionItem>>(`/action-items?audit_session_id=${audit_session_id}&limit=50&offset=0`, { headers: jsonActorHeaders() })).items;
 }
 
 /** DRAFT 수정 → 서버가 ACTION_ITEM_EDITED 기록 */
 export async function updateActionItem(id: string, patch: ActionItemPatch): Promise<ActionItem> {
   if (USE_MOCK) return mockServer.updateActionItem(id, patch);
-  return apiFetch(`/action-items/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+  return apiFetch(`/action-items/${id}`, { method: "PATCH", headers: jsonActorHeaders(), body: JSON.stringify(patch) });
 }
 
 /**
@@ -23,11 +24,11 @@ export async function updateActionItem(id: string, patch: ActionItemPatch): Prom
  */
 export async function confirmActionItem(id: string, unrestricted_scope_fields: ScopeField[]): Promise<ActionItem> {
   if (USE_MOCK) return mockServer.confirmActionItem(id, unrestricted_scope_fields);
-  return apiFetch(`/action-items/${id}/confirm`, { method: "POST", body: JSON.stringify({ unrestricted_scope_fields }) });
+  return apiFetch(`/action-items/${id}/confirm`, { method: "POST", headers: jsonActorHeaders(), body: JSON.stringify({ unrestricted_scope_fields }) });
 }
 
 /** 수동 추가 (source: MANUAL) */
 export async function addManualActionItem(audit_request_id: string): Promise<ActionItem> {
   if (USE_MOCK) return mockServer.addManualActionItem(audit_request_id);
-  return apiFetch(`/action-items`, { method: "POST", body: JSON.stringify({ audit_request_id, source: "MANUAL" }) });
+  return apiFetch(`/action-items`, { method: "POST", headers: jsonActorHeaders(), body: JSON.stringify({ audit_request_id, source: "MANUAL" }) });
 }

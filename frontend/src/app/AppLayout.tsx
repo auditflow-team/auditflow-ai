@@ -5,6 +5,7 @@ import { MOCK_SESSION } from "@/mocks";
 import { RoomStatusBar } from "@/features/room-status/RoomStatusBar";
 import { cn } from "@/shared/lib/utils";
 import { SimulationBanner } from "./SimulationBanner";
+import { RoleSwitcher } from "./RoleSwitcher";
 
 const NAV = [
   { to: "/front-room", label: "Front Room", icon: MessagesSquare },
@@ -44,6 +45,7 @@ export function AppLayout() {
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
+          <RoleSwitcher />
           <main className="min-h-0 flex-1 overflow-auto p-6">
             <Outlet />
           </main>
