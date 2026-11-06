@@ -2,10 +2,13 @@
 
 from collections import Counter
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import re
 
 from openpyxl import load_workbook
+
+OPTIONAL_COLUMNS = ("query_type", "metadata_filters")  # parsed for dev rows only
 
 
 @dataclass(frozen=True)
@@ -14,6 +17,20 @@ class GoldQuery:
     query: str
     relevant_documents: frozenset[str]
     split: str = "dev"
+    query_type: str | None = None
+    # Raw Gold label as sorted (key, value) pairs; None = column absent/blank, () = "{}".
+    # Mapping to the search scope is the evaluator's job.
+    metadata_filters: tuple[tuple[str, str], ...] | None = None
+
+
+def _parse_filters(raw) -> tuple[tuple[str, str], ...] | None:
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return None
+    value = json.loads(raw) if isinstance(raw, str) else raw
+    if not isinstance(value, dict) or any(
+            not isinstance(k, str) or not isinstance(v, str) for k, v in value.items()):
+        raise ValueError("metadata_filters must be a JSON object of strings")
+    return tuple(sorted(value.items()))
 
 
 @dataclass(frozen=True)
@@ -33,6 +50,11 @@ def load_dev_gold(path: Path, expected_counts: dict | None = None) -> DevGold:
             if any(header.count(name) != 1 for name in required):
                 raise ValueError("Missing/duplicate Gold Set column")
             columns = {name: header.index(name) for name in required}
+            for name in OPTIONAL_COLUMNS:
+                if header.count(name) > 1:
+                    raise ValueError("Duplicate Gold Set column")
+                if name in header:
+                    columns[name] = header.index(name)
             counts, ids, queries = Counter(), set(), []
             for row in rows:
                 if not any(row):
@@ -55,7 +77,9 @@ def load_dev_gold(path: Path, expected_counts: dict | None = None) -> DevGold:
                 relevant = frozenset(part.strip() for part in str(raw or "").split("|") if part.strip())
                 if any(not re.fullmatch(r"DOC-\d{3}", doc) for doc in relevant):
                     raise ValueError("Invalid document relevance label")
-                queries.append(GoldQuery(query_id, query, relevant))
+                optional = {name: row[columns[name]] if name in columns else None for name in OPTIONAL_COLUMNS}
+                queries.append(GoldQuery(query_id, query, relevant, query_type=optional["query_type"],
+                                         metadata_filters=_parse_filters(optional["metadata_filters"])))
             if dict(counts) != expected_counts:
                 raise ValueError(f"Unexpected Gold split counts: {dict(counts)}")
             return DevGold(tuple(queries), dict(counts))
