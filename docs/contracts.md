@@ -84,8 +84,9 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `QA` | QA | 공개 승인·무효화 |
 | `SCHEDULER` | 일정 담당자 | 일정 배치 |
 | `QA_HEAD` | QA Head | 감사 종료 |
+| `ADMIN` | 서버 관리자 | 인원 등록·수정·비활성화, 기본 담당자 표 수정만. 문서 열람·검색·업무 행동 권한 없음 (2026-11-06 합의, [제안 문서](proposal-people-registry.md)) |
 
-- 한 사람은 인원 등록표(§3.1 배정 규칙)에 여러 역할을 가질 수 있고, 요청의 `role`은 그중 **지금 행동하는 1개**입니다. 서버는 요청의 `role`이 그 사람의 등록 역할에 있는지 대조합니다 (신예림).
+- 한 사람은 인원 등록표(§3.1 배정 규칙)에 여러 역할을 가질 수 있고, 요청의 `role`은 그중 **지금 행동하는 1개**입니다. 서버는 모든 API 앞의 공통 확인 함수에서 미등록·비활성이거나 요청의 `role`이 그 사람의 등록 역할에 없으면 403 `ACCESS_DENIED`로 거부합니다 (fail-closed, 신예림, 2026-11-06 합의 [제안 문서](proposal-people-registry.md)).
 - **역할 값은 업무 행동 권한에만 씁니다. 문서 검색 권한은 역할 값과 따로 정의**합니다 (§5-A 권한, 최윤지 조건).
 - 역할 전환 UI와, 서버에 actor를 전달하는 방식은 **TBD**입니다. 지금 API는 actor를 헤더로 받는 Mock이라([api.md §5](api.md#5-요청-주체-mock)) 역할 확인은 **시뮬레이션 수준**입니다.
 
@@ -129,6 +130,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
 | **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G, `GET /api/v1/document-presentations/{document_id}/file`) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
 | Front Room 결과 기록·조회 (§5-H) | 유수환 (PROPOSED) | Front Room, Command Center | 유수환 |
+| 인원 관리·기본 담당자 표 (`/api/v1/people...`, `/api/v1/default-assignees...`, PROPOSED 경로) — [제안 문서](proposal-people-registry.md) | 유수환 | 관리자 도구(MVP는 `/docs`) | 유수환 (`ADMIN`만) + 공통 확인 함수(신예림) |
 | QA Head 감사 종료 | 신예림 (PROPOSED) | 종료 UI(유수환) | 신예림 |
 | ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
 | Audit Trail 조회 | 신예림 | Command Center 등 | 신예림 |
@@ -148,6 +150,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `department_codes` | string[] | 부서 매핑 결과. **`ASSIGNED`부터 항상 1개** (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P1). 배열 형식은 유지 |
 | `assignee_id` | string \| null | 담당자 (`actor_id`와 같은 형식). **`ASSIGNED`부터 필수** (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3) |
 | `reviewer_id` | string \| null | 책임자. **`ASSIGNED`부터 필수**, `assignee_id`와 같을 수 없음 (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3) |
+| `needs_reassignment` | boolean (읽기 전용) | 담당자나 책임자가 비활성이면 `true`. 저장하지 않고 **조회할 때 계산**합니다. 상태값이 아닙니다 (2026-11-06 합의, [제안 문서](proposal-people-registry.md) §4) |
 | `source` | `LLM` \| `MANUAL` | 생성 출처 |
 | `product_code`, `lot_code`, `change_number` | string \| null | 검증·검색 범위 (2026-11-05 세 명 합의). Action Item 추출 단계에서 요청문으로 채우고, 확인 화면에서 수정합니다. |
 
@@ -162,11 +165,13 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - 확인 화면에서 다른 부서의 증빙 코드를 같은 Action Item에 넣으면 저장하지 않습니다 (422). 새 Action Item으로 추가합니다.
 - 부서 매핑은 **누가 자료를 모으는지**만 정합니다. 문서의 소유 부서와 비교하지 않고, 검색 권한에도 쓰지 않습니다 (§5-A 권한).
 
-**담당자·책임자 배정** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3·P4·P5)
-- 인원 등록표는 `backend/app/master_data.py`처럼 **Python 모듈**로 둡니다 (내용 유수환, 형식 신예림과 합의). 필드: `person_id`(= `actor_id`), `name`, `department_code`, `roles`(§1 역할 값, 여러 개 가능), `reviewer_id`(이 사람이 담당자일 때의 책임자), `backup_id`(선택).
-- 확정 → 부서 매핑 → 그 부서의 기본 담당자와 그 담당자의 등록 책임자를 배정 → `ASSIGNED`. 배정할 때 **값을 Action Item에 그대로 저장**하므로, 나중에 등록표가 바뀌어도 이미 배정된 Action Item은 바뀌지 않습니다.
+**담당자·책임자 배정** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3·P4·P5, 인원 등록표는 [제안 문서](proposal-people-registry.md)로 변경)
+- 인원 등록표는 **DB `people` 테이블**에 두고, `ADMIN`이 관리자 API로 등록·수정·비활성화합니다 (삭제 없음). 필드: `person_id`(= `actor_id`), `name`, `department_code`, `roles`(§1 역할 값, 여러 개 가능), `reviewer_id`(이 사람이 담당자일 때의 책임자, 본인 불가), `backup_id`(선택), `active`, `row_version`. 기본 담당자는 DB `default_assignees`(증빙 코드 → 담당자 1명)이며 역시 `ADMIN`만 고칩니다. 내용은 유수환, 마이그레이션은 신예림.
+- 확정 → 부서 매핑 → 증빙 코드의 기본 담당자와 그 담당자의 등록 책임자를 배정 → `ASSIGNED`. 기본 담당자가 비활성이면 자동으로 다른 사람을 배정하지 않고 409 `DEFAULT_ASSIGNEE_UNAVAILABLE`. 배정할 때 **값을 Action Item에 그대로 저장**하므로, 나중에 등록표가 바뀌어도 이미 배정된 Action Item은 바뀌지 않습니다.
 - `ASSIGNED` 전이 시 담당자·책임자 필수와 자기 검토 금지(`assignee_id ≠ reviewer_id`)는 **서버 검사 + DB CHECK 제약**으로 겁니다 (신예림).
 - **담당자 변경**: 현재 담당자 본인(`actor_id == assignee_id`)만, `ASSIGNED`·`COLLECTING`에서만 할 수 있습니다. 책임자는 새 담당자의 등록 책임자로 자동으로 바뀝니다. `ASSIGNEE_CHANGED`를 기록합니다 (§6.1). 다른 부서 사람으로 바꾸는 경우는 TBD (§9).
+- **비활성 인원 재배정** (2026-11-06 합의, [제안 문서](proposal-people-registry.md) §4): 담당자나 책임자가 비활성이면 그 사람은 행동할 수 없고, 이때만 `BACK_ROOM_LEAD`가 재배정합니다(서버가 비활성 여부 확인). 책임자만 비활성이면 담당자는 그대로 두고 책임자를 담당자의 현재 등록 책임자로 다시 지정합니다. 모두 `ASSIGNEE_CHANGED`(사유 포함).
+- 다른 사람의 `reviewer_id`·`backup_id`이거나 기본 담당자인 사람은 비활성화할 수 없습니다 (422 `PERSON_IN_USE`, 먼저 바꾼 뒤 비활성화). 관리자 API 수정은 `row_version`이 다르면 409 `ROW_VERSION_CONFLICT`.
 
 ### 3.2 공개 승인
 
@@ -240,6 +245,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `HASH_MISMATCH` | 해시 불일치 (§3.2, §5-C) |
 | `NOT_APPROVED`, `APPROVAL_REVOKED`, `VERSION_MISMATCH`, `ACL_DENIED` | Release Gate 제외 사유 (§5-C) |
 | `NOTHING_TO_EXPORT` | 공개 가능한 문서가 없음 (§7) |
+| `PERSON_IN_USE`, `ROW_VERSION_CONFLICT`, `DEFAULT_ASSIGNEE_UNAVAILABLE` | 인원 관리·배정 (§3.1, [제안 문서](proposal-people-registry.md)) |
 
 ---
 
@@ -381,6 +387,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 파일 열람 | `DOCUMENT_VIEWED`, `ACCESS_DENIED` | 신예림 |
 | Front Room 제시 | `DOCUMENT_PRESENTED`(DocRef, Action Item, 보여준 사람) — '문서 제시' API가 기록, 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7 | 신예림 |
 | Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, 기록자, 메모) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
+| 인원 관리 | `PERSON_REGISTERED`, `PERSON_UPDATED`, `PERSON_DEACTIVATED`(변경 전·후 값), `DEFAULT_ASSIGNEE_CHANGED`(증빙 코드, 이전·새 담당자) — 2026-11-06 합의, [제안 문서](proposal-people-registry.md). 이름 코드 등록은 신예림 | 유수환 (관리자 API) |
 | 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED` | TBD / 신예림 |
 | 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` | 최윤지 |
 
@@ -443,6 +450,8 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | EvidenceSelection | `action_item_id`, `document`(DocRef), 선택 상태 |
 | ErrorTicket | `id`, `action_item_id`, `error_code`, `status` |
 | ReleaseApproval | `document`(DocRef), `status`(`ACTIVE`/`REVOKED`) |
+| Person | `person_id`, `name`, `department_code`, `roles`, `reviewer_id`, `backup_id`, `active`, `row_version` (§3.1) |
+| DefaultAssignee | `evidence_type_code`, `person_id` (§3.1) |
 | FrontRoomResult | `action_item_id`, `result`(§5-H), `recorded_by`, `recorded_at` — 이력 (덮어쓰지 않음) |
 | AuditEvent | §6.2 |
 

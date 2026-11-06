@@ -72,6 +72,8 @@
 
 ### P4. 인원 등록표 (마스터 데이터에 추가)
 
+> **변경 (2026-11-06):** Python 모듈 대신 DB `people`·`default_assignees` + 관리자(`ADMIN`) 등록으로 바뀌었습니다 → [proposal-people-registry.md](proposal-people-registry.md). 필드와 "배정 값은 Action Item에 저장" 규칙은 그대로입니다.
+
 내용은 유수환, 형식은 신예림과 합의합니다.
 
 **합의 (신예림, 2026-11-06)**: 등록표는 `backend/app/master_data.py`처럼 **Python 모듈**로 둡니다. 배정할 때 담당자·책임자 값을 **Action Item에 그대로 저장**합니다 (나중에 등록표가 바뀌어도 이미 배정된 Action Item은 바뀌지 않음).
