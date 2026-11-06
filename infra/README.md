@@ -73,6 +73,44 @@ print(d, d.is_dir(), len(pdfs), 'PDF', all(p.read_bytes()[:5] == b'%PDF-' for p 
 #    끝나면 run이 만든 네트워크 auditflow-dev_default는 `docker network rm auditflow-dev_default`로 지움
 ```
 
+## 검색 런타임 (backend 컨테이너)
+
+`backend/app/search/runtime.py`(PR #83)가 컨테이너 안에서 동작하도록 이미지와 설정을 갖췄습니다. **검색 라우터는 아직 `app.main`에 등록되지 않아 `/api/v1/search`는 열리지 않습니다.**
+
+| 항목 | 내용 |
+|---|---|
+| 코드 | `ai/`(테스트 제외)를 `/app/ai`에 복사 — `backend/app/search/__init__.py`가 import 경로에 넣는 위치 |
+| 패키지 | `infra/requirements-search.txt` (PR #73·#83 CPU 검증 버전으로 고정): `torch==2.11.0`(PyTorch CPU 인덱스, `+cpu`), `transformers==5.22.1`, `sentence-transformers==5.7.0`, `numpy==2.5.4`, `pymupdf==2.1`, `huggingface_hub==2.4.0`, `tokenizers==0.23.3`, `safetensors==0.8.0`, `pgvector==0.5.1`. torch를 먼저 CPU 인덱스에서 설치해 CUDA 빌드가 들어오지 않게 함 |
+| 모델 가중치 | **이미지·Git에 넣지 않습니다.** 호스트 Hugging Face hub 캐시(`models--BAAI--bge-m3`, revision `5617a9f6…`)를 `/models/hf`에 **읽기 전용**으로 마운트하고 `HF_HUB_CACHE=/models/hf`, `HF_HUB_OFFLINE=1`로 오프라인 로드. 호스트 경로는 `infra/.env`의 `SEARCH_MODEL_CACHE_DIR` (기본 `../hf_cache` = 저장소 최상위 `hf_cache/`) |
+| 코퍼스 설정 | `SEARCH_CORPUS_MODEL_TAG`(기본: STEP 1 structure 코퍼스 저장 태그 `…:a294c9f1611c0820`), `SEARCH_CORPUS_CHUNKER_VERSION`(기본 `structure-v1-800`). 실행 중 CPU 인코더 태그(`…:dee1435dec11f33f`)가 아니라 **저장된 태그**입니다 (PR #73·#75) |
+| 실패 시 | 캐시가 없거나 비어 있음, 설정 누락, 인코더-코퍼스 비호환 → **검색만** 503 `SEARCH_NOT_CONFIGURED`. 다른 API는 영향 없음 |
+| 이미지 크기 | 347 MB → **2.37 GB** (torch·transformers 등) |
+
+### 확인 방법 (DB를 띄우지 않음)
+
+```bash
+docker compose -f infra/docker-compose.yml --env-file infra/.env build migrate
+# 일회용 backend 컨테이너에서 모델 로드 + 질의 1건 (db·migrate 미기동, DB 접속 없음)
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm --no-deps -T backend python -c "
+import sys; sys.path.insert(0, '/app/backend'); import app.search.runtime as rt
+p = rt.build_search_runtime(); v = p.encoder.encode_query('변경 승인 기록')
+print(p.encoder.spec.device, p.encoder.spec.revision, v.shape)"
+docker network rm auditflow-dev_default   # run이 만든 네트워크 정리
+```
+
+### 측정 (2026-11-06, Windows 11 + Docker Desktop, 컨테이너 22 vCPU·메모리 제한 없음, 각 1회)
+
+| 항목 | 결과 |
+|---|---|
+| 필수 모듈 import (`app.search.runtime`, `rag_service.*`, `pdf_parser`) | 성공, 0.35초. torch `2.11.0+cpu`, CUDA 없음, torch 스레드 11 |
+| 런타임 생성 = BGE-M3 로드 (읽기 전용 캐시, 오프라인) | **8.53초 / 8.57초** (빌드 직후 첫 실행 / 두 번째 실행) |
+| 메모리 (프로세스 최대 RSS) | 모델 로드 전 274 MB → 로드 후 **1,999 MB** → 코퍼스 1,393청크 + 페이지 캐시 적재 후 **2,219 MB** |
+| 질의 1건 임베딩 | 51–65 ms |
+| 실험 DB(읽기 전용, `host.docker.internal`)로 컨테이너 안 실제 검색 | Gold dev 30문항 `val-1` Top 5 **30/30 오프라인과 동일**, 모든 hit에 DocRef·page·snippet. `demo-limited` 제한·내부 문서 0건(27/30, ACL로 인한 기존과 같은 차이). 미등록 사용자 403. 첫 검색 5.2초(코퍼스 적재 + 호환성 probe), 이후 p50 218 ms / p95 353 ms (처음 나온 PDF 파싱 포함) |
+
+- **진짜 cold start는 미측정**입니다. 위 "첫 실행"은 빌드 직후이며 호스트·Docker VM 파일 캐시가 데워져 있었을 수 있습니다 (재부팅 직후 첫 로드는 재지 않음).
+- **개발 DB(`auditflow-dev_pgdata`)로는 확인하지 않았습니다.** 개발 DB에는 아직 청크·Action Item이 없고(적재 전), 이번 작업에서 DB를 기동·마이그레이션하지 않았습니다. 컨테이너 안 코퍼스·호환성·페이지 경로는 STEP 1 실험 DB를 읽기 전용으로 연결해 확인했습니다.
+
 ## 검증 상태 (2026-11-06)
 - `docker compose ... config --quiet` 통과, 필수 변수가 비면 실행 거부 확인
 - `docker compose ... build migrate`로 backend 이미지 빌드 성공
@@ -88,9 +126,9 @@ print(d, d.is_dir(), len(pdfs), 'PDF', all(p.read_bytes()[:5] == b'%PDF-' for p 
 
 | 항목 | 상태 |
 |---|---|
-| **검색 API** | `POST /api/v1/search` 라우터는 **아직 `backend/app/main.py`에 등록되지 않아** 이 구성에서 제공되지 않습니다 (검색 런타임 미연결) |
-| AI 서비스 컨테이너 | **넣지 않았습니다.** ML 실행 환경은 ADR-011 초안(`ai/rag_service/ADR-011-draft.md`, 별도 AI 컨테이너 권고) 합의 후 추가합니다. backend 이미지에는 `ai/`를 넣지 않았습니다 |
-| PDF 본문 검사 연결 | `PARSED_PAGES_DIR`를 설정하지 않아 증빙 제출 시 본문 검사는 미연결(POTENTIAL_GAP 경고)입니다. 이미지에 `ai/`(파서)가 없어 설정해도 동작하지 않습니다. 본문 출처(`document_pages` DB / JSON 폴더)는 미결정 |
+| **검색 API** | 검색 런타임은 이미지에서 동작하지만 `POST /api/v1/search` 라우터는 **아직 `backend/app/main.py`에 등록되지 않아** 제공되지 않습니다. 개발 DB에 문서·청크·Action Item도 아직 없습니다 |
+| AI 서비스 컨테이너 | **넣지 않았습니다.** 질의 인코더는 backend 프로세스 안에서 CPU로 실행합니다 (ADR-011 초안의 대안 A, 임시. 권고안은 별도 AI 컨테이너). backend 메모리가 약 2 GB 늘어납니다 |
+| PDF 본문 검사 연결 | `PARSED_PAGES_DIR`를 설정하지 않아 증빙 제출 시 본문 검사는 미연결(POTENTIAL_GAP 경고)입니다. 검색의 페이지는 임시 Page Source(`ai/rag_service/pages.py`, PDF를 메모리에서 파싱)를 씁니다. 본문 최종 출처(`document_pages` DB)는 미결정 |
 | PDF 파일 | 이미지에 들어간 합성 PDF만 씁니다. 업로드·외부 저장소는 없습니다 |
 | frontend 의존성 | `frontend/package-lock.json`은 #61로 추가됐지만, 이 구성의 `frontend`는 아직 `npm install --no-package-lock`으로 설치합니다 (`npm ci` 전환은 후속) |
 | 운영 배포 | 대상 아님. 개발 서버(uvicorn·Vite)와 로컬 전용 포트 공개만 다룹니다 |
