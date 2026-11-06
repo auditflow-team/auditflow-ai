@@ -37,6 +37,7 @@ export interface Selection {
   attached_manually: boolean;
   exclusion_reason: string | null;
   selected_by: string;
+  title: string | null; // 문서 제목 (표시용)
 }
 
 export interface Ticket {
@@ -98,7 +99,7 @@ export interface ReleaseApproval {
 export type TicketPage = ListResponse<Ticket>;
 export type QaPage = ListResponse<QaReviewItem>;
 
-/** [MOCK] 검색 패널(최윤지) 연결 전, 그 자리를 흉내 내는 검색 결과. 계약의 EvidenceCandidate + 표시용 doc_key */
+/** [MOCK] 검색 패널(최윤지)이 실제 검색 API 연결 전까지 쓰는 검색 결과. 계약의 EvidenceCandidate + 표시용 doc_key */
 export interface MockSearchResult extends EvidenceCandidate {
   doc_key: string;
 }

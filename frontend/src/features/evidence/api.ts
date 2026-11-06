@@ -14,8 +14,8 @@ const post = <T,>(path: string, actor: ActorContext, body: unknown) =>
   apiFetch<T>(path, { method: "POST", headers: actorHeaders(actor), body: JSON.stringify(body) });
 
 /**
- * [MOCK] 검색 패널(최윤지) 연결 전 그 자리를 흉내 내는 검색 결과.
- * 실제 증빙 후보는 검색 패널이 Back Room context의 addCandidate로 넘깁니다 (contracts §5-E).
+ * [MOCK] 검색 패널(최윤지, features/search/SearchPanel.tsx)이 실제 검색 API 연결 전까지 쓰는 MOCK 검색 결과.
+ * 증빙 패널은 쓰지 않습니다. 증빙 후보는 검색 패널이 Back Room context의 addCandidate로 넘깁니다 (contracts §5-E).
  */
 export async function listMockSearchResults(actionItemId: string): Promise<MockSearchResult[]> {
   return USE_MOCK ? evidenceMock.searchResults(actionItemId) : [];
