@@ -288,7 +288,9 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 틀이 패널에 주는 데이터 | `audit_session_id`, 현재 `department_code`, 현재 `action_item_id`, 현재 actor(역할) |
 | 검색 → 증빙 패널로 넘기는 후보 | `document`(DocRef), `title`, `relevance_score`(표시용) |
 | 조건 | 후보로 넘겨도 **선택된 증빙이 아님**. 증빙 패널에서 선택해야 증빙이 됨 — CONFIRMED. 각 패널은 자기 담당 API를 호출하고, 권한 검사는 그 API 담당자가 함 |
-| 자율 | 전달 방식(Context, props, 상태 관리 등), 컴포넌트 구조, 화면 배치. 세 명이 구현할 때 정함 |
+| 전달 방식 | **CONFIRMED (2026-11-06 유수환·최윤지·신예림 합의)**. 틀이 제공하는 React Context(`useBackRoomContext()`, `frontend/src/features/back-room-frame/BackRoomContext.ts`)에 위 값과 함께 `candidates: EvidenceCandidate[]`, `addCandidate(c)`, `removeCandidate(document)`를 둡니다. 아래 "후보 규칙" 참고 |
+| 후보 규칙 | ① 검색 패널은 Top 5를 보여 주고, 결과마다 **"후보로 보내기"를 눌렀을 때만** `addCandidate` — 검색 결과 전체를 자동으로 넘기지 않음 ② 같은 DocRef(`document_id`·`version`·`sha256`)는 한 번만 추가 ③ `removeCandidate`는 **아직 증빙으로 등록되지 않은 후보**를 목록에서만 뺌. 등록된 증빙을 빼는 것은 증빙 패널의 제외 API(`EVIDENCE_EXCLUDED`) ④ Action Item을 바꾸면 틀이 후보 목록을 비우고, 증빙 패널도 화면 상태를 초기화 ⑤ `relevance_score`는 표시·정렬 전용 — 증빙 선택 API로 보내지 않음(보내면 422) ⑥ 실제 등록 전까지는 후보 상태로만 유지 (화면 메모리, 새로고침하면 사라짐) |
+| 자율 | 컴포넌트 구조, 화면 배치, 각 패널 안의 상태 관리 |
 
 ### F. PDF 파서 → 검색 · Context Checker — CONFIRMED (2026-11-05 최윤지·신예림 합의)
 

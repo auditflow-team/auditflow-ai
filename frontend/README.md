@@ -53,7 +53,20 @@ frontend/
 />
 ```
 
-패널 안에서는 `useBackRoomContext()`로 `audit_session_id`, `department_code`, `action_item_id`, `actor`를 받습니다 (contracts §5-E, 전달 방식 PROPOSED).
+패널 안에서는 `useBackRoomContext()`로 `audit_session_id`, `department_code`, `action_item_id`, `actor`와 **증빙 후보**를 받습니다 (contracts §5-E, 전달 방식 2026-11-06 합의).
+
+```tsx
+const { action_item_id, candidates, addCandidate, removeCandidate } = useBackRoomContext();
+
+// 검색 패널 (최윤지): 결과마다 "후보로 보내기"를 눌렀을 때만
+addCandidate({ document: hit.document, title: hit.title, relevance_score: hit.relevance_score }); // 같은 DocRef면 false
+
+// 증빙 패널 (신예림): candidates를 보여 주고, 등록 전 후보는 "빼기"
+removeCandidate(candidate.document); // 등록된 증빙은 증빙 제외 API로
+```
+
+- Action Item을 바꾸면 틀이 `candidates`를 비웁니다.
+- `relevance_score`는 표시·정렬 전용입니다. 증빙 선택 API로 보내지 않습니다.
 
 ## 규칙 요약
 
