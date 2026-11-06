@@ -12,13 +12,14 @@ from datetime import date
 
 import numpy as np
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document
 from app.governance.acl import search_allowed_document_ids
 from app.governance.audit_trail import ActorContext
-from app.search.service import SearchForbidden, SearchQuery, SearchRuntime, SearchService
+from app.search.service import (SearchForbidden, SearchNotFound, SearchQuery, SearchRuntime, SearchService,
+                                SearchValidationError)
 from rag_service.hits import AclRetriever
 from rag_step2.corpus import Corpus, CorpusChunk, CorpusDocument, DocRef
 
@@ -58,11 +59,12 @@ def world(migrated_db):
     return migrated_db, item_id, session_id, docs, SearchRuntime(cache, pages.get)
 
 
-def _search(world, actor_id, acl=search_allowed_document_ids):
-    engine, item_id, session_id, _, runtime = world
+def _search(world, actor_id, acl=search_allowed_document_ids, item_id=None, session_id=None):
+    engine, real_item_id, real_session_id, _, runtime = world
+    query = SearchQuery(session_id or real_session_id, item_id or real_item_id, "밸리데이션 보고서")
     with Session(engine) as s, s.begin():
-        result = SearchService(acl=acl, runtime=runtime).search(
-            s, ActorContext(actor_id, "ASSIGNEE", "VALIDATION"), SearchQuery(session_id, item_id, "밸리데이션 보고서"))
+        result = SearchService(acl=acl, runtime=runtime).search(s, ActorContext(actor_id, "ASSIGNEE", "VALIDATION"),
+                                                                query)
     return result
 
 
@@ -104,3 +106,30 @@ def test_registered_actor_with_no_allowed_class_gets_empty_hits(world):
     assert _search(world, "demo-user", acl=acl).hits == []
     (event,) = _search_events(engine)
     assert event.payload["hits"] == []
+
+
+@pytest.mark.parametrize("target", ["existing", "missing", "other_session"])
+def test_unregistered_actor_cannot_tell_whether_the_action_item_exists(world, target):
+    kw = {"missing": {"item_id": uuid.uuid4()}, "other_session": {"session_id": uuid.uuid4()}}.get(target, {})
+    with pytest.raises(SearchForbidden) as denied:
+        _search(world, "tester", **kw)
+    with pytest.raises(SearchForbidden) as reference:
+        _search(world, "tester")
+    assert str(denied.value) == str(reference.value)
+    assert _search_events(world[0]) == []
+
+
+def test_registered_actor_still_gets_404_and_422_and_the_placeholder_is_never_added_to_the_session(world):
+    engine, item_id, session_id, _, runtime = world
+    service = SearchService(acl=search_allowed_document_ids, runtime=runtime)
+    actor = ActorContext("demo-limited", "ASSIGNEE", "VALIDATION")
+    with Session(engine) as s:  # no rollback-on-error block: anything added would still be pending here
+        with pytest.raises(SearchNotFound):
+            service.search(s, actor, SearchQuery(session_id, uuid.uuid4(), "밸리데이션 보고서"))
+        assert not s.new and not s.dirty
+        with pytest.raises(SearchValidationError):
+            service.search(s, actor, SearchQuery(uuid.uuid4(), item_id, "밸리데이션 보고서"))
+        assert not s.new and not s.dirty
+    with Session(engine) as s:
+        assert s.scalar(select(func.count()).select_from(ActionItem)) == 1
+    assert _search_events(engine) == []

@@ -268,3 +268,30 @@ def test_bm25_and_dense_candidates_are_masked_before_ranking(mode):
     ranked = RETRIEVER.with_acl({B.ref.document_id}).rank_chunks("CHG-2507 변경 승인 기록", mode,
                                                                  Scope(None, None, None), 50)
     assert ranked and {CORPUS.chunks[p].document.ref for p, _ in ranked} == {B.ref}
+
+
+# ---------- no Action Item existence oracle for denied actors ----------
+
+@pytest.mark.parametrize("case", ["existing", "missing", "other_session", "not_searchable"])
+def test_denied_actor_gets_the_same_403_whether_or_not_the_action_item_exists(case):
+    it = item(status="DRAFT") if case == "not_searchable" else item()
+    kw = {"missing": {"action_item_id": str(uuid.uuid4())},
+          "other_session": {"audit_session_id": str(uuid.uuid4())}}.get(case, {})
+    reference = client(service(item(), acl=search_allowed_document_ids)).post(
+        "/api/v1/search", json=body(item()), headers=HEADERS)
+    r = client(service(it, acl=search_allowed_document_ids)).post("/api/v1/search", json=body(it, **kw),
+                                                                   headers=HEADERS)
+    strip = lambda resp: {k: v for k, v in resp.json()["error"].items() if k != "request_id"}  # request_id is per request
+    assert r.status_code == reference.status_code == 403 and set(r.json()) == {"error"}
+    assert strip(r) == strip(reference)  # same code, message and details in every case
+
+
+def test_acl_decides_on_a_placeholder_when_the_action_item_is_missing_then_404_for_allowed_actors():
+    it, seen = item(), []
+    missing = uuid.uuid4()
+    r = client(service(it, acl=lambda s, a, i: seen.append(i) or frozenset())).post(
+        "/api/v1/search", json=body(it, action_item_id=str(missing)), headers=HEADERS)
+    assert r.status_code == 404
+    (placeholder,) = seen
+    assert placeholder.id == missing and placeholder.audit_session_id == it.audit_session_id
+    assert placeholder.status is None  # not a real row: never passes any status check

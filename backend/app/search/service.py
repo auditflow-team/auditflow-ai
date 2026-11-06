@@ -3,14 +3,19 @@
 Order:
 1. ACL provider missing -> ``SearchUnavailable("ACL_NOT_CONFIGURED")`` **before** any DB read. Never an empty result.
 2. Search runtime missing (corpus, query encoder, page source) -> ``SearchUnavailable("SEARCH_NOT_CONFIGURED")``.
-3. Action Item: not found -> 404, other audit session -> 422, status not ASSIGNED/COLLECTING -> 409.
-4. Scope = the Action Item's product / Lot / change number (contracts §3.1, §5-A; same fields as the Rule Engine).
-5. Allowed documents = the ACL provider (``app.governance.acl.search_allowed_document_ids``, 신예림), decided
-   **before** the corpus is touched and before BM25 / dense ranking:
+3. Allowed documents = the ACL provider (``app.governance.acl.search_allowed_document_ids``, 신예림), decided
+   **before** the Action Item checks of step 4, before the corpus is touched and before BM25 / dense ranking.
+   The ACL runs first so that an actor it denies gets the same 403 whether or not the Action Item exists
+   (no 403/404/422/409 existence oracle). If the Action Item is missing, the ACL receives an unsaved
+   placeholder built from the requested ids (never added to the session); if a future ACL policy denies the
+   placeholder, a registered actor gets 403 instead of 404 (fail-closed).
    - ``AclDenied`` (unregistered actor etc.) -> ``SearchForbidden`` (API 403 ``ACCESS_DENIED``), nothing searched
      or recorded. Never turned into an empty result.
    - an empty set (registered, nothing allowed) -> ``hits=[]`` without touching the corpus (contracts §5-A).
    - anything else that is not a set of UUIDs, or an ACL error -> ``SearchUnavailable("ACL_FAILED")``.
+4. Action Item (only for actors the ACL accepted): not found -> 404, other audit session -> 422, status not
+   ASSIGNED/COLLECTING -> 409.
+5. Scope = the Action Item's product / Lot / change number (contracts §3.1, §5-A; same fields as the Rule Engine).
 6. Retrieval with the allowed set as a mask on both BM25 and dense candidates + hit validation; any corpus /
    encoder / consistency failure -> ``SearchUnavailable("SEARCH_FAILED")``.
 7. ``SEARCH_EXECUTED`` recorded through the Audit Trail interface (payload PROPOSED in contracts §5-A).
@@ -101,6 +106,11 @@ def record_search(session, actor: ActorContext, item, query: SearchQuery, scope:
                           "hits": [h.document for h in hits]})
 
 
+def _placeholder(query: SearchQuery) -> ActionItem:
+    """Unsaved stand-in for a missing Action Item, only so the ACL can decide on the actor. Never added to a session."""
+    return ActionItem(id=query.action_item_id, audit_session_id=query.audit_session_id)
+
+
 class SearchService:
     def __init__(self, acl: AclProvider | None = None, runtime: SearchRuntime | None = None,
                  reader=read_action_item, recorder=record_search):
@@ -114,6 +124,8 @@ class SearchService:
         if not query.query_text.strip():
             raise SearchValidationError("query_text가 비어 있습니다")
         item = self.reader(session, query.action_item_id)
+        # ACL before any Action Item check: a denied actor cannot tell existing from missing Action Items.
+        allowed = self._allowed_documents(session, actor, item if item is not None else _placeholder(query))
         if item is None:
             raise SearchNotFound(f"Action Item {query.action_item_id}이(가) 없습니다")
         if item.audit_session_id != query.audit_session_id:
@@ -121,7 +133,6 @@ class SearchService:
         if item.status not in SEARCHABLE:
             raise SearchInvalidState(f"Action Item이 {item.status} 상태라 검색할 수 없습니다 (ASSIGNED·COLLECTING만 가능)")
         scope = Scope(item.product_code, item.lot_code, item.change_number)
-        allowed = self._allowed_documents(session, actor, item)  # decided before any corpus read / ranking
         try:
             if allowed:
                 retriever, _ = self.runtime.corpus_cache.get()
