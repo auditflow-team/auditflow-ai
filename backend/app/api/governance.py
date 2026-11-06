@@ -20,7 +20,8 @@ from app.api.page_source import get_page_source
 from app.db.enums import ActionItemStatus as AIS
 from app.db.models import ErrorTicket, EvidenceSelection, ReleaseApproval
 from app.governance import evidence, queries, release_gate, rule_engine, state_machine
-from app.governance.audit_trail import ActorContext, to_json_value
+from app.api.errors import ApiError, VALIDATION_ERROR
+from app.governance.audit_trail import ActorContext, EventType, count_events, list_events, to_json_value
 from app.governance.context_checker import PageSource
 
 router = APIRouter(route_class=TransactionalRoute, tags=["governance (신예림)"])
@@ -233,3 +234,46 @@ def revoke_release(
     approval_id: uuid.UUID, body: ReasonIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)
 ) -> dict:
     return _approval_out(release_gate.revoke_release_approval(db, approval_id, actor=actor, reason=body.reason))
+
+
+# ---------- Audit Trail 조회 (contracts §3 "Audit Trail 조회", §6) ----------
+
+
+@router.get("/audit-events")
+def get_audit_events(
+    db: Session = Depends(get_db),
+    audit_session_id: uuid.UUID | None = None,
+    entity_type: str | None = None,
+    entity_id: str | None = None,
+    event_type: list[str] | None = Query(default=None),
+    order: Literal["newest", "oldest"] = "newest",
+    limit: int = 50,
+    offset: int = 0,
+) -> dict:
+    """중요 작업 이력 목록 (읽기 전용, contracts §2 목록 형식). 기록을 바꾸는 경로는 없습니다 (append-only, §6.3).
+
+    역할별 조회 권한은 역할 값이 TBD라 아직 검사하지 않습니다.
+    """
+    if not 1 <= limit <= 500 or offset < 0:
+        raise ApiError(422, VALIDATION_ERROR, "limit은 1~500, offset은 0 이상이어야 합니다")
+    try:
+        types = [EventType(t) for t in event_type] if event_type else None
+    except ValueError as exc:
+        raise ApiError(422, VALIDATION_ERROR, f"contracts §6.1에 없는 이벤트입니다: {exc}") from exc
+    filters = dict(audit_session_id=audit_session_id, entity_type=entity_type, entity_id=entity_id, event_types=types)
+    events = list_events(db, **filters, newest_first=order == "newest", limit=limit, offset=offset)
+    return to_json_value({
+        "items": [
+            {
+                "id": e.id, "event_type": e.event_type,
+                "actor": {"actor_id": e.actor_id, "role": e.actor_role, "department_code": e.actor_department_code},
+                "audit_session_id": e.audit_session_id, "entity_type": e.entity_type, "entity_id": e.entity_id,
+                "payload": e.payload, "occurred_at": e.occurred_at,
+            }
+            for e in events
+        ],
+        "total": count_events(db, **filters),
+        "limit": limit,
+        "offset": offset,
+    })  # fmt: skip
+
