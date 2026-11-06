@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { DocRef } from "@/shared/contracts";
 import { Button } from "@/shared/ui/button";
 import { sameDocRef } from "@/features/back-room-frame/BackRoomContext";
+import { hasCompleteDocRef } from "./docRef";
 
 export interface PdfEvidence {
   title: string;
@@ -14,7 +15,7 @@ export interface PdfEvidence {
  * This is a local UI interface, not a proposed backend response contract. */
 export type PdfAccessResult =
   | { status: "allowed"; document: DocRef; source: { kind: "blob"; blob: Blob } | { kind: "url"; url: string } }
-  | { status: "forbidden" | "not-found" | "unavailable" };
+  | { status: "forbidden" | "not-found" | "unavailable" | "conflict" | "invalid-request" | "error" };
 
 export type ResolvePdf = (document: DocRef, signal: AbortSignal) => Promise<PdfAccessResult>;
 
@@ -47,7 +48,7 @@ export function PdfEvidenceViewer({ evidence, scopeKey, resolvePdf }: Props) {
 }
 
 type ViewerState =
-  | { status: "closed" | "loading" | "forbidden" | "not-found" | "unavailable" | "error" }
+  | { status: "closed" | "loading" | "forbidden" | "not-found" | "unavailable" | "conflict" | "invalid-request" | "error" }
   | { status: "frame-loading" | "ready"; url: string };
 
 function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
@@ -55,14 +56,16 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<ViewerState>({ status: "closed" });
+  const [redacted, setRedacted] = useState(false);
   const [page, setPage] = useState(firstPage(evidence?.page));
   const [pageText, setPageText] = useState(String(page));
   const [pageError, setPageError] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const nativeFrame = useRef<HTMLIFrameElement>(null);
+  const completeRef = hasCompleteDocRef(evidence?.document);
 
   useEffect(() => {
-    if (!open || !evidence || !resolvePdf) return;
+    if (!open || !evidence || !resolvePdf || !hasCompleteDocRef(evidence.document)) return;
     const controller = new AbortController();
     let blobUrl: string | undefined;
     setState({ status: "loading" });
@@ -70,7 +73,11 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
       try {
         const result = await resolvePdf({ ...evidence.document }, controller.signal);
         if (controller.signal.aborted) return;
-        if (result.status !== "allowed") { setState({ status: result.status }); return; }
+        if (result.status !== "allowed") {
+          if (result.status === "forbidden") setRedacted(true);
+          setState({ status: result.status });
+          return;
+        }
         if (!sameDocRef(result.document, evidence.document)) throw new Error("DocRef mismatch");
         let url: string;
         if (result.source.kind === "blob") {
@@ -80,6 +87,7 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
         } else {
           url = authorizedUrl(result.source.url);
         }
+        setRedacted(false);
         setState({ status: "frame-loading", url });
       } catch {
         if (!controller.signal.aborted) setState({ status: "error" });
@@ -115,7 +123,7 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
     return () => { node.removeEventListener("load", loaded); node.removeEventListener("error", failed); };
   }, [open, frame?.url, page]);
   const loading = state.status === "loading" || state.status === "frame-loading";
-  const canRetry = state.status === "error" || state.status === "unavailable";
+  const canRetry = state.status === "error" || state.status === "unavailable" || state.status === "conflict";
   function close() {
     setOpen(false);
     setState({ status: "closed" });
@@ -142,16 +150,19 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
     <section aria-labelledby={heading} className="min-w-0 space-y-3 rounded-xl border border-line bg-surface p-3 sm:p-4">
       <h2 id={heading} className="text-sm font-semibold">PDF 증빙 열람</h2>
       {!evidence ? <p className="text-sm text-muted">검색 결과에서 열람할 문서를 선택하세요.</p> : <>
-        <h3 className="break-words text-sm font-semibold">{evidence.title}</h3>
-        <dl className="grid min-w-0 gap-1 text-xs sm:grid-cols-[auto_1fr] sm:gap-x-3">
-          <dt>문서 ID</dt><dd className="break-all">{evidence.document.document_id}</dd>
-          <dt>버전</dt><dd className="break-all">{evidence.document.version}</dd>
-          <dt>SHA-256</dt><dd className="break-all">{evidence.document.sha256}</dd>
-        </dl>
+        {!redacted && <>
+          <h3 className="break-words text-sm font-semibold">{evidence.title}</h3>
+          <dl className="grid min-w-0 gap-1 text-xs sm:grid-cols-[auto_1fr] sm:gap-x-3">
+            <dt>문서 ID</dt><dd className="break-all">{evidence.document.document_id}</dd>
+            <dt>버전</dt><dd className="break-all">{evidence.document.version}</dd>
+            <dt>SHA-256</dt><dd className="break-all">{evidence.document.sha256}</dd>
+          </dl>
+        </>}
         <p className="text-xs text-muted">열람은 증빙 등록·적격성 판정·공개 승인이 아닙니다. 외부 제시는 별도 승인 절차를 따릅니다.</p>
         {!resolvePdf && <p role="status" className="text-sm text-muted">파일 열람 API와 ACL 연결 전입니다. 지금은 실제 문서를 열 수 없습니다.</p>}
+        {!completeRef && <p role="alert">문서 ID·버전·SHA-256 정보가 없거나 유효하지 않아 열람할 수 없습니다.</p>}
         <div className="flex flex-wrap gap-2">
-          <button ref={trigger} type="button" disabled={!resolvePdf || open}
+          <button ref={trigger} type="button" disabled={!resolvePdf || !completeRef || open}
             className="inline-flex h-9 items-center justify-center rounded-lg bg-navy px-4 text-sm font-medium text-white hover:bg-navy/90 disabled:pointer-events-none disabled:opacity-40" onClick={() => {
             setState({ status: "loading" }); setOpen(true); setAttempt((n) => n + 1);
           }}>PDF 열기</button>
@@ -163,6 +174,8 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
         {loading && <p role="status" className="text-sm text-muted">PDF를 불러오는 중…</p>}
         {state.status === "forbidden" && <p role="alert">이 문서를 열람할 권한이 없습니다. 담당자에게 접근 권한을 확인하세요.</p>}
         {state.status === "not-found" && <p role="alert">문서를 찾을 수 없습니다. 문서 버전과 등록 상태를 확인하세요.</p>}
+        {state.status === "conflict" && <p role="alert">문서 버전 또는 해시가 일치하지 않습니다. 최신 문서 정보를 확인하고 다시 열어 주세요.</p>}
+        {state.status === "invalid-request" && <p role="alert">문서·Action Item·사용자 요청 정보가 없거나 유효하지 않아 열람할 수 없습니다.</p>}
         {state.status === "unavailable" && <p role="alert">파일 열람 서비스가 준비되지 않았습니다.</p>}
         {state.status === "error" && <p role="alert">PDF를 표시하지 못했습니다. 다시 시도하거나 파일 제공 담당자에게 확인하세요.</p>}
         {open && frame && <>
