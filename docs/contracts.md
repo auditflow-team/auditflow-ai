@@ -127,7 +127,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | Error Ticket 조회·상태 변경·재검증 (`/api/v1/error-tickets...`) | 신예림 | Error List, Command Center | 신예림 |
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
 | QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
-| **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
+| **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G, `GET /api/v1/document-presentations/{document_id}/file`) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
 | Front Room 결과 기록·조회 (§5-H) | 유수환 (PROPOSED) | Front Room, Command Center | 유수환 |
 | QA Head 감사 종료 | 신예림 (PROPOSED) | 종료 UI(유수환) | 신예림 |
 | ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
@@ -344,7 +344,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 제공자 / 호출자 | 신예림 ('문서 제시' API) / 유수환 (Front Room 화면) |
 | 입력 | `audit_session_id`, `action_item_id`, `document`(DocRef), ActorContext |
 | 처리 | 한 API 안에서 ① Release Gate 재판정 ② 파일 해시 확인 ③ `DOCUMENT_PRESENTED` 기록. **요청마다** 다시 판정하고 이전 판정을 재사용하지 않음 (§5-C와 같은 원칙). Front Room 화면은 Release Gate를 직접 부르지 않음 — 공개 판단을 한 곳에만 둠 |
-| 출력 | 허용되면 문서를 열 수 있는 응답, 아니면 §5-C 제외 사유(`NOT_APPROVED` 등). 세부 형식은 신예림 자율 (PROPOSED) |
+| 출력 | 허용되면 문서를 열 수 있는 응답, 아니면 §5-C 제외 사유(`NOT_APPROVED` 등). 세부 형식은 신예림 자율 (PROPOSED) — 구현: 허용이면 PDF 바이트, 막히면 403 `ACCESS_DENIED` + `details.reason`. 추가 확인(PROPOSED): Action Item이 `AUDIT_READY`이고 문서가 그 Action Item에 제출된 증빙일 것 ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 | 공개 승인 권한 | 공개 승인·무효화는 **`QA` 역할만** 합니다. 책임자가 QA면 책임자 review 화면에서 공개 승인도 함께(API·기록은 따로), 아니면 QA가 공개 승인만 추가로 합니다 |
 | 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) |
 

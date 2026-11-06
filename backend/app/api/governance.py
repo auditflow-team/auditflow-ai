@@ -11,7 +11,9 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -19,7 +21,7 @@ from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.page_source import get_page_source
 from app.db.enums import ActionItemStatus as AIS
 from app.db.models import ErrorTicket, EvidenceSelection, ReleaseApproval
-from app.governance import evidence, queries, release_gate, rule_engine, state_machine
+from app.governance import evidence, file_access, presentation, queries, release_gate, rule_engine, state_machine
 from app.api.errors import ApiError, VALIDATION_ERROR
 from app.governance.audit_trail import ActorContext, EventType, count_events, list_events, to_json_value
 from app.governance.context_checker import PageSource
@@ -234,6 +236,79 @@ def revoke_release(
     approval_id: uuid.UUID, body: ReasonIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)
 ) -> dict:
     return _approval_out(release_gate.revoke_release_approval(db, approval_id, actor=actor, reason=body.reason))
+
+
+# ---------- 문서 파일 내부 열람 (contracts §3 "문서 파일 열람", §6.1) ----------
+
+
+@router.get("/documents/{document_id}/file", response_class=Response)
+def view_document_file(
+    document_id: uuid.UUID,
+    action_item_id: uuid.UUID,
+    version: str = Query(min_length=1),
+    sha256: str = Query(min_length=64, max_length=64),
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> Response:
+    """Back Room 내부 열람용 PDF. 외부 공개(Front Room 제시)가 아닙니다 — 그것은 '문서 제시' API(§5-G).
+
+    ACL(검색과 같은 범위) → 버전·해시 → 실제 파일 해시를 확인하고 DOCUMENT_VIEWED를 남긴 뒤 바이트를 돌려줍니다.
+    ACL로 막히면 ACCESS_DENIED 기록을 commit한 뒤 403을 냅니다 (예외 응답에서는 자동 commit이 없어서).
+    """
+    ref = release_gate.DocRef(document_id, version, sha256)
+    try:
+        f = file_access.open_document_file(
+            db, actor=actor, action_item_id=action_item_id, ref=ref, files_dir=file_access.configured_files_dir()
+        )
+    except file_access.AccessDenied as exc:
+        db.commit()
+        raise ApiError(403, "ACCESS_DENIED", "이 문서를 열람할 권한이 없습니다", {"reason": str(exc).split(":")[0]}) from exc
+    except file_access.FileStoreUnavailable as exc:
+        raise ApiError(503, "FILE_UNAVAILABLE", str(exc), {"reason": "FILE_STORE_NOT_CONFIGURED"}) from exc
+    return _pdf_response(f)
+
+
+def _pdf_response(f: file_access.DocumentFile) -> Response:
+    return Response(
+        content=f.content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(f.file_name)}",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+# ---------- Front Room 문서 제시 (contracts §5-G) ----------
+
+
+@router.get("/document-presentations/{document_id}/file", response_class=Response)
+def present_document(
+    document_id: uuid.UUID,
+    audit_session_id: uuid.UUID,
+    action_item_id: uuid.UUID,
+    version: str = Query(min_length=1),
+    sha256: str = Query(min_length=64, max_length=64),
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> Response:
+    """Front Room에서 감독관에게 보여줄 PDF (외부 공개). 요청마다 Release Gate를 다시 판정합니다.
+
+    막히면 Release Gate 판정·ACCESS_DENIED 기록을 commit한 뒤 403(details.reason = §5-C 제외 사유 등)을 냅니다.
+    """
+    ref = release_gate.DocRef(document_id, version, sha256)
+    try:
+        f = presentation.present_document(
+            db, actor=actor, audit_session_id=audit_session_id, action_item_id=action_item_id, ref=ref,
+            files_dir=file_access.configured_files_dir(),
+        )  # fmt: skip
+    except presentation.PresentationBlocked as exc:
+        db.commit()
+        raise ApiError(403, "ACCESS_DENIED", "이 문서는 지금 외부에 제시할 수 없습니다", {"reason": exc.reason}) from exc
+    except file_access.FileStoreUnavailable as exc:
+        raise ApiError(503, "FILE_UNAVAILABLE", str(exc), {"reason": "FILE_STORE_NOT_CONFIGURED"}) from exc
+    return _pdf_response(f)
 
 
 # ---------- Audit Trail 조회 (contracts §3 "Audit Trail 조회", §6) ----------
