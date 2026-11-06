@@ -10,7 +10,7 @@
 - 단계 번호는 [ADR-007](architecture-decisions.md#adr-007-업무-파이프라인-v02-12단계)의 12단계를 따릅니다.
 - 문서 ID(`DOC-xxx`)는 xlsx 문서목록의 더미 키입니다. 시스템에서는 DocRef(UUID·버전·해시)로 다룹니다.
 - 증빙 유형 코드와 부서 코드는 [master-data.md](master-data.md)의 확정 값입니다.
-- 화면에서는 Action Item을 감사관별 번호(A-01, A-02 …)로 보여줍니다. 이 문서와 `tests/e2e/scenarios.json`의 `AI-01` 등은 **테스트 키**라 그대로 둡니다 (S1은 감사관 A 한 명의 요청이라 AI-01 = 화면의 A-01).
+- Action Item은 감사관별 번호(`A-01` …, contracts §3.1 "감사관 명단과 번호", 서버가 붙임)로 씁니다. §5 평가 시나리오와 `tests/e2e/scenarios.json`의 `AI-01` 등은 **테스트 키**라 그대로 둡니다 (S1은 감사관 A 한 명의 요청이라 `AI-01` = `A-01`).
 - 이 문서는 시연 순서와 기대 결과만 정합니다. 각 단계의 **구현 방식은 담당자 자율**이고, 계약은 [contracts.md](contracts.md)를 따릅니다.
 
 ---
@@ -23,6 +23,7 @@
 | 메인 시나리오 | 원자재 RM-17 변경 **CHG-2507**의 Validation · Stability · Deviation 확인 |
 | 기준 범위 | 제품 **P-01** · Lot **L-2507** · 변경 **CHG-2507** |
 | 등장 역할 | 감사관, Scribe(Front Room 기록), Back Room Lead, 담당자(부서별 1명), 책임자(담당자마다 등록), QA(공개 승인), 일정 담당자, QA Head |
+| 감사관 | 시드 2명: 감사관 A · 감사관 B (가상 인물, contracts §3.1). 감사관 등록 API는 세션 시작 방식(§9)과 함께 정함 |
 | 시연 인원 | [`demo_people.py`](../backend/app/demo_people.py) 9명 (합성 이름): Scribe 윤재민(`scribe-1`) · Back Room Lead·일정 담당자 서지우(`lead-1`) · 담당자 김도윤(`val-1`)·정하은(`val-2`)·박민준(`qa-2`) · 책임자 이서연(`qa-1`) · QA 공개 승인·QA Head 최현우(`head-1`) |
 | 시연 시간 목표 | 약 10분 (TBD) |
 
@@ -41,9 +42,9 @@
 
 | Action Item | 내용 | 정답 증빙 | 규칙 함정 (검색에 나옴 → 기대 오류) | 범위 함정 (검색에서 먼저 빠짐) |
 |---|---|---|---|---|
-| **AI-01** Validation | CHG-2507 변경의 Validation 계획·결과 | DOC-036 `VR-0412` v2.0, DOC-037 `VP-0412` v1.0 (변경 승인 기록 DOC-023은 변경관리 Action Item 대상 → 참고) | DOC-039 `VP-0412-OLD` v0.9 (`WRONG_VERSION`), DOC-040 `VR-0412-SIG` 검토본 (`UNAPPROVED`), DOC-041 `VR-0412-ATT` 원자료 누락 (`DOC_MISSING`), DOC-099 `EMAIL-2507` 내부 참고 전용 (`RESTRICTED`) | DOC-038 `VR-0398`, DOC-047 (`SCOPE_MISMATCH`) |
-| **AI-02** Stability | 변경 원자재 안정성 시험 | DOC-056 `STB-0107`, DOC-058 `STB-0107-DATA` (계획서 DOC-057은 참고) | DOC-060 `STB-0107-DRAFT` 중간 검토본 (`UNAPPROVED`) | DOC-059 `STB-0108`, DOC-069 (`SCOPE_MISMATCH`) |
-| **AI-03** Deviation·CAPA | 변경 관련 일탈과 조치 | DOC-071 `DEV-2507-03`, DOC-072 `DEV-2507-03-INV`, DOC-073 `DEV-2507-03-CAPA` | DOC-074 `DEV-2507-03-DRAFT` (`UNAPPROVED`), DOC-075 `DEV-2507-03-REDACT` (`RESTRICTED`), DOC-078 `DEV-2507-LOG` (`DOC_MISSING`) | DOC-076 `DEV-2507-04`, DOC-089, DOC-090 (`SCOPE_MISMATCH`) |
+| **A-01** Validation | CHG-2507 변경의 Validation 계획·결과 | DOC-036 `VR-0412` v2.0, DOC-037 `VP-0412` v1.0 (변경 승인 기록 DOC-023은 변경관리 Action Item 대상 → 참고) | DOC-039 `VP-0412-OLD` v0.9 (`WRONG_VERSION`), DOC-040 `VR-0412-SIG` 검토본 (`UNAPPROVED`), DOC-041 `VR-0412-ATT` 원자료 누락 (`DOC_MISSING`), DOC-099 `EMAIL-2507` 내부 참고 전용 (`RESTRICTED`) | DOC-038 `VR-0398`, DOC-047 (`SCOPE_MISMATCH`) |
+| **A-02** Stability | 변경 원자재 안정성 시험 | DOC-056 `STB-0107`, DOC-058 `STB-0107-DATA` (계획서 DOC-057은 참고) | DOC-060 `STB-0107-DRAFT` 중간 검토본 (`UNAPPROVED`) | DOC-059 `STB-0108`, DOC-069 (`SCOPE_MISMATCH`) |
+| **A-03** Deviation·CAPA | 변경 관련 일탈과 조치 | DOC-071 `DEV-2507-03`, DOC-072 `DEV-2507-03-INV`, DOC-073 `DEV-2507-03-CAPA` | DOC-074 `DEV-2507-03-DRAFT` (`UNAPPROVED`), DOC-075 `DEV-2507-03-REDACT` (`RESTRICTED`), DOC-078 `DEV-2507-LOG` (`DOC_MISSING`) | DOC-076 `DEV-2507-04`, DOC-089, DOC-090 (`SCOPE_MISMATCH`) |
 
 정답·함정 구분과 기대 오류 코드는 xlsx 문서목록의 "시나리오 관계"와 U열 "기대 오류 코드"를 따르고, 기계용 정답은 [`tests/e2e/scenarios.json`](../tests/e2e/scenarios.json) S1입니다 (`expected_verdicts`). 범위 함정은 검색이 범위 칸으로 먼저 거르므로(contracts §5-A) Top 5에 나오지 않습니다.
 
@@ -69,35 +70,35 @@
 2. Back Room Lead(서지우)가 확인 화면에서 확정합니다.
    - 범위: 변경번호 CHG-2507은 추출되고, 제품·Lot은 비어 있습니다 (미확인). 사용자가 **P-01 / L-2507을 입력**합니다.
    - 시연 포인트: 빈 칸을 그냥 두면 확정 버튼이 꺼져 있고, "제한 없음"을 체크해야만 확정할 수 있습니다 (contracts §3.1).
-   - 다른 부서 증빙(예: AI-01에 `변경관리`)을 같은 카드에 넣으면 저장되지 않고 "새 Action Item으로 추가"를 안내합니다 (제안 P2).
-3. 확정하면 `CONFIRMED` → 부서 매핑([master-data §3](master-data.md#3-부서-매핑--departments_forevidence_codes), 확정) → 인원 등록표(DB `people`·`default_assignees`)로 **담당자 1명·책임자 1명** 자동 배정 → `ASSIGNED`(배정 완료), 담당자에게 🔔. AI-01·AI-02 → 김도윤 / 이서연, AI-03 → 박민준 / 이서연.
-4. 시연 포인트 — **담당자 변경**: AI-02 담당자 김도윤이 "내 담당 아님"으로 같은 부서 정하은(`val-2`)에게 넘깁니다. 책임자는 새 담당자의 등록 책임자(이서연)로 자동으로 바뀝니다 (합의 P5, 현재 담당자 본인만 가능).
+   - 다른 부서 증빙(예: A-01에 `변경관리`)을 같은 카드에 넣으면 저장되지 않고 "새 Action Item으로 추가"를 안내합니다 (제안 P2).
+3. 확정하면 `CONFIRMED` → 부서 매핑([master-data §3](master-data.md#3-부서-매핑--departments_forevidence_codes), 확정) → 인원 등록표(DB `people`·`default_assignees`)로 **담당자 1명·책임자 1명** 자동 배정 → `ASSIGNED`(배정 완료), 담당자에게 🔔. A-01·A-02 → 김도윤 / 이서연, A-03 → 박민준 / 이서연.
+4. 시연 포인트 — **담당자 변경**: A-02 담당자 김도윤이 "내 담당 아님"으로 같은 부서 정하은(`val-2`)에게 넘깁니다. 책임자는 새 담당자의 등록 책임자(이서연)로 자동으로 바뀝니다 (합의 P5, 현재 담당자 본인만 가능).
 
 | AI | 추출 제목 (예) | 증빙 유형 | 범위 (추출 → 확정) | 부서 (확정 규칙) |
 |---|---|---|---|---|
-| AI-01 | Validation Report | `VALIDATION` | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | Validation |
-| AI-02 | Stability Test 자료 | `STABILITY` | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | Validation |
-| AI-03 | Deviation 기록 | `DEVIATION` → 확인 화면에서 `CAPA` 추가 (같은 QA 부서라 가능) | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | QA |
+| A-01 | Validation Report | `VALIDATION` | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | Validation |
+| A-02 | Stability Test 자료 | `STABILITY` | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | Validation |
+| A-03 | Deviation 기록 | `DEVIATION` → 확인 화면에서 `CAPA` 추가 (같은 QA 부서라 가능) | 변경 CHG-2507 → P-01 / L-2507 / CHG-2507 | QA |
 
-부서 매핑은 "누가 자료를 모으는지"를 정하며, 문서의 소유 부서와 비교하지 않습니다 (master-data §3). 그래서 AI-01은 Validation 부서가 모으지만 정답 VR-0412의 소유 부서는 QA입니다. 검색 권한은 부서가 아니라 사용자 권한·문서 공개 등급으로 계산하기로 합의돼(contracts §5-A, 2026-11-06) 이 문서도 검색됩니다.
+부서 매핑은 "누가 자료를 모으는지"를 정하며, 문서의 소유 부서와 비교하지 않습니다 (master-data §3). 그래서 A-01은 Validation 부서가 모으지만 정답 VR-0412의 소유 부서는 QA입니다. 검색 권한은 부서가 아니라 사용자 권한·문서 공개 등급으로 계산하기로 합의돼(contracts §5-A, 2026-11-06) 이 문서도 검색됩니다.
 
 **Audit Trail**: `AUDIT_REQUEST_CREATED`, `ACTION_ITEMS_EXTRACTED`, `ACTION_ITEM_CONFIRMED`(범위 포함), `DEPARTMENT_ASSIGNED`, `ASSIGNEE_CHANGED`
 
 ### 장면 2. Back Room — 검색과 증빙 선택 (단계 5~6) · 최윤지 · 신예림
 
-1. Back Room에서 AI-01을 선택합니다. 검색 패널(최윤지)이 후보를 최대 5건 보여줍니다.
+1. Back Room에서 A-01을 선택합니다. 검색 패널(최윤지)이 후보를 최대 5건 보여줍니다.
    - 후보에는 정답과 규칙 함정이 섞일 수 있습니다. **검색 점수는 표시용**이고, 적격성 판단에 쓰지 않습니다 (contracts §0-6).
    - 후보마다 **미리 검사 배지**("걸린 항목 없음 / 막는 오류 / 확인 필요", [evidence.md](evidence.md))가 붙습니다. 참고용이며 상태·기록을 바꾸지 않습니다.
 2. 시연 포인트 — **안전장치 두 겹**: DOC-039 `VP-0412-OLD` v0.9에는 미리 검사 "막는 오류" 배지가 보입니다. 담당자가 배지를 무시하고 후보로 보내 증빙으로 골라 제출합니다.
-3. Rule Engine(신예림)이 `WRONG_VERSION`(BLOCKING)을 냅니다. AI-01은 `SUBMITTED`(검증 중) → `COLLECTING`(수집 중)으로 돌아가고, Error Ticket이 생겨 Back Room **Error 탭에 🤖 규칙 검증**으로 보입니다. 배지가 참고용이어도 최종 판정은 서버가 막는다는 것을 보여 줍니다.
+3. Rule Engine(신예림)이 `WRONG_VERSION`(BLOCKING)을 냅니다. A-01은 `SUBMITTED`(검증 중) → `COLLECTING`(수집 중)으로 돌아가고, Error Ticket이 생겨 Back Room **Error 탭에 🤖 규칙 검증**으로 보입니다. 배지가 참고용이어도 최종 판정은 서버가 막는다는 것을 보여 줍니다.
 
 **Audit Trail**: `SEARCH_EXECUTED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_CREATED`
 
 ### 장면 3. Error Ticket — 보완과 재검증 (단계 7) · 신예림
 
-1. Error 탭에 AI-01 `WRONG_VERSION` 티켓(🤖)이 보입니다 (`OPEN → ASSIGNED → FIX_IN_PROGRESS`).
+1. Error 탭에 A-01 `WRONG_VERSION` 티켓(🤖)이 보입니다 (`OPEN → ASSIGNED → FIX_IN_PROGRESS`).
 2. 담당자가 DOC-039를 제외하고 **다시 고르기**(Top 5)로 DOC-037 `VP-0412` v1.0을 골라 다시 제출합니다. 파일 업로드는 표시만 하는 Mock입니다.
-3. 재검증 통과 → 티켓 `RECHECK → RESOLVED`, AI-01은 `QA_REVIEW`(검토 대기)로 가고 책임자에게 🔔.
+3. 재검증 통과 → 티켓 `RECHECK → RESOLVED`, A-01은 `QA_REVIEW`(검토 대기)로 가고 책임자에게 🔔.
 
 **Audit Trail**: `EVIDENCE_EXCLUDED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_STATUS_CHANGED`
 
@@ -105,8 +106,8 @@
 
 상태 값은 기존 `QA_REVIEW`(화면: 검토 대기)이고, 결정하는 사람은 그 Action Item의 **책임자**입니다 (P6, 최윤지 확인 대기 — contracts §9).
 
-1. AI-01의 책임자 이서연이 증빙을 review하고 승인합니다 → `AUDIT_READY`(감사 대기). 일정 담당자와 QA에게 🔔.
-   - (선택 장면) 반려하면 사유를 고르고(구버전 · 범위 불일치 · 미승인 · 누락 · 공개 불가 정보 · ETC, ETC는 글 필수) `COLLECTING`으로 돌아갑니다. Error Ticket은 생기지 않고 Error 탭에 👤 책임자 반려로 보입니다. 사유 선택 칸은 **제안 단계**(신예림 확인 대기)입니다.
+1. A-01의 책임자 이서연이 증빙을 review하고 승인합니다 → `AUDIT_READY`(감사 대기). 일정 담당자와 QA에게 🔔.
+   - (선택 장면) 반려하면 사유를 적고(필수) `COLLECTING`으로 돌아가며, 같은 처리 안에서 **사람이 만드는 Error Ticket `OTHER`**(`created_stage`·`created_by`·`reason`)가 1건 생깁니다. Error 탭에 👤 책임자 반려로 보이고 담당자에게 사유와 함께 🔔. 담당자가 고쳐 다시 제출하고 책임자가 승인하면 티켓은 자동 해결됩니다 (contracts §4.3, PROPOSED).
 2. 시연 포인트 — **`AUDIT_READY` ≠ 공개 승인**: 이 시점에는 아직 아무 문서도 Front Room에서 열 수 없습니다.
 3. 공개 승인은 **QA만** 합니다 (합의 P7). 시연에서는 책임자와 다른 사람인 **최현우**(QA)가 감사 대기 단계에서 문서 버전 단위로 공개 승인합니다.
    - 장면 6을 위해 **DOC-036 `VR-0412` v2.0만 먼저 승인**하고, DOC-037 `VP-0412` v1.0은 아직 승인하지 않습니다.
@@ -116,20 +117,20 @@
 
 ### 장면 5. Ready & Schedule (단계 9) · 유수환 (알림: 최윤지)
 
-1. 일정 담당자 서지우가 감사 대기(`AUDIT_READY`) 목록의 AI-01을 **감사관 A 열**의 빈 시간에 배치하고 일정을 확정합니다. 같은 담당자의 시간 겹침·감사관 열 겹침·고정 일정 겹침이 있으면 확정되지 않습니다. 확정되면 담당자에게 🔔.
-2. 담당자에게 30분 전·10분 전 알림이 갑니다 (최윤지 알림 엔진 #59·#84, Mock 일정). Room 현황은 상태·일정으로 자동 계산합니다: 시작 10분 전이면 복도, 문서를 열면 Front Room.
-3. 배치된 건이 다시 열려(Error 등) 감사 대기가 아니게 되면 일정 칸이 빨강 "제외 필요"로 바뀌고, 일정 담당자가 직접 뺍니다.
+1. 일정 담당자 서지우가 감사 대기(`AUDIT_READY`) 목록의 A-01을 **감사관 A 열**의 빈 시간에 배치합니다. 배치하면 바로 확정(`CONFIRMED`)되고 `SCHEDULE_CONFIRMED`가 남습니다. 같은 감사관의 확정 칸(고정 일정·휴식 포함)과 시간이 겹치면 409 `SCHEDULE_CONFLICT` (contracts §3.4).
+2. 담당자·책임자에게 30분 전·10분 전 알림이 갑니다 (받는 사람은 보낼 때 다시 읽음, 최윤지 알림 엔진 #59·#84). Room 현황은 상태·일정으로 자동 계산합니다: 시작 10분 전이면 복도, 문서를 열면 Front Room.
+3. 확정 일정이 있는 Action Item은 **다시 열 수 없습니다**(409). 다시 열어야 하면 일정 담당자가 먼저 일정을 취소(사유 필수, `SCHEDULE_CANCELLED`, 예약 알림 취소)하고, 고친 뒤 새로 배치합니다.
 
-시연 범위에 **넣습니다** (2026-11-06 화면 설계). 일정 API·테이블과 감사관 명단은 contracts §3.3에서 **TBD**이고, 화면은 Mock으로 먼저 만듭니다.
+시연 범위에 **넣습니다** (2026-11-06). 일정 계약은 contracts §3.4에서 합의됐고(API·화면 유수환, 테이블 신예림), 구현 전까지 화면은 Mock입니다.
 
-**Audit Trail**: `NOTIFICATION_SENT`, 일정 확정 이벤트(이름 제안 단계)
+**Audit Trail**: `SCHEDULE_CONFIRMED`, `NOTIFICATION_SENT` (취소 시 `SCHEDULE_CANCELLED`)
 
 ### 장면 6. Front Room — 문서 열기와 결과 표시 · 유수환 (Release Gate: 신예림)
 
 감독관이 직접 열지 않고, **담당자·책임자·관련인이 Front Room에서 PDF를 열어 보여줍니다.** 감독관에게 보여주는 것도 외부 공개이므로 '문서 제시' API가 Release Gate를 거칩니다 (contracts §0-9·§5-G, 합의 P7).
 
-1. 담당자 김도윤이 AI-01의 DOC-036을 "열기" → 그 순간 Release Gate 판정 → 공개 승인됨 → PDF가 열리고, Front Room 결과가 **감사 중**(`IN_FRONT_ROOM`)으로 기록됩니다.
-2. 시연 포인트 — **미승인 문서는 열리지 않음**: 같은 AI-01에 제출됐지만 아직 공개 승인을 받지 않은 **DOC-037**을 열려고 하면 `NOT_APPROVED`로 막힙니다 (403, 화면은 "공개 승인되지 않은 문서"로 안내). 이후 최현우가 DOC-037을 공개 승인하면 열립니다.
+1. 담당자 김도윤이 A-01의 DOC-036을 "열기" → 그 순간 Release Gate 판정 → 공개 승인됨 → PDF가 열리고, Front Room 결과가 **감사 중**(`IN_FRONT_ROOM`)으로 기록됩니다.
+2. 시연 포인트 — **미승인 문서는 열리지 않음**: 같은 A-01에 제출됐지만 아직 공개 승인을 받지 않은 **DOC-037**을 열려고 하면 `NOT_APPROVED`로 막힙니다 (403, 화면은 "공개 승인되지 않은 문서"로 안내). 이후 최현우가 DOC-037을 공개 승인하면 열립니다.
    - DOC-023처럼 그 Action Item에 **제출되지 않은 문서**는 Release Gate 전에 `NOT_SUBMITTED_EVIDENCE`로 막히므로, 미승인 시연에는 쓰지 않습니다 ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)).
 3. 결과를 표시합니다: `감사 중` → `Pass` / `Fail` (합의 P8, 이력으로 쌓임). Action Item 상태는 `AUDIT_READY` 그대로입니다.
 4. 감독관이 "Protocol 원자료도 보여주세요"라고 하면 Scribe가 **새 감사 요청 → 새 Action Item**으로 등록합니다.
@@ -140,7 +141,7 @@ Fail 이후 Major / Minor Impact 분류(Quality Issue)는 이번 범위 밖입�
 
 ### 장면 7. 감사 종료와 ZIP Export (단계 10~12) · 유수환 (Release Gate: 신예림)
 
-1. QA Head가 감사를 종료합니다. 시연 포인트 — **감사 종료 ≠ 공개 승인**: 종료해도 미승인 문서는 나가지 않습니다.
+1. QA Head 최현우가 감사를 종료합니다. 미완료(감사 대기가 아닌 Action Item, 열린 Error Ticket)가 있으면 목록을 보여 주고 사유를 받아 종료합니다 (contracts §3.5). 시연 포인트 — **감사 종료 ≠ 공개 승인**: 종료해도 미승인 문서는 나가지 않습니다. 종료 뒤에도 조회·ZIP·공개 승인 무효화는 됩니다.
 2. ZIP 다운로드를 요청하면 **그 순간** Release Gate가 다시 판정합니다.
    - 포함: DOC-036, DOC-037 (장면 4·6에서 공개 승인됨)
    - 제외: 공개 승인이 없는 나머지 증빙 → `excluded[]`에 `NOT_APPROVED`
@@ -148,7 +149,7 @@ Fail 이후 Major / Minor Impact 분류(Quality Issue)는 이번 범위 밖입�
 
 **Audit Trail**: `AUDIT_SESSION_CLOSED`, `EXPORT_REQUESTED`, `RELEASE_GATE_EVALUATED`, `EXPORT_COMPLETED`, `RELEASE_APPROVAL_REVOKED`
 
-ZIP 내부 구성과 미완료 요청이 있을 때 종료 허용 여부는 contracts §9에서 **TBD**입니다.
+ZIP 내부 구성은 contracts §9에서 **TBD**입니다.
 
 ---
 
@@ -290,13 +291,14 @@ Action Item 추출 모듈(유수환)의 테스트 입력과 기대값입니다. 
 
 ---
 
-## 7. 구현 상태 (main `f8f1f43` 기준, 2026-11-06)
+## 7. 구현 상태 (main `305e9c8` 기준, 2026-11-06)
 
-> 아래는 **코드 존재 여부**이며, 시연 흐름 전체가 연결된 것은 아닙니다. 프론트는 아직 `USE_MOCK = true`입니다.
+> 아래는 **코드 존재 여부**이며, 시연 흐름 전체가 연결된 것은 아닙니다. 프론트 기본값은 Mock이고, `?api=real`로 실제 API를 부릅니다 (#89).
 
 | 장면 | 필요한 기능 | 담당 | 상태 |
 |---|---|---|---|
-| 1 | Front Room 화면 (요청 등록·DRAFT 확인·범위 칸), 시연용 역할 전환 | 유수환 | MOCK 화면 병합됨 (#20·#46·#78) · 실제 API 연결 전 |
+| 1 | Front Room 화면 (요청 등록·DRAFT 확인·범위 칸), 시연용 역할 전환 | 유수환 | 화면 병합됨 (#20·#46·#78) · `?api=real`로 실제 API 모드 전환 가능 (#89) |
+| 전체 | 시연 감사 세션 시드 | 유수환 | 병합됨 (#89) |
 | 1 | Action Item 추출 (GPT-4o-mini) | 유수환 | 병합됨 (#40) · 실제 LLM 정확도 미측정 |
 | 1 | 감사 요청 등록 API (원문 → 추출 → DRAFT) | 유수환 | 병합됨 (#85) |
 | 1 | Action Item API (목록·수정·확정·수동 추가), 자동 배정, `needs_reassignment` | 유수환 | 병합됨 (#81·#82) · 담당자 변경·재배정 API 미구현 |
@@ -306,11 +308,12 @@ Action Item 추출 모듈(유수환)의 테스트 입력과 기대값입니다. 
 | 2 | 검색 패널, 미리 검사 배지 | 최윤지 (화면) · 신예림 (미리 검사 API) | 병합됨 (#56·#74·#80) |
 | 2~3 | 증빙 선택·제출, Rule Engine, Context Checker, Error Ticket, 증빙·오류·QA 화면 | 신예림 | 모듈·API·화면 병합됨 (#33·#41 등) · 화면은 MOCK |
 | 4 | 책임자 review(`qa-decision`), 공개 승인·무효화, Release Gate | 신예림 | 병합됨 · 결정자(책임자) 확인은 P6 대기 · 반려 사유 선택은 제안 단계 |
-| 5 | Ready & Schedule 화면, 감사관 명단 | 유수환 | MOCK 뼈대 · 일정 API·테이블 TBD |
+| 1·5 | 감사관 명단·`display_no`·`status_changed_at`·`ACTION_ITEM_STATUS_CHANGED` | 신예림 (DB·상태 머신) · 유수환 (번호 API) | 계약 합의 (#90) · 구현 전 |
+| 5 | Ready & Schedule 화면·API | 유수환 (테이블 신예림) | 계약 합의 (§3.4, #90) · 화면 MOCK 뼈대 · API 미구현 |
 | 5 | 30분·10분 전 알림 엔진, 독립 Runner | 최윤지 | 병합됨 (#59·#84) · Mock 일정 |
 | 6 | '문서 제시' API, Front Room 제시 화면 | 신예림 (API) · 유수환 (화면) | 병합됨 (#63·#68) |
 | 6 | Front Room 결과 기록·조회 (`감사 중`/Pass/Fail) | 신예림 (테이블) · 유수환 (API) | 테이블 병합됨 (#69) · API 미구현 |
-| 7 | 감사 종료, ZIP Export | 유수환 (종료 API 신예림 PROPOSED) | 미구현 |
+| 7 | 감사 종료(미완료 확인), ZIP Export | 신예림 (종료 API) · 유수환 (화면·ZIP) | 종료 조건 계약 (§3.5, PROPOSED) · 미구현 |
 | 전체 | Audit Trail 기록·조회 | 신예림 | 병합됨 (#6·#43) |
 
 ## 8. 열린 질문
@@ -318,12 +321,11 @@ Action Item 추출 모듈(유수환)의 테스트 입력과 기대값입니다. 
 | 질문 | 관련 담당 |
 |---|---|
 | P6: `QA_REVIEW` 결정자(책임자)와 용어 "책임자 검토" (contracts §9) | 최윤지 확인 대기 |
-| 책임자 반려 사유 선택(6개 + ETC 글)을 `QA_REVIEW_DECIDED` 기록에 넣을지 | 신예림 |
-| 감사관 명단과 `auditor_label`, 일정 테이블·API 담당 (contracts §3.3) | 유수환, 신예림, 최윤지 |
+| 검토 흐름 최종안 (책임자 확인 · QA 최종 검토 단계 이름, `OTHER` 티켓의 `created_stage`) | 전원 |
 | 평가용 시나리오 라벨 검토 — 관련성(정답·참고·순위 함정)은 최윤지, 규칙 기대값은 신예림 | 최윤지, 신예림 |
 | 범위를 3칸 모두 '제한 없음'으로 확정할 때 경고할지 (§5.4 S4) | 유수환 (화면), 신예림 (상태 머신) |
 | 시나리오 검색 질의(`query_text`)를 Action Item 제목·설명에서 어떻게 만들지 (contracts §5-A, 최윤지 자율) | 최윤지 |
 
 해결됨 (2026-11-05): 부서 매핑 기준과 CoA 증빙 코드는 [master-data.md](master-data.md)에서 확정됐습니다 (`VALIDATION`→Validation 부서, `COA`→생산).
 
-해결됨 (2026-11-06): 담당자·책임자·Front Room 열기·결과 표시·역할 값(P1~P5·P7~P9), 인원 등록표 DB 전환, 역할 전환 방식(시연용 선택, #78), 장면 5를 시연에 넣는 것, 장면 2 함정 연출(배지를 무시하고 제출 → 서버가 막음).
+해결됨 (2026-11-06): 담당자·책임자·Front Room 열기·결과 표시·역할 값(P1~P5·P7~P9), 인원 등록표 DB 전환, 역할 전환 방식(시연용 선택, #78), 장면 5를 시연에 넣는 것, 장면 2 함정 연출(배지를 무시하고 제출 → 서버가 막음), 감사관 명단·번호·상태 이벤트·일정·종료 조건(#90).
