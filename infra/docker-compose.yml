@@ -1,0 +1,86 @@
+# AuditFlow AI local development stack (담당: 최윤지). Usage: infra/README.md
+#
+#   docker compose -f infra/docker-compose.yml --env-file infra/.env up --build
+#
+# - Isolated Compose project "auditflow-dev": its own network, volume and container names. It does not use
+#   or modify any existing container, database or volume (e.g. the RAG experiment container auditflow-rag-step1).
+# - Order: db (healthy) -> migrate (alembic upgrade head, exits 0) -> backend (uvicorn) -> frontend (Vite dev).
+# - The search API router is NOT registered in backend/app/main.py yet, so /api/v1/search is not served.
+# - No AI service container until the ML runtime is decided (ADR-010).
+# - All published ports bind to 127.0.0.1 only. Defaults avoid ports already used on the dev machine
+#   (55434 RAG experiment DB, 8080). Override them in infra/.env.
+name: auditflow-dev
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?set POSTGRES_USER in infra/.env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in infra/.env}
+  PYTHONUTF8: "1"
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in infra/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in infra/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs only when the volume is empty (first start): CREATE EXTENSION vector (docs/db-schema.md §4).
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55440}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: infra/backend.Dockerfile
+    image: auditflow-dev-backend
+    environment: *backend-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    image: auditflow-dev-backend
+    environment: *backend-env
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+      # The frontend shares this network namespace (see below), so its port is published here.
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    # Shares the backend's network namespace so the existing Vite proxy (frontend/vite.config.ts:
+    # "/api" -> http://localhost:8000) reaches FastAPI without changing frontend files or adding CORS.
+    network_mode: "service:backend"
+    environment:
+      CHOKIDAR_USEPOLLING: "true"  # file watching over a Windows/macOS bind mount
+    # frontend/package-lock.json does not exist yet (owner: 유수환): installs are NOT reproducible.
+    # --no-package-lock keeps the container from writing a lockfile into the bind-mounted source.
+    command: ["sh", "-c", "npm install --no-package-lock --no-audit --no-fund && npm run dev -- --host 0.0.0.0"]
+    volumes:
+      - ../frontend:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pgdata:  # created as auditflow-dev_pgdata; removed only by an explicit `down -v`
+  frontend_node_modules:
