@@ -51,9 +51,14 @@ class ActionItem(Base):
     __table_args__ = (
         enum_check("status", ActionItemStatus),
         enum_check("source", ActionItemSource),
-        # 자기 검토 금지 (contracts §3.1). 'ASSIGNED부터 필수' CHECK는 배정 로직(유수환)이 값을 채운 뒤 추가 (docs/db-schema.md)
+        # 자기 검토 금지 (contracts §3.1)
         CheckConstraint(
             "assignee_id IS NULL OR reviewer_id IS NULL OR assignee_id <> reviewer_id", name="no_self_review"
+        ),
+        # ASSIGNED부터 담당자·책임자 필수 (contracts §3.1, 배정 로직 #81 이후 추가)
+        CheckConstraint(
+            "status IN ('DRAFT', 'CONFIRMED') OR (assignee_id IS NOT NULL AND reviewer_id IS NOT NULL)",
+            name="assignee_required_after_confirm",
         ),
     )
 

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.page_source import get_page_source
 from app.db.models import ActionItem, AuditRequest, AuditSession, Document
 from app.main import API_PREFIX, create_app
+from support_people import test_assignment
 
 OWNER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}
 QA = {"X-Actor-Id": "head-1", "X-Actor-Role": "QA"}  # QA 최종 검토자 (2026-11-06 합의)
@@ -44,7 +45,7 @@ def _setup(engine) -> tuple[uuid.UUID, uuid.UUID]:
         s.flush()
         item = ActionItem(
             audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status="ASSIGNED",
-            product_code="P-01", lot_code="L-2507", change_number="CHG-2507",
+            product_code="P-01", lot_code="L-2507", change_number="CHG-2507", **test_assignment(s),
         )  # fmt: skip
         s.add(item)
         s.flush()

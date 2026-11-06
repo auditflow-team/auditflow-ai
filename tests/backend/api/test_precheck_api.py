@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.page_source import get_page_source
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.main import API_PREFIX, create_app
+from support_people import test_assignment
 
 USER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}  # 시연 인원: 검색 허용 3종
 LIMITED = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}  # 감사 공개 가능 문서만
@@ -45,6 +46,7 @@ def _item(engine, status="COLLECTING", codes=("VALIDATION",)) -> uuid.UUID:
         item = ActionItem(
             audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status=status,
             evidence_type_codes=list(codes), product_code="P-01", lot_code="L-2507", change_number="CHG-2507",
+            **test_assignment(s),
         )  # fmt: skip
         s.add(item)
         s.flush()

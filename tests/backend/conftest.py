@@ -6,6 +6,9 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[2] / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
+TESTS_DIR = Path(__file__).resolve().parent  # 공용 테스트 도우미(support_people 등)를 import하려고
+if str(TESTS_DIR) not in sys.path:
+    sys.path.insert(0, str(TESTS_DIR))
 
 
 # ---------- DB 테스트 공통 픽스처 (담당: 신예림) ----------
