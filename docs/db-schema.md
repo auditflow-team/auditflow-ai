@@ -63,7 +63,9 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 - 내용(시연 인원 시드)과 관리자 API는 유수환, 테이블은 신예림입니다. 이름은 모두 합성입니다.
 - 배정할 때 등록표 값을 `action_items.assignee_id`·`reviewer_id`에 **그대로 저장**합니다. 등록표가 바뀌거나 사람이 비활성화돼도 이미 배정된 Action Item은 자동으로 바뀌지 않습니다 (재배정은 `ASSIGNEE_CHANGED`).
 - 자기 검토 금지(`assignee_id ≠ reviewer_id`)는 DB CHECK `ck_action_items_no_self_review`로 겁니다.
-- **아직 넣지 않은 제약:** contracts §3.1 "`ASSIGNED`부터 담당자·책임자 필수" CHECK. 지금 배정 로직(유수환)이 두 칸을 채우지 않아, 넣으면 기존 `ASSIGNED` 행과 코드가 모두 깨집니다. 배정 로직이 `default_assignees`를 읽어 값을 채우도록 바뀐 뒤(제안 문서 §8 순서 4) 별도 마이그레이션으로 추가합니다. 그 전까지는 서버 검사도 없습니다.
+- **`ASSIGNED`부터 담당자·책임자 필수** (contracts §3.1): DB CHECK `ck_action_items_assignee_required_after_confirm` (마이그레이션 `4b1e0c7a9d21`, 배정 로직 유수환 #81 이후). `DRAFT`·`CONFIRMED`는 비어 있어도 됩니다. 상태 머신도 `ASSIGNED`로 바꿀 때 같은 조건을 먼저 검사해 알기 쉬운 409를 냅니다.
+  - 마이그레이션은 위반하는 기존 행이 있으면 **멈춥니다** (담당자를 추측해 채우지 않음). 재배정하거나 개발 DB를 다시 만든 뒤 실행합니다.
+  - 테스트에서 Action Item을 `ASSIGNED` 이후 상태로 직접 만들 때는 `tests/backend/support_people.py`의 `test_assignment(session)`을 함께 넣습니다 (테스트 전용 `t-assignee`·`t-reviewer`).
 - 부서 코드·증빙 코드는 마스터 데이터(유수환)가 관리하므로 CHECK를 두지 않습니다 (`documents.evidence_type_code`와 같은 이유).
 
 **Action Item 범위 칸** (`action_items.product_code`·`lot_code`·`change_number`, 마이그레이션 `d78f243e13c1`)

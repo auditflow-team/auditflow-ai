@@ -19,6 +19,7 @@ from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, De
 from app.governance.audit_trail import ActorContext
 from app.governance.state_machine import InvalidTransition, transition_action_item
 from scripts.seed_people import seed_people
+from support_people import test_assignment  # ASSIGNED부터 담당자·책임자 필수 (신예림, contracts §3.1)
 
 SCRIBE = ActorContext("scribe-1", "SCRIBE", "QA")
 
@@ -39,7 +40,8 @@ def _item(engine, codes, status="CONFIRMED", **kw) -> uuid.UUID:
         s.add(req)
         s.flush()
         item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="t", source="LLM",
-                          status=status, evidence_type_codes=list(codes), **kw)  # fmt: skip
+                          status=status, evidence_type_codes=list(codes),
+                          **{**(test_assignment(s) if status not in ("DRAFT", "CONFIRMED") else {}), **kw})  # fmt: skip
         s.add(item)
         s.flush()
         return item.id
@@ -153,9 +155,10 @@ def test_resolve_assignment_does_not_write(db):
 
 
 def test_state_machine_still_owns_the_transition(db):
-    """배정 없이 CONFIRMED→ASSIGNED를 직접 부르는 경로는 이 모듈 밖(상태 머신)의 일이라 여기서 바꾸지 않습니다."""
+    """배정 없이 CONFIRMED→ASSIGNED를 직접 부르는 경로는 상태 머신이 막습니다 (신예림 'ASSIGNED부터 필수', contracts §3.1)."""
     item_id = _item(db, ["VALIDATION"])
-    with Session(db) as s, s.begin():
+    with Session(db) as s, s.begin(), pytest.raises(InvalidTransition, match="담당자"):
         transition_action_item(s, item_id, "ASSIGNED", actor=SCRIBE)
     with Session(db) as s:
-        assert s.get(ActionItem, item_id).assignee_id is None  # 'ASSIGNED부터 필수' DB 제약은 신예림님이 이 PR 뒤에 추가
+        item = s.get(ActionItem, item_id)
+        assert (item.status, item.assignee_id) == ("CONFIRMED", None)  # 바뀐 것 없음

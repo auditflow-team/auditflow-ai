@@ -14,6 +14,7 @@ from app.governance.audit_trail import ActorContext
 from app.governance.file_access import FILES_DIR_ENV
 from app.governance.release_gate import DocRef, approve_release, revoke_release_approval
 from app.main import API_PREFIX, create_app
+from support_people import test_assignment
 
 PRESENTER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE", "X-Actor-Department": "VALIDATION"}
 QA = ActorContext("qa-1", "QA", "QA")
@@ -32,7 +33,7 @@ def world(migrated_db, api_people, tmp_path, monkeypatch):
         req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
         s.add(req)
         s.flush()
-        item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status="AUDIT_READY")
+        item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status="AUDIT_READY", **test_assignment(s))
         s.add(item)
         s.flush()
         docs = {}

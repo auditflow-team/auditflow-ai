@@ -15,6 +15,7 @@ from app.governance.state_machine import (
     transition_action_item,
     transition_error_ticket,
 )
+from support_people import test_assignment
 
 USER = ActorContext("dept-user", "DEPARTMENT", "QA")
 QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
@@ -30,7 +31,7 @@ def _item(engine, status="DRAFT", **scope) -> uuid.UUID:
         s.flush()
         item = ActionItem(
             audit_session_id=sess.id, audit_request_id=req.id, title="i", source="LLM", status=status,
-            **{"product_code": "P-01", "lot_code": "L-2507", "change_number": "CHG-2507", **scope},
+            **{"product_code": "P-01", "lot_code": "L-2507", "change_number": "CHG-2507", **test_assignment(s), **scope},
         )  # fmt: skip
         s.add(item)
         s.flush()
@@ -182,3 +183,11 @@ def test_unrestricted_cannot_hide_a_value_or_unknown_field(migrated_db):
     _move(migrated_db, item_id, "CONFIRMED")
     with pytest.raises(InvalidTransition, match="DRAFT"):
         _move(migrated_db, item_id, "ASSIGNED", unrestricted_scope_fields=["lot_code"])
+
+
+@pytest.mark.parametrize("missing", [{"assignee_id": None, "reviewer_id": None}, {"reviewer_id": None}, {"assignee_id": None}])
+def test_assigned_requires_assignee_and_reviewer_before_db_check(migrated_db, missing):
+    # 서버가 DB CHECK보다 먼저 알기 쉬운 오류로 막음 (contracts §3.1)
+    item = _item(migrated_db, "CONFIRMED", **missing)
+    with Session(migrated_db) as s, s.begin(), pytest.raises(InvalidTransition, match="담당자"):
+        transition_action_item(s, item, "ASSIGNED", actor=USER)

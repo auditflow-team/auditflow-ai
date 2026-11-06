@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document
 from app.governance.acl import MOCK_SEARCH_GRANTS, AclDenied, search_allowed_document_ids
 from app.governance.audit_trail import ActorContext
+from support_people import test_assignment
 
 FULL = ActorContext("demo-user", "ASSIGNEE", "VALIDATION")
 LIMITED = ActorContext("demo-limited", "ASSIGNEE", "VALIDATION")
@@ -22,7 +23,7 @@ def _item(s: Session) -> ActionItem:
     req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
     s.add(req)
     s.flush()
-    item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status="ASSIGNED")
+    item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status="ASSIGNED", **test_assignment(s))
     s.add(item)
     s.flush()
     return item

@@ -13,6 +13,7 @@ from app.governance.audit_trail import ActorContext, list_events
 from app.governance.evidence import EvidenceError, exclude_evidence, select_evidence, submit_evidence
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import InvalidTransition, NotFound, StaleVersion, transition_error_ticket
+from support_people import test_assignment
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
 REQUIRED = ("VALIDATION",)  # Action Item 요청 증빙 코드 (Matrix v1: 자기 자신만 필수)
@@ -41,7 +42,7 @@ def _new_item(engine, status="ASSIGNED", **scope) -> uuid.UUID:
         values.update(scope)
         item = ActionItem(
             audit_session_id=sess.id, audit_request_id=req.id, title="VR 제출", source="LLM", status=status,
-            **values,
+            **{**test_assignment(s), **values},
         )
         s.add(item)
         s.flush()

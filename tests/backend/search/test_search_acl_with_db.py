@@ -22,6 +22,7 @@ from app.search.service import (SearchForbidden, SearchNotFound, SearchQuery, Se
                                 SearchValidationError)
 from rag_service.hits import AclRetriever
 from rag_step2.corpus import Corpus, CorpusChunk, CorpusDocument, DocRef
+from support_people import test_assignment  # ASSIGNED부터 담당자·책임자 필수 (신예림, contracts §3.1)
 
 CLASSES = ("AUDIT_DISCLOSABLE", "RESTRICTED", "INTERNAL_ONLY")
 TEXT = {c: f"밸리데이션 보고서 {c} 원문\n" for c in CLASSES}
@@ -37,7 +38,7 @@ def world(migrated_db):
         s.add(req)
         s.flush()
         item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM",
-                          status="ASSIGNED")
+                          status="ASSIGNED", **test_assignment(s))
         s.add(item)
         docs = {}
         for c in CLASSES:
