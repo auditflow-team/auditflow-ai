@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -51,6 +51,10 @@ class ActionItem(Base):
     __table_args__ = (
         enum_check("status", ActionItemStatus),
         enum_check("source", ActionItemSource),
+        # 자기 검토 금지 (contracts §3.1). 'ASSIGNED부터 필수' CHECK는 배정 로직(유수환)이 값을 채운 뒤 추가 (docs/db-schema.md)
+        CheckConstraint(
+            "assignee_id IS NULL OR reviewer_id IS NULL OR assignee_id <> reviewer_id", name="no_self_review"
+        ),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -74,6 +78,9 @@ class ActionItem(Base):
     product_code: Mapped[str | None] = mapped_column(String(32))
     lot_code: Mapped[str | None] = mapped_column(String(32))
     change_number: Mapped[str | None] = mapped_column(String(32))
+    # 담당자·책임자 (contracts §3.1). 배정할 때 등록표 값을 그대로 저장 → 등록표가 바뀌어도 자동으로 바뀌지 않음
+    assignee_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("people.person_id"), index=True)
+    reviewer_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("people.person_id"), index=True)
     # 낙관적 잠금: 동시에 두 사람이 고치면 나중 저장이 실패합니다 (StaleDataError)
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = created_at()

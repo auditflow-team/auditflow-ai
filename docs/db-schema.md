@@ -12,13 +12,15 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 |---|---|---|
 | `audit_sessions` | AuditSession | 감사 1회. `status`: `ACTIVE`·`CLOSED` (PROPOSED, 시작 방식 TBD) |
 | `audit_requests` | AuditRequest | Front Room 요청 원문 |
-| `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금) |
+| `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금). 담당자 `assignee_id`·책임자 `reviewer_id` → `people` |
 | `department_assignments` | DepartmentAssignment | Action Item × 부서. 적용 규칙 `rule_id` 기록 |
 | `documents` | Document | 문서 **버전** 1건 = 1행. `id`가 DocRef의 `document_id`. `evidence_type_code`(NULL 허용)는 마스터 데이터의 증빙 유형 코드 |
 | `evidence_selections` | EvidenceSelection | 선택 당시 `document_version`·`document_sha256`을 복사해 보관. `status`: `SELECTED`·`EXCLUDED`·`SUBMITTED` (PROPOSED) |
 | `error_tickets` | ErrorTicket | 오류 코드·심각도·상태는 contracts §4.2·§4.3 값만 허용 |
 | `release_approvals` | ReleaseApproval | DocRef 단위 공개 승인. `ACTIVE`·`REVOKED` |
 | `audit_events` | AuditEvent | contracts §6.2 공통 필드. append-only |
+| `people` | Person | 인원 등록표. PK `person_id`(= `actor_id`). `roles`는 contracts §1 역할 값 배열(최소 1개, CHECK). `reviewer_id`·`backup_id` → `people`, 책임자 본인 불가(CHECK). 삭제 없이 `active`로 비활성화. `row_version` 낙관적 잠금 |
+| `default_assignees` | DefaultAssignee | 증빙 코드(PK) → 기본 담당자 1명(`people`) |
 | `document_pages` | (검색용, contracts §8-5) | 페이지별 원문 추출 텍스트. PK `(document_id, document_sha256, page)`. Context Checker가 읽음. 필드 정의: 최윤지 |
 | `document_chunks` | (검색용, contracts §8-5) | 검색 청크와 임베딩 `VECTOR(1024)`. UNIQUE `(document_id, document_sha256, chunk_index)`. 필드 정의: 최윤지 |
 
@@ -36,7 +38,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
   - `audit_events`: UPDATE·DELETE·TRUNCATE를 트리거로 거부합니다.
   - `release_approvals`: DELETE를 트리거로 거부합니다. 무효화는 `status = 'REVOKED'`로 남깁니다.
   - 애플리케이션 코드에서 실수해도 기록이 지워지지 않습니다.
-- **낙관적 잠금:** `action_items`, `error_tickets`는 `row_version` 컬럼으로 동시 수정을 감지합니다. 다른 사람이 먼저 저장했으면 나중 저장이 실패합니다. API에서 어떤 오류 코드로 응답할지는 TBD입니다.
+- **낙관적 잠금:** `action_items`, `error_tickets`, `people`은 `row_version` 컬럼으로 동시 수정을 감지합니다. 다른 사람이 먼저 저장했으면 나중 저장이 실패합니다. API에서 어떤 오류 코드로 응답할지는 TBD입니다.
 - **시간**은 모두 `timestamptz`(UTC 저장)입니다.
 
 ## 3. 문서 메타데이터 시드
@@ -54,6 +56,13 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | 제품ID · Lot ID · 변경번호 | `product_code` · `lot_code` · `change_number` | '공통'·'해당 없음'은 NULL (특정 범위에 한정되지 않음) |
 | 담당부서 · 담당 역할 | `owner_department` · `owner_role` | 그대로 (부서 코드 목록은 TBD) |
 | (파일) | `sha256` · `file_name` | `DOC-xxx_*.docx` 파일이 있으면 SHA-256 계산, 없으면 NULL |
+
+**인원 등록표·담당자 칸** (마이그레이션 `21110842795e`, [제안 문서](proposal-people-registry.md) 2026-11-06 합의)
+- 내용(시연 인원 시드)과 관리자 API는 유수환, 테이블은 신예림입니다. 이름은 모두 합성입니다.
+- 배정할 때 등록표 값을 `action_items.assignee_id`·`reviewer_id`에 **그대로 저장**합니다. 등록표가 바뀌거나 사람이 비활성화돼도 이미 배정된 Action Item은 자동으로 바뀌지 않습니다 (재배정은 `ASSIGNEE_CHANGED`).
+- 자기 검토 금지(`assignee_id ≠ reviewer_id`)는 DB CHECK `ck_action_items_no_self_review`로 겁니다.
+- **아직 넣지 않은 제약:** contracts §3.1 "`ASSIGNED`부터 담당자·책임자 필수" CHECK. 지금 배정 로직(유수환)이 두 칸을 채우지 않아, 넣으면 기존 `ASSIGNED` 행과 코드가 모두 깨집니다. 배정 로직이 `default_assignees`를 읽어 값을 채우도록 바뀐 뒤(제안 문서 §8 순서 4) 별도 마이그레이션으로 추가합니다. 그 전까지는 서버 검사도 없습니다.
+- 부서 코드·증빙 코드는 마스터 데이터(유수환)가 관리하므로 CHECK를 두지 않습니다 (`documents.evidence_type_code`와 같은 이유).
 
 **Action Item 범위 칸** (`action_items.product_code`·`lot_code`·`change_number`, 마이그레이션 `d78f243e13c1`)
 - 문서 쪽 NULL은 '공통', Action Item 쪽 NULL은 `DRAFT`에서 미확인, `CONFIRMED` 이후 '제한 없음'입니다 (contracts §3.1).
