@@ -25,29 +25,31 @@ function Slot({ title, owner, children }: { title: string; owner: string; childr
 }
 
 export function BackRoomFrame({ context, actionList, searchPanel, evidencePanel }: Props) {
-  // 후보는 Action Item에 묶어서 보관 → 다른 Action Item으로 바꾸면 빈 목록으로 보임 (합의 1)
+  // 후보는 지금 Action Item의 것만 보관 (합의 ④: Action Item이 바뀌면 목록을 비움)
   const [store, setStore] = useState<{ actionItemId: string | null; list: EvidenceCandidate[] }>({ actionItemId: null, list: [] });
   const current = context.action_item_id;
+
+  // Action Item이 바뀌면 그 자리에서 목록을 **지움** (숨기기만 하면 돌아왔을 때 예전 후보가 다시 보임).
+  // 렌더 중 상태 조정 — React 권장 패턴 (prop이 바뀔 때 state 초기화)
+  if (store.actionItemId !== current) {
+    setStore({ actionItemId: current, list: [] });
+  }
   const candidates = store.actionItemId === current ? store.list : [];
 
   const addCandidate = useCallback(
     (c: EvidenceCandidate) => {
       if (!current) return false;
-      const base = store.actionItemId === current ? store.list : [];
-      const next = withCandidate(base, c);
-      if (next === base && store.actionItemId === current) return false; // 같은 DocRef (합의 2)
+      const next = withCandidate(store.list, c);
+      if (next === store.list) return false; // 같은 DocRef (합의 ②)
       setStore({ actionItemId: current, list: next });
       return true;
     },
-    [current, store],
+    [current, store.list],
   );
 
   const removeCandidate = useCallback(
-    (doc: DocRef) => {
-      if (store.actionItemId !== current) return;
-      setStore({ actionItemId: current, list: withoutCandidate(store.list, doc) });
-    },
-    [current, store],
+    (doc: DocRef) => setStore((s) => ({ ...s, list: withoutCandidate(s.list, doc) })),
+    [],
   );
 
   const value = useMemo<BackRoomFrameValue>(
