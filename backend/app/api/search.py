@@ -1,6 +1,7 @@
 """검색 API 라우터 (담당: 최윤지) — contracts §5-A ``POST /api/v1/search``.
 
-**Not registered in app.main.ROUTERS** (shared file, separate step). The service uses the search ACL
+Registered in ``app.main.ROUTERS`` (served at ``POST /api/v1/search``). The actor comes from the common
+``get_actor`` (people registry). The service uses the search ACL
 (``app.governance.acl``, 신예림) and the search runtime from ``app.search.runtime`` (CPU BGE-M3 query encoder +
 operational corpus + compatibility check + temporary page source). When the runtime is not configured or cannot be
 built, every request gets 503 ``SEARCH_UNAVAILABLE`` with ``details.reason = "SEARCH_NOT_CONFIGURED"`` — never a
@@ -9,7 +10,7 @@ normal empty result.
 - Request: unknown fields are rejected (422). ``evidence_type_codes`` / ``department_codes`` are accepted and
   not used for search (contracts §5-A). Scope is read from the Action Item, never from the request.
 - ACL: an actor the ACL does not know (``AclDenied``) -> 403 ``ACCESS_DENIED``. A known actor with no allowed
-  document -> 200 with ``hits: []``. The actor comes from the MOCK ``get_actor`` headers (contracts §1·§9 TBD).
+  document -> 200 with ``hits: []``. Headers are MOCK (no login), but ``get_actor`` verifies them against ``people``.
 - Response: ``action_item_id``, ``hits[]`` with ``document`` (DocRef), ``title``, ``snippet``, ``page``,
   ``relevance_score``, ``rank`` only — no eligibility / approval / recommendation fields.
 """

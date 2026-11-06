@@ -12,6 +12,8 @@ uvicorn app.main:app --reload            # http://localhost:8000/docs 에서 API
 curl http://localhost:8000/api/v1/health
 ```
 
+- 검색 라우터가 `ai/` 패키지(numpy·pymupdf·pgvector)를 import하므로 `requirements.txt`에 함께 들어 있습니다. 실제 검색(BGE-M3)까지 쓰려면 `infra/requirements-search.txt`의 torch 등과 모델 캐시가 더 필요하며, 없으면 검색만 503 `SEARCH_NOT_CONFIGURED`입니다 (Docker Compose는 이미지에 포함).
+
 ## 2. 라우터 추가하기 (각 담당자)
 
 ```python
@@ -63,6 +65,7 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 |---|---|---|
 | `health` | 공용 | `GET /health` |
 | `action_items` | 유수환 | `GET /action-items?audit_session_id=&status=&limit=&offset=`(목록, `needs_reassignment` 포함) · `GET /action-items/{id}` · `PATCH /action-items/{id}`(DRAFT만, 부서 섞임·모르는 코드 422) · `POST /action-items/{id}/confirm`(확정 → 부서·담당자·책임자 배정 → ASSIGNED, 배정 불가 409 `DEFAULT_ASSIGNEE_UNAVAILABLE`) · `POST /action-items`(수동 추가, DRAFT) — 경로 PROPOSED, [assignment.md](assignment.md) |
+| `search` | 최윤지 | `POST /search` (contracts §5-A). 요청 `{audit_session_id, action_item_id, query_text, top_k(1–5, 기본 5), evidence_type_codes?, department_codes?}` (모르는 필드 422, 범위는 요청이 아니라 Action Item에서 읽음) → `{action_item_id, hits[{document{document_id,version,sha256}, title, snippet, page, relevance_score, rank}]}`. 요청 주체 확인(§5) 뒤 검색 ACL: 권한 없음 403 `ACCESS_DENIED` · Action Item 없음 404 · 다른 감사 세션 422 · `ASSIGNED`·`COLLECTING` 외 409 · 허용 문서 0개 200 `hits: []` · 검색 런타임 미설정·인코더-코퍼스 비호환 503 `SEARCH_UNAVAILABLE`(`SEARCH_NOT_CONFIGURED`) · 검색 실패 503(`SEARCH_FAILED`). 런타임 설정: `SEARCH_CORPUS_MODEL_TAG`·`SEARCH_CORPUS_CHUNKER_VERSION`·`DOCUMENT_STORAGE_PATH`, BGE-M3 패키지·모델 캐시 ([infra/README.md](../infra/README.md#검색-런타임-backend-컨테이너)) |
 | `audit_requests` | 유수환 | `POST /audit-requests`(요청 원문 저장 → LLM 추출 → DRAFT Action Item, `ACTION_ITEMS_EXTRACTED`에 모델·프롬프트 버전). 추출 실패·LLM 미설정이어도 원문은 저장하고 `extraction.status = FAILED`로 응답 (수동 추가로 이어감) — 경로 PROPOSED |
 | `governance` | 신예림 | 증빙: `GET·POST /action-items/{id}/evidence`, `POST .../evidence/{document_id}/exclude`, `POST .../evidence/submit`, `POST .../evidence/precheck`(미리 검사, PROPOSED, [evidence.md](evidence.md#미리-검사-api-proposed)) · Error Ticket: `GET /error-tickets`, `POST /error-tickets/{id}/status` · QA: `GET /audit-sessions/{id}/qa-review`, `POST /action-items/{id}/qa-decision` · 공개 승인: `POST /release-approvals`, `POST /release-approvals/{id}/revoke` · Audit Trail: `GET /audit-events` (읽기 전용) · 파일 열람: `GET /documents/{document_id}/file` ([acl.md §5](acl.md#5-문서-파일-내부-열람-api)) · Front Room 문서 제시: `GET /document-presentations/{document_id}/file` ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 
