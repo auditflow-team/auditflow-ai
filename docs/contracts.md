@@ -125,6 +125,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | Action Item 조회·수정·확인·담당자 변경 (`/api/v1/action-items/...`) | 유수환 | Command Center, Back Room 패널(최윤지·신예림) | 유수환 |
 | `POST /api/v1/search` | 최윤지 | 검색 패널 | 최윤지 (ACL 범위는 신예림 제공, §5-A) |
 | 증빙 선택·제출·검증 결과 (`/api/v1/action-items/{id}/evidence...`) | 신예림 | 증빙 패널, Command Center | 신예림 |
+| 증빙 미리 검사 (`POST /api/v1/action-items/{id}/evidence/precheck`, §5-I, PROPOSED) | 신예림 | 검색 패널 Top 5 배지(최윤지) | 신예림 |
 | Error Ticket 조회·상태 변경·재검증 (`/api/v1/error-tickets...`) | 신예림 | Error List, Command Center | 신예림 |
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
 | QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
@@ -365,6 +366,21 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 추가 자료 요청 | 결과 값이 아닙니다. Front Room에서 **새 감사 요청 → 새 Action Item**으로 처리합니다 (원 요청과 연결할지는 TBD, §9) |
 | 범위 밖 | `FAIL` 이후 Quality Issue · Major/Minor Impact 분류 |
 
+### I. 검색 Top 5 → 미리 검사 — PROPOSED (2026-11-06 최윤지·유수환·신예림 방향 합의)
+
+검색 패널이 Top 5 카드에 **참고용** 규칙 결과 배지를 붙이기 위한 연결입니다. 검색 출력에 적격성을 넣지 않는다는 §5-A 금지 조항을 지키려고, 검색과 별도 API로 받습니다. 구현·세부: [evidence.md 미리 검사 API](evidence.md#미리-검사-api-proposed).
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 신예림 (`POST /api/v1/action-items/{action_item_id}/evidence/precheck`) / 최윤지 (검색 패널) |
+| 입력 | `documents[]` (DocRef 1~10건, 중복 금지), ActorContext. 검색 점수 등 모르는 필드는 422 |
+| 출력 | `action_item_id`, `final`(항상 `false`), `rule_set_version`, `context_check_status`(`RUN`/`NOT_CONNECTED`), `checked_at`, `results[]`(요청 순서) — 각 결과: `document`(DocRef), `verdict`(`BLOCKING`/`WARNING`/`CLEAR`), `findings[]`(§5-B finding과 같은 모양) |
+| 검사 범위 | 문서 하나씩 보는 규칙(승인·범위·버전·해시·공개 제한·효력일)과 본문 누락 검사(Context Checker). 필수 증빙(REQ)은 묶음 판정이라 하지 않음 |
+| 바꾸지 않는 것 | Action Item 상태, 증빙 선택, Error Ticket, 공개 승인. **최종 판정은 §5-B 제출 검증에서만** 합니다 |
+| 상태·권한 | `ASSIGNED`·`COLLECTING`에서만(검색과 같은 조건, 아니면 409). 검색 허용 범위 밖·없는 문서가 하나라도 있으면 어느 것인지 알리지 않고 403 `ACCESS_DENIED`(`reason: OUTSIDE_ACL_SCOPE`), 버전·해시 판정보다 먼저 확인. `ADMIN`은 403 |
+| 화면 규칙 | 배지는 "미리 검사" 문구를 붙이고 "적격·통과·승인"은 쓰지 않음. 배지는 "후보로 보내기"를 막지 않음 (§5-E `addCandidate` 계약 변경 없음). API 오류는 "미리 검사 불가"로 표시 (최윤지) |
+| 기록 — PROPOSED (2026-11-06 유수환 제안·최윤지 동의, **신예림 확인 대기**) | 성공한 미리 검사 **호출 1회당 이벤트 1건** `EVIDENCE_PRECHECKED` (§6.1, 검색 Top 5 일괄 호출이면 5건이 아니라 1건). `entity_type`=`action_item`, `entity_id`=`action_item_id`, `payload`=`{action_item_id, final: false, rule_set_version, context_check_status, results: [{document(DocRef: document_id·version·sha256), verdict, error_codes}]}` (메시지 문장은 넣지 않음). 목적: 경고 배지를 본 뒤 후보로 보내고 제출했는지까지 추적. 업무 처리와 같은 트랜잭션이라 기록이 실패하면 미리 검사 응답도 실패하고, 화면은 "미리 검사 불가"로 표시. 이 기록은 참고용이며 검증 결과가 아니고 `VALIDATION_RUN`을 대신하지 않음 — 증빙 선택·Action Item 상태·공개 승인을 바꾸지 않음. **이력 화면에서는 기본 숨김**, 필터로 고르면 조회. 이벤트 등록·기록 코드: 신예림 / 계약: 유수환 / 배지 연결: 최윤지 |
+
 ---
 
 ## 6. Audit Trail 연동 조건
@@ -379,6 +395,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 담당자 변경 | `ASSIGNEE_CHANGED`(이전·새 담당자, 이전·새 책임자, 사유) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P5 | 유수환 |
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
 | 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
+| 미리 검사 | `EVIDENCE_PRECHECKED`(문서별 verdict·오류 코드, `final: false`) — PROPOSED, 2026-11-06 유수환 제안·최윤지 동의·**신예림 확인 대기** (§5-I). 호출 1회당 1건, 이력 화면 기본 숨김 | 신예림 |
 | 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
 | Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
 | QA | `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`, `RELEASE_APPROVAL_REVOKED` | 신예림 |
