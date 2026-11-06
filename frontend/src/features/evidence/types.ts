@@ -1,5 +1,5 @@
 // 증빙·검증·QA API 응답 타입 (제공: 신예림, backend/app/api/governance.py). 경로·필드는 contracts §3 PROPOSED.
-import type { ActionItemStatus, DocRef, ErrorTicketStatus, IsoDateTime, ListResponse, RuleErrorCode, Uuid } from "@/shared/contracts";
+import type { ActionItemStatus, DocRef, ErrorTicketStatus, EvidenceCandidate, IsoDateTime, ListResponse, RuleErrorCode, Uuid } from "@/shared/contracts";
 
 export type Severity = "BLOCKING" | "WARNING";
 
@@ -98,10 +98,7 @@ export interface ReleaseApproval {
 export type TicketPage = ListResponse<Ticket>;
 export type QaPage = ListResponse<QaReviewItem>;
 
-/** 증빙 후보 (contracts §5-E 검색 → 증빙 패널). 후보는 선택된 증빙이 아님 */
-export interface Candidate {
-  document: DocRef;
-  title: string;
-  doc_key?: string;
-  evidence_type_code?: string;
+/** [MOCK] 검색 패널(최윤지) 연결 전, 그 자리를 흉내 내는 검색 결과. 계약의 EvidenceCandidate + 표시용 doc_key */
+export interface MockSearchResult extends EvidenceCandidate {
+  doc_key: string;
 }

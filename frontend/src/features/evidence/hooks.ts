@@ -4,8 +4,9 @@ import * as api from "./api";
 
 const KEY = ["evidence"];
 
-export const useCandidates = (actionItemId: string | null) =>
-  useQuery({ queryKey: [...KEY, "candidates", actionItemId], queryFn: () => api.listCandidates(actionItemId!), enabled: !!actionItemId });
+/** [MOCK] 검색 패널 연결 전 흉내용 검색 결과 */
+export const useMockSearchResults = (actionItemId: string | null) =>
+  useQuery({ queryKey: [...KEY, "mock-search", actionItemId], queryFn: () => api.listMockSearchResults(actionItemId!), enabled: !!actionItemId });
 
 export const useEvidence = (actionItemId: string | null) =>
   useQuery({ queryKey: [...KEY, "status", actionItemId], queryFn: () => api.getEvidence(actionItemId!), enabled: !!actionItemId });
