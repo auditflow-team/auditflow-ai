@@ -55,5 +55,5 @@ def test_non_string_key_is_rejected():
 
 def test_event_names_match_contracts():
     # contracts §6.1 표에 있는 이름 26개
-    assert len(EventType) == 26
+    assert len(EventType) == 29  # contracts §6.1 (#47에서 3개 추가)
     assert all(name == member.value for name, member in EventType.__members__.items())

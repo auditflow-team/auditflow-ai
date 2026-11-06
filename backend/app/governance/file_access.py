@@ -51,6 +51,12 @@ def configured_files_dir() -> Path | None:
     return Path(root) if root else None
 
 
+def require_files_dir(files_dir: Path | None) -> Path:
+    if files_dir is None:
+        raise FileStoreUnavailable(f"문서 파일 저장 위치({FILES_DIR_ENV})가 설정되지 않았습니다")
+    return files_dir
+
+
 def _deny(session: Session, actor: ActorContext, item: ActionItem, ref: DocRef, reason: str) -> AccessDenied:
     record_event(
         session, event_type=EventType.ACCESS_DENIED, actor=actor, entity_type="document",
@@ -60,12 +66,21 @@ def _deny(session: Session, actor: ActorContext, item: ActionItem, ref: DocRef, 
     return AccessDenied(reason)
 
 
-def _read_inside(files_dir: Path, file_name: str) -> bytes:
+def read_verified_bytes(files_dir: Path, doc: Document) -> bytes:
+    """저장 폴더 안의 파일을 읽고, 바이트 해시가 등록 해시와 같을 때만 돌려줍니다 (문서 제시 API도 사용).
+
+    확인한 이 바이트를 그대로 보내야 합니다. 다시 읽으면 확인 뒤 바뀐 파일이 나갈 수 있습니다.
+    """
+    if not doc.file_name:
+        raise NotFound(f"문서 {doc.doc_key}에 등록된 파일이 없습니다")
     root = files_dir.resolve()
-    path = (root / file_name).resolve()
+    path = (root / doc.file_name).resolve()
     if not path.is_relative_to(root) or not path.is_file():  # 폴더 밖 경로(../)는 없는 파일로 취급
-        raise NotFound(f"문서 파일이 없습니다: {file_name}")
-    return path.read_bytes()
+        raise NotFound(f"문서 파일이 없습니다: {doc.file_name}")
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest() != doc.sha256:
+        raise HashMismatch("저장된 파일이 등록 해시와 다릅니다 (파일이 바뀌었을 수 있음)")
+    return content
 
 
 def open_document_file(
@@ -94,14 +109,7 @@ def open_document_file(
         raise VersionMismatch(f"요청 버전 {ref.version}이(가) 등록 버전 {doc.version}과 다릅니다")
     if ref.sha256 != doc.sha256:
         raise HashMismatch("요청 해시가 등록 해시와 다릅니다")
-    if files_dir is None:
-        raise FileStoreUnavailable(f"문서 파일 저장 위치({FILES_DIR_ENV})가 설정되지 않았습니다")
-    if not doc.file_name:
-        raise NotFound(f"문서 {doc.doc_key}에 등록된 파일이 없습니다")
-
-    content = _read_inside(files_dir, doc.file_name)
-    if hashlib.sha256(content).hexdigest() != doc.sha256:
-        raise HashMismatch("저장된 파일이 등록 해시와 다릅니다 (파일이 바뀌었을 수 있음)")
+    content = read_verified_bytes(require_files_dir(files_dir), doc)
 
     record_event(
         session, event_type=EventType.DOCUMENT_VIEWED, actor=actor, entity_type="document",

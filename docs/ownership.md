@@ -89,7 +89,7 @@
 | 제안 문서: `docs/proposal-assignment-front-room.md` (합의 전, 합의 후 contracts.md로 옮김) | 유수환 | 2026-11-05 |
 | `backend/app/main.py`, `backend/app/api/__init__.py`·`deps.py`·`errors.py`·`health.py`, `tests/backend/api/test_app.py` (공통 API 앱, [ADR-010](architecture-decisions.md#adr-010-backend-공통-api-앱-구조와-담당자별-라우터)) | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/api/<영역>.py` 라우터 | 각 담당자. 처음 만들 때 이 표에 등록 | — |
-| `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py`, `tests/backend/api/test_audit_events_api.py`, `tests/backend/api/test_document_file_api.py` | 신예림 | 2026-11-05 |
+| `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py`, `tests/backend/api/test_audit_events_api.py`, `tests/backend/api/test_document_file_api.py`, `tests/backend/api/test_document_presentation_api.py` | 신예림 | 2026-11-05 |
 | `frontend/src/features/evidence/` (증빙·검증·QA 패널), `backend/scripts/export_evidence_mock.py` | 신예림 | 2026-11-05 |
 | `backend/app/api/page_source.py` (PDF 파서 연결) | 공용 (처음 추가: 신예림, 파서는 최윤지) | 2026-11-05 |
 | `backend/app/action_items/`, `backend/scripts/evaluate_extraction.py`, `tests/backend/action_items/` | 유수환 | 2026-11-05 |
