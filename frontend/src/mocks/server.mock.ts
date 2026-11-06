@@ -9,7 +9,7 @@
 import { ApiError } from "@/shared/api/client";
 import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
 import { MOCK_ACTION_ITEMS, MOCK_MESSAGES, MOCK_SESSION, mockDelay, type MockMessage } from "./index";
-import { MOCK_DEPARTMENT_RULES, MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, evidenceLabel } from "./masterData.mock";
+import { MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, departmentLabel, departmentsOf, evidenceLabel } from "./masterData.mock";
 
 const db = {
   messages: [...MOCK_MESSAGES],
@@ -33,14 +33,26 @@ function extract(text: string): { title: string; description: string; evidence_t
   // 원문에 처음 나온 위치 순서로 정렬
   const firstIndex = (t: (typeof MOCK_EVIDENCE_TYPES)[number]) => Math.min(...t.keywords.map((k) => lower.indexOf(k)).filter((i) => i >= 0));
   const hits = MOCK_EVIDENCE_TYPES.filter((t) => t.keywords.some((k) => lower.includes(k))).sort((a, b) => firstIndex(a) - firstIndex(b));
-  if (!hits.length) return [{ title: text.slice(0, 40), description: text, evidence_type_codes: [] }];
+  // 문서 요청이 아니면 추출 없음 (backend extraction과 같은 기준, docs/e2e-demo-scenario.md §4 X5)
+  if (!hits.length) return [];
   return hits.map((t) => ({ title: `${t.label} 자료`, description: text, evidence_type_codes: [t.code] }));
 }
 
 /** backend master_data.departments_for와 같은 규칙: 매핑에 없는 코드·빈 목록 → QA */
 function mapDepartments(codes: string[]) {
-  const depts = codes.map((c) => MOCK_DEPARTMENT_RULES[c] ?? MOCK_FALLBACK_DEPARTMENT);
-  return [...new Set(depts.length ? depts : [MOCK_FALLBACK_DEPARTMENT])];
+  const depts = departmentsOf(codes);
+  return depts.length ? depts : [MOCK_FALLBACK_DEPARTMENT];
+}
+
+/**
+ * Action Item 1개 = 부서 1개 (docs/proposal-assignment-front-room.md P1·P2 — PROPOSED).
+ * 서로 다른 부서의 증빙이 섞이면 저장·확정하지 않고 새 Action Item으로 나누게 함.
+ */
+function assertOneDepartment(codes: string[]) {
+  const depts = departmentsOf(codes);
+  if (depts.length > 1) {
+    throw new ApiError(422, "VALIDATION_ERROR", `다른 부서의 증빙이 섞여 있습니다 (${depts.map(departmentLabel).join(", ")}). 다른 부서 증빙은 새 Action Item으로 추가하세요`, null);
+  }
 }
 
 export const mockServer = {
@@ -100,17 +112,19 @@ export const mockServer = {
     const i = db.actionItems.findIndex((x) => x.id === id);
     if (i < 0) throw notFound();
     if (db.actionItems[i].status !== "DRAFT") throw invalidState("확인된 Action Item은 수정할 수 없습니다");
+    assertOneDepartment(patch.evidence_type_codes);
     db.actionItems[i] = { ...db.actionItems[i], ...patch };
     return mockDelay(db.actionItems[i]);
   },
 
-  /** 확인 → CONFIRMED → 부서 매핑 규칙 적용 → 매핑되면 ASSIGNED */
+  /** 확인 → CONFIRMED → 부서 매핑(1개) → ASSIGNED */
   confirmActionItem(id: string, unrestricted: ScopeField[]) {
     const i = db.actionItems.findIndex((x) => x.id === id);
     if (i < 0) throw notFound();
     const item = db.actionItems[i];
     if (item.status !== "DRAFT") throw invalidState("DRAFT 상태에서만 확인할 수 있습니다");
     if (!item.title.trim() || !item.evidence_type_codes.length) throw new ApiError(422, null, "제목과 증빙 유형이 필요합니다", null);
+    assertOneDepartment(item.evidence_type_codes);
     // 범위 칸 검사 — backend state_machine._check_scope_on_confirm과 같은 규칙
     const unknown = unrestricted.filter((f) => !(SCOPE_FIELDS as readonly string[]).includes(f));
     if (unknown.length) throw invalidState(`범위 칸이 아닙니다: ${unknown}`);
@@ -119,7 +133,7 @@ export const mockServer = {
     const missing = SCOPE_FIELDS.filter((f) => item[f] === null && !unrestricted.includes(f));
     if (missing.length) throw invalidState(`범위 칸이 비어 있습니다. 값을 넣거나 '제한 없음'을 명시하세요: ${missing}`);
     const department_codes = mapDepartments(item.evidence_type_codes);
-    db.actionItems[i] = { ...item, department_codes, status: department_codes.length ? "ASSIGNED" : "CONFIRMED" };
+    db.actionItems[i] = { ...item, department_codes, status: "ASSIGNED" }; // 부서는 항상 1개
     return mockDelay(db.actionItems[i], 400);
   },
 

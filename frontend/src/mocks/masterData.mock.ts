@@ -52,5 +52,10 @@ export const MOCK_DEPARTMENT_RULES: Record<string, string> = {
 /** 매핑에 없는 코드·빈 코드 → QA (backend FALLBACK_DEPARTMENT와 같음) */
 export const MOCK_FALLBACK_DEPARTMENT = "QA";
 
+/** 증빙 코드 1개 → 부서 (backend departments_for와 같은 표) */
+export const departmentOf = (code: string) => MOCK_DEPARTMENT_RULES[code] ?? MOCK_FALLBACK_DEPARTMENT;
+/** 증빙 코드 목록 → 부서 목록 (중복 없이, 처음 나온 순서) */
+export const departmentsOf = (codes: string[]) => [...new Set(codes.map(departmentOf))];
+
 export const evidenceLabel = (code: string) => MOCK_EVIDENCE_TYPES.find((t) => t.code === code)?.label ?? code;
 export const departmentLabel = (code: string) => MOCK_DEPARTMENTS[code] ?? code;
