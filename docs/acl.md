@@ -1,0 +1,42 @@
+# ACL — 검색 허용 문서 범위 (담당: 신예림)
+
+> 코드: `backend/app/governance/acl.py` · 테스트: `tests/backend/db/test_acl_with_db.py`
+> 계약: [contracts §5-A 권한](contracts.md) — 함수 형식 PROPOSED (2026-11-06 최윤지·신예림 합의), 사용자별 권한 정책 TBD
+
+## 1. 인터페이스
+
+```python
+search_allowed_document_ids(session, actor: ActorContext, action_item: ActionItem) -> frozenset[uuid.UUID]
+```
+
+검색 서비스(최윤지, `app.search.service.AclProvider`)가 검색할 때마다 호출합니다. 돌려준 ID 밖의 문서는 검색 결과(제목·스니펫 포함)에 나오지 않아야 합니다.
+
+| 상황 | 결과 |
+|---|---|
+| 등록된 사용자 | 그 사용자에게 허용한 공개 등급의 문서 ID |
+| 등록됐지만 허용 등급이 없음 | 빈 `frozenset` (검색 API는 빈 `hits`) |
+| 등록되지 않은 사용자, 빈 `actor_id` | `AclDenied` (검색 API는 403). 빈 결과로 바꾸지 않음 |
+| 권한 표에 모르는 공개 등급 | `AclDenied` (표 작성 실수를 조용히 넘기지 않음) |
+| `action_item`이 없음 | `AclDenied` |
+
+## 2. 판정 원칙
+
+- **기본 거부.** 명시적으로 등록한 사용자에게, 명시한 공개 등급(`documents.disclosure_class`)의 문서만 허용합니다. 공개 등급이 비어 있거나 모르는 값인 문서는 어느 사용자에게도 나오지 않습니다.
+- 담당 부서·부서 매핑·역할 값(§1)으로 넓히거나 좁히지 않습니다 (contracts §5-A). 같은 사용자는 어떤 역할로 요청해도 같은 범위입니다.
+- 읽기만 합니다. Audit Trail 기록은 검색 서비스의 `SEARCH_EXECUTED`가 맡습니다.
+- **검색 허용 ≠ 외부 공개 허용.** 외부 공개(ZIP, Front Room 제시)는 Release Gate가 요청마다 다시 판정합니다.
+
+## 3. [MOCK] 테스트 사용자 표
+
+사용자별 권한 정책이 정해지지 않아(TBD), 명시적으로 등록한 테스트 사용자로만 검증합니다 (최윤지 요청: 내부 인원 전체에 3등급을 다 열지 않음).
+
+| `actor_id` | 허용 공개 등급 | 용도 |
+|---|---|---|
+| `demo-user` | 감사 공개 가능 · 제한 공개 · 내부 참고 전용 | 시연 기본 사용자. 함정 문서가 검색돼야 Rule Engine이 막는 장면을 보여줄 수 있음 |
+| `demo-limited` | 감사 공개 가능 | 권한 차이 검증용 |
+
+실제 정책이 정해지면 이 표만 바꾸고 함수 모양은 유지합니다.
+
+## 4. 테스트
+
+`pytest tests/backend/db/test_acl_with_db.py` — 9개. 뮤테이션 4개(미등록 사용자를 빈 결과로 처리, 공개 등급 필터 끔, 모르는 등급 허용, Action Item 없음 허용) 모두 잡힘.

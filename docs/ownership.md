@@ -83,7 +83,7 @@
 | `backend/scripts/seed_documents.py` | 신예림 | 2026-11-05 |
 | `tests/backend/db/` | 신예림 | 2026-11-05 |
 | `backend/app/governance/`, `backend/scripts/evaluate_rules.py`, `backend/scripts/evaluate_context.py`, `backend/scripts/inject_errors.py`, `tests/backend/rules/`, `tests/backend/governance/` | 신예림 | 2026-11-05 |
-| 모듈 설명 문서: `docs/db-schema.md`, `docs/rule-engine.md`, `docs/audit-trail.md`, `docs/state-machine.md`, `docs/release-gate.md`, `docs/evidence.md`, `docs/context-checker.md`, `docs/queries.md` | 신예림 | 2026-11-05 |
+| 모듈 설명 문서: `docs/db-schema.md`, `docs/rule-engine.md`, `docs/audit-trail.md`, `docs/state-machine.md`, `docs/release-gate.md`, `docs/evidence.md`, `docs/context-checker.md`, `docs/queries.md`, `docs/acl.md` | 신예림 | 2026-11-05 |
 | `backend/requirements.txt`, `backend/scripts/__init__.py`, `tests/backend/conftest.py` | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/master_data.py`, `tests/backend/master_data/`, 모듈 설명 문서 `docs/master-data.md` | 유수환 | 2026-11-05 |
 | 제안 문서: `docs/proposal-assignment-front-room.md` (합의 전, 합의 후 contracts.md로 옮김) | 유수환 | 2026-11-05 |
