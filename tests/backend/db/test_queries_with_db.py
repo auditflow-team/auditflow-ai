@@ -21,6 +21,7 @@ from app.governance.release_gate import DocRef as GateRef
 from app.governance.release_gate import approve_release, revoke_release_approval
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import NotFound
+from support_people import test_assignment
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
 QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
@@ -53,7 +54,7 @@ def _item(engine, session_id, title="VR") -> uuid.UUID:
         s.flush()
         item = ActionItem(
             audit_session_id=session_id, audit_request_id=req.id, title=title, source="LLM", status="ASSIGNED",
-            product_code="P-01", lot_code="L-2507", change_number="CHG-2507",
+            product_code="P-01", lot_code="L-2507", change_number="CHG-2507", **test_assignment(s),
         )  # fmt: skip
         s.add(item)
         s.flush()

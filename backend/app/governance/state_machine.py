@@ -154,6 +154,12 @@ def transition_action_item(
         if blocking:
             codes = sorted({t.error_code for t in blocking})
             raise InvalidTransition(f"해결되지 않은 BLOCKING 오류가 있어 {target}(으)로 갈 수 없습니다: {codes}")
+    # ASSIGNED부터 담당자·책임자 필수, 자기 검토 금지 (contracts §3.1). DB CHECK와 같은 규칙을 먼저 알기 쉬운 오류로
+    if target == AIS.ASSIGNED:
+        if not item.assignee_id or not item.reviewer_id:
+            raise InvalidTransition("담당자(assignee_id)와 책임자(reviewer_id)를 정해야 ASSIGNED로 바꿀 수 있습니다")
+        if item.assignee_id == item.reviewer_id:
+            raise InvalidTransition("담당자와 책임자는 같은 사람일 수 없습니다")
     if (current, target) == (AIS.QA_REVIEW, AIS.COLLECTING) and not reason:
         raise InvalidTransition("QA 반려에는 사유가 필요합니다")
     unrestricted = frozenset(unrestricted_scope_fields)

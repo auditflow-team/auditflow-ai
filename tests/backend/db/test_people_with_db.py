@@ -91,11 +91,11 @@ def test_action_item_assignee_and_reviewer(people):
         _item(people, assignee_id="nobody", reviewer_id="qa-1")
 
 
-def test_existing_action_items_without_assignee_still_work(people):
-    # 'ASSIGNED부터 필수' CHECK는 배정 로직이 바뀐 뒤 추가 (지금은 NULL 허용, docs/db-schema.md)
-    item_id = _item(people)
-    with Session(people) as s:
-        assert s.get(ActionItem, item_id).assignee_id is None
+@pytest.mark.parametrize("kw", [{}, {"assignee_id": "val-1"}, {"reviewer_id": "qa-1"}])
+def test_assigned_requires_both_assignee_and_reviewer(people, kw):
+    # 'ASSIGNED부터 필수' CHECK (배정 로직 #81 이후 추가, 마이그레이션 4b1e0c7a9d21)
+    with pytest.raises(IntegrityError, match="ck_action_items_assignee_required_after_confirm"):
+        _item(people, **kw)
 
 
 def test_registry_change_does_not_touch_assigned_items(people):

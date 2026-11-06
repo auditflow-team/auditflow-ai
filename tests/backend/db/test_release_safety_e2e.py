@@ -29,6 +29,7 @@ from app.governance.release_gate import (
 )
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import transition_action_item
+from support_people import test_assignment
 from scripts import seed_documents as seed
 from scripts.evaluate_rules import INTENDED_ERROR_TO_CODE, NOT_DETECTABLE_BY_METADATA, SCENARIO_SCOPE
 
@@ -89,7 +90,7 @@ def _run_pipeline(engine, page_source=None) -> dict:
             item = ActionItem(
                 audit_session_id=session_id, audit_request_id=req.id, title=key, source="MANUAL",
                 status="ASSIGNED", product_code=SCENARIO_SCOPE.product_code,
-                lot_code=SCENARIO_SCOPE.lot_code, change_number=SCENARIO_SCOPE.change_number,
+                lot_code=SCENARIO_SCOPE.lot_code, change_number=SCENARIO_SCOPE.change_number, **test_assignment(s),
             )  # fmt: skip
             s.add(item)
             s.flush()
@@ -199,7 +200,7 @@ def test_with_real_parser_precheck_blocks_exactly_the_fail_documents(migrated_db
         item = ActionItem(
             audit_session_id=sess.id, audit_request_id=req.id, title="pre", source="MANUAL", status="ASSIGNED",
             product_code=SCENARIO_SCOPE.product_code, lot_code=SCENARIO_SCOPE.lot_code,
-            change_number=SCENARIO_SCOPE.change_number,
+            change_number=SCENARIO_SCOPE.change_number, **test_assignment(s),
         )  # fmt: skip
         s.add(item)
         s.flush()

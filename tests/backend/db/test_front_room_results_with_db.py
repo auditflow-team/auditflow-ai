@@ -8,6 +8,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, AuditRequest, AuditSession, FrontRoomResultRecord
+from support_people import test_assignment
 
 
 @pytest.fixture
@@ -19,7 +20,7 @@ def item(migrated_db):
         req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
         s.add(req)
         s.flush()
-        it = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="t", source="LLM", status="AUDIT_READY")
+        it = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="t", source="LLM", status="AUDIT_READY", **test_assignment(s))
         s.add(it)
         s.flush()
         return migrated_db, sess.id, it.id

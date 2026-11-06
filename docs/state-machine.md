@@ -21,7 +21,7 @@ DRAFT ─확인→ CONFIRMED ─부서 매핑→ ASSIGNED ─수집 시작→ CO
 | 전이 | 조건 | Audit 이벤트 (contracts §6.1) |
 |---|---|---|
 | DRAFT → CONFIRMED | 빈 범위 칸(제품·Lot·변경)은 `unrestricted_scope_fields`로 '제한 없음'을 명시해야 함. 값이 있는 칸은 '제한 없음'으로 보낼 수 없음 (contracts §3.1) | `ACTION_ITEM_CONFIRMED` (payload에 `scope`, `unrestricted_scope_fields`) |
-| CONFIRMED → ASSIGNED | | 없음 → 부서 매핑 모듈의 `DEPARTMENT_ASSIGNED`로 남김 |
+| CONFIRMED → ASSIGNED | 담당자·책임자(`assignee_id`·`reviewer_id`)가 있고 서로 달라야 함 (contracts §3.1, DB CHECK와 같은 규칙) | 없음 → 부서 매핑 모듈의 `DEPARTMENT_ASSIGNED`로 남김 |
 | ASSIGNED → COLLECTING | | 없음 → 증빙 선택 시 `EVIDENCE_SELECTED` |
 | COLLECTING → SUBMITTED | | `EVIDENCE_SUBMITTED` |
 | SUBMITTED → QA_REVIEW | 해결되지 않은 **BLOCKING** Error Ticket이 없어야 함 | 없음 → 검증 모듈의 `VALIDATION_RUN` |
