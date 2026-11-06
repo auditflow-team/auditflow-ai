@@ -1,4 +1,5 @@
-"""E3: failure analysis for Structure + hybrid_doc, N=50, k=60, scope ON (Gold dev only, read-only).
+"""E3 pre-analysis (not the E3 chunking experiment): retrieval failure trace for
+Structure + hybrid_doc, N=50, k=60, scope ON (Gold dev only, read-only).
 
 Usage (worktree root): python ai/rag_e3/failure_analysis.py . storage/rag/e3/failure-analysis.json
 """
