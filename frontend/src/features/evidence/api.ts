@@ -1,0 +1,73 @@
+// 증빙·검증·Error Ticket·QA·공개 승인 API (제공: 신예림, backend/app/api/governance.py). 경로는 contracts §3 PROPOSED.
+// USE_MOCK(유수환 mocks)이 켜져 있으면 이 폴더의 MOCK(evidence mock.ts)을 씁니다.
+import { apiFetch, apiList } from "@/shared/api/client";
+import type { ActorContext, DocRef, ErrorTicketStatus } from "@/shared/contracts";
+import { USE_MOCK } from "@/mocks";
+import { evidenceMock } from "./mock";
+import type { Candidate, EvidenceStatus, QaPage, ReleaseApproval, SubmissionResult, Ticket, TicketPage } from "./types";
+
+/** [MOCK] 요청 주체 전달: 서버 get_actor가 헤더를 읽음 (contracts §1 TBD) */
+function actorHeaders(actor: ActorContext): HeadersInit {
+  return { "X-Actor-Id": actor.actor_id, "X-Actor-Role": actor.role, ...(actor.department_code ? { "X-Actor-Department": actor.department_code } : {}) };
+}
+const post = <T,>(path: string, actor: ActorContext, body: unknown) =>
+  apiFetch<T>(path, { method: "POST", headers: actorHeaders(actor), body: JSON.stringify(body) });
+
+/** 증빙 후보: 검색 패널(최윤지)이 넘겨줄 예정 (contracts §5-E). 연결 전에는 MOCK 후보 */
+export async function listCandidates(actionItemId: string): Promise<Candidate[]> {
+  return USE_MOCK ? evidenceMock.candidates(actionItemId) : [];
+}
+
+export async function getEvidence(actionItemId: string): Promise<EvidenceStatus> {
+  if (USE_MOCK) return evidenceMock.status(actionItemId);
+  return apiFetch(`/action-items/${actionItemId}/evidence`);
+}
+
+export async function selectEvidence(actionItemId: string, document: DocRef, actor: ActorContext): Promise<unknown> {
+  if (USE_MOCK) return evidenceMock.select(actionItemId, document);
+  return post(`/action-items/${actionItemId}/evidence`, actor, { document });
+}
+
+export async function excludeEvidence(actionItemId: string, documentId: string, reason: string, actor: ActorContext): Promise<unknown> {
+  if (USE_MOCK) return evidenceMock.exclude(actionItemId, documentId, reason);
+  return post(`/action-items/${actionItemId}/evidence/${documentId}/exclude`, actor, { reason });
+}
+
+/** 제출 → 검증. 검증 실패도 정상 응답 안의 결과 (contracts §2) */
+export async function submitEvidence(actionItemId: string, expected_row_version: number, actor: ActorContext): Promise<SubmissionResult> {
+  if (USE_MOCK) return evidenceMock.submit(actionItemId, expected_row_version);
+  return post(`/action-items/${actionItemId}/evidence/submit`, actor, { expected_row_version });
+}
+
+export async function listTickets(auditSessionId: string, openOnly: boolean): Promise<TicketPage> {
+  if (USE_MOCK) return evidenceMock.listTickets(auditSessionId, openOnly);
+  return apiList<Ticket>(`/error-tickets?audit_session_id=${auditSessionId}&open_only=${openOnly}`);
+}
+
+export async function changeTicketStatus(
+  ticket: Ticket, to_status: ErrorTicketStatus, actor: ActorContext, extra: { reason?: string; assigned_department?: string } = {},
+): Promise<Ticket> {
+  if (USE_MOCK) return evidenceMock.changeTicket(ticket.id, to_status, ticket.row_version, extra.reason, extra.assigned_department);
+  return post(`/error-tickets/${ticket.id}/status`, actor, { to_status, expected_row_version: ticket.row_version, ...extra });
+}
+
+export async function getQaQueue(auditSessionId: string): Promise<QaPage> {
+  if (USE_MOCK) return evidenceMock.qaQueue(auditSessionId);
+  return apiFetch(`/audit-sessions/${auditSessionId}/qa-review`);
+}
+
+export async function qaDecision(actionItemId: string, decision: "APPROVE" | "REJECT", actor: ActorContext, reason?: string): Promise<unknown> {
+  if (USE_MOCK) return evidenceMock.qaDecision(actionItemId, decision, reason);
+  return post(`/action-items/${actionItemId}/qa-decision`, actor, { decision, reason });
+}
+
+/** 공개 승인은 문서 버전(DocRef) 단위 — Action Item의 AUDIT_READY와 별개 (contracts §4.4) */
+export async function approveRelease(auditSessionId: string, document: DocRef, actor: ActorContext): Promise<ReleaseApproval> {
+  if (USE_MOCK) return evidenceMock.approveRelease(auditSessionId, document);
+  return post(`/release-approvals`, actor, { audit_session_id: auditSessionId, document });
+}
+
+export async function revokeRelease(approvalId: string, reason: string, actor: ActorContext): Promise<ReleaseApproval> {
+  if (USE_MOCK) return evidenceMock.revokeRelease(approvalId, reason);
+  return post(`/release-approvals/${approvalId}/revoke`, actor, { reason });
+}
