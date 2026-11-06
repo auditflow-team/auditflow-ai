@@ -43,15 +43,19 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 
 | 탭 | 하는 일 | API |
 |---|---|---|
-| 증빙 | 후보 → 선택·제외(사유) → 제출하고 검증 → 결과(차단·경고, 근거 문장) | `GET·POST /action-items/{id}/evidence`, `.../exclude`, `.../submit` |
+| 증빙 | 후보(검색 패널이 보낸 것) → 선택·제외(사유) → 제출하고 검증 → 결과(차단·경고, 근거 문장) | `GET·POST /action-items/{id}/evidence`, `.../exclude`, `.../submit` |
 | 오류 목록 | Error Ticket 상태 변경 (부서 배정 → 수정 중 → 재검증 요청, 무효 종결은 사유 필요) | `GET /error-tickets`, `POST /error-tickets/{id}/status` |
 | QA 검토 | QA 승인·반려(사유), 문서 버전별 공개 승인·무효화 | `GET /audit-sessions/{id}/qa-review`, `POST .../qa-decision`, `POST /release-approvals`, `.../revoke` |
 
+- **증빙 후보는 Back Room context의 `candidates`를 읽습니다** (contracts §5-E, 2026-11-06 세 명 합의). 검색 패널이 "후보로 보내기"로 `addCandidate`한 것만 후보가 됩니다.
+  - 후보는 검색 점수 순으로 보여 주며, 점수는 표시용입니다. "선택"할 때는 DocRef만 서버로 보냅니다.
+  - 등록 전 후보는 "빼기"(`removeCandidate`)로 목록에서만 뺍니다. 등록된 증빙은 "제외"(사유 필수, `EVIDENCE_EXCLUDED`)로 뺍니다.
+  - Action Item을 바꾸면 증빙 탭의 화면 상태(검증 결과 등)를 초기화합니다.
 - 판정은 모두 서버가 합니다. 화면은 결과를 보여 주기만 합니다.
 - "통과"인데 이전 오류 티켓이 재검증 요청 전이면 QA로 넘어가지 않습니다. 화면이 그 이유를 안내합니다.
 - QA 승인(대응 준비 완료)과 외부 공개 승인은 따로 표시합니다 (contracts §4.4).
 - **MOCK (`USE_MOCK`, 유수환 mocks 설정을 따름):**
-  - 증빙 후보는 검색 패널(최윤지) 연결 전이라 고정 목록입니다.
+  - 검색 패널(최윤지) 연결 전이라, 그 자리를 흉내 내는 "검색 결과" 목록을 보여 줍니다. 여기서 "후보로 보내기"를 눌러야 후보가 됩니다(실제 흐름과 같음).
   - 문서별 판정은 실제 Rule Engine·Context Checker 결과를 `backend/scripts/export_evidence_mock.py`로 내보낸 `mockData.ts`를 씁니다. 판정 규칙을 TypeScript로 다시 만들지 않습니다.
   - MOCK의 Action Item 상태 변경은 왼쪽 목록(유수환 MOCK)에 반영되지 않습니다. 실제 API 연결 때 해소됩니다.
 - 요청 주체는 화면 context의 actor를 `X-Actor-*` 헤더로 보냅니다 (MOCK, contracts §1 TBD).

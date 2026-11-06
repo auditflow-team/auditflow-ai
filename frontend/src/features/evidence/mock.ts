@@ -12,7 +12,7 @@ import type { ActionItemStatus, DocRef, ErrorTicketStatus } from "@/shared/contr
 import { MOCK_ACTION_ITEMS, mockDelay } from "@/mocks";
 import { MOCK_CANDIDATES_BY_ITEM, MOCK_RULE_VERSIONS } from "./mockData";
 import type {
-  Candidate, EvidenceStatus, Finding, QaPage, ReleaseApproval, ReleaseStatus, Selection, SubmissionResult, Ticket, TicketPage,
+  EvidenceStatus, MockSearchResult, Finding, QaPage, ReleaseApproval, ReleaseStatus, Selection, SubmissionResult, Ticket, TicketPage,
 } from "./types"; // prettier-ignore
 
 type MockDoc = (typeof MOCK_CANDIDATES_BY_ITEM)[keyof typeof MOCK_CANDIDATES_BY_ITEM][number];
@@ -85,10 +85,11 @@ function view(id: string): EvidenceStatus {
 const keyOf = (f: { error_code: string; rule_id: string; document_id: string | null }) => `${f.error_code}|${f.rule_id}|${f.document_id ?? ""}`;
 
 export const evidenceMock = {
-  candidates: (itemId: string): Promise<Candidate[]> =>
+  /** 검색 패널 자리를 흉내 냄. relevance_score는 표시용 가짜 값 (판정에 쓰지 않음) */
+  searchResults: (itemId: string): Promise<MockSearchResult[]> =>
     mockDelay(
-      ((MOCK_CANDIDATES_BY_ITEM[itemId as keyof typeof MOCK_CANDIDATES_BY_ITEM] ?? []) as readonly MockDoc[]).map((d) => ({
-        document: { ...d.document }, title: d.title, doc_key: d.doc_key, evidence_type_code: d.evidence_type_code,
+      ((MOCK_CANDIDATES_BY_ITEM[itemId as keyof typeof MOCK_CANDIDATES_BY_ITEM] ?? []) as readonly MockDoc[]).map((d, i) => ({
+        document: { ...d.document }, title: d.title, doc_key: d.doc_key, relevance_score: Math.round((0.95 - i * 0.07) * 100) / 100,
       })), // prettier-ignore
     ),
 

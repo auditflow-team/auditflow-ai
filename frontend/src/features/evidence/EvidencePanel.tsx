@@ -1,7 +1,7 @@
 // 증빙 · 검증 · QA 패널 (담당: 신예림). Back Room 틀(유수환)의 evidencePanel 슬롯에 들어갑니다.
 // 판정은 모두 서버(Rule Engine·Context Checker·Release Gate)가 합니다. 이 화면은 결과를 보여 주기만 합니다.
 import { useState } from "react";
-import { useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
+import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { ApiError } from "@/shared/api/client";
 import type { DocRef, ErrorTicketStatus } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
@@ -9,7 +9,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import * as api from "./api";
-import { useCandidates, useEvidence, useEvidenceMutation, useQaQueue, useTickets } from "./hooks";
+import { useEvidence, useEvidenceMutation, useMockSearchResults, useQaQueue, useTickets } from "./hooks";
 import type { Finding, SubmissionResult, Ticket } from "./types";
 
 const ERROR_LABEL: Record<string, string> = {
@@ -64,7 +64,9 @@ function EvidenceTab() {
   const ctx = useBackRoomContext();
   const id = ctx.action_item_id;
   const { data: status, error: loadError } = useEvidence(id);
-  const { data: candidates = [] } = useCandidates(id);
+  // 증빙 후보 = 검색 패널이 '후보로 보내기'로 넘긴 목록 (Back Room context, contracts §5-E). 점수는 표시·정렬 전용
+  const candidates = [...ctx.candidates].sort((a, b) => b.relevance_score - a.relevance_score);
+  const { data: mockSearch = [] } = useMockSearchResults(USE_MOCK ? id : null);
   const [result, setResult] = useState<SubmissionResult | null>(null);
   const select = useEvidenceMutation((ref: DocRef) => api.selectEvidence(id!, ref, ctx.actor));
   const exclude = useEvidenceMutation((v: { documentId: string; reason: string }) => api.excludeEvidence(id!, v.documentId, v.reason, ctx.actor));
@@ -77,7 +79,9 @@ function EvidenceTab() {
   const editable = status.status === "ASSIGNED" || status.status === "COLLECTING";
   const active = status.selections.filter((s) => s.status !== "EXCLUDED");
   const chosen = new Set(active.map((s) => s.document.document_id));
-  const titleOf = (docId: string) => candidates.find((c) => c.document.document_id === docId)?.title ?? docId.slice(0, 8);
+  const titleOf = (docId: string) =>
+    [...candidates, ...mockSearch].find((c) => c.document.document_id === docId)?.title ?? docId.slice(0, 8);
+  const inCandidates = (ref: DocRef) => candidates.some((c) => sameDocRef(c.document, ref));
 
   return (
     <div className="space-y-4 p-4">
@@ -93,22 +97,47 @@ function EvidenceTab() {
       </div>
       {!editable && <p className="rounded-md bg-canvas px-2 py-1.5 text-xs text-muted">증빙은 부서 배정(ASSIGNED) 후 수집 단계에서만 바꿀 수 있습니다.</p>}
 
+      {USE_MOCK && (
+        <section className="rounded-md border border-dashed border-amber/40 p-2">
+          <h3 className="mb-1 text-xs font-semibold text-muted">검색 결과 (검색 패널 자리)</h3>
+          <MockNote>검색 패널(최윤지) 연결 전이라 그 자리를 흉내 냅니다. "후보로 보내기"를 눌러야 후보가 됩니다.</MockNote>
+          <ul className="mt-1 space-y-1">
+            {mockSearch.map((r) => (
+              <li key={r.document.document_id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="min-w-0 truncate">{r.doc_key} · {r.title}</span>
+                <Button size="sm" variant="ghost" disabled={inCandidates(r.document)} onClick={() => ctx.addCandidate(r)}>
+                  {inCandidates(r.document) ? "보냄" : "후보로 보내기"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
-        <h3 className="mb-1 text-xs font-semibold text-muted">증빙 후보 (검색 결과)</h3>
-        <MockNote>검색 패널(최윤지) 연결 전이라 고정 후보를 보여 줍니다. 후보는 선택된 증빙이 아닙니다.</MockNote>
+        <h3 className="mb-1 text-xs font-semibold text-muted">증빙 후보</h3>
+        <p className="text-[11px] text-muted">검색 패널에서 보낸 후보입니다. 후보는 선택된 증빙이 아니며, "선택"해야 증빙으로 등록됩니다.</p>
         <ul className="mt-1 space-y-1">
-          {candidates.map((c) => (
-            <li key={c.document.document_id} className="flex items-center justify-between gap-2 rounded-md border border-line px-2 py-1.5 text-xs">
-              <div className="min-w-0">
-                <div className="truncate font-medium">{c.title}</div>
-                <div className="text-muted">{c.doc_key} · {short(c.document)}</div>
-              </div>
-              <Button size="sm" variant="outline" disabled={!editable || chosen.has(c.document.document_id) || select.isPending} onClick={() => select.mutate(c.document)}>
-                {chosen.has(c.document.document_id) ? "선택됨" : "선택"}
-              </Button>
-            </li>
-          ))}
-          {!candidates.length && <li className="text-xs text-muted">후보가 없습니다.</li>}
+          {candidates.map((c) => {
+            const registered = chosen.has(c.document.document_id);
+            return (
+              <li key={c.document.document_id} className="flex items-center justify-between gap-2 rounded-md border border-line px-2 py-1.5 text-xs">
+                <div className="min-w-0">
+                  <div className="truncate font-medium">{c.title}</div>
+                  <div className="text-muted">{short(c.document)} · 검색 점수 {c.relevance_score.toFixed(2)} (표시용)</div>
+                </div>
+                <span className="flex shrink-0 gap-1">
+                  <Button size="sm" variant="outline" disabled={!editable || registered || select.isPending} onClick={() => select.mutate(c.document)}>
+                    {registered ? "선택됨" : "선택"}
+                  </Button>
+                  {!registered && (
+                    <Button size="sm" variant="ghost" onClick={() => ctx.removeCandidate(c.document)}>빼기</Button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+          {!candidates.length && <li className="text-xs text-muted">아직 받은 후보가 없습니다.</li>}
         </ul>
         <ErrorLine error={select.error} />
       </section>
@@ -308,6 +337,7 @@ const TABS = [
 ] as const;
 
 export function EvidencePanel() {
+  const ctx = useBackRoomContext();
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("evidence");
   return (
     <div className="flex h-full flex-col">
@@ -323,7 +353,8 @@ export function EvidencePanel() {
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        {tab === "evidence" && <EvidenceTab />}
+        {/* Action Item을 바꾸면 화면 상태(검증 결과 등)를 초기화 (contracts §5-E 후보 규칙 ④) */}
+        {tab === "evidence" && <EvidenceTab key={ctx.action_item_id ?? "none"} />}
         {tab === "errors" && <ErrorListTab />}
         {tab === "qa" && <QaReviewTab />}
       </div>

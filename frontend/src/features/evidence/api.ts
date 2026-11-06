@@ -4,7 +4,7 @@ import { apiFetch, apiList } from "@/shared/api/client";
 import type { ActorContext, DocRef, ErrorTicketStatus } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
 import { evidenceMock } from "./mock";
-import type { Candidate, EvidenceStatus, QaPage, ReleaseApproval, SubmissionResult, Ticket, TicketPage } from "./types";
+import type { EvidenceStatus, MockSearchResult, QaPage, ReleaseApproval, SubmissionResult, Ticket, TicketPage } from "./types";
 
 /** [MOCK] 요청 주체 전달: 서버 get_actor가 헤더를 읽음 (contracts §1 TBD) */
 function actorHeaders(actor: ActorContext): HeadersInit {
@@ -13,9 +13,12 @@ function actorHeaders(actor: ActorContext): HeadersInit {
 const post = <T,>(path: string, actor: ActorContext, body: unknown) =>
   apiFetch<T>(path, { method: "POST", headers: actorHeaders(actor), body: JSON.stringify(body) });
 
-/** 증빙 후보: 검색 패널(최윤지)이 넘겨줄 예정 (contracts §5-E). 연결 전에는 MOCK 후보 */
-export async function listCandidates(actionItemId: string): Promise<Candidate[]> {
-  return USE_MOCK ? evidenceMock.candidates(actionItemId) : [];
+/**
+ * [MOCK] 검색 패널(최윤지) 연결 전 그 자리를 흉내 내는 검색 결과.
+ * 실제 증빙 후보는 검색 패널이 Back Room context의 addCandidate로 넘깁니다 (contracts §5-E).
+ */
+export async function listMockSearchResults(actionItemId: string): Promise<MockSearchResult[]> {
+  return USE_MOCK ? evidenceMock.searchResults(actionItemId) : [];
 }
 
 export async function getEvidence(actionItemId: string): Promise<EvidenceStatus> {
