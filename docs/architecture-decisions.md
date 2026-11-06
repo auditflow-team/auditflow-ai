@@ -324,7 +324,7 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 
 ### 영향
 - 각 담당자는 자기 라우터 파일을 만들고 `ROUTERS`에 등록합니다. 사용법은 [api.md](api.md).
-- 404·422의 오류 코드(`NOT_FOUND`, `VALIDATION_ERROR`)와 동시 수정 충돌 표시(`409 INVALID_STATE_TRANSITION` + `details.reason = STALE_VERSION`)는 **PROPOSED**입니다. contracts §2·§4.5에 반영할지 팀이 합의해야 합니다.
+- 404·422의 오류 코드(`NOT_FOUND`, `VALIDATION_ERROR`)와 동시 수정 충돌 표시는 2026-11-06 세 명 합의로 contracts §2에 확정했습니다. 동시 수정 충돌은 `409 ROW_VERSION_CONFLICT`로 바꿨습니다(예전 `INVALID_STATE_TRANSITION` + `STALE_VERSION`).
 - `ai/`(최윤지) 패키지를 백엔드에서 import하는 경로 설정은 검색 라우터를 연결할 때 정합니다.
 
 ---

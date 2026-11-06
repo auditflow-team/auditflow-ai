@@ -40,8 +40,8 @@ class InvalidTransition(StateMachineError):
 
 
 class StaleVersion(StateMachineError):
-    # contracts에 전용 코드가 없어 409 응답 코드는 TBD (docs/state-machine.md)
-    error_code = "STALE_VERSION"
+    # contracts §2: 409 ROW_VERSION_CONFLICT (2026-11-06 세 명 합의)
+    error_code = "ROW_VERSION_CONFLICT"
 
 
 # ---------------------------------------------------------------------------
