@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.db.enums import ActionItemStatus, EvidenceSelectionStatus
 from app.db.models import ActionItem, Document, EvidenceSelection
+from app.governance.actor_check import ensure_document_access
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.governance.file_access import DocumentFile, read_verified_bytes, require_files_dir
 from app.governance.release_gate import (
@@ -79,6 +80,7 @@ def present_document(
     ref: DocRef,
     files_dir: Path | None,
 ) -> DocumentFile:
+    ensure_document_access(actor)  # ADMIN은 문서 권한 없음 (조회 전에 확인)
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")

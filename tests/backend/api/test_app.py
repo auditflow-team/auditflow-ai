@@ -10,12 +10,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.api.deps import TransactionalRoute, get_actor, get_db
-from app.db.models import AuditSession
+from app.db.models import AuditEvent, AuditSession
 from app.governance import release_gate, state_machine
 from app.governance.evidence import EvidenceError
 from app.main import API_PREFIX, create_app
 
-ACTOR_HEADERS = {"X-Actor-Id": "qa-1", "X-Actor-Role": "QA_REVIEWER", "X-Actor-Department": "QA"}
+ACTOR_HEADERS = {"X-Actor-Id": "qa-1", "X-Actor-Role": "QA", "X-Actor-Department": "QA"}
 
 
 def _new_session(code: str, status: str = "ACTIVE") -> AuditSession:
@@ -72,7 +72,7 @@ def _test_router() -> APIRouter:
 
 
 @pytest.fixture
-def client(migrated_db):
+def client(migrated_db, api_people):
     app = create_app()
     app.include_router(_test_router(), prefix=API_PREFIX)
     return TestClient(app, raise_server_exceptions=False)
@@ -148,6 +148,34 @@ def test_unknown_path_and_invalid_body(client):
 
 def test_actor_comes_from_headers_and_is_required(client):
     r = client.get(f"{API_PREFIX}/t/whoami", headers=ACTOR_HEADERS)
-    assert r.json() == {"actor_id": "qa-1", "role": "QA_REVIEWER", "department": "QA"}
+    assert r.json() == {"actor_id": "qa-1", "role": "QA", "department": "QA"}
     r = client.get(f"{API_PREFIX}/t/whoami", headers={"X-Actor-Id": "qa-1"})
     assert (r.status_code, r.json()["error"]["code"]) == (403, "ACCESS_DENIED")
+
+
+def test_actor_is_verified_against_people(client, migrated_db):
+    # 공통 확인 (acl.md §6): 등록표와 다르면 403, 부서는 헤더가 아니라 등록표 값
+    r = client.get(f"{API_PREFIX}/t/whoami", headers={"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE", "X-Actor-Department": "QA"})
+    assert r.json() == {"actor_id": "val-1", "role": "ASSIGNEE", "department": "VALIDATION"}
+    for headers, reason in [
+        ({"X-Actor-Id": "nobody", "X-Actor-Role": "ASSIGNEE"}, "NOT_REGISTERED"),
+        ({"X-Actor-Id": "val-1", "X-Actor-Role": "QA"}, "ROLE_NOT_REGISTERED"),
+        ({"X-Actor-Id": "val-1", "X-Actor-Role": "TBD"}, "UNKNOWN_ROLE"),
+        ({"X-Actor-Id": "demo-user", "X-Actor-Role": "QA_REVIEWER"}, "UNKNOWN_ROLE"),
+    ]:
+        r = client.get(f"{API_PREFIX}/t/whoami", headers=headers)
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": reason}
+    with Session(migrated_db) as s:
+        denied = s.scalars(select(AuditEvent).where(AuditEvent.event_type == "ACCESS_DENIED")).all()
+    assert [e.payload["reason"] for e in denied] == ["NOT_REGISTERED", "ROLE_NOT_REGISTERED", "UNKNOWN_ROLE", "UNKNOWN_ROLE"]
+    assert {e.payload["path"] for e in denied} == {f"{API_PREFIX}/t/whoami"}
+
+
+def test_rejection_is_recorded_even_with_long_path_or_headers(client, migrated_db):
+    # 기록 칸(64자)보다 긴 경로·헤더여도 500이 아니라 403 + 기록
+    long_id = "x" * 200
+    r = client.get(f"{API_PREFIX}/t/whoami", headers={"X-Actor-Id": long_id, "X-Actor-Role": "R" * 100})
+    assert r.status_code == 403
+    with Session(migrated_db) as s:
+        [e] = s.scalars(select(AuditEvent).where(AuditEvent.event_type == "ACCESS_DENIED")).all()
+    assert (e.actor_id, len(e.actor_role), e.payload["reason"]) == ("x" * 64, 32, "UNKNOWN_ROLE")

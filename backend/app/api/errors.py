@@ -15,6 +15,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.governance import release_gate, state_machine
+from app.governance.actor_check import ActorRejected
 from app.governance.queries import QueryError
 
 logger = logging.getLogger(__name__)
@@ -77,6 +78,10 @@ def install(app: FastAPI) -> None:
     async def _http(request: Request, exc: StarletteHTTPException):
         code = NOT_FOUND if exc.status_code == 404 else f"HTTP_{exc.status_code}"
         return error_response(request, exc.status_code, code, str(exc.detail))
+
+    @app.exception_handler(ActorRejected)
+    async def _actor_rejected(request: Request, exc: ActorRejected):
+        return error_response(request, 403, "ACCESS_DENIED", str(exc), {"reason": exc.reason})
 
     for exc_type, status, code, details in DOMAIN_ERRORS:
 

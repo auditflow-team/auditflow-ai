@@ -11,8 +11,8 @@ from app.api.page_source import get_page_source
 from app.db.models import ActionItem, AuditRequest, AuditSession, Document
 from app.main import API_PREFIX, create_app
 
-OWNER = {"X-Actor-Id": "val-1", "X-Actor-Role": "DEPARTMENT_OWNER", "X-Actor-Department": "VALIDATION"}
-QA = {"X-Actor-Id": "qa-1", "X-Actor-Role": "QA_REVIEWER", "X-Actor-Department": "QA"}
+OWNER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}
+QA = {"X-Actor-Id": "head-1", "X-Actor-Role": "QA"}  # QA 최종 검토자 (2026-11-06 합의)
 MISSING_BODY_DOCS: set[str] = set()  # 이 문서 ID의 본문에는 누락 표현이 있다고 가정
 
 
@@ -27,7 +27,7 @@ def fake_pages(ref):
 
 
 @pytest.fixture
-def api(migrated_db):
+def api(migrated_db, api_people):
     MISSING_BODY_DOCS.clear()
     app = create_app()
     app.dependency_overrides[get_page_source] = lambda: fake_pages
@@ -93,10 +93,10 @@ def test_happy_path_select_submit_qa_and_release(api, migrated_db):
     assert r.json()["status"] == "AUDIT_READY"
 
     r = client.post(url("/release-approvals"), json={"audit_session_id": str(sid), "document": ref}, headers=QA)
-    assert r.status_code == 201 and r.json()["status"] == "ACTIVE" and r.json()["approved_by"] == "qa-1"
+    assert r.status_code == 201 and r.json()["status"] == "ACTIVE" and r.json()["approved_by"] == "head-1"
     approval_id = r.json()["id"]
     r = client.post(url(f"/release-approvals/{approval_id}/revoke"), json={"reason": "재검토"}, headers=QA)
-    assert r.json()["status"] == "REVOKED" and r.json()["revoked_by"] == "qa-1"
+    assert r.json()["status"] == "REVOKED" and r.json()["revoked_by"] == "head-1"
 
 
 def test_body_stated_omission_blocks_and_ticket_flow_works(api, migrated_db):

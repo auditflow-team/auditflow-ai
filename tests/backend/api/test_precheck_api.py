@@ -27,7 +27,7 @@ def fake_pages(ref):
 
 
 @pytest.fixture
-def api(migrated_db):
+def api(migrated_db, api_people):
     MISSING_BODY.clear()
     app = create_app()
     app.dependency_overrides[get_page_source] = lambda: fake_pages
@@ -173,6 +173,6 @@ def test_unregistered_actor_gets_403_even_for_unknown_item(api):
     doc = _doc(engine)
     for item_id in (_item(engine), uuid.uuid4()):
         r = _post(client, item_id, [doc], headers=stranger)
-        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NOT_REGISTERED"}  # 공통 확인에서 먼저
     r = _post(client, uuid.uuid4(), [doc], headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})
     assert r.status_code == 403  # ADMIN도 조회 전에 막힘
