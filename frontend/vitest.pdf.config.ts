@@ -1,5 +1,5 @@
-// npm install --no-save --package-lock=false vitest@2.1.9 jsdom@25 @testing-library/react@16
-// npx vitest run --config vitest.pdf.config.ts
+// npm install --no-package-lock (lockfile ownership is coordinated separately)
+// npm test
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";

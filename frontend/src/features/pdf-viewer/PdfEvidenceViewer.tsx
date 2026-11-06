@@ -22,7 +22,7 @@ interface Props {
   evidence: PdfEvidence | null;
   /** Change on Action Item, session or actor changes to discard all viewer state. */
   scopeKey: string;
-  resolvePdf?: ResolvePdf;
+  resolvePdf?: ResolvePdf | null;
 }
 
 function firstPage(value?: number) {
@@ -40,7 +40,9 @@ function authorizedUrl(value: string) {
 
 export function PdfEvidenceViewer({ evidence, scopeKey, resolvePdf }: Props) {
   // A→B→A remounts instead of caching/reopening a previously authorized document.
-  const key = JSON.stringify([scopeKey, evidence?.document, evidence?.title, evidence?.page]);
+  // Removing the resolver must remove the old frame in this render, cancel its
+  // request and release its Blob. Reconnecting starts closed with fresh state.
+  const key = JSON.stringify([scopeKey, evidence?.document, evidence?.title, evidence?.page, !!resolvePdf]);
   return <Viewer key={key} evidence={evidence} resolvePdf={resolvePdf} />;
 }
 

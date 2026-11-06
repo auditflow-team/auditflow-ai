@@ -25,6 +25,68 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("PDF Evidence Viewer", () => {
+  it.each([undefined, null])("clears an open PDF when only resolver becomes %s, revokes once and reopens freshly", async (removed) => {
+    vi.mocked(URL.createObjectURL)
+      .mockReturnValueOnce("blob:http://localhost/first")
+      .mockReturnValueOnce("blob:http://localhost/second");
+    const resolvePdf = loader();
+    const { rerender, unmount } = render(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={resolvePdf} />);
+    await open();
+    fireEvent.load(frame());
+    fireEvent.change(screen.getByLabelText("페이지"), { target: { value: "1" } });
+    fireEvent.click(screen.getByText("페이지 이동"));
+    rerender(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={removed} />);
+    expect(screen.queryByTitle(/PDF ·/)).toBeNull();
+    expect(screen.queryByText("PDF 닫기")).toBeNull();
+    expect(screen.queryByText("PDF를 불러오는 중…")).toBeNull();
+    expect((screen.getByText("PDF 열기") as HTMLButtonElement).disabled).toBe(true);
+    expect(resolvePdf.mock.calls[0][1].aborted).toBe(true);
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:http://localhost/first");
+    rerender(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={resolvePdf} />);
+    expect(screen.queryByTitle(/PDF ·/)).toBeNull();
+    expect(resolvePdf).toHaveBeenCalledTimes(1);
+    await open();
+    expect(frame().getAttribute("src")).toBe("blob:http://localhost/second#page=2");
+    expect(resolvePdf).toHaveBeenCalledTimes(2);
+    unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+    expect(URL.revokeObjectURL).toHaveBeenNthCalledWith(2, "blob:http://localhost/second");
+  });
+
+  it.each([undefined, null])("aborts a pending request when only resolver becomes %s and ignores its late result", async (removed) => {
+    let finish!: (result: PdfAccessResult) => void;
+    const resolvePdf = vi.fn<ResolvePdf>()
+      .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }))
+      .mockResolvedValue(allowed());
+    const { rerender } = render(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={resolvePdf} />);
+    fireEvent.click(screen.getByText("PDF 열기"));
+    rerender(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={removed} />);
+    expect(resolvePdf.mock.calls[0][1].aborted).toBe(true);
+    expect(screen.queryByText("PDF를 불러오는 중…")).toBeNull();
+    await act(async () => { finish(allowed()); });
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    expect(screen.queryByTitle(/PDF ·/)).toBeNull();
+    rerender(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={resolvePdf} />);
+    await open();
+    expect(resolvePdf).toHaveBeenCalledTimes(2);
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes an authorized HTTPS frame when the resolver is removed", async () => {
+    const resolvePdf = vi.fn<ResolvePdf>().mockResolvedValue({
+      status: "allowed", document: evidence.document,
+      source: { kind: "url", url: "https://files.example.test/authorized" },
+    });
+    const { rerender } = render(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={resolvePdf} />);
+    await open();
+    rerender(<PdfEvidenceViewer scopeKey="A" evidence={evidence} />);
+    expect(screen.queryByTitle(/PDF ·/)).toBeNull();
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    expect(resolvePdf.mock.calls[0][1].aborted).toBe(true);
+  });
+
   it("shows title and all DocRef fields without resolving before open", () => {
     const resolvePdf = loader();
     render(<PdfEvidenceViewer scopeKey="A" evidence={evidence} resolvePdf={resolvePdf} />);

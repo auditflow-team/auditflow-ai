@@ -46,6 +46,9 @@ Action Item, actor or authorization context changes. No file request is made
 until **PDF 열기** is clicked. Closing removes the iframe and releases Blob
 resources; reopening requests fresh authorization. Resolution is aborted on
 close/unmount and late responses are ignored. Loading times out after 20 seconds.
+Removing `resolvePdf` (`undefined` or `null`) also resets the Viewer immediately,
+aborts pending work and revokes any owned Blob URL once. Restoring the resolver
+starts closed; opening again requests fresh authorization.
 
 ## Integrated search flow
 
@@ -105,14 +108,14 @@ PDF parsing library is included.
 
 ```sh
 cd frontend
-npm install --no-save --package-lock=false vitest@2.1.9 jsdom@25 @testing-library/react@16
-npx vitest run --config vitest.pdf.config.ts
+npm install --no-package-lock
+npm test
 npm run typecheck
 npm run build
 ```
 
 `vitest.pdf.config.ts` includes all frontend `*.test.tsx` files. The integrated
-worktree runs 13 existing search + 25 Viewer + 10 integration tests (48 total).
+worktree runs 13 existing search + 30 Viewer + 10 integration tests (53 total).
 The PDF tests use a tiny isolated two-page synthetic Blob built in
 `__fixtures__/pdfFixture.ts`; it is never bound to a real evidence document,
 served publicly, or imported into the production page. Tests exercise UI events,
@@ -121,6 +124,14 @@ native PDF plugin content or prove cross-browser page navigation.
 
 All test sources, dependencies and caches now live in the integration worktree;
 test runs do not load or modify the other worktrees.
+
+Test dependencies are declared in `package.json`, including the required
+`@testing-library/dom` peer dependency and jsdom environment. They no longer rely
+on an ad-hoc `--no-save` install. Existing package ranges were not changed.
+There is no tracked lockfile on main or this branch. PR #57 explicitly defers
+lockfile ownership to 유수환; this fix therefore does not generate/commit one.
+Direct test-tool versions are exact, but the full transitive dependency tree is
+not frozen until the shared lockfile is agreed and `npm ci` can be used.
 
 To preview manually in a local test harness, pass a resolver returning
 `{ status: "allowed", document: fixtureRef, source: { kind: "blob", blob: createPdfFixture() } }`

@@ -1,5 +1,5 @@
 // Run: npx vitest run --config vitest.search.config.ts
-// Test tools: npm install --no-save --package-lock=false vitest@2.1.9 jsdom@25 @testing-library/react@16
+// Install declared test dependencies: npm install --no-package-lock
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
