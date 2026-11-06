@@ -1,0 +1,107 @@
+// 증빙·검증·QA API 응답 타입 (제공: 신예림, backend/app/api/governance.py). 경로·필드는 contracts §3 PROPOSED.
+import type { ActionItemStatus, DocRef, ErrorTicketStatus, IsoDateTime, ListResponse, RuleErrorCode, Uuid } from "@/shared/contracts";
+
+export type Severity = "BLOCKING" | "WARNING";
+
+/** contracts §5-B finding */
+export interface Finding {
+  error_code: RuleErrorCode;
+  severity: Severity;
+  rule_id: string;
+  document: DocRef | null;
+  message: string;
+}
+
+/** contracts §5-B 검증 결과 */
+export interface ValidationResult {
+  action_item_id: Uuid;
+  passed: boolean;
+  findings: Finding[];
+  rule_set_version: string;
+  validated_at: IsoDateTime;
+}
+
+export interface SubmissionResult {
+  validation: ValidationResult;
+  created_tickets: Uuid[];
+  resolved_tickets: Uuid[];
+  reopened_tickets: Uuid[];
+  action_item_status: ActionItemStatus;
+}
+
+export type SelectionStatus = "SELECTED" | "EXCLUDED" | "SUBMITTED";
+
+export interface Selection {
+  document: DocRef;
+  status: SelectionStatus;
+  attached_manually: boolean;
+  exclusion_reason: string | null;
+  selected_by: string;
+}
+
+export interface Ticket {
+  id: Uuid;
+  action_item_id: Uuid;
+  document_id: Uuid | null;
+  error_code: RuleErrorCode;
+  severity: Severity;
+  rule_id: string;
+  rule_set_version: string;
+  message: string;
+  status: ErrorTicketStatus;
+  assigned_department: string | null;
+  row_version: number; // 상태 변경 때 expected_row_version으로 다시 보냄
+  created_at: IsoDateTime;
+}
+
+export interface ValidationSummary {
+  passed: boolean;
+  rule_set_version: string;
+  error_codes: RuleErrorCode[];
+  context_check_status: "RUN" | "NOT_CONNECTED" | null;
+  validated_at: IsoDateTime;
+}
+
+/** GET /action-items/{id}/evidence */
+export interface EvidenceStatus {
+  action_item_id: Uuid;
+  status: ActionItemStatus;
+  row_version: number;
+  selections: Selection[];
+  open_tickets: Ticket[];
+  latest_validation: ValidationSummary | null;
+}
+
+export type ReleaseStatus = "ACTIVE" | "REVOKED" | "NONE";
+
+/** GET /audit-sessions/{id}/qa-review 항목. 공개 승인 상태는 문서(DocRef)별 — AUDIT_READY와 별개 (contracts §4.4) */
+export interface QaReviewItem {
+  action_item_id: Uuid;
+  title: string;
+  row_version: number;
+  submitted: DocRef[];
+  warnings: Ticket[];
+  release_status: Record<Uuid, ReleaseStatus>;
+  active_approval_ids: Record<Uuid, Uuid>; // document_id → 유효한 공개 승인 ID (무효화에 씀)
+  latest_validation: ValidationSummary | null;
+}
+
+/** contracts §3.2 공개 승인 */
+export interface ReleaseApproval {
+  id: Uuid;
+  document: DocRef;
+  status: "ACTIVE" | "REVOKED";
+  approved_by: string;
+  approved_at: IsoDateTime;
+}
+
+export type TicketPage = ListResponse<Ticket>;
+export type QaPage = ListResponse<QaReviewItem>;
+
+/** 증빙 후보 (contracts §5-E 검색 → 증빙 패널). 후보는 선택된 증빙이 아님 */
+export interface Candidate {
+  document: DocRef;
+  title: string;
+  doc_key?: string;
+  evidence_type_code?: string;
+}

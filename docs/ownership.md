@@ -78,17 +78,20 @@
 | `frontend/src/app/`, `frontend/src/pages/`, `frontend/src/mocks/` | 유수환 | 2026-11-04 |
 | `frontend/src/features/{front-room,action-items,back-room-frame,room-status,schedule}/` | 유수환 | 2026-11-04 |
 | `backend/dummy_data/` | 유수환 (합성 문서 최종 검수. 문서 작성은 세 명 공동) | 2026-11-05 |
+| 모듈 설명 문서: `docs/e2e-demo-scenario.md` (E2E 시연·평가 시나리오), `tests/e2e/` | 유수환 | 2026-11-05 |
 | `backend/app/db/` (모델·enum·세션), `backend/alembic/`, `backend/alembic.ini` | 신예림 | 2026-11-05 |
 | `backend/scripts/seed_documents.py` | 신예림 | 2026-11-05 |
 | `tests/backend/db/` | 신예림 | 2026-11-05 |
-| `backend/app/governance/`, `backend/scripts/evaluate_rules.py`, `backend/scripts/evaluate_context.py`, `tests/backend/rules/`, `tests/backend/governance/` | 신예림 | 2026-11-05 |
+| `backend/app/governance/`, `backend/scripts/evaluate_rules.py`, `backend/scripts/evaluate_context.py`, `backend/scripts/inject_errors.py`, `tests/backend/rules/`, `tests/backend/governance/` | 신예림 | 2026-11-05 |
 | 모듈 설명 문서: `docs/db-schema.md`, `docs/rule-engine.md`, `docs/audit-trail.md`, `docs/state-machine.md`, `docs/release-gate.md`, `docs/evidence.md`, `docs/context-checker.md`, `docs/queries.md` | 신예림 | 2026-11-05 |
 | `backend/requirements.txt`, `backend/scripts/__init__.py`, `tests/backend/conftest.py` | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/master_data.py`, `tests/backend/master_data/`, 모듈 설명 문서 `docs/master-data.md` | 유수환 | 2026-11-05 |
 | `backend/app/main.py`, `backend/app/api/__init__.py`·`deps.py`·`errors.py`·`health.py`, `tests/backend/api/test_app.py` (공통 API 앱, [ADR-010](architecture-decisions.md#adr-010-backend-공통-api-앱-구조와-담당자별-라우터)) | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/api/<영역>.py` 라우터 | 각 담당자. 처음 만들 때 이 표에 등록 | — |
-| `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py` | 신예림 | 2026-11-05 |
+| `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py`, `tests/backend/api/test_audit_events_api.py` | 신예림 | 2026-11-05 |
+| `frontend/src/features/evidence/` (증빙·검증·QA 패널), `backend/scripts/export_evidence_mock.py` | 신예림 | 2026-11-05 |
 | `backend/app/api/page_source.py` (PDF 파서 연결) | 공용 (처음 추가: 신예림, 파서는 최윤지) | 2026-11-05 |
+| `backend/app/action_items/`, `backend/scripts/evaluate_extraction.py`, `tests/backend/action_items/` | 유수환 | 2026-11-05 |
 
 ## 5. 담당자 자율 영역
 

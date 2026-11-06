@@ -104,6 +104,7 @@ class QaReviewItem:
     submitted: tuple[DocRef, ...]
     warnings: tuple[TicketView, ...]  # 막지는 않지만 QA가 확인해야 하는 WARNING 티켓
     release_status: dict[str, str]  # document_id → ACTIVE / REVOKED / NONE
+    active_approval_ids: dict[str, str]  # document_id → 유효한(ACTIVE) 공개 승인 ID (무효화 요청에 씀)
     latest_validation: ValidationSummary | None
 
 
@@ -281,13 +282,17 @@ def qa_review_queue(
 
     doc_ids = {r.document_id for refs in submitted.values() for r in refs}
     approvals: dict[tuple, list[str]] = {}
+    active_ids: dict[tuple, str] = {}
     if doc_ids:
         for a in session.scalars(
             select(ReleaseApproval).where(
                 ReleaseApproval.audit_session_id == audit_session_id, ReleaseApproval.document_id.in_(doc_ids)
             )
         ):
-            approvals.setdefault((a.document_id, a.document_version, a.document_sha256), []).append(a.status)
+            key = (a.document_id, a.document_version, a.document_sha256)
+            approvals.setdefault(key, []).append(a.status)
+            if a.status == ReleaseApprovalStatus.ACTIVE.value:
+                active_ids[key] = str(a.id)
 
     tickets = _open_tickets(session, ids)
     validations = _latest_validations(session, ids)
@@ -302,6 +307,11 @@ def qa_review_queue(
                 release_status={
                     str(r.document_id): release_status_of(approvals.get((r.document_id, r.version, r.sha256), []))
                     for r in submitted[i.id]
+                },
+                active_approval_ids={
+                    str(r.document_id): active_ids[(r.document_id, r.version, r.sha256)]
+                    for r in submitted[i.id]
+                    if (r.document_id, r.version, r.sha256) in active_ids
                 },
                 latest_validation=validations.get(str(i.id)),
             )

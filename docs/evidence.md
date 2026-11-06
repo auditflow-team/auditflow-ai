@@ -37,7 +37,26 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 4. 열린 BLOCKING 티켓이 하나도 없으면 `QA_REVIEW`로, 있으면 `COLLECTING`(보완)으로 옮깁니다.
    - 이번 검증에서 오류가 사라졌어도, 그 티켓이 아직 `RECHECK`가 아니면 QA로 넘어가지 않습니다. 사람이 수정을 확인하는 단계를 건너뛰지 않기 위해서입니다.
 
-## 3. 아직 정하지 않은 것 (TBD / 미구현)
+## 3. 화면 (Back Room 증빙 · 검증 패널)
+
+`frontend/src/features/evidence/`의 `EvidencePanel`이 Back Room 틀(유수환)의 `evidencePanel` 슬롯에 들어갑니다. 탭은 세 개입니다.
+
+| 탭 | 하는 일 | API |
+|---|---|---|
+| 증빙 | 후보 → 선택·제외(사유) → 제출하고 검증 → 결과(차단·경고, 근거 문장) | `GET·POST /action-items/{id}/evidence`, `.../exclude`, `.../submit` |
+| 오류 목록 | Error Ticket 상태 변경 (부서 배정 → 수정 중 → 재검증 요청, 무효 종결은 사유 필요) | `GET /error-tickets`, `POST /error-tickets/{id}/status` |
+| QA 검토 | QA 승인·반려(사유), 문서 버전별 공개 승인·무효화 | `GET /audit-sessions/{id}/qa-review`, `POST .../qa-decision`, `POST /release-approvals`, `.../revoke` |
+
+- 판정은 모두 서버가 합니다. 화면은 결과를 보여 주기만 합니다.
+- "통과"인데 이전 오류 티켓이 재검증 요청 전이면 QA로 넘어가지 않습니다. 화면이 그 이유를 안내합니다.
+- QA 승인(대응 준비 완료)과 외부 공개 승인은 따로 표시합니다 (contracts §4.4).
+- **MOCK (`USE_MOCK`, 유수환 mocks 설정을 따름):**
+  - 증빙 후보는 검색 패널(최윤지) 연결 전이라 고정 목록입니다.
+  - 문서별 판정은 실제 Rule Engine·Context Checker 결과를 `backend/scripts/export_evidence_mock.py`로 내보낸 `mockData.ts`를 씁니다. 판정 규칙을 TypeScript로 다시 만들지 않습니다.
+  - MOCK의 Action Item 상태 변경은 왼쪽 목록(유수환 MOCK)에 반영되지 않습니다. 실제 API 연결 때 해소됩니다.
+- 요청 주체는 화면 context의 actor를 `X-Actor-*` 헤더로 보냅니다 (MOCK, contracts §1 TBD).
+
+## 4. 아직 정하지 않은 것 (TBD / 미구현)
 
 | 항목 | 현재 |
 |---|---|
