@@ -158,7 +158,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `title`, `description` | string | |
 | `evidence_type_codes` | string[] | 요구되는 증빙 유형 코드 (코드 목록은 마스터 데이터 `EVIDENCE_TYPES`, [master-data.md](master-data.md)) |
 | `status` | enum | §4.1 |
-| `status_changed_at` | datetime (읽기 전용) | 지금 상태로 바뀐 시각 (UTC). 상태 머신이 상태를 바꿀 때마다 같은 트랜잭션에서 갱신. 만들 때는 생성 시각. 경과 시간 표시·알림 기준에 씀 — PROPOSED (2026-11-06 유수환 제안) |
+| `status_changed_at` | datetime (읽기 전용) | 지금 상태로 바뀐 시각 (UTC). 상태 머신이 상태를 바꿀 때마다 같은 트랜잭션에서 갱신. 만들 때는 생성 시각. 경과 시간 표시·알림 기준에 씀 — 합의 (2026-11-06 유수환 제안·신예림 동의). 다른 모듈도 상태는 **상태 머신 함수로만** 바꿉니다 |
 | `department_codes` | string[] | 부서 매핑 결과. **`ASSIGNED`부터 항상 1개** (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P1). 배열 형식은 유지 |
 | `assignee_id` | string \| null | 담당자 (`actor_id`와 같은 형식). **`ASSIGNED`부터 필수** (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3) |
 | `reviewer_id` | string \| null | 책임자. **`ASSIGNED`부터 필수**, `assignee_id`와 같을 수 없음 (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3) |
@@ -187,7 +187,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - **책임자 직접 제출** — PROPOSED (2026-11-06 신예림 제안·유수환 동의): 증빙 선택·제출은 담당자와 그 건의 책임자 모두 할 수 있습니다. 책임자가 직접 제출하면 다음 책임자 확인을 본인이 하게 되므로(자기 검토), **허용하되** 그 책임자 확인의 결정 기록 payload에 `submitter_is_decider: true`와 제출자 `actor_id`를 남깁니다. 마지막 방어선은 다른 사람이 하는 QA 최종 검토입니다. 화면 배지는 두지 않습니다.
 - **배정 구현 (유수환)**: 확정 → `ASSIGNED` 처리에서 `assignee_id`·`reviewer_id`를 반드시 채웁니다. 이 처리가 들어간 뒤 신예림이 "`ASSIGNED`부터 담당자·책임자 필수" DB CHECK를 추가합니다 ([db-schema.md](db-schema.md)).
 
-**감사관 명단과 번호** — PROPOSED (2026-11-06 유수환 제안)
+**감사관 명단과 번호** — 합의 (2026-11-06 유수환 제안·신예림 동의)
 
 ```
 감사 세션 ─┬─ 감사관 A (code "A") ─┬─ 감사 요청 ─┬─ Action Item  A-01
@@ -199,12 +199,12 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 항목 | 규칙 |
 |---|---|
 | 감사관 명단 | 세션마다 감사관을 등록합니다. 필드: `auditor_id`(UUID, **전체에서 고유** — 다른 테이블이 이 값으로 연결), `audit_session_id`, `code`(대문자 한 글자 `A`~`Z`, **세션 안에서만 고유**), `name`(가상 인물). 같은 감사관이 다른 세션에 오면 MVP에서는 새 행으로 둡니다(세션을 넘는 동일인 연결 없음). MVP는 시드로 넣고(시연: A·B 2명), 등록 API는 세션 시작 방식(§9)이 정해질 때 함께 정합니다 |
-| 요청과 연결 | 감사 요청(`AuditRequest`)에 요청한 감사관 `auditor_id`를 **필수**로 둡니다. Front Room에서 접수할 때 고릅니다 |
+| 요청과 연결 | 감사 요청(`AuditRequest`)에 요청한 감사관 `auditor_id`를 **필수**로 둡니다. Front Room에서 접수할 때 고릅니다. 적용 순서: ① DB는 NULL 허용으로 추가하고 **API(유수환)에서 필수 검사** ② 감사관 없이 감사 요청을 만드는 기존 테스트를 정리 ③ 그 뒤 NOT NULL로 변경 (신예림) |
 | 번호 형식 | `{감사관 code}-{순번}`. 순번은 2자리 0 채움(`A-01`), 100번째부터는 3자리(`A-100`) |
 | 누가 붙이나 | **서버**가 Action Item을 만들 때 붙입니다(추출·직접 추가 모두, 유수환 모듈). LLM이나 사용자가 정하지 않고, 화면은 읽기만 합니다 |
 | 순번 범위 | (세션, 감사관)마다 1부터. 요청이 아니라 **Action Item 단위**로 셉니다. DRAFT에서 나눈 Action Item도 각자 새 번호를 받습니다 |
 | 중복·재사용 | `(audit_session_id, display_no)`는 **세션 안에서 유일** (DB UNIQUE, 신예림). 한 번 쓴 번호는 Action Item이 지워지거나 나뉘어도 **다시 쓰지 않고**, 만든 뒤에는 바뀌지 않습니다 |
-| 동시 생성 | 같은 감사관의 Action Item이 동시에 만들어져도 번호가 겹치지 않게 서버가 순번을 잠그고 매깁니다 (구현 방식은 유수환 자율, 겹치면 UNIQUE 제약이 막음) |
+| 동시 생성 | 같은 감사관의 Action Item이 동시에 만들어져도 번호가 겹치지 않게, 번호를 매기는 API(유수환)가 **그 감사관 행을 잠그고**(`SELECT ... FOR UPDATE`) 다음 순번을 매깁니다. UNIQUE 제약은 마지막 방어선이며, 그래도 충돌하면 API가 다시 시도합니다 |
 | 시연 대본 | [e2e-demo-scenario.md](e2e-demo-scenario.md)의 `AI-01` 표기는 합의 후 이 형식(`A-01`)으로 바꿉니다 |
 
 ### 3.2 공개 승인
@@ -221,7 +221,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - 담당자를 다른 부서 사람으로 바꾸는 방식 (같은 부서 안 변경은 §3.1에서 합의)
 - (Ready & Schedule은 §3.4로 옮김, 2026-11-06 PROPOSED)
 
-### 3.4 Ready & Schedule — PROPOSED (2026-11-06 유수환 제안)
+### 3.4 Ready & Schedule — 합의 (2026-11-06 유수환 제안·신예림 동의)
 
 ```
 AUDIT_READY 목록 ──(일정 담당자 배치)──▶ 일정 칸 CONFIRMED ──▶ SCHEDULE_CONFIRMED ──▶ 알림 T-30 · T-10 (최윤지)
@@ -235,15 +235,15 @@ AUDIT_READY 목록 ──(일정 담당자 배치)──▶ 일정 칸 CONFIRMED
 | 일정 칸 (`ScheduleSlot`) | `id`, `audit_session_id`, `auditor_id`(§3.1 감사관), `kind`(`ACTION_ITEM` 리뷰 · `FIXED` 감사관 고정 일정(투어·인터뷰) · `BREAK`), `action_item_id`(`ACTION_ITEM`만 필수, 나머지 null), `label`, `starts_at`·`ends_at`(UTC), `status`(`CONFIRMED`/`CANCELLED`), `cancel_reason` |
 | 누가 | `SCHEDULER` 역할만 배치·취소. `FIXED`·`BREAK`는 MVP에서 시드로 넣음 |
 | 배치 조건 | Action Item이 `AUDIT_READY`일 것 (아니면 409 `INVALID_STATE_TRANSITION`). Action Item 하나에 `CONFIRMED` 일정은 **한 번에 1개** |
-| 겹침 | 같은 감사관의 `CONFIRMED` 칸끼리 시간이 겹치면 409 `SCHEDULE_CONFLICT` (§4.5) |
+| 겹침 | 같은 감사관의 `CONFIRMED` 칸끼리 시간이 겹치면 409 `SCHEDULE_CONFLICT` (§4.5). 동시에 두 명이 배치해도 막히도록 **DB에서도 막습니다**: `CONFIRMED` 칸에 한해 같은 `auditor_id`의 시간 범위 겹침 금지 제약 (PostgreSQL 배제 제약, 마이그레이션 신예림). API는 미리 검사해 409를 주고, DB 제약에 걸려도 같은 409로 바꿉니다 |
 | 확정 후 변경 | 고치지 않고 **취소(사유 필수) 후 새로 배치**합니다. 기록이 덮어써지지 않게 하려는 것 |
-| 다시 열기와의 관계 | 확정 일정이 있는 Action Item은 `AUDIT_READY → COLLECTING`(다시 열기)을 막습니다 (409). 일정 담당자가 먼저 취소합니다. 상태 머신이 일정 데이터를 직접 쓰지 않게 하려는 것 (§8-2) |
+| 다시 열기와의 관계 | 확정 일정이 있는 Action Item은 `AUDIT_READY → COLLECTING`(다시 열기)을 막습니다 (409). 일정 담당자가 먼저 취소합니다. 상태 머신은 일정 테이블을 **읽기만** 하고 쓰지 않습니다 (§8-2, §8 직접 읽기 등록) |
 | 기록 | `SCHEDULE_CONFIRMED`·`SCHEDULE_CANCELLED` (§6.1). `entity_type`=`schedule_slot` |
 | `SCHEDULE_CONFIRMED` payload | `schedule_slot_id`, `action_item_id`, `display_no`, `auditor_id`, `starts_at`, `ends_at`, `assignee_id`, `reviewer_id` |
 | `SCHEDULE_CANCELLED` payload | `schedule_slot_id`, `action_item_id`, `cancel_reason` |
 | 알림 (최윤지) | `SCHEDULE_CONFIRMED`의 `starts_at` 기준 30분·10분 전. 받는 사람은 **보낼 때** Action Item의 현재 담당자·책임자로 다시 읽음(그 사이 담당자가 바뀔 수 있음). `SCHEDULE_CANCELLED`면 예약한 알림을 보내지 않음. 비활성 사용자 대체 수신 규칙은 최윤지 자율 |
 
-### 3.5 QA Head 감사 종료 조건 — PROPOSED (2026-11-06 유수환 제안, §9 "미완료 요청이 있을 때 종료 허용 여부" 해결안)
+### 3.5 QA Head 감사 종료 조건 — 합의 (2026-11-06 유수환 제안·신예림 동의), §9 "미완료 요청이 있을 때 종료 허용 여부" 해결
 
 | 항목 | 내용 |
 |---|---|
@@ -251,7 +251,8 @@ AUDIT_READY 목록 ──(일정 담당자 배치)──▶ 일정 칸 CONFIRMED
 | 미완료가 있을 때 | **종료할 수 있습니다.** 실제 감사는 일정에 맞춰 끝나므로 막지 않되, 확인을 거칩니다. 미완료 = `AUDIT_READY`가 아닌 Action Item, 또는 열린 Error Ticket |
 | 확인 절차 | 미완료가 있는데 요청에 `acknowledge_incomplete: true`와 `reason`이 없으면 409 `INVALID_STATE_TRANSITION`, `details.incomplete`에 목록(`action_item_id`, `display_no`, `status`)을 담아 돌려줌 → 화면이 목록을 보여 주고 사유를 받아 다시 요청 |
 | 기록 | `AUDIT_SESSION_CLOSED` payload에 `incomplete`(위 목록), `open_error_ticket_ids`, `reason`을 남김. 미완료를 안고 종료했다는 사실이 이력에 남습니다 |
-| 종료 후 | 새 감사 요청·Action Item 생성, 상태 변경, 증빙 선택·제출, 일정 변경, Front Room 결과 기록은 409 `INVALID_STATE_TRANSITION`. **조회·Audit Trail 조회·ZIP Export는 가능** (ZIP은 요청마다 Release Gate, §7) |
+| 종료 후 | 새 감사 요청·Action Item 생성·수정·배정, 상태 변경, 증빙 선택·제출, 공개 승인, 일정 변경, Front Room 결과 기록은 409 `INVALID_STATE_TRANSITION`. **조회·Audit Trail 조회·ZIP Export는 가능** (ZIP은 요청마다 Release Gate, §7). **예외: 공개 승인 무효화는 허용** — 종료 뒤 문제가 발견된 문서를 ZIP에서 빼는 것은 안전을 높이는 동작이라서입니다 |
+| 차단 구현 | 종료 API와 차단은 신예림(상태 머신·증빙·Release Gate). "세션이 종료됐는지" 확인 함수를 신예림이 하나 제공하고, 유수환 API(Action Item 수정·배정·일정)도 같은 함수를 씁니다 |
 | 바뀌지 않는 것 | 종료 ≠ 공개 승인 (§7-8). 종료해도 미승인 문서는 공개되지 않음 |
 
 ---
@@ -472,8 +473,8 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 인원 관리 | `PERSON_REGISTERED`, `PERSON_UPDATED`, `PERSON_DEACTIVATED`(변경 전·후 값), `DEFAULT_ASSIGNEE_CHANGED`(증빙 코드, 이전·새 담당자) — 2026-11-06 합의, [제안 문서](proposal-people-registry.md). 이름 코드 등록은 신예림 | 유수환 (관리자 API) |
 | 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED`(미완료 목록·사유 포함, §3.5) | TBD / 신예림 |
 | 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` | 최윤지 |
-| Action Item 상태 | `ACTION_ITEM_STATUS_CHANGED`(before·after·사유) — **모든 상태 변경마다** 상태 머신이 1건. 다른 업무 이벤트(`VALIDATION_RUN` 등)는 그대로 남기고 이 이벤트를 함께 남깁니다. 이벤트가 없던 다시 열기(`AUDIT_READY → COLLECTING`)도 이것으로 기록. PROPOSED (2026-11-06 유수환 제안) | 신예림 |
-| 일정 | `SCHEDULE_CONFIRMED`, `SCHEDULE_CANCELLED` (§3.4) — PROPOSED (2026-11-06 유수환 제안) | 유수환 |
+| Action Item 상태 | `ACTION_ITEM_STATUS_CHANGED`(before·after·사유) — **모든 상태 변경마다** 상태 머신이 1건. 다른 업무 이벤트(`VALIDATION_RUN` 등)는 그대로 남기고 이 이벤트를 함께 남깁니다. 이벤트가 없던 다시 열기(`AUDIT_READY → COLLECTING`)도 이것으로 기록. `status_changed_at` 갱신과 같은 곳(상태 머신)에서 함께. 합의 (2026-11-06 유수환 제안·신예림 동의) | 신예림 |
+| 일정 | `SCHEDULE_CONFIRMED`, `SCHEDULE_CANCELLED` (§3.4) — 합의 (2026-11-06 유수환 제안·신예림 동의) | 유수환 |
 
 ### 6.2 이벤트 공통 필드 — PROPOSED
 
@@ -527,7 +528,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 엔티티 | 다른 모듈이 의존하는 필드 |
 |---|---|
 | AuditSession | `id`, `status` |
-| AuditRequest | `id`, `audit_session_id`, `auditor_id`(필수, PROPOSED §3.1) |
+| AuditRequest | `id`, `audit_session_id`, `auditor_id`(API 필수 → 테스트 정리 후 NOT NULL, §3.1) |
 | Auditor | `auditor_id`(전체 고유), `audit_session_id`, `code`(세션 안 유일), `name` — PROPOSED (§3.1 감사관 명단) |
 | ActionItem | §3.1 (PROPOSED 추가: `display_no` — `(audit_session_id, display_no)` UNIQUE, `status_changed_at`) |
 | DepartmentAssignment | `action_item_id`, `department_code` (Action Item당 1행, §3.1) |
@@ -538,13 +539,14 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | Person | `person_id`, `name`, `department_code`, `roles`, `reviewer_id`, `backup_id`, `active`, `row_version` (§3.1) |
 | DefaultAssignee | `evidence_type_code`, `person_id` (§3.1) |
 | FrontRoomResult | `action_item_id`, `result`(§5-H), `recorded_by`, `recorded_at` — 이력 (덮어쓰지 않음) |
-| ScheduleSlot | §3.4 필드 전체 — PROPOSED |
+| ScheduleSlot | §3.4 필드 전체 (같은 감사관 `CONFIRMED` 시간 겹침 금지 DB 제약) |
 | AuditEvent | §6.2 |
 
 | 직접 읽는 모듈 | 테이블·필드 | 등록일 |
 |---|---|---|
 | 최윤지 (검색 범위 필터) | `action_items`: `id`, `status`, `product_code`, `lot_code`, `change_number` | 2026-11-05 |
 | 신예림 (Rule Engine 검증 범위) | `action_items`: `product_code`, `lot_code`, `change_number` / `audit_sessions`: `audit_date` | 2026-11-05 |
+| 신예림 (상태 머신 다시 열기 차단, §3.4) | `schedule_slots`: `action_item_id`, `status` | 2026-11-06 |
 
 ---
 
