@@ -1,7 +1,7 @@
 // 증빙 · 검증 · QA 패널 (담당: 신예림). Back Room 틀(유수환)의 evidencePanel 슬롯에 들어갑니다.
 // 판정은 모두 서버(Rule Engine·Context Checker·Release Gate)가 합니다. 이 화면은 결과를 보여 주기만 합니다.
 import { useState } from "react";
-import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
+import { useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { ApiError } from "@/shared/api/client";
 import type { DocRef, ErrorTicketStatus } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
@@ -9,7 +9,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import * as api from "./api";
-import { useEvidence, useEvidenceMutation, useMockSearchResults, useQaQueue, useTickets } from "./hooks";
+import { useEvidence, useEvidenceMutation, useQaQueue, useTickets } from "./hooks";
 import type { Finding, SubmissionResult, Ticket } from "./types";
 
 const ERROR_LABEL: Record<string, string> = {
@@ -66,7 +66,6 @@ function EvidenceTab() {
   const { data: status, error: loadError } = useEvidence(id);
   // 증빙 후보 = 검색 패널이 '후보로 보내기'로 넘긴 목록 (Back Room context, contracts §5-E). 점수는 표시·정렬 전용
   const candidates = [...ctx.candidates].sort((a, b) => b.relevance_score - a.relevance_score);
-  const { data: mockSearch = [] } = useMockSearchResults(USE_MOCK ? id : null);
   const [result, setResult] = useState<SubmissionResult | null>(null);
   const select = useEvidenceMutation((ref: DocRef) => api.selectEvidence(id!, ref, ctx.actor));
   const exclude = useEvidenceMutation((v: { documentId: string; reason: string }) => api.excludeEvidence(id!, v.documentId, v.reason, ctx.actor));
@@ -79,9 +78,8 @@ function EvidenceTab() {
   const editable = status.status === "ASSIGNED" || status.status === "COLLECTING";
   const active = status.selections.filter((s) => s.status !== "EXCLUDED");
   const chosen = new Set(active.map((s) => s.document.document_id));
-  const titleOf = (docId: string) =>
-    [...candidates, ...mockSearch].find((c) => c.document.document_id === docId)?.title ?? docId.slice(0, 8);
-  const inCandidates = (ref: DocRef) => candidates.some((c) => sameDocRef(c.document, ref));
+  const titleOf = (s: (typeof status.selections)[number]) =>
+    s.title ?? candidates.find((c) => c.document.document_id === s.document.document_id)?.title ?? s.document.document_id.slice(0, 8);
 
   return (
     <div className="space-y-4 p-4">
@@ -95,24 +93,8 @@ function EvidenceTab() {
           </span>
         )}
       </div>
+      <MockNote>증빙·검증 결과는 브라우저 MOCK 서버가 냅니다 (문서별 판정은 실제 Rule Engine 결과를 옮긴 값).</MockNote>
       {!editable && <p className="rounded-md bg-canvas px-2 py-1.5 text-xs text-muted">증빙은 부서 배정(ASSIGNED) 후 수집 단계에서만 바꿀 수 있습니다.</p>}
-
-      {USE_MOCK && (
-        <section className="rounded-md border border-dashed border-amber/40 p-2">
-          <h3 className="mb-1 text-xs font-semibold text-muted">검색 결과 (검색 패널 자리)</h3>
-          <MockNote>검색 패널(최윤지) 연결 전이라 그 자리를 흉내 냅니다. "후보로 보내기"를 눌러야 후보가 됩니다.</MockNote>
-          <ul className="mt-1 space-y-1">
-            {mockSearch.map((r) => (
-              <li key={r.document.document_id} className="flex items-center justify-between gap-2 text-xs">
-                <span className="min-w-0 truncate">{r.doc_key} · {r.title}</span>
-                <Button size="sm" variant="ghost" disabled={inCandidates(r.document)} onClick={() => ctx.addCandidate(r)}>
-                  {inCandidates(r.document) ? "보냄" : "후보로 보내기"}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section>
         <h3 className="mb-1 text-xs font-semibold text-muted">증빙 후보</h3>
@@ -148,7 +130,7 @@ function EvidenceTab() {
           {status.selections.map((s) => (
             <li key={s.document.document_id} className="flex items-center justify-between gap-2 rounded-md border border-line px-2 py-1.5 text-xs">
               <div className="min-w-0">
-                <div className={cn("truncate font-medium", s.status === "EXCLUDED" && "text-muted line-through")}>{titleOf(s.document.document_id)}</div>
+                <div className={cn("truncate font-medium", s.status === "EXCLUDED" && "text-muted line-through")}>{titleOf(s)}</div>
                 <div className="text-muted">
                   {s.status} · {short(s.document)}
                   {s.exclusion_reason && ` · 제외 사유: ${s.exclusion_reason}`}

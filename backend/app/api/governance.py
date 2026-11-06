@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.page_source import get_page_source
 from app.db.enums import ActionItemStatus as AIS
-from app.db.models import ErrorTicket, EvidenceSelection, ReleaseApproval
+from app.db.models import Document, ErrorTicket, EvidenceSelection, ReleaseApproval
 from app.governance import evidence, file_access, presentation, queries, release_gate, rule_engine, state_machine
 from app.api.errors import ApiError, VALIDATION_ERROR
 from app.governance.audit_trail import ActorContext, EventType, count_events, list_events, to_json_value
@@ -73,7 +73,8 @@ class ReleaseApprovalIn(_In):
     comment: str | None = None
 
 
-def _selection_out(s: EvidenceSelection) -> dict:
+def _selection_out(db: Session, s: EvidenceSelection) -> dict:
+    doc = db.get(Document, s.document_id)
     return to_json_value({
         "action_item_id": s.action_item_id,
         "document": {"document_id": s.document_id, "version": s.document_version, "sha256": s.document_sha256},
@@ -81,6 +82,7 @@ def _selection_out(s: EvidenceSelection) -> dict:
         "attached_manually": s.attached_manually,
         "exclusion_reason": s.exclusion_reason,
         "selected_by": s.selected_by,
+        "title": doc.title if doc else None,
     })  # fmt: skip
 
 
@@ -122,7 +124,7 @@ def select_evidence(
         db, action_item_id, rule_engine.DocRef(d.document_id, d.version, d.sha256),
         actor=actor, attached_manually=body.attached_manually,
     )  # fmt: skip
-    return _selection_out(selection)
+    return _selection_out(db, selection)
 
 
 @router.post("/action-items/{action_item_id}/evidence/{document_id}/exclude")
@@ -133,7 +135,7 @@ def exclude_evidence(
     db: Session = Depends(get_db),
     actor: ActorContext = Depends(get_actor),
 ) -> dict:
-    return _selection_out(evidence.exclude_evidence(db, action_item_id, document_id, actor=actor, reason=body.reason))
+    return _selection_out(db, evidence.exclude_evidence(db, action_item_id, document_id, actor=actor, reason=body.reason))
 
 
 @router.post("/action-items/{action_item_id}/evidence/submit")
