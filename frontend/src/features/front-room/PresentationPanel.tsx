@@ -98,7 +98,7 @@ export function PresentationPanel() {
               {ready && (
                 <ul className="space-y-1.5">
                   {submitted.map((s, n) => {
-                    const title = `${item.title} 증빙 ${n + 1}`;
+                    const title = s.title ?? `${item.title} 증빙 ${n + 1}`; // 제목이 없으면 순번으로 표시
                     const active = picked && sameDocRef(picked.document, s.document);
                     return (
                       <li key={`${s.document.document_id}:${s.document.sha256}`} className={cn("flex items-center justify-between gap-2 rounded-lg border px-3 py-2", active ? "border-navy bg-navy-soft" : "border-line")}>
