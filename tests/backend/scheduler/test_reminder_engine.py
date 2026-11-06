@@ -69,6 +69,19 @@ def test_rescheduled_slot_gets_fresh_reminders():
     assert [r.offset_minutes for r in e2.tick(moved - timedelta(minutes=30)).sent] == [30]
 
 
+def test_same_instant_in_another_timezone_is_not_sent_twice():
+    kst = timezone(timedelta(hours=9))
+    same_instant = T0.astimezone(kst)  # 2026-11-09 19:00+09:00 == 10:00+00:00
+    assert same_instant == T0 and same_instant.isoformat() != T0.isoformat()
+    log = InMemorySentLog()
+    e1, n1 = engine(slot(starts_at=T0), log=log)
+    assert len(e1.tick(T0 - timedelta(minutes=30)).sent) == 1
+    e2, n2 = engine(slot(starts_at=same_instant), log=log)  # source now reports the start in KST
+    again = e2.tick((T0 - timedelta(minutes=29)).astimezone(kst))
+    assert again.sent == [] and len(again.already_sent) == 1
+    assert n2.sent == []
+
+
 def test_failed_send_is_retried_next_tick():
     class Flaky(RecordingNotifier):
         calls = 0

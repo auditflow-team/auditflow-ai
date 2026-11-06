@@ -7,7 +7,8 @@ Rules (from the Ready & Schedule scenario, docs/e2e-demo-scenario.md 장면 5: "
   get nothing.
 - Catch-up (engine default, not a team policy): if the engine was down and both windows have passed, only the
   most recent offset is sent and the older one is recorded as superseded, so nobody gets two pings at once.
-- Idempotency key = (slot_id, offset, starts_at). If a slot is moved to another time, it gets fresh reminders.
+- Idempotency key = (slot_id, offset, starts_at in UTC). The same instant written with a different UTC offset is
+  the same key; if a slot is moved to another time, it gets fresh reminders.
 - A reminder is marked as sent only after ``Notifier.send`` returns; a failed send is retried on the next tick.
 
 Recipients and escalation are NOT decided here (see package docstring).
@@ -15,7 +16,7 @@ Recipients and escalation are NOT decided here (see package docstring).
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 from typing import Protocol
 import logging
@@ -53,7 +54,8 @@ class Reminder:
 
     @property
     def key(self) -> tuple[str, int, str]:
-        return (self.slot_id, self.offset_minutes, self.starts_at.isoformat())
+        # Normalise to UTC so the same instant written with different offsets (e.g. +00:00 vs +09:00) is one key.
+        return (self.slot_id, self.offset_minutes, self.starts_at.astimezone(timezone.utc).isoformat())
 
 
 class ScheduleSource(Protocol):
