@@ -46,13 +46,14 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 | 예외 | HTTP | code | 비고 |
 |---|---|---|---|
 | `ApiError(status, code, message, details)` | 지정값 | 지정값 | 라우터에서 직접 낼 때 |
-| `state_machine.NotFound`, `release_gate.NotFound`, 없는 경로 | 404 | `NOT_FOUND` | **PROPOSED** (contracts §2 표의 404 코드가 비어 있음) |
+| `state_machine.NotFound`, `release_gate.NotFound`, 없는 경로 | 404 | `NOT_FOUND` | contracts §2 |
 | `InvalidTransition`(`EvidenceError` 포함), `release_gate.InvalidStateTransition` | 409 | `INVALID_STATE_TRANSITION` | contracts §2 |
-| `StaleVersion` (동시 수정 충돌) | 409 | `INVALID_STATE_TRANSITION` + `details.reason = "STALE_VERSION"` | **PROPOSED** (전용 코드는 TBD) |
+| `StaleVersion`, ORM `StaleDataError` (동시 수정 충돌) | 409 | `ROW_VERSION_CONFLICT` | contracts §2 (2026-11-06 합의, 예전 `STALE_VERSION` 대체) |
 | `release_gate.HashMismatch` / `VersionMismatch` | 409 | `HASH_MISMATCH` / `VERSION_MISMATCH` | contracts §3.2·§4.5 |
-| 입력 검증 실패, `QueryError`, `ReleaseError` | 422 | `VALIDATION_ERROR` | **PROPOSED** (contracts §2 표의 422 코드가 비어 있음) |
+| 입력 검증 실패, `QueryError`, `ReleaseError` | 422 | `VALIDATION_ERROR` | contracts §2 |
 | 요청 주체 없음 | 403 | `ACCESS_DENIED` | contracts §2 |
-| 그 밖의 예외 | 500 | `INTERNAL_ERROR` | 내부 정보(SQL·스택)는 응답에 넣지 않고 로그에만 |
+| 그 밖의 예외 | 500 | `INTERNAL_ERROR` | contracts §2. 내부 정보(SQL·스택)는 응답에 넣지 않고 로그에만 |
+| 파일 저장소 미설정 | 503 | `FILE_UNAVAILABLE` + `details.reason` | contracts §2·§4.5 |
 
 다른 담당자의 도메인 예외는 `backend/app/api/errors.py`의 `DOMAIN_ERRORS`에 한 줄씩 추가합니다.
 

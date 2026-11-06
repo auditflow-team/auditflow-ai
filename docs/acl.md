@@ -65,7 +65,7 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 | 3 | Action Item이 있음 (2를 통과한 사용자에게만 알려줌) | 404 `NOT_FOUND` |
 | 4 | 문서가 허용 범위 안. **없는 문서도 범위 밖과 같은 403** — 존재 여부·버전·해시 일치 여부를 알려주지 않음 (2026-11-06 최윤지 지적으로 수정) | 403 `ACCESS_DENIED`, `reason: OUTSIDE_ACL_SCOPE` |
 | 5 | 요청 버전·해시 = 등록 값 | 409 `VERSION_MISMATCH` / `HASH_MISMATCH` |
-| 6 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` 설정 | 503 `FILE_UNAVAILABLE` (`reason: FILE_STORE_NOT_CONFIGURED`) — 코드 PROPOSED |
+| 6 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` 설정 | 503 `FILE_UNAVAILABLE` (`reason: FILE_STORE_NOT_CONFIGURED`) — contracts §2 |
 | 7 | 파일이 저장 폴더 안에 있음(`../` 차단), 실제 바이트 해시 = 등록 해시 | 404 `NOT_FOUND` / 409 `HASH_MISMATCH` |
 | 8 | `DOCUMENT_VIEWED` 기록(`purpose: INTERNAL_VIEW`, DocRef, Action Item) | — |
 

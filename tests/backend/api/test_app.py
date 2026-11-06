@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.db.models import AuditSession
@@ -42,6 +43,7 @@ def _test_router() -> APIRouter:
 
     errors = {
         "stale": state_machine.StaleVersion("다른 사람이 먼저 바꿈"),
+        "orm-stale": StaleDataError("UPDATE statement expected to update 1 row(s); 0 were matched."),
         "not-found": state_machine.NotFound("없음"),
         "evidence": EvidenceError("COLLECTING에서만"),
         "hash": release_gate.HashMismatch("해시 다름"),
@@ -111,7 +113,8 @@ def test_commit_failure_is_not_reported_as_success(client, migrated_db):
 @pytest.mark.parametrize(
     ("name", "status", "code", "details"),
     [
-        ("stale", 409, "INVALID_STATE_TRANSITION", {"reason": "STALE_VERSION"}),
+        ("stale", 409, "ROW_VERSION_CONFLICT", {}),
+        ("orm-stale", 409, "ROW_VERSION_CONFLICT", {}),  # DB 낙관적 잠금 충돌도 500이 아니라 409
         ("not-found", 404, "NOT_FOUND", {}),
         ("evidence", 409, "INVALID_STATE_TRANSITION", {}),
         ("hash", 409, "HASH_MISMATCH", {}),

@@ -53,7 +53,7 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 |---|---|---|
 | 허용되지 않은 전이, 조건 미충족 | `InvalidTransition` | 409 `INVALID_STATE_TRANSITION` (contracts §2) |
 | 대상 없음 | `NotFound` | 404 |
-| 호출자가 본 `row_version`과 현재 값이 다름 | `StaleVersion` | 409, 오류 코드 **TBD** (contracts에 없음) |
+| 호출자가 본 `row_version`과 현재 값이 다름 | `StaleVersion` (DB 수준 충돌 `StaleDataError`도 같음) | 409 `ROW_VERSION_CONFLICT` (contracts §2, 2026-11-06 합의) |
 
 - 상태 변경과 Audit 기록은 같은 트랜잭션에 들어가고, commit은 호출자가 합니다.
 - 대상 행은 `SELECT ... FOR UPDATE`로 잠근 뒤 바꿉니다.

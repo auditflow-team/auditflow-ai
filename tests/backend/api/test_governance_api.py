@@ -127,7 +127,7 @@ def test_body_stated_omission_blocks_and_ticket_flow_works(api, migrated_db):
         json={"to_status": "FIX_IN_PROGRESS", "expected_row_version": ticket["row_version"]},
         headers=OWNER,
     )
-    assert r.status_code == 409 and r.json()["error"]["details"] == {"reason": "STALE_VERSION"}
+    assert r.status_code == 409 and r.json()["error"]["code"] == "ROW_VERSION_CONFLICT"
 
     evidence_view = client.get(url(f"/action-items/{item}/evidence")).json()
     assert evidence_view["latest_validation"]["context_check_status"] == "RUN"

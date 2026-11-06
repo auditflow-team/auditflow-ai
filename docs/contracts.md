@@ -101,14 +101,19 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 ```json
 { "error": { "code": "UPPER_SNAKE_CASE", "message": "string", "details": {}, "request_id": "string" } }
 ```
-- **주요 HTTP 상태**:
+- **주요 HTTP 상태** — CONFIRMED (2026-11-06 유수환·최윤지·신예림 합의):
 
 | 상태 | 언제 | 코드 |
 |---|---|---|
-| 403 | 권한 없음 | `ACCESS_DENIED` |
-| 404 | 리소스 없음 | |
+| 403 | 권한 없음. 코드는 하나만 쓰고 사유는 `details.reason`으로 구분합니다 | `ACCESS_DENIED` |
+| 404 | 리소스 없음 (없는 경로 포함) | `NOT_FOUND` |
 | 409 | 현재 상태에서 할 수 없는 요청 | `INVALID_STATE_TRANSITION` |
-| 422 | 입력 검증 오류 | |
+| 409 | 다른 사람이 먼저 저장함 (`row_version` 불일치). 화면은 새로 불러온 뒤 다시 시도 | `ROW_VERSION_CONFLICT` |
+| 422 | 입력 검증 오류 (모르는 필드, 범위 밖 값, 중복 등) | `VALIDATION_ERROR` |
+| 500 | 서버 내부 오류. SQL·스택 등 내부 정보는 응답에 넣지 않고 로그에만 | `INTERNAL_ERROR` |
+| 503 | 의존하는 기능을 쓸 수 없음. `<영역>_UNAVAILABLE` + `details.reason` | `SEARCH_UNAVAILABLE`, `FILE_UNAVAILABLE` |
+
+- **403 `details.reason`은 존재 여부·내부 상태를 드러내지 않게** 씁니다. 권한 확인을 대상 조회보다 먼저 하고, 권한 밖 대상과 없는 대상을 같은 응답으로 돌려줍니다. 자세한 원인은 서버 로그·Audit Trail에서 확인합니다 (최윤지 조건). 화면은 사유를 그대로 보여주지 않아도 됩니다.
 
 - **목록 응답**: `{ "items": [], "total": 0, "limit": 50, "offset": 0 }`. 요청은 `?limit=&offset=`
 - Rule Engine의 **검증 실패는 API 오류가 아닙니다.** 정상 응답 안에 검증 결과(§5-B)로 담습니다.
@@ -241,11 +246,13 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 |---|---|
 | `ACCESS_DENIED` | 모든 API의 권한 거부 |
 | `INVALID_STATE_TRANSITION` | 상태상 허용되지 않는 요청 |
-| `SEARCH_UNAVAILABLE` | 검색 서비스 장애 (§5-A) |
+| `SEARCH_UNAVAILABLE` | 검색 서비스 장애 (§5-A). `details.reason`: `SEARCH_NOT_CONFIGURED`, `ACL_NOT_CONFIGURED`, `SEARCH_FAILED` |
+| `FILE_UNAVAILABLE` | 문서 파일 저장소를 쓸 수 없음 (파일 열람·문서 제시). `details.reason`: `FILE_STORE_NOT_CONFIGURED` |
+| `ROW_VERSION_CONFLICT` | 동시 수정 충돌 (모든 API 공통, §2) |
 | `HASH_MISMATCH` | 해시 불일치 (§3.2, §5-C) |
 | `NOT_APPROVED`, `APPROVAL_REVOKED`, `VERSION_MISMATCH`, `ACL_DENIED` | Release Gate 제외 사유 (§5-C) |
 | `NOTHING_TO_EXPORT` | 공개 가능한 문서가 없음 (§7) |
-| `PERSON_IN_USE`, `ROW_VERSION_CONFLICT`, `DEFAULT_ASSIGNEE_UNAVAILABLE` | 인원 관리·배정 (§3.1, [제안 문서](proposal-people-registry.md)) |
+| `PERSON_IN_USE`, `DEFAULT_ASSIGNEE_UNAVAILABLE` | 인원 관리·배정 (§3.1, [제안 문서](proposal-people-registry.md)) |
 
 ---
 
