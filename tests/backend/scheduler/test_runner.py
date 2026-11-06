@@ -1,6 +1,7 @@
 """Real APScheduler with MOCK engine adapters only: no DB, web server or delivery."""
 
 from datetime import datetime, timezone
+import logging
 from threading import Event, Thread
 
 from apscheduler.events import EVENT_JOB_MAX_INSTANCES
@@ -121,6 +122,10 @@ def test_stop_waits_for_direct_active_tick(runner, monkeypatch):
 
 
 def test_source_failure_does_not_kill_later_ticks(runner, monkeypatch, caplog):
+    # Earlier DB tests call Alembic fileConfig(), which disables existing loggers.
+    # Isolate this logging assertion and restore the previous state after the test.
+    monkeypatch.setattr(logging.getLogger("app.scheduler.runner"), "disabled", False)
+    caplog.set_level(logging.ERROR, logger="app.scheduler.runner")
     original = runner.source.upcoming
     calls = 0
 
