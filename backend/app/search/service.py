@@ -16,8 +16,10 @@ Order:
 4. Action Item (only for actors the ACL accepted): not found -> 404, other audit session -> 422, status not
    ASSIGNED/COLLECTING -> 409.
 5. Scope = the Action Item's product / Lot / change number (contracts §3.1, §5-A; same fields as the Rule Engine).
-6. Retrieval with the allowed set as a mask on both BM25 and dense candidates + hit validation; any corpus /
-   encoder / consistency failure -> ``SearchUnavailable("SEARCH_FAILED")``.
+6. Retrieval with the allowed set as a mask on both BM25 and dense candidates + hit validation. A corpus that the
+   running encoder is not compatible with (``EncoderIncompatible`` from the runtime's build step, e.g. after a
+   re-index) -> ``SearchUnavailable("SEARCH_NOT_CONFIGURED")`` (cause kept server-side); any other corpus / encoder /
+   page / consistency failure -> ``SearchUnavailable("SEARCH_FAILED")``.
 7. ``SEARCH_EXECUTED`` recorded through the Audit Trail interface (payload PROPOSED in contracts §5-A).
 
 The actor comes from the MOCK ``get_actor`` headers (contracts §1·§9 TBD). This module makes no authorization
@@ -35,6 +37,7 @@ from app.governance.acl import AclDenied
 from app.governance.audit_trail import ActorContext, EventType, record_event
 
 from app import search as _ai_path  # noqa: F401  (puts ai/ on the import path)
+from rag_service.compat import EncoderIncompatible
 from rag_service.corpus import CorpusUnavailable
 from rag_service.hits import HitInconsistency, search_hits
 from rag_step2.scope import Scope
@@ -53,9 +56,13 @@ class SearchError(Exception):
 
 
 class SearchUnavailable(SearchError):
-    def __init__(self, reason: str, message: str):
+    """503 ``SEARCH_UNAVAILABLE``. ``reason`` goes to ``details.reason`` (contracts §2 values); ``cause`` is a
+    server-side detail for logs and tests only (e.g. ``MODEL_MISMATCH``), never sent to clients."""
+
+    def __init__(self, reason: str, message: str, cause: str | None = None):
         super().__init__(message)
         self.reason = reason
+        self.cause = cause
 
 
 class SearchForbidden(SearchError):
@@ -139,12 +146,16 @@ class SearchService:
                 hits = search_hits(retriever, query.query_text, scope, allowed, query.top_k, self.runtime.page_source)
             else:
                 hits = []  # registered actor with nothing allowed: empty result, corpus not touched
+        except EncoderIncompatible as exc:  # the (re)loaded corpus does not match the running encoder: settings
+            logger.error("search encoder/corpus incompatible (%s): %s", exc.reason, exc)
+            raise SearchUnavailable("SEARCH_NOT_CONFIGURED", "검색 인코더와 저장된 코퍼스가 호환되지 않아 검색을 차단합니다",
+                                    cause=exc.reason) from exc
         except (CorpusUnavailable, HitInconsistency) as exc:
             logger.warning("search failed: %s", exc)
-            raise SearchUnavailable("SEARCH_FAILED", "검색을 수행하지 못했습니다") from exc
+            raise SearchUnavailable("SEARCH_FAILED", "검색을 수행하지 못했습니다", cause=type(exc).__name__) from exc
         except Exception as exc:  # encoder / page source failures: do not return partial or guessed results
             logger.exception("search failed")
-            raise SearchUnavailable("SEARCH_FAILED", "검색을 수행하지 못했습니다") from exc
+            raise SearchUnavailable("SEARCH_FAILED", "검색을 수행하지 못했습니다", cause=type(exc).__name__) from exc
         self.recorder(session, actor, item, query, scope, hits)
         return SearchResult(item.id, hits)
 
