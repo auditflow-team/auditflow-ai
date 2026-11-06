@@ -73,3 +73,27 @@ removeCandidate(candidate.document); // 등록된 증빙은 증빙 제외 API로
 - 상태값·필드명은 `shared/contracts.ts`(= contracts.md)를 그대로 씁니다. 화면 라벨은 자유.
 - 화면에서 숨기는 것으로 권한 검사를 대신하지 않습니다. 공개 여부·적격성은 화면에서 판단하지 않습니다.
 - Mock은 `src/mocks/`에 두고 `MOCK` 표시를 남깁니다.
+
+## 실제 API로 화면 보기 (MOCK 끄기)
+
+기본값은 MOCK입니다(다른 담당자 개발·테스트가 바뀌지 않게). 실제 API로 보려면:
+
+1. 로컬 스택 띄우기: `docker compose -f infra/docker-compose.yml --env-file infra/.env up --build -d` ([infra/README.md](../infra/README.md))
+2. 시드 (처음 한 번, 순서대로)
+   ```bash
+   docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_documents --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx" --files dummy_data
+   docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_people
+   docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_demo_session
+   ```
+3. 브라우저에서 **http://localhost:5173/?api=real** 을 한 번 엽니다. 그 브라우저에서는 계속 실제 API를 씁니다.
+   상단 바 오른쪽에 `실제 API`가 보이면 전환된 것입니다. 되돌리기: `?api=mock` (또는 상단 바의 "바꾸기")
+   - 빌드 시 고정하려면 `VITE_USE_MOCK=false`
+
+**실제 API 모드에서 아직 MOCK인 것 / 안 되는 것 (2026-11-06)**
+
+| 항목 | 상태 |
+|---|---|
+| Front Room 대화 메시지 | 저장 API가 없어 브라우저 메모리. 새로고침하면 사라짐 (등록한 감사 요청·Action Item은 DB에 남음) |
+| LLM 추출 | 컨테이너에 `OPENAI_API_KEY`가 없으면 `FAILED` → 원문은 저장되고 Action Item을 직접 추가해서 진행 |
+| Back Room 검색 | 검색 API가 `main.py`에 아직 등록되지 않아 결과 없음 (최윤지) |
+| 증빙 선택·제출 등 POST | 공용 `apiFetch`가 `init.headers`를 주면 `Content-Type`이 빠지는 문제로 422 가능 (공용 파일, 수정 합의 대기) |

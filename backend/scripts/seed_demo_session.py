@@ -1,0 +1,54 @@
+"""시연용 감사 세션 1건을 DB에 넣습니다. (담당: 유수환)
+
+사용법 (backend/ 폴더에서, 마이그레이션 후):
+    DATABASE_URL=... python -m scripts.seed_demo_session
+
+- 화면(frontend/src/mocks/index.ts MOCK_SESSION)이 쓰는 세션 ID와 같게 만듭니다. 실제 API 모드에서 이 세션에
+  감사 요청·Action Item이 쌓입니다. 감사 세션 시작 방식은 아직 TBD(contracts §9)라 시연용으로만 씁니다.
+- 기준일(audit_date)은 Rule Engine 평가 기준일과 같은 2026-11-05입니다 (scripts/evaluate_rules.py).
+- id 기준 덮어쓰기라 여러 번 돌려도 결과가 같습니다. 이미 있으면 이름·기준일만 맞추고, 상태(종료 여부)는 바꾸지 않습니다.
+"""
+
+from __future__ import annotations
+
+import sys
+import uuid
+from datetime import date
+
+from sqlalchemy.orm import Session
+
+from app.db.models import AuditSession
+from app.db.session import get_engine
+
+# frontend/src/mocks/index.ts MOCK_SESSION.audit_session_id 와 같아야 합니다
+DEMO_SESSION_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
+DEMO_SESSION_CODE = "AUD-DEMO-01"
+DEMO_SESSION_TITLE = "FDA Mock Audit"
+DEMO_AUDIT_DATE = date(2026, 11, 5)
+
+
+def seed_demo_session(session: Session) -> str:
+    """'created' 또는 'updated' 또는 'unchanged'. commit은 호출자가 합니다."""
+    row = session.get(AuditSession, DEMO_SESSION_ID)
+    if row is None:
+        session.add(AuditSession(id=DEMO_SESSION_ID, code=DEMO_SESSION_CODE, title=DEMO_SESSION_TITLE, audit_date=DEMO_AUDIT_DATE))
+        session.flush()
+        return "created"
+    want = {"code": DEMO_SESSION_CODE, "title": DEMO_SESSION_TITLE, "audit_date": DEMO_AUDIT_DATE}
+    if all(getattr(row, k) == v for k, v in want.items()):
+        return "unchanged"
+    for k, v in want.items():
+        setattr(row, k, v)
+    session.flush()
+    return "updated"
+
+
+def main() -> int:
+    with Session(get_engine()) as session, session.begin():
+        result = seed_demo_session(session)
+    print(f"[seed 완료] 시연 감사 세션 {DEMO_SESSION_ID} ({DEMO_SESSION_CODE}, 기준일 {DEMO_AUDIT_DATE}) — {result}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
