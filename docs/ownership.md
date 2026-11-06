@@ -87,6 +87,7 @@
 | `backend/requirements.txt`, `backend/scripts/__init__.py`, `tests/backend/conftest.py` | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/master_data.py`, `tests/backend/master_data/`, 모듈 설명 문서 `docs/master-data.md` | 유수환 | 2026-11-05 |
 | 제안 문서: `docs/proposal-assignment-front-room.md` (합의 전, 합의 후 contracts.md로 옮김) | 유수환 | 2026-11-05 |
+| 제안 문서: `docs/proposal-people-registry.md` (P4 변경, 합의 내용은 contracts.md에 반영) | 유수환 | 2026-11-06 |
 | `backend/app/main.py`, `backend/app/api/__init__.py`·`deps.py`·`errors.py`·`health.py`, `tests/backend/api/test_app.py` (공통 API 앱, [ADR-010](architecture-decisions.md#adr-010-backend-공통-api-앱-구조와-담당자별-라우터)) | 공용 (처음 추가: 신예림) | 2026-11-05 |
 | `backend/app/api/<영역>.py` 라우터 | 각 담당자. 처음 만들 때 이 표에 등록 | — |
 | `backend/app/api/governance.py`, `tests/backend/api/test_governance_api.py`, `tests/backend/api/test_audit_events_api.py`, `tests/backend/api/test_document_file_api.py`, `tests/backend/api/test_document_presentation_api.py` | 신예림 | 2026-11-05 |
