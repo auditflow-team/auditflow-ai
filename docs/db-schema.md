@@ -21,6 +21,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | `audit_events` | AuditEvent | contracts §6.2 공통 필드. append-only |
 | `people` | Person | 인원 등록표. PK `person_id`(= `actor_id`). `roles`는 contracts §1 역할 값 배열(최소 1개, CHECK). `reviewer_id`·`backup_id` → `people`, 책임자 본인 불가(CHECK). 삭제 없이 `active`로 비활성화. `row_version` 낙관적 잠금 |
 | `default_assignees` | DefaultAssignee | 증빙 코드(PK) → 기본 담당자 1명(`people`) |
+| `front_room_results` | (contracts §5-H) | Front Room 결과 이력. `result`: `IN_FRONT_ROOM`·`PASS`·`FAIL`(CHECK). Action Item·감사 세션 FK, `memo`, `recorded_by`(actor_id), `recorded_at`. **append-only** — 현재 결과는 그 Action Item의 최근 행. 기록 API는 유수환 |
 | `document_pages` | (검색용, contracts §8-5) | 페이지별 원문 추출 텍스트. PK `(document_id, document_sha256, page)`. Context Checker가 읽음. 필드 정의: 최윤지 |
 | `document_chunks` | (검색용, contracts §8-5) | 검색 청크와 임베딩 `VECTOR(1024)`. UNIQUE `(document_id, document_sha256, chunk_index)`. 필드 정의: 최윤지 |
 
@@ -37,6 +38,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 - **append-only는 DB가 강제합니다.**
   - `audit_events`: UPDATE·DELETE·TRUNCATE를 트리거로 거부합니다.
   - `release_approvals`: DELETE를 트리거로 거부합니다. 무효화는 `status = 'REVOKED'`로 남깁니다.
+  - `front_room_results`: UPDATE·DELETE·TRUNCATE를 트리거로 거부합니다 (마이그레이션 `cb0941825acc`). 잘못 기록했으면 새 행으로 바로잡습니다. Action Item 상태(`AUDIT_READY`)는 바꾸지 않으며, 'AUDIT_READY 이후에만 기록(아니면 409)'은 기록 API(유수환)가 검사합니다.
   - 애플리케이션 코드에서 실수해도 기록이 지워지지 않습니다.
 - **낙관적 잠금:** `action_items`, `error_tickets`, `people`은 `row_version` 컬럼으로 동시 수정을 감지합니다. 다른 사람이 먼저 저장했으면 나중 저장이 실패합니다. API에서 어떤 오류 코드로 응답할지는 TBD입니다.
 - **시간**은 모두 `timestamptz`(UTC 저장)입니다.
