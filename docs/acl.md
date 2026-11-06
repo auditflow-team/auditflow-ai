@@ -40,3 +40,31 @@ search_allowed_document_ids(session, actor: ActorContext, action_item: ActionIte
 ## 4. 테스트
 
 `pytest tests/backend/db/test_acl_with_db.py` — 9개. 뮤테이션 4개(미등록 사용자를 빈 결과로 처리, 공개 등급 필터 끔, 모르는 등급 허용, Action Item 없음 허용) 모두 잡힘.
+
+## 5. 문서 파일 내부 열람 API
+
+> 코드: `backend/app/governance/file_access.py`, 라우터 `backend/app/api/governance.py` · 테스트: `tests/backend/api/test_document_file_api.py`
+> 계약: contracts §3 "문서 파일 열람"(경로 PROPOSED), §6.1 `DOCUMENT_VIEWED`·`ACCESS_DENIED`
+
+Back Room에서 PDF를 띄워 보는 **내부 열람**입니다. 외부 공개가 아니므로 공개 승인은 보지 않고, 위 검색 ACL과 같은 범위로 판정합니다. Front Room에서 감독관에게 보여주는 것은 '문서 제시' API(§5-G, 별도)이고, 거기서는 Release Gate를 다시 판정합니다.
+
+```
+GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha256=<64자>
+헤더: X-Actor-Id, X-Actor-Role (MOCK, api.md §5)
+```
+
+판정 순서 — 앞에서 막히면 뒤는 보지 않습니다.
+
+| 순서 | 확인 | 실패 시 |
+|---|---|---|
+| 1 | 요청 주체 헤더 | 403 `ACCESS_DENIED` |
+| 2 | Action Item·문서가 있음 | 404 `NOT_FOUND` |
+| 3 | ACL: 등록 사용자 + 허용 범위 안 문서. 권한 없는 사람에게 버전·해시 일치 여부를 알려주지 않으려고 먼저 봄 | 403 `ACCESS_DENIED`, `details.reason` = `ACTOR_NOT_REGISTERED` / `OUTSIDE_ACL_SCOPE`. `ACCESS_DENIED` 이벤트를 **commit한 뒤** 응답 |
+| 4 | 요청 버전·해시 = 등록 값 | 409 `VERSION_MISMATCH` / `HASH_MISMATCH` |
+| 5 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` 설정 | 503 `FILE_UNAVAILABLE` (`reason: FILE_STORE_NOT_CONFIGURED`) — 코드 PROPOSED |
+| 6 | 파일이 저장 폴더 안에 있음(`../` 차단), 실제 바이트 해시 = 등록 해시 | 404 `NOT_FOUND` / 409 `HASH_MISMATCH` |
+| 7 | `DOCUMENT_VIEWED` 기록(`purpose: INTERNAL_VIEW`, DocRef, Action Item) | — |
+
+성공 응답: `200 application/pdf`, **해시를 확인한 그 바이트**를 그대로 보냄. `Content-Disposition: inline`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. 기록은 바이트를 보내기 전에 commit됩니다 (TransactionalRoute).
+
+테스트 12개. 뮤테이션 6개(ACL 범위 무시, 거부 기록 commit 안 함, 실제 파일 해시 확인 끔, 폴더 밖 경로 허용, 열람 기록 안 함, 요청 해시 확인 끔) 모두 잡힘. 실제 더미 DOC-041로 uvicorn 확인: 허용 200(받은 파일 해시 일치), 미등록 403, 헤더 없음 403, 옛 버전 409.
