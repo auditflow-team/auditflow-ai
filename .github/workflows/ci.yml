@@ -1,0 +1,141 @@
+# CI for AuditFlow AI (담당: 최윤지). Design: docs/ci-design.md
+# - No real LLM / external API calls: no API keys are provided to any job.
+# - No secrets are hard-coded. The throwaway test PostgreSQL uses trust auth inside the job's network only.
+# - AI tests and backend tests run in separate jobs (separate processes) because both test trees
+#   define a top-level `conftest` module.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  # Test-only extras used by ai/ tests and the backend search service (no torch / sentence-transformers:
+  # nothing under test imports them at module level; real model inference is not run in CI).
+  AI_TEST_EXTRAS: "numpy>=2,<3 pgvector>=0.3,<1 psutil>=6,<8"
+
+jobs:
+  python-ai:
+    name: python-ai (ai/tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            ai/requirements.txt
+            backend/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r ai/requirements.txt -r backend/requirements.txt $AI_TEST_EXTRAS
+      - name: Run AI tests
+        # Tests that need the dedicated RAG test DB (RAG_TEST_STRUCTURE_DATABASE_URL) skip here; -rs lists them.
+        env:
+          PYTHONPATH: ai:backend
+        run: python -m pytest ai/tests -q -p no:cacheprovider -rs
+
+  python-backend:
+    name: python-backend (tests/backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: auditflow_test
+          POSTGRES_HOST_AUTH_METHOD: trust  # throwaway CI database, reachable only from this job
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d auditflow_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # Test-only database: the backend fixtures drop and recreate every table (tests/backend/conftest.py).
+      TEST_DATABASE_URL: postgresql+psycopg://postgres@localhost:5432/auditflow_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            ai/requirements.txt
+            backend/requirements.txt
+      - name: Install dependencies
+        # ai/requirements.txt (pymupdf) is needed by tests that use the PDF parser (Context Checker link, rules).
+        run: python -m pip install -r backend/requirements.txt -r ai/requirements.txt $AI_TEST_EXTRAS
+      - name: Enable pgvector in the test database
+        # docs/db-schema.md §4: the extension is installed once by an admin; here the CI superuser does it.
+        run: psql -h localhost -U postgres -d auditflow_test -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS vector"
+      - name: Run backend tests
+        run: python -m pytest tests/backend -q -p no:cacheprovider -rs
+
+  frontend:
+    name: frontend (typecheck + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies (no lockfile — NOT reproducible)
+        # frontend/package-lock.json does not exist yet (owner: 유수환). `npm install` resolves the version
+        # ranges in package.json at run time, so two runs can install different versions. --no-package-lock
+        # keeps CI from writing a lockfile. Switch to `npm ci` once a lockfile is committed.
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+
+  secret-scan:
+    name: secret-scan (gitleaks CLI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.21.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks CLI
+        # The CLI is MIT-licensed; the gitleaks GitHub Action needs a license key for organization repos,
+        # so the release binary is used directly and checked against the release checksum file.
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$tarball" "$base/$tarball"
+          curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${tarball}\$" checksums.txt | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          ./gitleaks version
+      - name: Scan commits of this change
+        # Pull request: commits not yet on main. Push to main: the pushed range. Findings are redacted.
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            range="$HEAD_SHA"
+          else
+            range="$BASE_SHA..$HEAD_SHA"
+          fi
+          echo "Scanning $range"
+          ./gitleaks git --log-opts="$range" --redact --no-banner --exit-code 1 .
