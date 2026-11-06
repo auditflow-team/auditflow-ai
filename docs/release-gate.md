@@ -112,8 +112,8 @@ GET /api/v1/document-presentations/{document_id}/file?audit_session_id=&action_i
 |---|---|---|
 | 1 | 요청 주체 헤더 | 403 `ACCESS_DENIED` |
 | 2 | Action Item이 있고 요청한 감사 세션의 것 | 404 `NOT_FOUND` / 422 `VALIDATION_ERROR` |
-| 3 | Action Item이 `AUDIT_READY` — PROPOSED | 409 `INVALID_STATE_TRANSITION` |
-| 4 | 문서가 그 Action Item에 **제출된 증빙**(DocRef 일치) — PROPOSED | 403, `reason: NOT_SUBMITTED_EVIDENCE` |
+| 3 | Action Item이 `AUDIT_READY` — 합의 (2026-11-06, 유수환) | 409 `INVALID_STATE_TRANSITION` |
+| 4 | 문서가 그 Action Item에 **제출된 증빙**(DocRef 일치) — 합의 (2026-11-06, 유수환) | 403, `reason: NOT_SUBMITTED_EVIDENCE` |
 | 5 | 파일 저장 위치 `DOCUMENT_STORAGE_PATH` | 503 `FILE_UNAVAILABLE` |
 | 6 | Release Gate 재판정(파일 해시 포함, `RELEASE_GATE_EVALUATED` 기록) | 403, `reason` = §5-C 제외 사유(`NOT_APPROVED`, `APPROVAL_REVOKED`, `ACL_DENIED`, `VERSION_MISMATCH`, `HASH_MISMATCH`) |
 | 7 | 파일 바이트 해시 재확인 → 그 바이트를 보냄 | 409 `HASH_MISMATCH` (판정과 전송 사이에 파일이 바뀐 경우) |
