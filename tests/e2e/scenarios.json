@@ -43,7 +43,45 @@
             "DOC-099",
             "DOC-038",
             "DOC-047"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-039": {
+              "search": "included",
+              "rule": [
+                "WRONG_VERSION"
+              ]
+            },
+            "DOC-040": {
+              "search": "included",
+              "rule": [
+                "UNAPPROVED"
+              ]
+            },
+            "DOC-041": {
+              "search": "included",
+              "rule": [
+                "DOC_MISSING"
+              ]
+            },
+            "DOC-099": {
+              "search": "included",
+              "rule": [
+                "RESTRICTED"
+              ]
+            },
+            "DOC-038": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-047": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         },
         {
           "key": "AI-02",
@@ -76,7 +114,27 @@
             "DOC-060",
             "DOC-059",
             "DOC-069"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-060": {
+              "search": "included",
+              "rule": [
+                "UNAPPROVED"
+              ]
+            },
+            "DOC-059": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-069": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         },
         {
           "key": "AI-03",
@@ -115,7 +173,45 @@
             "DOC-076",
             "DOC-089",
             "DOC-090"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-074": {
+              "search": "included",
+              "rule": [
+                "UNAPPROVED"
+              ]
+            },
+            "DOC-075": {
+              "search": "included",
+              "rule": [
+                "RESTRICTED"
+              ]
+            },
+            "DOC-078": {
+              "search": "included",
+              "rule": [
+                "DOC_MISSING"
+              ]
+            },
+            "DOC-076": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-089": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-090": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         }
       ]
     },
@@ -157,7 +253,39 @@
             "DOC-012",
             "DOC-026",
             "DOC-035"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-034": {
+              "search": "included",
+              "rule": [
+                "UNAPPROVED"
+              ]
+            },
+            "DOC-025": {
+              "search": "included",
+              "rule": [
+                "DOC_MISSING"
+              ]
+            },
+            "DOC-012": {
+              "search": "included",
+              "rule": [
+                "RESTRICTED"
+              ]
+            },
+            "DOC-026": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-035": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         }
       ]
     },
@@ -196,7 +324,27 @@
             "DOC-060",
             "DOC-059",
             "DOC-069"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-060": {
+              "search": "included",
+              "rule": [
+                "UNAPPROVED"
+              ]
+            },
+            "DOC-059": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-069": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         }
       ]
     },
@@ -240,7 +388,43 @@
             "DOC-076",
             "DOC-089",
             "DOC-090"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-077": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-074": {
+              "search": "included",
+              "rule": [
+                "UNAPPROVED"
+              ]
+            },
+            "DOC-075": {
+              "search": "included",
+              "rule": [
+                "RESTRICTED"
+              ]
+            },
+            "DOC-078": {
+              "search": "included",
+              "rule": [
+                "DOC_MISSING"
+              ]
+            },
+            "DOC-076": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-089": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-090": {
+              "search": "included",
+              "rule": []
+            }
+          }
         }
       ]
     },
@@ -280,7 +464,39 @@
             "DOC-041",
             "DOC-038",
             "DOC-047"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-039": {
+              "search": "included",
+              "rule": [
+                "WRONG_VERSION"
+              ]
+            },
+            "DOC-040": {
+              "search": "included",
+              "rule": [
+                "UNAPPROVED"
+              ]
+            },
+            "DOC-041": {
+              "search": "included",
+              "rule": [
+                "DOC_MISSING"
+              ]
+            },
+            "DOC-038": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-047": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         }
       ]
     },
@@ -316,7 +532,21 @@
           "hard_negatives": [
             "DOC-099",
             "DOC-095"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-099": {
+              "search": "included",
+              "rule": [
+                "RESTRICTED"
+              ]
+            },
+            "DOC-095": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         },
         {
           "key": "B",
@@ -344,7 +574,15 @@
           ],
           "hard_negatives": [
             "DOC-092"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-092": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         }
       ]
     },
@@ -381,7 +619,17 @@
           "hard_negatives": [
             "DOC-073",
             "DOC-077"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-073": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-077": {
+              "search": "included",
+              "rule": []
+            }
+          }
         }
       ]
     },
@@ -420,7 +668,29 @@
             "DOC-103",
             "DOC-076",
             "DOC-089"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-084": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-103": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-076": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-089": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         },
         {
           "key": "B",
@@ -452,7 +722,25 @@
             "DOC-102",
             "DOC-067",
             "DOC-070"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-083": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-102": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-067": {
+              "search": "included",
+              "rule": []
+            },
+            "DOC-070": {
+              "search": "included",
+              "rule": []
+            }
+          }
         }
       ]
     },
@@ -488,7 +776,15 @@
           ],
           "hard_negatives": [
             "DOC-092"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-092": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         },
         {
           "key": "B",
@@ -514,7 +810,15 @@
           ],
           "hard_negatives": [
             "DOC-001"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-001": {
+              "search": "included",
+              "rule": [
+                "WRONG_VERSION"
+              ]
+            }
+          }
         }
       ]
     },
@@ -547,11 +851,32 @@
             "DOC-058",
             "DOC-056",
             "DOC-057"
-          ]
+          ],
+          "expected_verdicts": {
+            "DOC-058": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-056": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            },
+            "DOC-057": {
+              "search": "excluded",
+              "rule": [
+                "SCOPE_MISMATCH"
+              ]
+            }
+          }
         }
       ]
     }
   ],
   "_assignment": "expected_department는 app.master_data.departments_for() 기준이며 Action Item 1개 = 부서 1개 (docs/proposal-assignment-front-room.md P1·P2, PROPOSED)",
-  "_confirmed_codes": "confirmed_evidence_type_codes가 있으면 사용자가 확인 화면에서 같은 부서 코드를 추가한 것 (없으면 evidence_type_codes와 같음)"
+  "_confirmed_codes": "confirmed_evidence_type_codes가 있으면 사용자가 확인 화면에서 같은 부서 코드를 추가한 것 (없으면 evidence_type_codes와 같음)",
+  "_expected_verdicts": "함정 문서별 기대 판정 (이 Action Item의 확정 범위 기준). search: excluded = 범위 필터로 검색 결과에 나오면 안 됨 / included = 나올 수 있음. rule: 제출했을 때 Rule Engine이 내야 할 BLOCKING 코드 (빈 목록 = 통과 → 검색 순위·사람 판단). xlsx 기대 코드는 메인 범위 기준이라 SCOPE_MISMATCH는 이 칸을 따릅니다"
 }
