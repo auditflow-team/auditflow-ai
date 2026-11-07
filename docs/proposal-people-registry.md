@@ -114,7 +114,9 @@ ADMIN ──관리자 API──▶ people / default_assignees 테이블 ──�
 
 ## 7. 관리자 화면
 
-MVP에서는 FastAPI가 자동으로 만드는 API 문서 화면(`/docs`)을 관리자 도구로 씁니다. 프론트 인원 관리 화면은 시간이 남으면 추가합니다 (유수환).
+~~MVP에서는 FastAPI가 자동으로 만드는 API 문서 화면(`/docs`)을 관리자 도구로 씁니다.~~
+
+**변경 (2026-11-06 범위 결정, [ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지))**: 관리자 API와 인원 관리 화면은 **향후 고도화**로 넘깁니다. MVP에서는 시드 데이터(`backend/app/demo_people.py`)를 고치고 `python -m scripts.seed_people`을 다시 실행해 인원·기본 담당자를 바꿉니다.
 
 ## 8. 작업 순서
 
@@ -123,6 +125,6 @@ MVP에서는 FastAPI가 자동으로 만드는 API 문서 화면(`/docs`)을 관
 | 1 | 이 문서 + contracts 갱신 병합 | 유수환 |
 | 2 | 마이그레이션: `people` → `default_assignees` → Action Item 담당자·책임자 칸 | 신예림 |
 | 3 | 공통 확인 함수(미등록·비활성·역할 불일치 403), 이벤트 이름 등록 | 신예림 |
-| 4 | 관리자 API (인원·기본 담당자 표), 시연 인원 시드 데이터, 배정 로직이 `default_assignees`를 읽도록 | 유수환 |
+| 4 | ~~관리자 API (인원·기본 담당자 표)~~ → 고도화 (ADR-011). 시연 인원 시드 데이터(#72), 배정 로직이 `default_assignees`를 읽도록(#81) — 완료 | 유수환 |
 | 5 | Action Item 조회에 `needs_reassignment`, `BACK_ROOM_LEAD` 재배정 | 유수환 (Action Item API) + 신예림 (서버 권한 확인) |
 | 6 | 검색 허용 등급 표에 시연 인원 추가 | 신예림, 최윤지 |
