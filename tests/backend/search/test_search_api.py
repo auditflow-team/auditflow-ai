@@ -124,9 +124,14 @@ def test_missing_runtime_is_a_separate_explicit_503():
     assert r.status_code == 503 and r.json()["error"]["details"]["reason"] == "SEARCH_NOT_CONFIGURED"
 
 
-def test_router_is_not_registered_in_the_app():
-    from app.main import ROUTERS
-    assert search_api.router not in ROUTERS
+def test_router_is_registered_in_the_app_with_the_common_actor_check():
+    from app.main import ROUTERS, app as real_app
+    assert search_api.router in ROUTERS
+    assert set(real_app.openapi()["paths"]["/api/v1/search"]) == {"post"}  # served under the common /api/v1 prefix
+    (route,) = [r for r in search_api.router.routes if r.path == "/search"]
+    assert route.methods == {"POST"} and route.response_model is search_api.SearchResponseOut
+    calls = {d.call for d in route.dependant.dependencies}
+    assert {get_actor, get_db, search_api.get_search_service} <= calls  # common get_actor (people registry), not a copy
 
 
 # ---------- request validation ----------
