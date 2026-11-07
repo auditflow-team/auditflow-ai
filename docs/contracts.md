@@ -145,7 +145,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | Front Room 결과 기록·조회 (§5-H) | 유수환 (PROPOSED) | Front Room, Command Center | 유수환 |
 | 일정 배치·확정·취소 (`/api/v1/schedule-slots...`, §3.4, PROPOSED) | 유수환 (PROPOSED) | Ready & Schedule 화면, 알림(최윤지) | 유수환 |
 | 감사관 명단 조회 (`GET /api/v1/audit-sessions/{id}/auditors`, §3.1, PROPOSED) | 유수환 (PROPOSED) | Front Room, 일정 화면 | 유수환 |
-| 인원 관리·기본 담당자 표 (`/api/v1/people...`, `/api/v1/default-assignees...`, PROPOSED 경로) — [제안 문서](proposal-people-registry.md) | 유수환 | 관리자 도구(MVP는 `/docs`) | 유수환 (`ADMIN`만) + 공통 확인 함수(신예림) |
+| 인원 관리·기본 담당자 표 (`/api/v1/people...`, `/api/v1/default-assignees...`, PROPOSED 경로) — [제안 문서](proposal-people-registry.md). **MVP 제외, 향후 고도화** ([ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지)) — MVP는 시드 스크립트로만 등록 | 유수환 | 관리자 도구 (고도화) | 유수환 (`ADMIN`만) + 공통 확인 함수(신예림) |
 | QA Head 감사 종료 | 신예림 (PROPOSED) | 종료 UI(유수환) | 신예림 |
 | ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
 | Audit Trail 조회 | 신예림 | Command Center 등 | 신예림 |
@@ -183,7 +183,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - 부서 매핑은 **누가 자료를 모으는지**만 정합니다. 문서의 소유 부서와 비교하지 않고, 검색 권한에도 쓰지 않습니다 (§5-A 권한).
 
 **담당자·책임자 배정** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3·P4·P5, 인원 등록표는 [제안 문서](proposal-people-registry.md)로 변경)
-- 인원 등록표는 **DB `people` 테이블**에 두고, `ADMIN`이 관리자 API로 등록·수정·비활성화합니다 (삭제 없음). 필드: `person_id`(= `actor_id`), `name`, `department_code`, `roles`(§1 역할 값, 여러 개 가능), `reviewer_id`(이 사람이 담당자일 때의 책임자, 본인 불가), `backup_id`(선택), `active`, `row_version`. 기본 담당자는 DB `default_assignees`(증빙 코드 → 담당자 1명)이며 역시 `ADMIN`만 고칩니다. 내용은 유수환, 마이그레이션은 신예림.
+- 인원 등록표는 **DB `people` 테이블**에 두고, `ADMIN`이 관리자 API로 등록·수정·비활성화합니다 (삭제 없음). 필드: `person_id`(= `actor_id`), `name`, `department_code`, `roles`(§1 역할 값, 여러 개 가능), `reviewer_id`(이 사람이 담당자일 때의 책임자, 본인 불가), `backup_id`(선택), `active`, `row_version`. 기본 담당자는 DB `default_assignees`(증빙 코드 → 담당자 1명)이며 역시 `ADMIN`만 고칩니다. 내용은 유수환, 마이그레이션은 신예림. **MVP에서는 관리자 API 없이 시드 스크립트(`python -m scripts.seed_people`)로만 등록합니다. 관리자 API는 향후 고도화** (ADR-011).
 - 확정 → 부서 매핑 → 증빙 코드의 기본 담당자와 그 담당자의 등록 책임자를 배정 → `ASSIGNED`. 기본 담당자가 비활성이면 자동으로 다른 사람을 배정하지 않고 409 `DEFAULT_ASSIGNEE_UNAVAILABLE`. 배정할 때 **값을 Action Item에 그대로 저장**하므로, 나중에 등록표가 바뀌어도 이미 배정된 Action Item은 바뀌지 않습니다.
 - `ASSIGNED` 전이 시 담당자·책임자 필수와 자기 검토 금지(`assignee_id ≠ reviewer_id`)는 **서버 검사 + DB CHECK 제약**으로 겁니다 (신예림).
 - **담당자 변경**: 현재 담당자 본인(`actor_id == assignee_id`)만, `ASSIGNED`·`COLLECTING`에서만 할 수 있습니다. 책임자는 새 담당자의 등록 책임자로 자동으로 바뀝니다. `ASSIGNEE_CHANGED`를 기록합니다 (§6.1). 다른 부서 사람으로 바꾸는 경우는 TBD (§9).
@@ -477,7 +477,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 파일 열람 | `DOCUMENT_VIEWED`, `ACCESS_DENIED` | 신예림 |
 | Front Room 제시 | `DOCUMENT_PRESENTED`(DocRef, Action Item, 보여준 사람) — '문서 제시' API가 기록, 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7 | 신예림 |
 | Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, 기록자, 메모) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
-| 인원 관리 | `PERSON_REGISTERED`, `PERSON_UPDATED`, `PERSON_DEACTIVATED`(변경 전·후 값), `DEFAULT_ASSIGNEE_CHANGED`(증빙 코드, 이전·새 담당자) — 2026-11-06 합의, [제안 문서](proposal-people-registry.md). 이름 코드 등록은 신예림 | 유수환 (관리자 API) |
+| 인원 관리 | `PERSON_REGISTERED`, `PERSON_UPDATED`, `PERSON_DEACTIVATED`(변경 전·후 값), `DEFAULT_ASSIGNEE_CHANGED`(증빙 코드, 이전·새 담당자) — 2026-11-06 합의, [제안 문서](proposal-people-registry.md). 이름 코드 등록은 신예림. 관리자 API와 함께 **고도화** (ADR-011), MVP에서는 기록되지 않음 | 유수환 (관리자 API) |
 | 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED`(미완료 목록·사유 포함, §3.5) | TBD / 신예림 |
 | 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` | 최윤지 |
 | Action Item 상태 | `ACTION_ITEM_STATUS_CHANGED`(before·after·사유) — **모든 상태 변경마다** 상태 머신이 1건. 다른 업무 이벤트(`VALIDATION_RUN` 등)는 그대로 남기고 이 이벤트를 함께 남깁니다. 이벤트가 없던 다시 열기(`AUDIT_READY → COLLECTING`)도 이것으로 기록. `status_changed_at` 갱신과 같은 곳(상태 머신)에서 함께. 합의 (2026-11-06 유수환 제안·신예림 동의) | 신예림 |
