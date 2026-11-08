@@ -1,0 +1,2660 @@
+{
+ "generated_at": "2026-11-08T13:11:49+00:00",
+ "status": "PROPOSAL — 승인 전. Gold·overlay·질문 변경 없음",
+ "source_audit_sha256": "b2a9adb0b96e43726f990ec828eb112275e74251623873b604c70b180d26d039",
+ "overlay_v1_sha256": "a4bc62f432bb97564ac6374be71cf6e24b778c164c6ee3b6effb00512d43e165",
+ "label_vocabulary": {
+  "Relevant": "정답(채점 대상)",
+  "Hard Negative": "혼동 유발 오답",
+  "Neutral": "순위에서 제거 후 채점(정답도 오답도 아님)",
+  "Unlabeled": "라벨 없음"
+ },
+ "decisions": [
+  {
+   "id": "D1",
+   "title": "Hard Negative 충돌 처리",
+   "issue": "HN으로 지정됐지만 원문에 답이 있는 8건(G001 DOC-023, G008 DOC-072, G009 DOC-071·077, G011 DOC-021, G012 DOC-077, G022 DOC-077, G023 DOC-022)과 부분 답 1건(G005 DOC-056)",
+   "recommendation": "8건 HN→Relevant, DOC-056 HN→Neutral (G009 DOC-077은 신뢰도 중)"
+  },
+  {
+   "id": "D2",
+   "title": "G023 DOC-094",
+   "issue": "근거 문장이 없음. 이전에 유지하기로 결정한 문서",
+   "recommendation": "Relevant→Neutral. 유지한다면 근거 없음을 overlay 메모에 기록"
+  },
+  {
+   "id": "D3",
+   "title": "G024 DOC-100",
+   "issue": "참조 인덱스라 범위 문장이 없음. DOC-022 p1에 직접 근거",
+   "recommendation": "DOC-100 Relevant→Neutral, DOC-022 추가"
+  },
+  {
+   "id": "D4",
+   "title": "G010 기록 범위 충돌",
+   "issue": "DOC-071(투입 기록 없음) vs DOC-091·106(12.498 kg 칭량)",
+   "recommendation": "합성 문서 최종 검수자(유수환)에게 확인 요청. 결과가 나올 때까지 G010 지표는 별도 표기"
+  },
+  {
+   "id": "D5",
+   "title": "G022 질문 전제",
+   "issue": "원문 사건은 코드 '불일치'이며 '안 보임'이 아님",
+   "recommendation": "질문 문구 수정 또는 제외 중 선택. 문구를 그대로 두면 DOC-006 추가(신뢰도 하)"
+  },
+  {
+   "id": "D6",
+   "title": "G013 답 확정 불가",
+   "issue": "두 CAPA 기록의 관계를 적은 문장이 없음",
+   "recommendation": "기대 답변을 '관계 미기재, 별개 문서번호·승인일'로 명시하고 유지하거나 Dev 평가에서 제외"
+  },
+  {
+   "id": "D7",
+   "title": "G007 '현재까지' 해석",
+   "issue": "STB-0107 보고서 vs 최신 STB-0112 요약",
+   "recommendation": "DOC-064 추가(Relevant) 또는 질문 분리"
+  },
+  {
+   "id": "D8",
+   "title": "누락 직접 근거 추가",
+   "issue": "Unlabeled 문서를 Relevant로 추가하는 12건: G001 DOC-022, G001 DOC-045, G002 DOC-022, G004 DOC-042, G007 DOC-064, G010 DOC-106, G011 DOC-104, G021 DOC-021, G021 DOC-077, G022 DOC-006, G024 DOC-022, G025 DOC-021",
+   "recommendation": "신뢰도 상 항목부터 추가. 중·하는 개별 결정"
+  },
+  {
+   "id": "D9",
+   "title": "부분 답변 처리 정책",
+   "issue": "G005 DOC-061·064(부분 시점 값)",
+   "recommendation": "Neutral(평가에서 제외). Relevant로 넣으면 Recall 분모가 커짐"
+  },
+  {
+   "id": "D10",
+   "title": "보조 Gold 문서 정책",
+   "issue": "현재 Gold 중 직접 근거가 아닌 9건(G005 057, G011 023·091, G012 006, G015 021·036·037, G021 094, G027 077)",
+   "recommendation": "기본은 유지. 직접 근거만 Relevant로 두는 정책을 택하면 G011 023·091, G021 094, G005 057을 Neutral로"
+  },
+  {
+   "id": "D11",
+   "title": "적용 위치",
+   "issue": "실험 overlay(storage, Git 제외)만 바꿀지, xlsx Gold Set(동결 시험셋)까지 바꿀지",
+   "recommendation": "1단계: 새 파일 gold-overlay-v2.json(기존 v1 보존). 2단계: xlsx 반영은 ownership.md §142에 따라 최윤지·신예림 합의 + ADR 기록"
+  }
+ ],
+ "top5_feasibility": {
+  "note": "가상 시나리오: 모든 제안을 승인한 경우. 선택 항목은 기본값(유지)으로 계산. 검색은 실행하지 않음",
+  "n_relevant_current_total": 48,
+  "n_relevant_scenario_total": 66,
+  "queries_with_6plus_relevant": [],
+  "queries_with_5_relevant": [
+   "G011",
+   "G021"
+  ],
+  "recall5_upper_macro_current": 1.0,
+  "recall5_upper_macro_scenario": 1.0,
+  "hard_negatives_total_current": 47,
+  "hard_negatives_total_scenario": 37,
+  "distribution_scenario": {
+   "1": 4,
+   "2": 6,
+   "3": 8,
+   "4": 4,
+   "5": 2,
+   "6": 0
+  }
+ },
+ "per_query": {
+  "G001": {
+   "query": "CHG-2507 변경 전후 공급업체와 규격 버전을 알려줘",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-021"
+   ],
+   "keep": [
+    "DOC-021"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-022",
+    "DOC-023",
+    "DOC-045"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [
+    "DOC-023"
+   ],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-021",
+     "DOC-022",
+     "DOC-023",
+     "DOC-045"
+    ],
+    "hard_negatives": [
+     "DOC-094"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 4,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G002": {
+   "query": "변경 승인 날짜와 실제 적용할 수 있는 날짜는 각각 언제야?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-021",
+    "DOC-023"
+   ],
+   "keep": [
+    "DOC-021",
+    "DOC-023"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-022"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-021",
+     "DOC-022",
+     "DOC-023"
+    ],
+    "hard_negatives": [
+     "DOC-036",
+     "DOC-094"
+    ],
+    "neutral": [],
+    "n_relevant_current": 2,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G003": {
+   "query": "VP-0412에서 정한 함량 사전 수용기준과 시료 수",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-037"
+   ],
+   "keep": [
+    "DOC-037"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-037"
+    ],
+    "hard_negatives": [
+     "DOC-003",
+     "DOC-036"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 1,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G004": {
+   "query": "Validation 반복 측정 세 건의 수치와 범위 판정",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-036"
+   ],
+   "keep": [
+    "DOC-036"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-042"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-036",
+     "DOC-042"
+    ],
+    "hard_negatives": [
+     "DOC-037",
+     "DOC-058"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 2,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G005": {
+   "query": "Stability 장기 0·2·4·8주 시점의 함량값을 표로 줘",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-057",
+    "DOC-058"
+   ],
+   "keep": [
+    "DOC-057",
+    "DOC-058"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [
+    "DOC-056",
+    "DOC-061",
+    "DOC-064"
+   ],
+   "hn_conflicts": [
+    "DOC-056"
+   ],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-057",
+     "DOC-058"
+    ],
+    "hard_negatives": [
+     "DOC-004",
+     "DOC-036"
+    ],
+    "neutral": [
+     "DOC-056",
+     "DOC-061",
+     "DOC-064"
+    ],
+    "n_relevant_current": 2,
+    "n_relevant_scenario": 2,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G007": {
+   "query": "현재까지 안정성 요약 결론과 승인일",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-056"
+   ],
+   "keep": [
+    "DOC-056"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-064"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "질문 모호: '현재까지'가 STB-0107 보고서를 뜻하는지, 최신 STB-0112 요약을 뜻하는지 불분명",
+   "split_or_exclude": "분리 검토: (a) STB-0107 보고서 결론·승인일 / (b) 최신 요약(STB-0112)",
+   "scenario": {
+    "relevant": [
+     "DOC-056",
+     "DOC-064"
+    ],
+    "hard_negatives": [
+     "DOC-036",
+     "DOC-058"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 2,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G008": {
+   "query": "DEV-2507-03에서 최초 발견한 건 뭐야?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-071"
+   ],
+   "keep": [
+    "DOC-071"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-072"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [
+    "DOC-072"
+   ],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-071",
+     "DOC-072"
+    ],
+    "hard_negatives": [
+     "DOC-091"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 2,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G009": {
+   "query": "라벨 표시가 왜 달랐다고 조사에서 결론냈어?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-072"
+   ],
+   "keep": [
+    "DOC-072"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-071",
+    "DOC-077"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [
+    "DOC-071",
+    "DOC-077"
+   ],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-071",
+     "DOC-072",
+     "DOC-077"
+    ],
+    "hard_negatives": [
+     "DOC-073"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G010": {
+   "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-071",
+    "DOC-091"
+   ],
+   "keep": [
+    "DOC-071",
+    "DOC-091"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-106"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "기록 간 범위 충돌: DOC-071 '불출·계량·제조 투입 기록 없음' vs DOC-091·106의 RM-17/L-2507 12.498 kg 칭량 기록. 두 기록의 범위(격리 용기 1개 vs Lot 전체) 관계가 원문에 없음 → 합성 데이터 검수 필요",
+   "split_or_exclude": "데이터 검수 결과에 따라 유지 / (a) 격리 용기 투입 여부, (b) L-2507 RM-17 칭량 기록으로 분리",
+   "scenario": {
+    "relevant": [
+     "DOC-071",
+     "DOC-091",
+     "DOC-106"
+    ],
+    "hard_negatives": [
+     "DOC-072",
+     "DOC-094"
+    ],
+    "neutral": [],
+    "n_relevant_current": 2,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G011": {
+   "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-023",
+    "DOC-091",
+    "DOC-094"
+   ],
+   "keep": [
+    "DOC-023",
+    "DOC-091",
+    "DOC-094"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-021",
+    "DOC-104"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [
+    "DOC-021"
+   ],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-021",
+     "DOC-023",
+     "DOC-091",
+     "DOC-094",
+     "DOC-104"
+    ],
+    "hard_negatives": [
+     "DOC-036"
+    ],
+    "neutral": [],
+    "n_relevant_current": 3,
+    "n_relevant_scenario": 5,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G012": {
+   "query": "CAPA 효과성은 어떤 조건으로 확인했어?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-006",
+    "DOC-073"
+   ],
+   "keep": [
+    "DOC-006",
+    "DOC-073"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-077"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [
+    "DOC-077"
+   ],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-006",
+     "DOC-073",
+     "DOC-077"
+    ],
+    "hard_negatives": [],
+    "neutral": [],
+    "n_relevant_current": 2,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G013": {
+   "query": "CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-073",
+    "DOC-077"
+   ],
+   "keep": [
+    "DOC-073",
+    "DOC-077"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [
+    "DOC-071"
+   ],
+   "hn_conflicts": [
+    "DOC-071"
+   ],
+   "question_issue": "원문으로 답을 확정할 수 없음: 두 CAPA 기록의 관계를 적은 문장이 없음(문서번호·승인일 차이만 확인 가능)",
+   "split_or_exclude": "제외 또는 기대 답변을 '관계 미기재 — 문서번호·승인일이 다름'으로 명시한 뒤 유지",
+   "scenario": {
+    "relevant": [
+     "DOC-073",
+     "DOC-077"
+    ],
+    "hard_negatives": [
+     "DOC-072"
+    ],
+    "neutral": [
+     "DOC-071"
+    ],
+    "n_relevant_current": 2,
+    "n_relevant_scenario": 2,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G014": {
+   "query": "변경 영향평가에서 검토 대상으로 삼은 품질 자료는?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-022"
+   ],
+   "keep": [
+    "DOC-022"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-022"
+    ],
+    "hard_negatives": [
+     "DOC-021",
+     "DOC-100"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 1,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G015": {
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-021",
+    "DOC-023",
+    "DOC-036",
+    "DOC-037"
+   ],
+   "keep": [
+    "DOC-021",
+    "DOC-023",
+    "DOC-036",
+    "DOC-037"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-021",
+     "DOC-023",
+     "DOC-036",
+     "DOC-037"
+    ],
+    "hard_negatives": [
+     "DOC-056",
+     "DOC-094"
+    ],
+    "neutral": [],
+    "n_relevant_current": 4,
+    "n_relevant_scenario": 4,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G016": {
+   "query": "P-01 L-2507에 해당하는 원자재 공급업체 성적서 문서번호",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-094"
+   ],
+   "keep": [
+    "DOC-094"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-094"
+    ],
+    "hard_negatives": [
+     "DOC-021",
+     "DOC-091"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 1,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G021": {
+   "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+   "overlay_modified": true,
+   "current_relevant": [
+    "DOC-071",
+    "DOC-072",
+    "DOC-094"
+   ],
+   "keep": [
+    "DOC-071",
+    "DOC-072",
+    "DOC-094"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-021",
+    "DOC-077"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-021",
+     "DOC-071",
+     "DOC-072",
+     "DOC-077",
+     "DOC-094"
+    ],
+    "hard_negatives": [
+     "DOC-036",
+     "DOC-058"
+    ],
+    "neutral": [],
+    "n_relevant_current": 3,
+    "n_relevant_scenario": 5,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G022": {
+   "query": "내부 자재 코드가 외부 라벨에 안 보였을 때 어떤 조치했어?",
+   "overlay_modified": true,
+   "current_relevant": [
+    "DOC-071",
+    "DOC-072"
+   ],
+   "keep": [
+    "DOC-071",
+    "DOC-072"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-006",
+    "DOC-077"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [
+    "DOC-077"
+   ],
+   "question_issue": "질문 전제 오류 가능성: 원문 사건은 내부 전사 라벨의 Lot 코드 '불일치'이며 '외부 라벨에 내부 코드가 안 보임'이 아님",
+   "split_or_exclude": "질문 문구 수정(사건 기준) 또는 제외. 문구를 고치면 DOC-006 추가는 불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-006",
+     "DOC-071",
+     "DOC-072",
+     "DOC-077"
+    ],
+    "hard_negatives": [
+     "DOC-094"
+    ],
+    "neutral": [],
+    "n_relevant_current": 2,
+    "n_relevant_scenario": 4,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G023": {
+   "query": "RM17-SPEC 최신 규격은?",
+   "overlay_modified": true,
+   "current_relevant": [
+    "DOC-021",
+    "DOC-027",
+    "DOC-094"
+   ],
+   "keep": [
+    "DOC-021",
+    "DOC-027"
+   ],
+   "exclude_review": [
+    "DOC-094"
+   ],
+   "add_review": [
+    "DOC-022"
+   ],
+   "neutral_review": [
+    "DOC-094"
+   ],
+   "hn_conflicts": [
+    "DOC-022"
+   ],
+   "question_issue": "질문 표현 문제: '최신'이라는 말이 원문에 없고, 코퍼스에 RM17-SPEC 규격서 원본이 없음(개정 비교·변경 기록으로만 v2.0 확인)",
+   "split_or_exclude": "문구를 '현재 적용 규격 버전'으로 바꾸는 것을 검토(질문 수정은 사용자 승인 사항)",
+   "scenario": {
+    "relevant": [
+     "DOC-021",
+     "DOC-022",
+     "DOC-027"
+    ],
+    "hard_negatives": [],
+    "neutral": [
+     "DOC-094"
+    ],
+    "n_relevant_current": 3,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G024": {
+   "query": "다른 제품이나 Lot에도 변경 승인 적용된다고 볼 수 있어?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-021",
+    "DOC-023",
+    "DOC-100"
+   ],
+   "keep": [
+    "DOC-021",
+    "DOC-023"
+   ],
+   "exclude_review": [
+    "DOC-100"
+   ],
+   "add_review": [
+    "DOC-022"
+   ],
+   "neutral_review": [
+    "DOC-100"
+   ],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-021",
+     "DOC-022",
+     "DOC-023"
+    ],
+    "hard_negatives": [
+     "DOC-091",
+     "DOC-094"
+    ],
+    "neutral": [
+     "DOC-100"
+    ],
+    "n_relevant_current": 3,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G025": {
+   "query": "반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?",
+   "overlay_modified": true,
+   "current_relevant": [
+    "DOC-003",
+    "DOC-007",
+    "DOC-037"
+   ],
+   "keep": [
+    "DOC-003",
+    "DOC-007",
+    "DOC-037"
+   ],
+   "exclude_review": [],
+   "add_review": [
+    "DOC-021"
+   ],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-003",
+     "DOC-007",
+     "DOC-021",
+     "DOC-037"
+    ],
+    "hard_negatives": [
+     "DOC-058"
+    ],
+    "neutral": [
+     "DOC-014"
+    ],
+    "n_relevant_current": 3,
+    "n_relevant_scenario": 4,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G027": {
+   "query": "원인 조사 결과와 CAPA 완료를 한 문서로 볼 수 있어?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-072",
+    "DOC-073",
+    "DOC-077"
+   ],
+   "keep": [
+    "DOC-072",
+    "DOC-073",
+    "DOC-077"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-072",
+     "DOC-073",
+     "DOC-077"
+    ],
+    "hard_negatives": [
+     "DOC-071"
+    ],
+    "neutral": [],
+    "n_relevant_current": 3,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G028": {
+   "query": "효과성 확인 자료 중 세 Lot 기록이 빠져있으면 완료 처리해도 돼?",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-006",
+    "DOC-073",
+    "DOC-077"
+   ],
+   "keep": [
+    "DOC-006",
+    "DOC-073",
+    "DOC-077"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-006",
+     "DOC-073",
+     "DOC-077"
+    ],
+    "hard_negatives": [
+     "DOC-071"
+    ],
+    "neutral": [],
+    "n_relevant_current": 3,
+    "n_relevant_scenario": 3,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G029": {
+   "query": "공급업체 CoA 수치 말고 Validation 시험의 함량 결과는?",
+   "overlay_modified": true,
+   "current_relevant": [
+    "DOC-036",
+    "DOC-042"
+   ],
+   "keep": [
+    "DOC-036",
+    "DOC-042"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-036",
+     "DOC-042"
+    ],
+    "hard_negatives": [
+     "DOC-003",
+     "DOC-058",
+     "DOC-094"
+    ],
+    "neutral": [],
+    "n_relevant_current": 2,
+    "n_relevant_scenario": 2,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  },
+  "G030": {
+   "query": "요약이 아니라 장기 4주(LT-2507-T04) 원자료 레코드 자체를 찾고 싶어",
+   "overlay_modified": false,
+   "current_relevant": [
+    "DOC-058"
+   ],
+   "keep": [
+    "DOC-058"
+   ],
+   "exclude_review": [],
+   "add_review": [],
+   "neutral_review": [],
+   "hn_conflicts": [],
+   "question_issue": "없음",
+   "split_or_exclude": "불필요",
+   "scenario": {
+    "relevant": [
+     "DOC-058"
+    ],
+    "hard_negatives": [
+     "DOC-004",
+     "DOC-056",
+     "DOC-057"
+    ],
+    "neutral": [],
+    "n_relevant_current": 1,
+    "n_relevant_scenario": 1,
+    "recall5_upper_current": 1,
+    "recall5_upper_scenario": 1
+   }
+  }
+ },
+ "rows": [
+  {
+   "query_id": "G001",
+   "query": "CHG-2507 변경 전후 공급업체와 규격 버전을 알려줘",
+   "overlay_modified": false,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "2,1",
+   "evidence": "p2: 규격 문서 RM17-SPEC v1.4 RM17-SPEC v2.0 | p1: RM-17의 공급처를 기존 공급업체 SUP-01에서 대체 공급업체 SUP-02로 변경하고, 개정 규격 RM17-SPEC v2.0",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G001",
+   "query": "CHG-2507 변경 전후 공급업체와 규격 버전을 알려줘",
+   "overlay_modified": false,
+   "doc": "DOC-022",
+   "document_number": "CHG-2507-RA",
+   "pdf_file": "DOC-022_CHG-2507-RA_변경 영향 평가.pdf",
+   "pages": "1",
+   "evidence": "p1: SUP-01에서 SUP-02로 공급처를 바꾸고 RM17-SPEC v1.4를 v2.0으로 개정하는 변경",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "같은 CHG-2507 영향평가에 전후 공급처·규격 버전 명시",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G001",
+   "query": "CHG-2507 변경 전후 공급업체와 규격 버전을 알려줘",
+   "overlay_modified": false,
+   "doc": "DOC-023",
+   "document_number": "CHG-2507-APP",
+   "pdf_file": "DOC-023_CHG-2507-APP_변경 승인 기록.pdf",
+   "pages": "1",
+   "evidence": "p1: 변경 승인 범위는 RM-17 공급처 SUP-01→SUP-02 및 규격 RM17-SPEC v1.4→v2.0",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "Hard Negative로 지정됐으나 질문 답을 그대로 포함 (HN 충돌)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G001",
+   "query": "CHG-2507 변경 전후 공급업체와 규격 버전을 알려줘",
+   "overlay_modified": false,
+   "doc": "DOC-045",
+   "document_number": "VR-0423",
+   "pdf_file": "DOC-045_VR-0423_변경 전후 비교 Validation 요약.pdf",
+   "pages": "2",
+   "evidence": "p2: 공급처 SUP-01 SUP-02 제조소·공정 정보 검토 규격 RM17-SPEC v1.4 RM17-SPEC v2.0",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "VR-0423 변경 전후 비교표",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v2.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G002",
+   "query": "변경 승인 날짜와 실제 적용할 수 있는 날짜는 각각 언제야?",
+   "overlay_modified": false,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "1",
+   "evidence": "p1: 변경 승인일 2025-07-18 적용 가능일 2025-08-04",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G002",
+   "query": "변경 승인 날짜와 실제 적용할 수 있는 날짜는 각각 언제야?",
+   "overlay_modified": false,
+   "doc": "DOC-023",
+   "document_number": "CHG-2507-APP",
+   "pdf_file": "DOC-023_CHG-2507-APP_변경 승인 기록.pdf",
+   "pages": "1,3",
+   "evidence": "p1: 2025-07-18 변경 추진 승인, 2025-07-20 VP-0412 사전 승인 | p3: 18 변경 추진 승인, 2025-07-20 Validation 계획 승인, 2025-07-31 실행 종료, 2025-08-01 결과 승인",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G002",
+   "query": "변경 승인 날짜와 실제 적용할 수 있는 날짜는 각각 언제야?",
+   "overlay_modified": false,
+   "doc": "DOC-022",
+   "document_number": "CHG-2507-RA",
+   "pdf_file": "DOC-022_CHG-2507-RA_변경 영향 평가.pdf",
+   "pages": "3",
+   "evidence": "p3: 변경 승인 2025-07-18은 계획 추진 승인이고, Validation 결과 승인 2025-08-01 및 적용 가능일 2025-08-04 이전에는 신규 공급 원료를 제조에 투입하지 않는다",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "두 날짜와 의미를 함께 명시",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G002",
+   "query": "변경 승인 날짜와 실제 적용할 수 있는 날짜는 각각 언제야?",
+   "overlay_modified": false,
+   "doc": "DOC-098",
+   "document_number": "LOG-2507",
+   "pdf_file": "DOC-098_LOG-2507.pdf",
+   "pages": "2",
+   "evidence": "p2: 2025-07-18 변경 승인 CHG-2507 승인 기록 DOC-023 2025-08-04 적용 가능일",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "추적 로그(원본은 DOC-023이라고 표시) — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / - / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G003",
+   "query": "VP-0412에서 정한 함량 사전 수용기준과 시료 수",
+   "overlay_modified": false,
+   "doc": "DOC-037",
+   "document_number": "VP-0412",
+   "pdf_file": "DOC-037_VP-0412_원자재 RM-17 변경 Validation Protocol.pdf",
+   "pages": "2,2",
+   "evidence": "p2: 함량 98.0–102.0 % 각 시료 개별값 | p2: 3개 독립 채취 시료",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — document_role=Validation Protocol: Validation",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G004",
+   "query": "Validation 반복 측정 세 건의 수치와 범위 판정",
+   "overlay_modified": false,
+   "doc": "DOC-036",
+   "document_number": "VR-0412",
+   "pdf_file": "DOC-036_VR-0412_원자재 RM-17 변경 Validation Report.pdf",
+   "pages": "2",
+   "evidence": "p2: 함량 98.0–102.0 % 99.2 / 100.1 / 99.6 % 적합",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v2.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G004",
+   "query": "Validation 반복 측정 세 건의 수치와 범위 판정",
+   "overlay_modified": false,
+   "doc": "DOC-042",
+   "document_number": "VR-0420",
+   "pdf_file": "DOC-042_VR-0420_원자재 변경 재현성 검증 보고서.pdf",
+   "pages": "2",
+   "evidence": "p2: 함량 반복값 99.2, 100.1, 99.6 % 98.0–102.0 % 적합",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "'반복값' 세 건·범위·판정이 그대로 있음. G029 overlay에는 이미 포함",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v2.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G005",
+   "query": "Stability 장기 0·2·4·8주 시점의 함량값을 표로 줘",
+   "overlay_modified": false,
+   "doc": "DOC-058",
+   "document_number": "STB-0107-DATA",
+   "pdf_file": "DOC-058_STB-0107-DATA_RM-17 Stability 원자료 및 결과표.pdf",
+   "pages": "2,2",
+   "evidence": "p2: 장기 0주 LT-2507-T00 6.2 100.1 / 1.4 | p2: 장기 2주 LT-2507-T02 6.2 99.9 / 1.5 장기 4주 LT-2507-T04 6.3 99.7 / 1.6 장기 8주 LT-2507-T08 6.3 99.4 / 1.7",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G005",
+   "query": "Stability 장기 0·2·4·8주 시점의 함량값을 표로 줘",
+   "overlay_modified": false,
+   "doc": "DOC-057",
+   "document_number": "STB-0107-PLAN",
+   "pdf_file": "DOC-057_STB-0107-PLAN_RM-17 Stability 시험 계획서.pdf",
+   "pages": "2,1",
+   "evidence": "p2: 시점 0·2·4·8주 + 12·16주 연장 | p1: 본문은 실행 전 승인 계획이며 결과 보고서가 아니다",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지 (선택: Neutral)",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "계획서라 함량값이 없음. 직접 근거는 아니고 시점·기준을 정한 보조 문서",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; lot_id=L-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "직접 근거만 Relevant로 둘지에 대한 정책 결정(D10)에 따름",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G005",
+   "query": "Stability 장기 0·2·4·8주 시점의 함량값을 표로 줘",
+   "overlay_modified": false,
+   "doc": "DOC-061",
+   "document_number": "STB-0109",
+   "pdf_file": "DOC-061_STB-0109_장기 안정성 시험 결과.pdf",
+   "pages": "2",
+   "evidence": "p2: 2주 2025-08-18 2025-08-18 99.9 / 1.5 / 6.2 4주 2025-09-01 2025-09-01 99.7 / 1.6 / 6.3 8주 2025-09-29 후속 보고서에서 확인",
+   "evidence_kind": "부분",
+   "current_label": "Unlabeled",
+   "proposed_label": "Neutral",
+   "scenario_label": "Neutral",
+   "is_change": true,
+   "reason": "0·2·4주 값, 8주는 '후속 보고서에서 확인'",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; lot_id=L-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "부분 답변을 Neutral로 둘지 정책(D9)",
+   "decision_id": "D9"
+  },
+  {
+   "query_id": "G005",
+   "query": "Stability 장기 0·2·4·8주 시점의 함량값을 표로 줘",
+   "overlay_modified": false,
+   "doc": "DOC-064",
+   "document_number": "STB-0112",
+   "pdf_file": "DOC-064_STB-0112_시점별 시험 결과 요약.pdf",
+   "pages": "2",
+   "evidence": "p2: 장기 주차 함량 % 수분 % pH 상태 0 100.1 1.4 6.2 완료 4 99.7 1.6 6.3 완료 8 99.4 1.7 6.3 완료",
+   "evidence_kind": "부분",
+   "current_label": "Unlabeled",
+   "proposed_label": "Neutral",
+   "scenario_label": "Neutral",
+   "is_change": true,
+   "reason": "0·4·8주(+12·16주) 값, 2주 없음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; lot_id=L-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "부분 답변을 Neutral로 둘지 정책(D9)",
+   "decision_id": "D9"
+  },
+  {
+   "query_id": "G005",
+   "query": "Stability 장기 0·2·4·8주 시점의 함량값을 표로 줘",
+   "overlay_modified": false,
+   "doc": "DOC-056",
+   "document_number": "STB-0107",
+   "pdf_file": "DOC-056_STB-0107_RM-17 변경 원자재 Stability Test Report.pdf",
+   "pages": "2",
+   "evidence": "p2: 장기 0주 25±2°C / 60±5% RH 6.2 / 100.1% / 1.4%",
+   "evidence_kind": "부분",
+   "current_label": "Hard Negative",
+   "proposed_label": "Neutral",
+   "scenario_label": "Neutral",
+   "is_change": true,
+   "reason": "HN으로 지정됐지만 0·4·8주 함량값이 있음(2주 없음). 오답 문서로 볼 근거가 약함",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; lot_id=L-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "보고서 vs 원자료 구분을 HN 의도로 볼지는 사용자 판단",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G007",
+   "query": "현재까지 안정성 요약 결론과 승인일",
+   "overlay_modified": false,
+   "doc": "DOC-056",
+   "document_number": "STB-0107",
+   "pdf_file": "DOC-056_STB-0107_RM-17 변경 원자재 Stability Test Report.pdf",
+   "pages": "1,1",
+   "evidence": "p1: 결과는 8주 시점까지의 초기 경향만 설명하며 유효기간 설정이나 장기 안정성을 확정하지 않는다 | p1: 보고서 승인일 2025-10-01",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — 상태 APPROVED",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G007",
+   "query": "현재까지 안정성 요약 결론과 승인일",
+   "overlay_modified": false,
+   "doc": "DOC-064",
+   "document_number": "STB-0112",
+   "pdf_file": "DOC-064_STB-0112_시점별 시험 결과 요약.pdf",
+   "pages": "1,1",
+   "evidence": "p1: STB-0112는 장기·가속 시점 결과를 업데이트해 16주까지의 진행 상태를 요약한다 | p1: 효력일 메타데이터 2025-12-01",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "STB-0112: 16주까지의 최신 요약(효력일 2025-12-01). DOC-060 p2에 '최신 STB-0112 상태를 확인해야 한다'고 적혀 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — 상태 APPROVED",
+   "confidence": "중",
+   "hold_reason": "'현재까지'를 최신 요약으로 볼지 STB-0107 보고서로 한정할지(D7)",
+   "decision_id": "D7"
+  },
+  {
+   "query_id": "G008",
+   "query": "DEV-2507-03에서 최초 발견한 건 뭐야?",
+   "overlay_modified": false,
+   "doc": "DOC-071",
+   "document_number": "DEV-2507-03",
+   "pdf_file": "DOC-071_DEV-2507-03_CHG-2507 원자재 변경 관련 Deviation 보고서.pdf",
+   "pages": "1",
+   "evidence": "p1: 2025-08-06 RM-17 입고 확인 중 공급자 외부 라벨과 내부 식별정보 간 Lot 코드 불일치를 발견했다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G008",
+   "query": "DEV-2507-03에서 최초 발견한 건 뭐야?",
+   "overlay_modified": false,
+   "doc": "DOC-072",
+   "document_number": "DEV-2507-03-INV",
+   "pdf_file": "DOC-072_DEV-2507-03-INV.pdf",
+   "pages": "1",
+   "evidence": "p1: 수령 시 외부 공급업체 라벨의 RM-17 표기와 내부 자재 식별 라벨의 코드가 일치하지 않는 점이 발견됐다",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "HN 지정됐으나 DEV-2507-03 발견 사실을 직접 서술 (HN 충돌)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G008",
+   "query": "DEV-2507-03에서 최초 발견한 건 뭐야?",
+   "overlay_modified": false,
+   "doc": "DOC-098",
+   "document_number": "LOG-2507",
+   "pdf_file": "DOC-098_LOG-2507.pdf",
+   "pages": "2",
+   "evidence": "p2: 2025-08-06 라벨 불일치 발견 L-2507 입고분 DEV-2507-03 조사",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "추적 로그 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / - / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 공통/NULL(필터 통과)",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G009",
+   "query": "라벨 표시가 왜 달랐다고 조사에서 결론냈어?",
+   "overlay_modified": false,
+   "doc": "DOC-072",
+   "document_number": "DEV-2507-03-INV",
+   "pdf_file": "DOC-072_DEV-2507-03-INV.pdf",
+   "pages": "3,3",
+   "evidence": "p3: 4.2 원인 판정 | p3: 내부 식별 코드 전사 과정에서 한 자리 문자가 달랐다는 가설을 확인했다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G009",
+   "query": "라벨 표시가 왜 달랐다고 조사에서 결론냈어?",
+   "overlay_modified": false,
+   "doc": "DOC-071",
+   "document_number": "DEV-2507-03",
+   "pdf_file": "DOC-071_DEV-2507-03_CHG-2507 원자재 변경 관련 Deviation 보고서.pdf",
+   "pages": "2",
+   "evidence": "p2: 조사 가설은 수기 전사 과정의 오류와 독립 대조 통제 부재이며",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "HN 지정됐으나 조사 원인을 서술 (HN 충돌)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G009",
+   "query": "라벨 표시가 왜 달랐다고 조사에서 결론냈어?",
+   "overlay_modified": false,
+   "doc": "DOC-077",
+   "document_number": "CAPA-2507-01",
+   "pdf_file": "DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf",
+   "pages": "1",
+   "evidence": "p1: DEV-2507-03 조사에서 확인된 수기 Lot 전사 오류와 입고 단계 독립 대조 미흡",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "CAPA 문서가 조사 결론(수기 Lot 전사 오류·독립 대조 미흡)을 인용",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "조사 원문이 아닌 CAPA의 인용이므로 보조로 볼 여지",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G010",
+   "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+   "overlay_modified": false,
+   "doc": "DOC-071",
+   "document_number": "DEV-2507-03",
+   "pdf_file": "DOC-071_DEV-2507-03_CHG-2507 원자재 변경 관련 Deviation 보고서.pdf",
+   "pages": "2,2",
+   "evidence": "p2: 불출·계량·제조 투입 기록 없음 | p2: 검색된 불출·제조 기록에서 P-01 투입은 확인되지 않아",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G010",
+   "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+   "overlay_modified": false,
+   "doc": "DOC-091",
+   "document_number": "MBR-P01-2507",
+   "pdf_file": "DOC-091_MBR-P01-2507.pdf",
+   "pages": "2",
+   "evidence": "p2: 자재 RM-17 / L-2507 12.498 kg CoA·불출·칭량 대조",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G010",
+   "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+   "overlay_modified": false,
+   "doc": "DOC-106",
+   "document_number": "MBR-P01-2507-RM17-DISP",
+   "pdf_file": "DOC-106_MBR-P01-2507-RM17-DISP.pdf",
+   "pages": "2,2",
+   "evidence": "p2: 불출 품목·Lot·상태 RM-17 / L-2507 창고 상태 로그 | p2: 실제량 칭량 결과 12.498 kg",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "P-01 L-2507 RM-17 칭량·불출 기록 자체(불출 RM-17/L-2507, 실제량 12.498 kg)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "DOC-071과의 기록 범위 충돌(D4)은 별개로 확인 필요",
+   "decision_id": "D4"
+  },
+  {
+   "query_id": "G010",
+   "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+   "overlay_modified": false,
+   "doc": "DOC-104",
+   "document_number": "MBR-P01-2507-MASTER",
+   "pdf_file": "DOC-104_MBR-P01-2507-MASTER_P01_L2507_제조기록서.pdf",
+   "pages": "2",
+   "evidence": "p2: 용기 라벨과 ERP/창고 상태, CoA, 수령 검사 및 불출 내역을 대조하고",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "Master 제조기록서. 체크박스 양식이며 실제 투입값 없음 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치; product_id=P-01: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G010",
+   "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+   "overlay_modified": false,
+   "doc": "DOC-098",
+   "document_number": "LOG-2507",
+   "pdf_file": "DOC-098_LOG-2507.pdf",
+   "pages": "2",
+   "evidence": "p2: 2025-08-12 불출·사용 상태 예시 P-01/L-2507 MBR·QA 해제 기록 확인",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "추적 로그 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / - / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 공통/NULL(필터 통과); product_id=P-01: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G011",
+   "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+   "overlay_modified": false,
+   "doc": "DOC-023",
+   "document_number": "CHG-2507-APP",
+   "pdf_file": "DOC-023_CHG-2507-APP_변경 승인 기록.pdf",
+   "pages": "3",
+   "evidence": "p3: 승인과 실행은 동일 사건이 아니며",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지 (선택: Neutral)",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "CoA와 승인의 관계를 직접 말하는 문장이 없음. 변경 승인 단계 근거로만 보조",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "하",
+   "hold_reason": "D10 정책",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G011",
+   "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+   "overlay_modified": false,
+   "doc": "DOC-091",
+   "document_number": "MBR-P01-2507",
+   "pdf_file": "DOC-091_MBR-P01-2507.pdf",
+   "pages": "1",
+   "evidence": "p1: 변경 CHG-2507의 적용 가능일과 QA 자재 상태가 확인된 뒤 제조가 시작된 것으로 설정한다",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지 (선택: Neutral)",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "투입은 QA 자재 상태를 확인한 뒤라는 보조 근거만 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "하",
+   "hold_reason": "D10 정책",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G011",
+   "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+   "overlay_modified": false,
+   "doc": "DOC-094",
+   "document_number": "RM-17-COA-2507",
+   "pdf_file": "DOC-094_RM-17-COA-2507.pdf",
+   "pages": "1,3",
+   "evidence": "p1: 공급자 시험 결과의 적합과 사내 QA 입고·사용 승인을 구분한다 | p3: CoA 적합은 공급자 결과의 해석이며",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G011",
+   "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+   "overlay_modified": false,
+   "doc": "DOC-104",
+   "document_number": "MBR-P01-2507-MASTER",
+   "pdf_file": "DOC-104_MBR-P01-2507-MASTER_P01_L2507_제조기록서.pdf",
+   "pages": "2",
+   "evidence": "p2: 변경된 라벨을 수령했다는 사실만으로 CoA 적합, 변경 승인, 자재 투입 승인까지 자동으로 결론내",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "질문(CoA 적합→변경 승인·투입 승인?)에 거의 그대로 답함",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G011",
+   "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+   "overlay_modified": false,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "2",
+   "evidence": "p2: CoA의 적합 결과는 입고 실물의 식별 확인이나 변경 승인 전체를 대체하지 않는다",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "HN 지정됐으나 직접 답 (HN 충돌)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G012",
+   "query": "CAPA 효과성은 어떤 조건으로 확인했어?",
+   "overlay_modified": false,
+   "doc": "DOC-006",
+   "document_number": "SOP-QA-060",
+   "pdf_file": "DOC-006_SOP-QA-060_v1.0.pdf",
+   "pages": "1",
+   "evidence": "p1: 변경 후 연속 3개 Lot의 라벨·CoA·내부 코드 대조, 불일치 0건 및 확인기록 완결을 효과성 기준 예시로 사용한다",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "SOP 예시 기준(연속 3개 Lot, 불일치 0건)이 CAPA 기록과 같음. 절차 근거",
+   "scope_fit": "- / - / - / v1.0 / APPROVED — change_id=CHG-2507: 공통/NULL(필터 통과)",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G012",
+   "query": "CAPA 효과성은 어떤 조건으로 확인했어?",
+   "overlay_modified": false,
+   "doc": "DOC-073",
+   "document_number": "DEV-2507-03-CAPA",
+   "pdf_file": "DOC-073_DEV-2507-03-CAPA.pdf",
+   "pages": "2",
+   "evidence": "p2: 효과성은 후속 3개 RM-17 입고 Lot에 대한 라벨 대조 기록 완전성 및 불일치 발생 시 격리·QA 통보 적시성",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G012",
+   "query": "CAPA 효과성은 어떤 조건으로 확인했어?",
+   "overlay_modified": false,
+   "doc": "DOC-077",
+   "document_number": "CAPA-2507-01",
+   "pdf_file": "DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf",
+   "pages": "2",
+   "evidence": "p2: 효과성 기준은 (1) SUP-02 연속 3개 입고 Lot에서 공급자 Lot·자재 코드·내부 Lot 간 불일치 0건",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "HN 지정됐으나 효과성 기준과 결과를 가장 구체적으로 기록. G028에서는 Gold (질문 간 라벨 불일치)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G013",
+   "query": "CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?",
+   "overlay_modified": false,
+   "doc": "DOC-073",
+   "document_number": "DEV-2507-03-CAPA",
+   "pdf_file": "DOC-073_DEV-2507-03-CAPA.pdf",
+   "pages": "1,1",
+   "evidence": "p1: 문서 ID / 문서번호 DOC-073 / DEV-2507-03-CAPA | p1: DEV-2507-03-CAPA는 RM-17 L-2507 외부 라벨과 내부 식별 코드 불일치 사건의 후속 조치 기록이다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G013",
+   "query": "CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?",
+   "overlay_modified": false,
+   "doc": "DOC-077",
+   "document_number": "CAPA-2507-01",
+   "pdf_file": "DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf",
+   "pages": "1,1",
+   "evidence": "p1: 문서번호 CAPA-2507-01 v1.0. 연계 Deviation DEV-2507-03 | p1: 효력 시작일 2025-09-10",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G013",
+   "query": "CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?",
+   "overlay_modified": false,
+   "doc": "DOC-071",
+   "document_number": "DEV-2507-03",
+   "pdf_file": "DOC-071_DEV-2507-03_CHG-2507 원자재 변경 관련 Deviation 보고서.pdf",
+   "pages": "4",
+   "evidence": "p4: CAPA-2507-01 반복 방지를 위한 공급자·입고 식별 CAPA",
+   "evidence_kind": "보조",
+   "current_label": "Hard Negative",
+   "proposed_label": "Neutral",
+   "scenario_label": "Neutral",
+   "is_change": true,
+   "reason": "HN 지정. 'CAPA-2507-01이 DEV-2507-03의 반복 방지 CAPA'라는 연결 정보가 두 기록의 관계를 판단하는 보조 근거",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "질문 처리 방식(D6)에 따름",
+   "decision_id": "D6"
+  },
+  {
+   "query_id": "G014",
+   "query": "변경 영향평가에서 검토 대상으로 삼은 품질 자료는?",
+   "overlay_modified": false,
+   "doc": "DOC-022",
+   "document_number": "CHG-2507-RA",
+   "pdf_file": "DOC-022_CHG-2507-RA_변경 영향 평가.pdf",
+   "pages": "3",
+   "evidence": "p3: 검토 자료는 RM17-SPEC v1.4/v2.0 비교표, SUP-02 공급자 자료, CoA 예시, 제품 P-01 제조 흐름, L-2507",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G014",
+   "query": "변경 영향평가에서 검토 대상으로 삼은 품질 자료는?",
+   "overlay_modified": false,
+   "doc": "DOC-030",
+   "document_number": "CHG-2507-STB",
+   "pdf_file": "DOC-030_CHG-2507-STB_안정성 영향평가.pdf",
+   "pages": "3",
+   "evidence": "p3: 자료 목록에는 적용 가능한 안정성 프로토콜, 제품 P-01 및 Lot별 등록표",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "CHG-2507 Stability 영향평가의 검토 자료 목록 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — product_id=P-01: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G015",
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "1",
+   "evidence": "p1: 변경 승인일 2025-07-18 적용 가능일 2025-08-04",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "네 사건 중 2개 날짜. 순서를 조립하는 데 필요",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G015",
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "doc": "DOC-023",
+   "document_number": "CHG-2507-APP",
+   "pdf_file": "DOC-023_CHG-2507-APP_변경 승인 기록.pdf",
+   "pages": "3",
+   "evidence": "p3: 18 변경 추진 승인, 2025-07-20 Validation 계획 승인, 2025-07-31 실행 종료, 2025-08-01 결과 승인",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G015",
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "doc": "DOC-036",
+   "document_number": "VR-0412",
+   "pdf_file": "DOC-036_VR-0412_원자재 RM-17 변경 Validation Report.pdf",
+   "pages": "1,1",
+   "evidence": "p1: 프로토콜 VP-0412 v1.0 사전 승인일 2025-07-20 | p1: 효력 시작일 2025-08-01",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "계획 승인·결과 승인 날짜",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v2.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G015",
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "doc": "DOC-037",
+   "document_number": "VP-0412",
+   "pdf_file": "DOC-037_VP-0412_원자재 RM-17 변경 Validation Protocol.pdf",
+   "pages": "1",
+   "evidence": "p1: 프로토콜 승인일 2025-07-20",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "계획 승인 날짜",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G015",
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "doc": "DOC-002",
+   "document_number": "SOP-QA-021",
+   "pdf_file": "DOC-002_SOP-QA-021_v4.0.pdf",
+   "pages": "3",
+   "evidence": "p3: 예시 일정은 변경안 QA 승인 2025-07-18, 시험계획 승인 2025-07-20, 결과보고서 승인 2025-08-01, 적용 가능일 2025-08-04",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "네 사건 순서를 모두 담은 SOP 예시(변경번호 메타데이터 없음) — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "- / - / - / v4.0 / APPROVED — change_id=CHG-2507: 공통/NULL(필터 통과)",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G015",
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "doc": "DOC-029",
+   "document_number": "CHG-2507-VAL",
+   "pdf_file": "DOC-029_CHG-2507-VAL_Validation 영향평가.pdf",
+   "pages": "3",
+   "evidence": "p3: VP-0412는 2025-07-20 승인된 사전 계획으로 식별하고, 수행 종료는 2025-07-31, 결과 보고서 VR-0412 v2.0 승인은 2025-08-01",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "계획·결과 승인 2개 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G015",
+   "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+   "overlay_modified": false,
+   "doc": "DOC-022",
+   "document_number": "CHG-2507-RA",
+   "pdf_file": "DOC-022_CHG-2507-RA_변경 영향 평가.pdf",
+   "pages": "3",
+   "evidence": "p3: 변경 승인 2025-07-18은 계획 추진 승인이고, Validation 결과 승인 2025-08-01 및 적용 가능일 2025-08-04",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "네 사건 중 3개 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G016",
+   "query": "P-01 L-2507에 해당하는 원자재 공급업체 성적서 문서번호",
+   "overlay_modified": false,
+   "doc": "DOC-094",
+   "document_number": "RM-17-COA-2507",
+   "pdf_file": "DOC-094_RM-17-COA-2507.pdf",
+   "pages": "1",
+   "evidence": "p1: 문서 ID / 번호 DOC-094 / RM-17-COA-2507",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G021",
+   "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+   "overlay_modified": true,
+   "doc": "DOC-071",
+   "document_number": "DEV-2507-03",
+   "pdf_file": "DOC-071_DEV-2507-03_CHG-2507 원자재 변경 관련 Deviation 보고서.pdf",
+   "pages": "2,2",
+   "evidence": "p2: 대조 외부 원라벨, 공급자 CoA | p2: 6개 외부 원라벨과 수량·포장 표기 대조, 전 용기 확인",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G021",
+   "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+   "overlay_modified": true,
+   "doc": "DOC-072",
+   "document_number": "DEV-2507-03-INV",
+   "pdf_file": "DOC-072_DEV-2507-03-INV.pdf",
+   "pages": "2",
+   "evidence": "p2: 공급업체 원본 라벨과 CoA, 입고 로그를 대조",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G021",
+   "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+   "overlay_modified": true,
+   "doc": "DOC-094",
+   "document_number": "RM-17-COA-2507",
+   "pdf_file": "DOC-094_RM-17-COA-2507.pdf",
+   "pages": "3",
+   "evidence": "p3: 성적서 원본번호, 공급자 Lot, 검체 정보, 시험법·규격 개정 버전 및 승인 상태를 검토한다",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지 (선택: Neutral)",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "CoA 검토 항목만 있고 라벨 정보는 없음(overlay에서 사용자가 추가한 문서)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "하",
+   "hold_reason": "D10 정책",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G021",
+   "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+   "overlay_modified": true,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "3",
+   "evidence": "p3: 입고 격리, 라벨-CoA-주문서 대조",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "공급처 변경 기록서의 통제 항목 '라벨-CoA-주문서 대조'. 실제 수행 기록이 아니라 계획된 통제",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "중",
+   "hold_reason": "'어떻게 확인했어'에 계획 통제를 포함할지",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G021",
+   "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+   "overlay_modified": true,
+   "doc": "DOC-077",
+   "document_number": "CAPA-2507-01",
+   "pdf_file": "DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf",
+   "pages": "2",
+   "evidence": "p2: SUP-02 입고 6개 용기 전량 2025-08-07 대조 기록, 오기 라벨 통제 즉시 시정 완료(합성) 원라벨·CoA·내부 Lot 재대조",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "CAPA의 라벨·CoA 재대조 기록",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G021",
+   "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+   "overlay_modified": true,
+   "doc": "DOC-024",
+   "document_number": "CHG-2507-TR",
+   "pdf_file": "DOC-024_CHG-2507-TR_변경 교육 이행 확인.pdf",
+   "pages": "2",
+   "evidence": "p2: CoA와 실물 라벨 대조",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "교육 이행 확인(교육 내용) — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치; product_id=P-01: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G022",
+   "query": "내부 자재 코드가 외부 라벨에 안 보였을 때 어떤 조치했어?",
+   "overlay_modified": true,
+   "doc": "DOC-071",
+   "document_number": "DEV-2507-03",
+   "pdf_file": "DOC-071_DEV-2507-03_CHG-2507 원자재 변경 관련 Deviation 보고서.pdf",
+   "pages": "2,2",
+   "evidence": "p2: 해당 RM-17은 QA 적합 판정 전 창고 보류 | p2: 2인 확인으로 내부 라벨 정정 기록",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G022",
+   "query": "내부 자재 코드가 외부 라벨에 안 보였을 때 어떤 조치했어?",
+   "overlay_modified": true,
+   "doc": "DOC-072",
+   "document_number": "DEV-2507-03-INV",
+   "pdf_file": "DOC-072_DEV-2507-03-INV.pdf",
+   "pages": "2",
+   "evidence": "p2: 수령 담당자는 미사용 자재를 보류 구역으로 이동했고 QA는 L-2507 수령 단위와 출고 상태를 확인했다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G022",
+   "query": "내부 자재 코드가 외부 라벨에 안 보였을 때 어떤 조치했어?",
+   "overlay_modified": true,
+   "doc": "DOC-006",
+   "document_number": "SOP-QA-060",
+   "pdf_file": "DOC-006_SOP-QA-060_v1.0.pdf",
+   "pages": "1,2",
+   "evidence": "p1: 예시에서는 공급업체 라벨 양식의 내부 코드 누락과 입고 단계 식별통제를 개선한다 | p2: 공급자 양식 개정 내부 코드/개정일 누락 방지",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "질문 전제('내부 코드가 외부 라벨에 안 보임')와 글자 그대로 맞는 유일한 문서. 다만 SOP 예시이고 Lot 기록이 아님",
+   "scope_fit": "- / - / - / v1.0 / APPROVED — lot_id=L-2507: 공통/NULL(필터 통과)",
+   "confidence": "하",
+   "hold_reason": "질문 전제 처리(D5)에 종속. 질문을 사건 기준으로 고치면 불필요",
+   "decision_id": "D5"
+  },
+  {
+   "query_id": "G022",
+   "query": "내부 자재 코드가 외부 라벨에 안 보였을 때 어떤 조치했어?",
+   "overlay_modified": true,
+   "doc": "DOC-077",
+   "document_number": "CAPA-2507-01",
+   "pdf_file": "DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf",
+   "pages": "2",
+   "evidence": "p2: SUP-02 입고 6개 용기 전량 2025-08-07 대조 기록, 오기 라벨 통제 즉시 시정 완료(합성) 원라벨·CoA·내부 Lot 재대조",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "HN 지정됐으나 즉시 시정 조치를 기록 (HN 충돌)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G022",
+   "query": "내부 자재 코드가 외부 라벨에 안 보였을 때 어떤 조치했어?",
+   "overlay_modified": true,
+   "doc": "DOC-073",
+   "document_number": "DEV-2507-03-CAPA",
+   "pdf_file": "DOC-073_DEV-2507-03-CAPA.pdf",
+   "pages": "2",
+   "evidence": "p2: 조치 범위는 공급업체 라벨 정보 확인과 내부 라벨 발행 단계의 독립 대조 강화다",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "CAPA 조치 범위 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G023",
+   "query": "RM17-SPEC 최신 규격은?",
+   "overlay_modified": true,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "2",
+   "evidence": "p2: 본 변경은 원자재 RM-17의 공급처 전환 및 RM17-SPEC v2.0 적용을 포함한다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G023",
+   "query": "RM17-SPEC 최신 규격은?",
+   "overlay_modified": true,
+   "doc": "DOC-027",
+   "document_number": "CHG-2507-SPEC",
+   "pdf_file": "DOC-027_CHG-2507-SPEC_RM-17 규격 개정 비교.pdf",
+   "pages": "1",
+   "evidence": "p1: 본 비교표는 RM17-SPEC v1.4와 v2.0의 조항·시험항목·단위·수용기준 차이를 추적하여",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G023",
+   "query": "RM17-SPEC 최신 규격은?",
+   "overlay_modified": true,
+   "doc": "DOC-094",
+   "document_number": "RM-17-COA-2507",
+   "pdf_file": "DOC-094_RM-17-COA-2507.pdf",
+   "pages": "1",
+   "evidence": "p1: 품목 규격 버전, 시험법 버전, 공급자 서명과 검토 시점을 함께 확인하도록 구성했으며",
+   "evidence_kind": "근거 없음",
+   "current_label": "Relevant",
+   "proposed_label": "Neutral (또는 Unlabeled)",
+   "scenario_label": "Neutral",
+   "is_change": true,
+   "reason": "4쪽 전체에 'RM17-SPEC'이나 규격 버전 값이 없음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상(근거 부재)",
+   "hold_reason": "사용자가 이전에 유지하기로 결정한 문서. 재결정 필요(D2)",
+   "decision_id": "D2"
+  },
+  {
+   "query_id": "G023",
+   "query": "RM17-SPEC 최신 규격은?",
+   "overlay_modified": true,
+   "doc": "DOC-022",
+   "document_number": "CHG-2507-RA",
+   "pdf_file": "DOC-022_CHG-2507-RA_변경 영향 평가.pdf",
+   "pages": "1",
+   "evidence": "p1: SUP-01에서 SUP-02로 공급처를 바꾸고 RM17-SPEC v1.4를 v2.0으로 개정하는 변경",
+   "evidence_kind": "직접",
+   "current_label": "Hard Negative",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "HN 지정됐으나 DOC-021과 같은 수준의 규격 개정 근거 (HN 충돌)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D1"
+  },
+  {
+   "query_id": "G023",
+   "query": "RM17-SPEC 최신 규격은?",
+   "overlay_modified": true,
+   "doc": "DOC-023",
+   "document_number": "CHG-2507-APP",
+   "pdf_file": "DOC-023_CHG-2507-APP_변경 승인 기록.pdf",
+   "pages": "1",
+   "evidence": "p1: 변경 승인 범위는 RM-17 공급처 SUP-01→SUP-02 및 규격 RM17-SPEC v1.4→v2.0",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "승인 기록의 규격 범위 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G024",
+   "query": "다른 제품이나 Lot에도 변경 승인 적용된다고 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "2",
+   "evidence": "p2: 변경 승인 범위에 명시되지 않은 제품, Lot, 제조소 또는 규격 개정은 본 승인으로 간주하지 않는다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G024",
+   "query": "다른 제품이나 Lot에도 변경 승인 적용된다고 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-023",
+   "document_number": "CHG-2507-APP",
+   "pdf_file": "DOC-023_CHG-2507-APP_변경 승인 기록.pdf",
+   "pages": "1",
+   "evidence": "p1: 이 기록은 다른 제품이나 Lot에 대한 포괄 승인으로 해석하지 않는다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G024",
+   "query": "다른 제품이나 Lot에도 변경 승인 적용된다고 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-100",
+   "document_number": "RECON-2507",
+   "pdf_file": "DOC-100_RECON-2507.pdf",
+   "pages": "1,2",
+   "evidence": "p1: 인덱스는 원본 승인이나 완전성 평가가 아니다 | p2: 변경관리 DOC-021/023 범위·승인·적용 원본 확인 필요",
+   "evidence_kind": "근거 없음",
+   "current_label": "Relevant",
+   "proposed_label": "Neutral",
+   "scenario_label": "Neutral",
+   "is_change": true,
+   "reason": "상호참조 인덱스. 다른 제품·Lot 적용 여부에 대한 문장이 없고, p1에 '인덱스는 원본 승인이나 완전성 평가가 아니다'라고 적혀 있음",
+   "scope_fit": "P-01 / - / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D3"
+  },
+  {
+   "query_id": "G024",
+   "query": "다른 제품이나 Lot에도 변경 승인 적용된다고 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-022",
+   "document_number": "CHG-2507-RA",
+   "pdf_file": "DOC-022_CHG-2507-RA_변경 영향 평가.pdf",
+   "pages": "1",
+   "evidence": "p1: 평가 경계는 P-01 및 평가 Lot L-2507이며 다른 제품과 Lot에 자동 확대하지 않는다",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "질문에 직접 답함 (DOC-100보다 직접적)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G025",
+   "query": "반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?",
+   "overlay_modified": true,
+   "doc": "DOC-003",
+   "document_number": "SOP-QA-034",
+   "pdf_file": "DOC-003_SOP-QA-034_v1.0.pdf",
+   "pages": "3",
+   "evidence": "p3: 평균값으로 개별 부적합을 상쇄하지 않는다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "- / - / - / v1.0 / APPROVED — change_id=CHG-2507: 공통/NULL(필터 통과)",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G025",
+   "query": "반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?",
+   "overlay_modified": true,
+   "doc": "DOC-007",
+   "document_number": "SOP-PR-010",
+   "pdf_file": "DOC-007_SOP-PR-010_v1.0.pdf",
+   "pages": "3",
+   "evidence": "p3: 실제 결과가 허용범위를 벗어나면 평균으로 상쇄하지 않고 해당 결과를 보존해",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "- / - / - / v1.0 / APPROVED — change_id=CHG-2507: 공통/NULL(필터 통과)",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G025",
+   "query": "반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?",
+   "overlay_modified": true,
+   "doc": "DOC-037",
+   "document_number": "VP-0412",
+   "pdf_file": "DOC-037_VP-0412_원자재 RM-17 변경 Validation Protocol.pdf",
+   "pages": "2",
+   "evidence": "p2: 개별 부적합을 평균으로 상쇄",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G025",
+   "query": "반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?",
+   "overlay_modified": true,
+   "doc": "DOC-021",
+   "document_number": "CHG-2507",
+   "pdf_file": "DOC-021_CHG-2507_변경관리_마스터예시.pdf",
+   "pages": "4",
+   "evidence": "p4: 한 시험값의 부적합을 평균으로 상쇄하지 않는다",
+   "evidence_kind": "직접",
+   "current_label": "Unlabeled",
+   "proposed_label": "Relevant",
+   "scenario_label": "Relevant",
+   "is_change": true,
+   "reason": "CHG-2507 기록서 자체의 판단 기준 (필터 CHG-2507와 일치)",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": "D8"
+  },
+  {
+   "query_id": "G027",
+   "query": "원인 조사 결과와 CAPA 완료를 한 문서로 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-072",
+   "document_number": "DEV-2507-03-INV",
+   "pdf_file": "DOC-072_DEV-2507-03-INV.pdf",
+   "pages": "2,4",
+   "evidence": "p2: CAPA 필요성과 종결은 별도 판단 | p4: 별도 승인된 CAPA 또는 변경관리로 이관하되 자동 연계하지 않음",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G027",
+   "query": "원인 조사 결과와 CAPA 완료를 한 문서로 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-073",
+   "document_number": "DEV-2507-03-CAPA",
+   "pdf_file": "DOC-073_DEV-2507-03-CAPA.pdf",
+   "pages": "1",
+   "evidence": "p1: 사건 사실·격리·원인 조사와 CAPA 실 행/효과성 검토를 구분한다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G027",
+   "query": "원인 조사 결과와 CAPA 완료를 한 문서로 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-077",
+   "document_number": "CAPA-2507-01",
+   "pdf_file": "DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf",
+   "pages": "2",
+   "evidence": "p2: 2025-09-10 효과성 적합 및 CAPA 종결을 승인한 것으로 구성했다",
+   "evidence_kind": "보조",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "CAPA 완료(종결) 기록 자체. '한 문서로 볼 수 있나'에 대한 비교 대상",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": "D10"
+  },
+  {
+   "query_id": "G027",
+   "query": "원인 조사 결과와 CAPA 완료를 한 문서로 볼 수 있어?",
+   "overlay_modified": false,
+   "doc": "DOC-005",
+   "document_number": "SOP-QA-052",
+   "pdf_file": "DOC-005_SOP-QA-052_v1.0.pdf",
+   "pages": "4",
+   "evidence": "p4: 사건 조치와 CAPA는 구분한다",
+   "evidence_kind": "보조",
+   "current_label": "Unlabeled",
+   "proposed_label": "Unlabeled (변경 없음)",
+   "scenario_label": "Unlabeled",
+   "is_change": false,
+   "reason": "Deviation SOP 일반 규칙 — 보조 증빙이라 라벨 추가는 제안하지 않음",
+   "scope_fit": "- / - / - / v1.0 / APPROVED — change_id=CHG-2507: 공통/NULL(필터 통과)",
+   "confidence": "중",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G028",
+   "query": "효과성 확인 자료 중 세 Lot 기록이 빠져있으면 완료 처리해도 돼?",
+   "overlay_modified": false,
+   "doc": "DOC-006",
+   "document_number": "SOP-QA-060",
+   "pdf_file": "DOC-006_SOP-QA-060_v1.0.pdf",
+   "pages": "4,3",
+   "evidence": "p4: 효과성 실패, 문제 재발 또는 자료 부족 시 CAPA를 종결하지 않는다 | p3: 입고 통제는 실제 Lot별 확인기록으로 확인한다",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "- / - / - / v1.0 / APPROVED — change_id=CHG-2507: 공통/NULL(필터 통과)",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G028",
+   "query": "효과성 확인 자료 중 세 Lot 기록이 빠져있으면 완료 처리해도 돼?",
+   "overlay_modified": false,
+   "doc": "DOC-073",
+   "document_number": "DEV-2507-03-CAPA",
+   "pdf_file": "DOC-073_DEV-2507-03-CAPA.pdf",
+   "pages": "2,2",
+   "evidence": "p2: 완료일만 입력된 조치는 효과 확인 완료로 보지 않는다 | p2: 효과성은 후속 3개 RM-17 입고 Lot",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G028",
+   "query": "효과성 확인 자료 중 세 Lot 기록이 빠져있으면 완료 처리해도 돼?",
+   "overlay_modified": false,
+   "doc": "DOC-077",
+   "document_number": "CAPA-2507-01",
+   "pdf_file": "DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf",
+   "pages": "2",
+   "evidence": "p2: 효과성 기준은 (1) SUP-02 연속 3개 입고 Lot에서 공급자 Lot·자재 코드·내부 Lot 간 불일치 0건",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — change_id=CHG-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G029",
+   "query": "공급업체 CoA 수치 말고 Validation 시험의 함량 결과는?",
+   "overlay_modified": true,
+   "doc": "DOC-036",
+   "document_number": "VR-0412",
+   "pdf_file": "DOC-036_VR-0412_원자재 RM-17 변경 Validation Report.pdf",
+   "pages": "2",
+   "evidence": "p2: 함량 98.0–102.0 % 99.2 / 100.1 / 99.6 % 적합",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v2.0 / APPROVED — change_id=CHG-2507: 일치; lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G029",
+   "query": "공급업체 CoA 수치 말고 Validation 시험의 함량 결과는?",
+   "overlay_modified": true,
+   "doc": "DOC-042",
+   "document_number": "VR-0420",
+   "pdf_file": "DOC-042_VR-0420_원자재 변경 재현성 검증 보고서.pdf",
+   "pages": "2",
+   "evidence": "p2: 함량 반복값 99.2, 100.1, 99.6 % 98.0–102.0 % 적합",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v2.0 / APPROVED — change_id=CHG-2507: 일치; lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  },
+  {
+   "query_id": "G030",
+   "query": "요약이 아니라 장기 4주(LT-2507-T04) 원자료 레코드 자체를 찾고 싶어",
+   "overlay_modified": false,
+   "doc": "DOC-058",
+   "document_number": "STB-0107-DATA",
+   "pdf_file": "DOC-058_STB-0107-DATA_RM-17 Stability 원자료 및 결과표.pdf",
+   "pages": "2",
+   "evidence": "p2: 장기 4주 LT-2507-T04 6.3 99.7 / 1.6",
+   "evidence_kind": "직접",
+   "current_label": "Relevant",
+   "proposed_label": "Relevant 유지",
+   "scenario_label": "Relevant",
+   "is_change": false,
+   "reason": "원문에 직접 근거가 있음",
+   "scope_fit": "P-01 / L-2507 / CHG-2507 / v1.0 / APPROVED — lot_id=L-2507: 일치",
+   "confidence": "상",
+   "hold_reason": "",
+   "decision_id": ""
+  }
+ ]
+}

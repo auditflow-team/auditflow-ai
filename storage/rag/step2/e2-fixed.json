@@ -1,0 +1,5855 @@
+{
+  "experiment": "E2",
+  "corpus": "fixed",
+  "chunker_version": "fixed-v1-500",
+  "embedding_model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181:975037032d992290",
+  "chunks": 1331,
+  "documents": 109,
+  "split": "dev",
+  "holdout_used": false,
+  "e2e_scenarios_used": false,
+  "offline_no_acl": true,
+  "acl_note": "Search ACL format is TBD (contracts §5-A, §9); no ACL applied. Offline evaluation only.",
+  "tokenizer": "id-prefix+hangul-bigram-v1",
+  "bm25": {
+    "k1": 1.2,
+    "b": 0.75,
+    "field": "index_text"
+  },
+  "rrf_k": 60,
+  "top_k": 5,
+  "grouping": "document version, best chunk represents it",
+  "latency_scope": "retrieval only (BM25 + dense scoring + fusion + grouping); query embeddings precomputed",
+  "depth": 50,
+  "scope_rule": "contracts §5-A: scope NULL -> no filter; else document value = scope value OR NULL",
+  "gold_scope_mapping": {
+    "product_id": "product_code",
+    "lot_id": "lot_code",
+    "change_id": "change_number"
+  },
+  "gold_filter_keys_not_applied": {
+    "approval_status": 1,
+    "document_role": 2
+  },
+  "gold_filter_keys_not_applied_reason": {
+    "approval_status": "search must not filter by approval status (contracts §5-A judgement boundary)",
+    "document_role": "not part of the contract search scope (§5-A)"
+  },
+  "queries_without_scope_filter": 4,
+  "conditions": [
+    {
+      "mode": "bm25",
+      "depth": 50,
+      "scope": "off",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.4805555555555555,
+        "MRR@5": 0.43722222222222223,
+        "nDCG@5": 0.3863268795108281
+      },
+      "retrieval_latency": {
+        "p50_ms": 1.877,
+        "p95_ms": 3.388,
+        "mean_ms": 2.075,
+        "max_ms": 3.559
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-028",
+            "DOC-021",
+            "DOC-099",
+            "DOC-001",
+            "DOC-085"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-104",
+            "DOC-040",
+            "DOC-069",
+            "DOC-042",
+            "DOC-039"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-057",
+            "DOC-037",
+            "DOC-070",
+            "DOC-042",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-042",
+            "DOC-066",
+            "DOC-062",
+            "DOC-036",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.43067655807339306
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-056",
+            "DOC-058",
+            "DOC-070",
+            "DOC-057",
+            "DOC-064"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6509209298071326
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-015",
+            "DOC-058",
+            "DOC-084",
+            "DOC-004",
+            "DOC-097"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-004",
+            "DOC-021",
+            "DOC-064",
+            "DOC-056",
+            "DOC-060"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.43067655807339306
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-078",
+            "DOC-072",
+            "DOC-071",
+            "DOC-073",
+            "DOC-074"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-082",
+            "DOC-081"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-005",
+            "DOC-013",
+            "DOC-071",
+            "DOC-104",
+            "DOC-022"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.3065735963827292
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-009",
+            "DOC-013",
+            "DOC-022",
+            "DOC-031",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-088",
+            "DOC-031",
+            "DOC-073",
+            "DOC-103"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.8772153153380493
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-105",
+            "DOC-071",
+            "DOC-076"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-022",
+            "DOC-029",
+            "DOC-019",
+            "DOC-024",
+            "DOC-026"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-021",
+            "DOC-022",
+            "DOC-032",
+            "DOC-098",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.25,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.3903800499921017
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-028",
+            "DOC-077",
+            "DOC-085",
+            "DOC-081",
+            "DOC-056"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-032",
+            "DOC-022",
+            "DOC-033",
+            "DOC-028",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-053",
+            "DOC-006",
+            "DOC-021",
+            "DOC-026",
+            "DOC-014"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-031",
+            "DOC-073",
+            "DOC-088",
+            "DOC-101",
+            "DOC-102"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-006",
+            "DOC-046",
+            "DOC-088",
+            "DOC-105",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-002",
+            "DOC-094",
+            "DOC-028",
+            "DOC-071",
+            "DOC-001"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.2960819109658652
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-077",
+            "DOC-005",
+            "DOC-073"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-021",
+            "DOC-045",
+            "DOC-027",
+            "DOC-010",
+            "DOC-022"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6131471927654584
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-001",
+            "DOC-079",
+            "DOC-002",
+            "DOC-071",
+            "DOC-023"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.18154179253735267
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-007",
+            "DOC-104",
+            "DOC-014",
+            "DOC-037",
+            "DOC-042"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.20210734650054757
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-105",
+            "DOC-056",
+            "DOC-016",
+            "DOC-003",
+            "DOC-062"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.16666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.21398626473452756
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-079",
+            "DOC-005",
+            "DOC-080",
+            "DOC-090",
+            "DOC-001"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-077",
+            "DOC-005",
+            "DOC-103",
+            "DOC-102",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.46927872602275644
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-085",
+            "DOC-025",
+            "DOC-099",
+            "DOC-042"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-058",
+            "DOC-091",
+            "DOC-075",
+            "DOC-056",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        }
+      ]
+    },
+    {
+      "mode": "bm25",
+      "depth": 50,
+      "scope": "on",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.4805555555555555,
+        "MRR@5": 0.43722222222222223,
+        "nDCG@5": 0.3863268795108281
+      },
+      "retrieval_latency": {
+        "p50_ms": 1.835,
+        "p95_ms": 3.271,
+        "mean_ms": 2.024,
+        "max_ms": 3.699
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-028",
+            "DOC-021",
+            "DOC-099",
+            "DOC-001",
+            "DOC-085"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-104",
+            "DOC-040",
+            "DOC-042",
+            "DOC-039",
+            "DOC-060"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-057",
+            "DOC-037",
+            "DOC-070",
+            "DOC-042",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-042",
+            "DOC-066",
+            "DOC-062",
+            "DOC-036",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.43067655807339306,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-056",
+            "DOC-058",
+            "DOC-070",
+            "DOC-057",
+            "DOC-064"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6509209298071326,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-015",
+            "DOC-058",
+            "DOC-084",
+            "DOC-004",
+            "DOC-097"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-004",
+            "DOC-021",
+            "DOC-064",
+            "DOC-056",
+            "DOC-060"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.43067655807339306,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "approval_status"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-078",
+            "DOC-072",
+            "DOC-071",
+            "DOC-073",
+            "DOC-074"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-082",
+            "DOC-081"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-005",
+            "DOC-013",
+            "DOC-071",
+            "DOC-104",
+            "DOC-022"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.3065735963827292,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-009",
+            "DOC-013",
+            "DOC-022",
+            "DOC-031",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-088",
+            "DOC-031",
+            "DOC-073",
+            "DOC-103"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.8772153153380493,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-105",
+            "DOC-071",
+            "DOC-075"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-022",
+            "DOC-029",
+            "DOC-019",
+            "DOC-024",
+            "DOC-026"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 5,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-021",
+            "DOC-022",
+            "DOC-032",
+            "DOC-098",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.25,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.3903800499921017,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-028",
+            "DOC-077",
+            "DOC-085",
+            "DOC-081",
+            "DOC-056"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-032",
+            "DOC-022",
+            "DOC-033",
+            "DOC-028",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-053",
+            "DOC-006",
+            "DOC-021",
+            "DOC-014",
+            "DOC-004"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-031",
+            "DOC-073",
+            "DOC-088",
+            "DOC-101",
+            "DOC-102"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-006",
+            "DOC-046",
+            "DOC-088",
+            "DOC-105",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-002",
+            "DOC-094",
+            "DOC-028",
+            "DOC-071",
+            "DOC-001"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.2960819109658652,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-077",
+            "DOC-005",
+            "DOC-073"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-021",
+            "DOC-045",
+            "DOC-027",
+            "DOC-010",
+            "DOC-022"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6131471927654584,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-001",
+            "DOC-079",
+            "DOC-002",
+            "DOC-071",
+            "DOC-023"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.18154179253735267,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-007",
+            "DOC-104",
+            "DOC-014",
+            "DOC-037",
+            "DOC-042"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.20210734650054757,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-105",
+            "DOC-056",
+            "DOC-016",
+            "DOC-003",
+            "DOC-062"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.16666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.21398626473452756,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-079",
+            "DOC-005",
+            "DOC-080",
+            "DOC-001",
+            "DOC-007"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-077",
+            "DOC-005",
+            "DOC-103",
+            "DOC-102",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.46927872602275644,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-085",
+            "DOC-025",
+            "DOC-099",
+            "DOC-042"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-058",
+            "DOC-091",
+            "DOC-075",
+            "DOC-056",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        }
+      ]
+    },
+    {
+      "mode": "dense",
+      "depth": 50,
+      "scope": "off",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.44166666666666665,
+        "MRR@5": 0.41888888888888887,
+        "nDCG@5": 0.3838529008796858
+      },
+      "retrieval_latency": {
+        "p50_ms": 1.019,
+        "p95_ms": 1.571,
+        "mean_ms": 1.123,
+        "max_ms": 1.852
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-021",
+            "DOC-024",
+            "DOC-025",
+            "DOC-022",
+            "DOC-032"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-021",
+            "DOC-001",
+            "DOC-023",
+            "DOC-022",
+            "DOC-016"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9197207891481876
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-037",
+            "DOC-036",
+            "DOC-023",
+            "DOC-055",
+            "DOC-029"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-003",
+            "DOC-016",
+            "DOC-102",
+            "DOC-042",
+            "DOC-085"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-062",
+            "DOC-070",
+            "DOC-061",
+            "DOC-064",
+            "DOC-058"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.23719771276929622
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-057",
+            "DOC-062",
+            "DOC-058",
+            "DOC-068",
+            "DOC-066"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-025",
+            "DOC-031",
+            "DOC-033",
+            "DOC-068",
+            "DOC-064"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-076",
+            "DOC-072",
+            "DOC-080",
+            "DOC-082",
+            "DOC-074"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-031",
+            "DOC-086"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-013",
+            "DOC-004",
+            "DOC-104",
+            "DOC-071",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.2640681225725909
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-001",
+            "DOC-002",
+            "DOC-024",
+            "DOC-021",
+            "DOC-006"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-103",
+            "DOC-088",
+            "DOC-073",
+            "DOC-101"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.8772153153380493
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-071",
+            "DOC-088",
+            "DOC-101"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-001",
+            "DOC-030",
+            "DOC-019",
+            "DOC-002",
+            "DOC-034"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-001",
+            "DOC-002",
+            "DOC-021",
+            "DOC-019",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.25,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.19519002499605084
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-104",
+            "DOC-021",
+            "DOC-091",
+            "DOC-036",
+            "DOC-038"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-002",
+            "DOC-003",
+            "DOC-026",
+            "DOC-032",
+            "DOC-031"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-084",
+            "DOC-060",
+            "DOC-030",
+            "DOC-103",
+            "DOC-058"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.23719771276929622
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-022",
+            "DOC-023",
+            "DOC-021",
+            "DOC-039",
+            "DOC-029"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.5307212739772434
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-054",
+            "DOC-055",
+            "DOC-045",
+            "DOC-047",
+            "DOC-065"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-021",
+            "DOC-028",
+            "DOC-072",
+            "DOC-037",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.23463936301137822
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-072",
+            "DOC-071",
+            "DOC-073",
+            "DOC-104",
+            "DOC-031"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-027",
+            "DOC-021",
+            "DOC-037",
+            "DOC-028",
+            "DOC-106"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-021",
+            "DOC-035",
+            "DOC-006",
+            "DOC-022",
+            "DOC-049"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.46927872602275644
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-014",
+            "DOC-042",
+            "DOC-009",
+            "DOC-007",
+            "DOC-058"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-064",
+            "DOC-030",
+            "DOC-068",
+            "DOC-031",
+            "DOC-070"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-101",
+            "DOC-006",
+            "DOC-088",
+            "DOC-082",
+            "DOC-076"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-077",
+            "DOC-102",
+            "DOC-073",
+            "DOC-078"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9674679834891693
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-094",
+            "DOC-025",
+            "DOC-021",
+            "DOC-024"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-076",
+            "DOC-099",
+            "DOC-038",
+            "DOC-058",
+            "DOC-072"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.43067655807339306
+        }
+      ]
+    },
+    {
+      "mode": "dense",
+      "depth": 50,
+      "scope": "on",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.44166666666666665,
+        "MRR@5": 0.4272222222222222,
+        "nDCG@5": 0.39052800739628796
+      },
+      "retrieval_latency": {
+        "p50_ms": 0.975,
+        "p95_ms": 1.454,
+        "mean_ms": 1.074,
+        "max_ms": 1.75
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-021",
+            "DOC-024",
+            "DOC-025",
+            "DOC-022",
+            "DOC-032"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-021",
+            "DOC-001",
+            "DOC-023",
+            "DOC-022",
+            "DOC-016"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9197207891481876,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-037",
+            "DOC-036",
+            "DOC-023",
+            "DOC-055",
+            "DOC-029"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-003",
+            "DOC-016",
+            "DOC-102",
+            "DOC-042",
+            "DOC-085"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-062",
+            "DOC-070",
+            "DOC-061",
+            "DOC-064",
+            "DOC-058"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.23719771276929622,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-057",
+            "DOC-062",
+            "DOC-058",
+            "DOC-068",
+            "DOC-066"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-025",
+            "DOC-031",
+            "DOC-033",
+            "DOC-068",
+            "DOC-064"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "approval_status"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-072",
+            "DOC-080",
+            "DOC-082",
+            "DOC-074",
+            "DOC-078"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-031",
+            "DOC-086"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-013",
+            "DOC-004",
+            "DOC-104",
+            "DOC-071",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.2640681225725909,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-001",
+            "DOC-002",
+            "DOC-024",
+            "DOC-021",
+            "DOC-006"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-103",
+            "DOC-088",
+            "DOC-073",
+            "DOC-101"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.8772153153380493,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-071",
+            "DOC-088",
+            "DOC-101"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-001",
+            "DOC-030",
+            "DOC-019",
+            "DOC-002",
+            "DOC-034"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 5,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-001",
+            "DOC-002",
+            "DOC-021",
+            "DOC-019",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.25,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.19519002499605084,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-104",
+            "DOC-021",
+            "DOC-091",
+            "DOC-036",
+            "DOC-030"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-002",
+            "DOC-003",
+            "DOC-032",
+            "DOC-031",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-084",
+            "DOC-060",
+            "DOC-030",
+            "DOC-103",
+            "DOC-058"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.23719771276929622,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-022",
+            "DOC-023",
+            "DOC-021",
+            "DOC-039",
+            "DOC-029"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.5307212739772434,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-054",
+            "DOC-055",
+            "DOC-045",
+            "DOC-047",
+            "DOC-065"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-021",
+            "DOC-028",
+            "DOC-072",
+            "DOC-037",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.23463936301137822,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-072",
+            "DOC-071",
+            "DOC-073",
+            "DOC-104",
+            "DOC-031"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-027",
+            "DOC-021",
+            "DOC-037",
+            "DOC-028",
+            "DOC-106"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-021",
+            "DOC-006",
+            "DOC-022",
+            "DOC-049",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.46927872602275644,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-014",
+            "DOC-042",
+            "DOC-009",
+            "DOC-007",
+            "DOC-058"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-064",
+            "DOC-030",
+            "DOC-068",
+            "DOC-031",
+            "DOC-070"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-101",
+            "DOC-006",
+            "DOC-088",
+            "DOC-082",
+            "DOC-084"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-077",
+            "DOC-102",
+            "DOC-073",
+            "DOC-078"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9674679834891693,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-094",
+            "DOC-025",
+            "DOC-021",
+            "DOC-024"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-099",
+            "DOC-058",
+            "DOC-072",
+            "DOC-054",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "depth": 50,
+      "scope": "off",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.55,
+        "MRR@5": 0.4633333333333333,
+        "nDCG@5": 0.43169182596280276
+      },
+      "retrieval_latency": {
+        "p50_ms": 3.509,
+        "p95_ms": 7.068,
+        "mean_ms": 4.132,
+        "max_ms": 8.414
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-028",
+            "DOC-021",
+            "DOC-099",
+            "DOC-077",
+            "DOC-085"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-002",
+            "DOC-070",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-037",
+            "DOC-057",
+            "DOC-036",
+            "DOC-023",
+            "DOC-027"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-003",
+            "DOC-042",
+            "DOC-079",
+            "DOC-046",
+            "DOC-077"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-070",
+            "DOC-056",
+            "DOC-058",
+            "DOC-061",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5437713091520254
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-058",
+            "DOC-004",
+            "DOC-015",
+            "DOC-061",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.38685280723454163
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-004",
+            "DOC-025",
+            "DOC-031",
+            "DOC-033",
+            "DOC-024"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-072",
+            "DOC-078",
+            "DOC-074",
+            "DOC-071",
+            "DOC-076"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.43067655807339306
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-076",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-013",
+            "DOC-071",
+            "DOC-104",
+            "DOC-080",
+            "DOC-030"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-021",
+            "DOC-022",
+            "DOC-009",
+            "DOC-002",
+            "DOC-028"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-088",
+            "DOC-006",
+            "DOC-103",
+            "DOC-073",
+            "DOC-102"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6509209298071326
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-071",
+            "DOC-076",
+            "DOC-075"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-019",
+            "DOC-022",
+            "DOC-075",
+            "DOC-080",
+            "DOC-079"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-002",
+            "DOC-001",
+            "DOC-021",
+            "DOC-022",
+            "DOC-023"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.34620964322385606
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-028",
+            "DOC-092",
+            "DOC-104",
+            "DOC-021",
+            "DOC-035"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-003",
+            "DOC-032",
+            "DOC-002",
+            "DOC-022",
+            "DOC-028"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-060",
+            "DOC-058",
+            "DOC-069",
+            "DOC-097",
+            "DOC-059"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-022",
+            "DOC-001",
+            "DOC-008",
+            "DOC-010",
+            "DOC-014"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-065",
+            "DOC-045",
+            "DOC-047",
+            "DOC-054",
+            "DOC-055"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-028",
+            "DOC-071",
+            "DOC-072",
+            "DOC-021",
+            "DOC-104"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.23463936301137822
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-072",
+            "DOC-071",
+            "DOC-073",
+            "DOC-077",
+            "DOC-005"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-021",
+            "DOC-027",
+            "DOC-044",
+            "DOC-037",
+            "DOC-045"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6131471927654584
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-023",
+            "DOC-002",
+            "DOC-001",
+            "DOC-051",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.46927872602275644
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-014",
+            "DOC-007",
+            "DOC-042",
+            "DOC-037",
+            "DOC-018"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.20210734650054757
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-064",
+            "DOC-056",
+            "DOC-105",
+            "DOC-062",
+            "DOC-068"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.16666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.21398626473452756
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-006",
+            "DOC-005",
+            "DOC-080",
+            "DOC-090",
+            "DOC-082"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-077",
+            "DOC-102",
+            "DOC-101",
+            "DOC-006",
+            "DOC-103"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6713860725233041
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-025",
+            "DOC-099",
+            "DOC-042",
+            "DOC-036"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.38685280723454163
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-058",
+            "DOC-099",
+            "DOC-057",
+            "DOC-072",
+            "DOC-076"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "depth": 50,
+      "scope": "on",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.5777777777777777,
+        "MRR@5": 0.47555555555555556,
+        "nDCG@5": 0.4485935747316171
+      },
+      "retrieval_latency": {
+        "p50_ms": 3.659,
+        "p95_ms": 6.863,
+        "mean_ms": 4.231,
+        "max_ms": 9.396
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-028",
+            "DOC-021",
+            "DOC-099",
+            "DOC-077",
+            "DOC-025"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-002",
+            "DOC-070",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-037",
+            "DOC-057",
+            "DOC-036",
+            "DOC-023",
+            "DOC-027"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-003",
+            "DOC-042",
+            "DOC-079",
+            "DOC-046",
+            "DOC-077"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-070",
+            "DOC-056",
+            "DOC-058",
+            "DOC-061",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5437713091520254,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-058",
+            "DOC-004",
+            "DOC-015",
+            "DOC-061",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.38685280723454163,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-004",
+            "DOC-025",
+            "DOC-031",
+            "DOC-033",
+            "DOC-024"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "approval_status"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-072",
+            "DOC-078",
+            "DOC-074",
+            "DOC-071",
+            "DOC-073"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.43067655807339306,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-021",
+            "DOC-079"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-013",
+            "DOC-071",
+            "DOC-104",
+            "DOC-080",
+            "DOC-030"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-021",
+            "DOC-022",
+            "DOC-009",
+            "DOC-002",
+            "DOC-028"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-088",
+            "DOC-006",
+            "DOC-103",
+            "DOC-073",
+            "DOC-102"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6509209298071326,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-071",
+            "DOC-075",
+            "DOC-072"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-019",
+            "DOC-022",
+            "DOC-075",
+            "DOC-080",
+            "DOC-079"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6309297535714575,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 5,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-002",
+            "DOC-001",
+            "DOC-021",
+            "DOC-022",
+            "DOC-023"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.34620964322385606,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-028",
+            "DOC-104",
+            "DOC-021",
+            "DOC-077",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-003",
+            "DOC-032",
+            "DOC-022",
+            "DOC-002",
+            "DOC-028"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-060",
+            "DOC-058",
+            "DOC-097",
+            "DOC-056",
+            "DOC-057"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.6509209298071326,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-022",
+            "DOC-001",
+            "DOC-008",
+            "DOC-010",
+            "DOC-014"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-065",
+            "DOC-045",
+            "DOC-047",
+            "DOC-054",
+            "DOC-055"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-028",
+            "DOC-072",
+            "DOC-071",
+            "DOC-021",
+            "DOC-091"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.2960819109658652,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-072",
+            "DOC-071",
+            "DOC-073",
+            "DOC-077",
+            "DOC-005"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-021",
+            "DOC-027",
+            "DOC-044",
+            "DOC-037",
+            "DOC-045"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6131471927654584,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-023",
+            "DOC-002",
+            "DOC-001",
+            "DOC-051",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.46927872602275644,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-014",
+            "DOC-007",
+            "DOC-042",
+            "DOC-037",
+            "DOC-018"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.20210734650054757,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-064",
+            "DOC-056",
+            "DOC-105",
+            "DOC-062",
+            "DOC-068"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.16666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.21398626473452756,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-006",
+            "DOC-005",
+            "DOC-080",
+            "DOC-082",
+            "DOC-072"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.18154179253735267,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-077",
+            "DOC-102",
+            "DOC-101",
+            "DOC-006",
+            "DOC-103"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6713860725233041,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-025",
+            "DOC-099",
+            "DOC-042",
+            "DOC-036"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.38685280723454163,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-058",
+            "DOC-099",
+            "DOC-057",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        }
+      ]
+    },
+    {
+      "mode": "hybrid_doc",
+      "depth": 50,
+      "scope": "off",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.4853174603174603,
+        "MRR@5": 0.4972222222222222,
+        "nDCG@5": 0.42833551370017975
+      },
+      "retrieval_latency": {
+        "p50_ms": 3.445,
+        "p95_ms": 5.295,
+        "mean_ms": 3.729,
+        "max_ms": 5.519
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-021",
+            "DOC-028",
+            "DOC-025",
+            "DOC-099",
+            "DOC-077"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-021",
+            "DOC-002",
+            "DOC-023",
+            "DOC-039",
+            "DOC-005"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9197207891481876
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-037",
+            "DOC-057",
+            "DOC-042",
+            "DOC-036",
+            "DOC-039"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-042",
+            "DOC-003",
+            "DOC-079",
+            "DOC-029",
+            "DOC-096"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-070",
+            "DOC-056",
+            "DOC-058",
+            "DOC-064",
+            "DOC-062"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.3065735963827292
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-058",
+            "DOC-004",
+            "DOC-057",
+            "DOC-015",
+            "DOC-066"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-064",
+            "DOC-004",
+            "DOC-068",
+            "DOC-025",
+            "DOC-031"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-072",
+            "DOC-078",
+            "DOC-074",
+            "DOC-076",
+            "DOC-075"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-080",
+            "DOC-086"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-013",
+            "DOC-071",
+            "DOC-104",
+            "DOC-080",
+            "DOC-030"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-002",
+            "DOC-021",
+            "DOC-022",
+            "DOC-033",
+            "DOC-009"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-088",
+            "DOC-103",
+            "DOC-073",
+            "DOC-101"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.8772153153380493
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-071",
+            "DOC-075",
+            "DOC-076"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-019",
+            "DOC-029",
+            "DOC-022",
+            "DOC-034",
+            "DOC-035"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-021",
+            "DOC-002",
+            "DOC-001",
+            "DOC-003",
+            "DOC-022"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.25,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.3903800499921017
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-028",
+            "DOC-092",
+            "DOC-056",
+            "DOC-076",
+            "DOC-104"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-032",
+            "DOC-003",
+            "DOC-002",
+            "DOC-022",
+            "DOC-026"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-060",
+            "DOC-058",
+            "DOC-103",
+            "DOC-021",
+            "DOC-059"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-031",
+            "DOC-022",
+            "DOC-001",
+            "DOC-005",
+            "DOC-060"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-060",
+            "DOC-069",
+            "DOC-056",
+            "DOC-063",
+            "DOC-054"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.14285714285714285,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.16958010263680806
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-028",
+            "DOC-071",
+            "DOC-072",
+            "DOC-002",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.23463936301137822
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-073",
+            "DOC-005",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-021",
+            "DOC-027",
+            "DOC-022",
+            "DOC-044",
+            "DOC-023"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6131471927654584
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-002",
+            "DOC-023",
+            "DOC-001",
+            "DOC-071",
+            "DOC-051"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.2960819109658652
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-014",
+            "DOC-007",
+            "DOC-042",
+            "DOC-037",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.38364913903790027
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-064",
+            "DOC-056",
+            "DOC-068",
+            "DOC-105",
+            "DOC-062"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.16666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.21398626473452756
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-006",
+            "DOC-101",
+            "DOC-080",
+            "DOC-074",
+            "DOC-079"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-077",
+            "DOC-102",
+            "DOC-073",
+            "DOC-006",
+            "DOC-103"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9060254355346823
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-025",
+            "DOC-094",
+            "DOC-021",
+            "DOC-028"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-058",
+            "DOC-057",
+            "DOC-099",
+            "DOC-072",
+            "DOC-076"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0
+        }
+      ]
+    },
+    {
+      "mode": "hybrid_doc",
+      "depth": 50,
+      "scope": "on",
+      "metrics": {
+        "split": "dev",
+        "k": 5,
+        "queries": 30,
+        "answerable_queries": 30,
+        "no_answer_queries": 0,
+        "no_answer_empty_results": 0,
+        "no_answer_returned_results": 0,
+        "no_answer_empty_rate": null,
+        "Recall@5": 0.5186507936507937,
+        "MRR@5": 0.5038888888888889,
+        "nDCG@5": 0.44123060727466445
+      },
+      "retrieval_latency": {
+        "p50_ms": 3.824,
+        "p95_ms": 5.854,
+        "mean_ms": 4.239,
+        "max_ms": 8.1
+      },
+      "query_types": {
+        "ambiguous_date": 1,
+        "causal_cross_document": 1,
+        "criterion_lookup": 1,
+        "cross_document_trace": 1,
+        "document_role_disambiguation": 1,
+        "entity_disambiguation": 1,
+        "graph_like_cross_reference": 1,
+        "hard_negative_numeric": 1,
+        "identifier_exact": 3,
+        "identifier_plus_filter": 1,
+        "identifier_timepoint": 1,
+        "identifier_version": 1,
+        "insufficient_causal_evidence": 1,
+        "multi_hop_temporal": 1,
+        "numeric_lookup": 1,
+        "paraphrase_semantic": 2,
+        "rule_lookup": 2,
+        "scope_guardrail": 1,
+        "semantic_boundary": 1,
+        "semantic_lookup": 2,
+        "semantic_multi_doc": 1,
+        "summary_lookup": 1,
+        "table_row_retrieval": 1,
+        "temporal_disambiguation": 1,
+        "underspecified_scope": 1
+      },
+      "queries": [
+        {
+          "query_id": "G001",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-021",
+            "DOC-028",
+            "DOC-025",
+            "DOC-099",
+            "DOC-077"
+          ],
+          "relevant": [
+            "DOC-021"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G002",
+          "query_type": "temporal_disambiguation",
+          "returned": [
+            "DOC-021",
+            "DOC-002",
+            "DOC-023",
+            "DOC-039",
+            "DOC-005"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9197207891481876,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G003",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-037",
+            "DOC-057",
+            "DOC-042",
+            "DOC-036",
+            "DOC-039"
+          ],
+          "relevant": [
+            "DOC-037"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G004",
+          "query_type": "numeric_lookup",
+          "returned": [
+            "DOC-042",
+            "DOC-003",
+            "DOC-079",
+            "DOC-029",
+            "DOC-096"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G005",
+          "query_type": "table_row_retrieval",
+          "returned": [
+            "DOC-070",
+            "DOC-056",
+            "DOC-058",
+            "DOC-064",
+            "DOC-062"
+          ],
+          "relevant": [
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.3065735963827292,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G006",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-058",
+            "DOC-004",
+            "DOC-057",
+            "DOC-015",
+            "DOC-066"
+          ],
+          "relevant": [
+            "DOC-057"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "document_role"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G007",
+          "query_type": "summary_lookup",
+          "returned": [
+            "DOC-064",
+            "DOC-004",
+            "DOC-068",
+            "DOC-025",
+            "DOC-031"
+          ],
+          "relevant": [
+            "DOC-056"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [
+            "approval_status"
+          ],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G008",
+          "query_type": "identifier_exact",
+          "returned": [
+            "DOC-072",
+            "DOC-078",
+            "DOC-074",
+            "DOC-075",
+            "DOC-071"
+          ],
+          "relevant": [
+            "DOC-071"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.2,
+          "ndcg@5": 0.38685280723454163,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G009",
+          "query_type": "causal_cross_document",
+          "returned": [
+            "DOC-072",
+            "DOC-005",
+            "DOC-071",
+            "DOC-080",
+            "DOC-086"
+          ],
+          "relevant": [
+            "DOC-072"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G010",
+          "query_type": "cross_document_trace",
+          "returned": [
+            "DOC-013",
+            "DOC-071",
+            "DOC-104",
+            "DOC-004",
+            "DOC-080"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-091"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G011",
+          "query_type": "semantic_boundary",
+          "returned": [
+            "DOC-002",
+            "DOC-021",
+            "DOC-022",
+            "DOC-033",
+            "DOC-009"
+          ],
+          "relevant": [
+            "DOC-023",
+            "DOC-091",
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G012",
+          "query_type": "criterion_lookup",
+          "returned": [
+            "DOC-006",
+            "DOC-088",
+            "DOC-103",
+            "DOC-073",
+            "DOC-101"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.8772153153380493,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G013",
+          "query_type": "entity_disambiguation",
+          "returned": [
+            "DOC-077",
+            "DOC-073",
+            "DOC-071",
+            "DOC-075",
+            "DOC-088"
+          ],
+          "relevant": [
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G014",
+          "query_type": "semantic_lookup",
+          "returned": [
+            "DOC-019",
+            "DOC-029",
+            "DOC-022",
+            "DOC-034",
+            "DOC-026"
+          ],
+          "relevant": [
+            "DOC-022"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.5,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 5,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G015",
+          "query_type": "multi_hop_temporal",
+          "returned": [
+            "DOC-021",
+            "DOC-002",
+            "DOC-001",
+            "DOC-003",
+            "DOC-022"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.25,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.3903800499921017,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G016",
+          "query_type": "identifier_plus_filter",
+          "returned": [
+            "DOC-028",
+            "DOC-104",
+            "DOC-056",
+            "DOC-071",
+            "DOC-077"
+          ],
+          "relevant": [
+            "DOC-094"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G017",
+          "query_type": "semantic_multi_doc",
+          "returned": [
+            "DOC-032",
+            "DOC-003",
+            "DOC-002",
+            "DOC-022",
+            "DOC-028"
+          ],
+          "relevant": [
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G018",
+          "query_type": "insufficient_causal_evidence",
+          "returned": [
+            "DOC-060",
+            "DOC-058",
+            "DOC-103",
+            "DOC-004",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-056",
+            "DOC-058"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.38685280723454163,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G019",
+          "query_type": "ambiguous_date",
+          "returned": [
+            "DOC-031",
+            "DOC-022",
+            "DOC-001",
+            "DOC-005",
+            "DOC-060"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G020",
+          "query_type": "underspecified_scope",
+          "returned": [
+            "DOC-060",
+            "DOC-069",
+            "DOC-056",
+            "DOC-063",
+            "DOC-054"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-036",
+            "DOC-037",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058"
+          ],
+          "recall@5": 0.14285714285714285,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.16958010263680806,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 0,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G021",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-028",
+            "DOC-071",
+            "DOC-072",
+            "DOC-021",
+            "DOC-002"
+          ],
+          "relevant": [
+            "DOC-022",
+            "DOC-072",
+            "DOC-094"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.3333333333333333,
+          "ndcg@5": 0.23463936301137822,
+          "scope": {
+            "product_code": "P-01",
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G022",
+          "query_type": "paraphrase_semantic",
+          "returned": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-073",
+            "DOC-005",
+            "DOC-021"
+          ],
+          "relevant": [
+            "DOC-071",
+            "DOC-072",
+            "DOC-091"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.7653606369886217,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G023",
+          "query_type": "identifier_version",
+          "returned": [
+            "DOC-021",
+            "DOC-027",
+            "DOC-022",
+            "DOC-023",
+            "DOC-044"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-094"
+          ],
+          "recall@5": 0.5,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.6131471927654584,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G024",
+          "query_type": "scope_guardrail",
+          "returned": [
+            "DOC-002",
+            "DOC-023",
+            "DOC-001",
+            "DOC-071",
+            "DOC-051"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-100"
+          ],
+          "recall@5": 0.3333333333333333,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.2960819109658652,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G025",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-014",
+            "DOC-007",
+            "DOC-042",
+            "DOC-037",
+            "DOC-003"
+          ],
+          "relevant": [
+            "DOC-003",
+            "DOC-036",
+            "DOC-037"
+          ],
+          "recall@5": 0.6666666666666666,
+          "mrr@5": 0.25,
+          "ndcg@5": 0.38364913903790027,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G026",
+          "query_type": "graph_like_cross_reference",
+          "returned": [
+            "DOC-064",
+            "DOC-056",
+            "DOC-068",
+            "DOC-105",
+            "DOC-062"
+          ],
+          "relevant": [
+            "DOC-021",
+            "DOC-023",
+            "DOC-056",
+            "DOC-057",
+            "DOC-058",
+            "DOC-100"
+          ],
+          "recall@5": 0.16666666666666666,
+          "mrr@5": 0.5,
+          "ndcg@5": 0.21398626473452756,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G027",
+          "query_type": "document_role_disambiguation",
+          "returned": [
+            "DOC-006",
+            "DOC-101",
+            "DOC-080",
+            "DOC-074",
+            "DOC-079"
+          ],
+          "relevant": [
+            "DOC-072",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G028",
+          "query_type": "rule_lookup",
+          "returned": [
+            "DOC-077",
+            "DOC-102",
+            "DOC-073",
+            "DOC-006",
+            "DOC-103"
+          ],
+          "relevant": [
+            "DOC-006",
+            "DOC-073",
+            "DOC-077"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 0.9060254355346823,
+          "scope": {
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G029",
+          "query_type": "hard_negative_numeric",
+          "returned": [
+            "DOC-044",
+            "DOC-025",
+            "DOC-094",
+            "DOC-021",
+            "DOC-028"
+          ],
+          "relevant": [
+            "DOC-036"
+          ],
+          "recall@5": 0.0,
+          "mrr@5": 0.0,
+          "ndcg@5": 0.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": "CHG-2507"
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        },
+        {
+          "query_id": "G030",
+          "query_type": "identifier_timepoint",
+          "returned": [
+            "DOC-058",
+            "DOC-057",
+            "DOC-099",
+            "DOC-072",
+            "DOC-075"
+          ],
+          "relevant": [
+            "DOC-058"
+          ],
+          "recall@5": 1.0,
+          "mrr@5": 1.0,
+          "ndcg@5": 1.0,
+          "scope": {
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          "gold_filter_keys_not_applied": [],
+          "documents_excluded_by_scope": 11,
+          "relevant_excluded_by_scope": []
+        }
+      ]
+    }
+  ],
+  "run": {
+    "generated_at": "2026-11-08T07:00:38+00:00",
+    "git_head": "feb33fae80fa13f9eb355e8b77d11d0a29c66ab4",
+    "embedding_spec_device": "cpu",
+    "model_load_profile": {
+      "elapsed_seconds": 16.9087,
+      "peak_rss_bytes": 1986846720,
+      "rss_sample_interval_seconds": 0.05,
+      "peak_cuda_allocated_bytes": null
+    },
+    "query_encoding_latency": {
+      "p50_ms": 83.245,
+      "p95_ms": 96.349,
+      "mean_ms": 82.651,
+      "max_ms": 98.541
+    },
+    "dev_queries": 30,
+    "gold_split_counts": {
+      "dev": 30,
+      "holdout": 18
+    }
+  }
+}

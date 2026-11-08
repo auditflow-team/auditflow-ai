@@ -1,0 +1,30 @@
+{
+  "alembic_heads": [
+    "4b1e0c7a9d21"
+  ],
+  "databases": [
+    {
+      "database": "auditflow_dev",
+      "migration": "4b1e0c7a9d21",
+      "vector_version": "0.8.7",
+      "documents": 0,
+      "chunks": 0
+    },
+    {
+      "database": "auditflow_rag_structure",
+      "migration": "4b1e0c7a9d21",
+      "vector_version": "0.8.7",
+      "documents": 109,
+      "chunks": 0,
+      "pdf_hash_mismatches": 0
+    },
+    {
+      "database": "auditflow_rag_fixed",
+      "migration": "4b1e0c7a9d21",
+      "vector_version": "0.8.7",
+      "documents": 109,
+      "chunks": 0,
+      "pdf_hash_mismatches": 0
+    }
+  ]
+}

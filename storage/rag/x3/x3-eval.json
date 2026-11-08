@@ -1,0 +1,4733 @@
+{
+  "generated_at": "2026-11-08T08:27:47+00:00",
+  "rules_sha256": "2c6b8635377d03e20ac7f919ee16346f905a36f0e0a6bb24ea4178c29dae7fbe",
+  "gold_sha256": "4561f26313823fdf82bd08ec8b53ff17d96ba2825a10ee21e327d9b4997f1e42",
+  "split": "dev",
+  "holdout_used": false,
+  "offline_no_acl": true,
+  "embedding_model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181:975037032d992290",
+  "summary": {
+    "baseline": {
+      "recall@5": 0.6278,
+      "mrr@5": 0.5811,
+      "ndcg@5": 0.5355,
+      "hn@5": 0.4,
+      "recall@10": 0.75,
+      "mrr@10": 0.5956,
+      "ndcg@10": 0.5851,
+      "hn@10": 0.5667,
+      "candidate_recall": 0.9171,
+      "hn@5_total": 12,
+      "hn@10_total": 17,
+      "candidate_relevant_total": 59
+    },
+    "x3a": {
+      "recall@5": 0.6611,
+      "mrr@5": 0.6144,
+      "ndcg@5": 0.5715,
+      "hn@5": 0.4,
+      "recall@10": 0.75,
+      "mrr@10": 0.6248,
+      "ndcg@10": 0.6106,
+      "hn@10": 0.5667,
+      "candidate_recall": 0.9171,
+      "hn@5_total": 12,
+      "hn@10_total": 17,
+      "candidate_relevant_total": 59
+    },
+    "x3b": {
+      "recall@5": 0.6278,
+      "mrr@5": 0.5822,
+      "ndcg@5": 0.5295,
+      "hn@5": 0.3667,
+      "recall@10": 0.7444,
+      "mrr@10": 0.5864,
+      "ndcg@10": 0.5763,
+      "hn@10": 0.5667,
+      "candidate_recall": 0.9171,
+      "hn@5_total": 11,
+      "hn@10_total": 17,
+      "candidate_relevant_total": 59
+    },
+    "x3c": {
+      "recall@5": 0.6611,
+      "mrr@5": 0.6156,
+      "ndcg@5": 0.5629,
+      "hn@5": 0.3667,
+      "recall@10": 0.7444,
+      "mrr@10": 0.6156,
+      "ndcg@10": 0.5991,
+      "hn@10": 0.5667,
+      "candidate_recall": 0.9171,
+      "hn@5_total": 11,
+      "hn@10_total": 17,
+      "candidate_relevant_total": 59
+    }
+  },
+  "changes": {
+    "x3a": {
+      "recall@10": {
+        "delta": 0.0,
+        "improved": [],
+        "worsened": [],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          0.0,
+          0.0
+        ]
+      },
+      "recall@5": {
+        "delta": 0.0333,
+        "improved": [
+          "G008"
+        ],
+        "worsened": [],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          0.0,
+          0.1
+        ]
+      },
+      "mrr@5": {
+        "delta": 0.0333,
+        "improved": [
+          "G008"
+        ],
+        "worsened": [],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          0.0,
+          0.1
+        ]
+      },
+      "mrr@10": {
+        "delta": 0.0292,
+        "improved": [
+          "G008"
+        ],
+        "worsened": [],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          0.0,
+          0.0875
+        ]
+      },
+      "ndcg@5": {
+        "delta": 0.036,
+        "improved": [
+          "G008",
+          "G013"
+        ],
+        "worsened": [],
+        "sign_test_p": 0.5,
+        "bootstrap95": [
+          0.0,
+          0.1054
+        ]
+      },
+      "ndcg@10": {
+        "delta": 0.0255,
+        "improved": [
+          "G008",
+          "G013"
+        ],
+        "worsened": [],
+        "sign_test_p": 0.5,
+        "bootstrap95": [
+          0.0,
+          0.0738
+        ]
+      }
+    },
+    "x3b": {
+      "recall@10": {
+        "delta": -0.0056,
+        "improved": [],
+        "worsened": [
+          "G026"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.0167,
+          0.0
+        ]
+      },
+      "recall@5": {
+        "delta": -0.0,
+        "improved": [
+          "G011",
+          "G027"
+        ],
+        "worsened": [
+          "G012",
+          "G026"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.05,
+          0.0444
+        ]
+      },
+      "mrr@5": {
+        "delta": 0.0011,
+        "improved": [
+          "G004",
+          "G011",
+          "G027"
+        ],
+        "worsened": [
+          "G012",
+          "G018"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.0878,
+          0.0978
+        ]
+      },
+      "mrr@10": {
+        "delta": -0.0092,
+        "improved": [
+          "G004",
+          "G011",
+          "G027"
+        ],
+        "worsened": [
+          "G012",
+          "G018"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.0922,
+          0.0746
+        ]
+      },
+      "ndcg@5": {
+        "delta": -0.006,
+        "improved": [
+          "G004",
+          "G011",
+          "G013",
+          "G015",
+          "G027"
+        ],
+        "worsened": [
+          "G005",
+          "G012",
+          "G018",
+          "G026"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.064,
+          0.0475
+        ]
+      },
+      "ndcg@10": {
+        "delta": -0.0088,
+        "improved": [
+          "G004",
+          "G011",
+          "G013",
+          "G015",
+          "G027"
+        ],
+        "worsened": [
+          "G005",
+          "G012",
+          "G018",
+          "G026"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.0487,
+          0.0286
+        ]
+      }
+    },
+    "x3c": {
+      "recall@10": {
+        "delta": -0.0056,
+        "improved": [],
+        "worsened": [
+          "G026"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.0167,
+          0.0
+        ]
+      },
+      "recall@5": {
+        "delta": 0.0333,
+        "improved": [
+          "G008",
+          "G011",
+          "G027"
+        ],
+        "worsened": [
+          "G012",
+          "G026"
+        ],
+        "sign_test_p": 1.0,
+        "bootstrap95": [
+          -0.0389,
+          0.1167
+        ]
+      },
+      "mrr@5": {
+        "delta": 0.0344,
+        "improved": [
+          "G004",
+          "G008",
+          "G011",
+          "G027"
+        ],
+        "worsened": [
+          "G012",
+          "G018"
+        ],
+        "sign_test_p": 0.6875,
+        "bootstrap95": [
+          -0.0733,
+          0.1522
+        ]
+      },
+      "mrr@10": {
+        "delta": 0.02,
+        "improved": [
+          "G004",
+          "G008",
+          "G011",
+          "G027"
+        ],
+        "worsened": [
+          "G012",
+          "G018"
+        ],
+        "sign_test_p": 0.6875,
+        "bootstrap95": [
+          -0.0797,
+          0.124
+        ]
+      },
+      "ndcg@5": {
+        "delta": 0.0273,
+        "improved": [
+          "G004",
+          "G008",
+          "G011",
+          "G013",
+          "G015",
+          "G027"
+        ],
+        "worsened": [
+          "G005",
+          "G012",
+          "G018",
+          "G026"
+        ],
+        "sign_test_p": 0.7539,
+        "bootstrap95": [
+          -0.0511,
+          0.118
+        ]
+      },
+      "ndcg@10": {
+        "delta": 0.014,
+        "improved": [
+          "G004",
+          "G008",
+          "G011",
+          "G013",
+          "G015",
+          "G027"
+        ],
+        "worsened": [
+          "G005",
+          "G012",
+          "G018",
+          "G026"
+        ],
+        "sign_test_p": 0.7539,
+        "bootstrap95": [
+          -0.0409,
+          0.0772
+        ]
+      }
+    }
+  },
+  "movement": {
+    "x3a": {
+      "@5": {
+        "gained": [
+          [
+            "G008",
+            "DOC-071"
+          ]
+        ],
+        "lost": [],
+        "rank_dropped_within_baseline_topk": []
+      },
+      "@10": {
+        "gained": [],
+        "lost": [],
+        "rank_dropped_within_baseline_topk": []
+      }
+    },
+    "x3b": {
+      "@5": {
+        "gained": [
+          [
+            "G011",
+            "DOC-094"
+          ],
+          [
+            "G027",
+            "DOC-073"
+          ]
+        ],
+        "lost": [
+          [
+            "G012",
+            "DOC-006"
+          ],
+          [
+            "G026",
+            "DOC-021"
+          ]
+        ],
+        "rank_dropped_within_baseline_topk": [
+          [
+            "G005",
+            "DOC-058",
+            2,
+            3
+          ],
+          [
+            "G012",
+            "DOC-006",
+            1,
+            7
+          ],
+          [
+            "G018",
+            "DOC-058",
+            1,
+            2
+          ],
+          [
+            "G026",
+            "DOC-021",
+            4,
+            12
+          ]
+        ]
+      },
+      "@10": {
+        "gained": [],
+        "lost": [
+          [
+            "G026",
+            "DOC-021"
+          ]
+        ],
+        "rank_dropped_within_baseline_topk": [
+          [
+            "G005",
+            "DOC-058",
+            2,
+            3
+          ],
+          [
+            "G012",
+            "DOC-006",
+            1,
+            7
+          ],
+          [
+            "G018",
+            "DOC-058",
+            1,
+            2
+          ],
+          [
+            "G026",
+            "DOC-021",
+            4,
+            12
+          ]
+        ]
+      }
+    },
+    "x3c": {
+      "@5": {
+        "gained": [
+          [
+            "G008",
+            "DOC-071"
+          ],
+          [
+            "G011",
+            "DOC-094"
+          ],
+          [
+            "G027",
+            "DOC-073"
+          ]
+        ],
+        "lost": [
+          [
+            "G012",
+            "DOC-006"
+          ],
+          [
+            "G026",
+            "DOC-021"
+          ]
+        ],
+        "rank_dropped_within_baseline_topk": [
+          [
+            "G005",
+            "DOC-058",
+            2,
+            3
+          ],
+          [
+            "G012",
+            "DOC-006",
+            1,
+            7
+          ],
+          [
+            "G018",
+            "DOC-058",
+            1,
+            2
+          ],
+          [
+            "G026",
+            "DOC-021",
+            4,
+            12
+          ]
+        ]
+      },
+      "@10": {
+        "gained": [],
+        "lost": [
+          [
+            "G026",
+            "DOC-021"
+          ]
+        ],
+        "rank_dropped_within_baseline_topk": [
+          [
+            "G005",
+            "DOC-058",
+            2,
+            3
+          ],
+          [
+            "G012",
+            "DOC-006",
+            1,
+            7
+          ],
+          [
+            "G018",
+            "DOC-058",
+            1,
+            2
+          ],
+          [
+            "G026",
+            "DOC-021",
+            4,
+            12
+          ]
+        ]
+      }
+    }
+  },
+  "missing": {
+    "baseline": {
+      "not_in_candidates": [
+        [
+          "G011",
+          "DOC-091"
+        ],
+        [
+          "G015",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-037"
+        ],
+        [
+          "G019",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-037"
+        ],
+        [
+          "G020",
+          "DOC-056"
+        ],
+        [
+          "G020",
+          "DOC-057"
+        ]
+      ],
+      "in_candidates_outside_top10": [
+        [
+          "G015",
+          "DOC-037",
+          28
+        ],
+        [
+          "G019",
+          "DOC-021",
+          22
+        ],
+        [
+          "G020",
+          "DOC-021",
+          25
+        ],
+        [
+          "G020",
+          "DOC-023",
+          37
+        ],
+        [
+          "G020",
+          "DOC-058",
+          35
+        ],
+        [
+          "G021",
+          "DOC-022",
+          23
+        ],
+        [
+          "G021",
+          "DOC-094",
+          11
+        ],
+        [
+          "G022",
+          "DOC-091",
+          21
+        ],
+        [
+          "G023",
+          "DOC-094",
+          42
+        ],
+        [
+          "G024",
+          "DOC-100",
+          21
+        ],
+        [
+          "G025",
+          "DOC-036",
+          34
+        ],
+        [
+          "G026",
+          "DOC-023",
+          35
+        ],
+        [
+          "G026",
+          "DOC-056",
+          15
+        ],
+        [
+          "G026",
+          "DOC-100",
+          22
+        ],
+        [
+          "G027",
+          "DOC-077",
+          36
+        ],
+        [
+          "G029",
+          "DOC-036",
+          34
+        ]
+      ]
+    },
+    "x3a": {
+      "not_in_candidates": [
+        [
+          "G011",
+          "DOC-091"
+        ],
+        [
+          "G015",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-037"
+        ],
+        [
+          "G019",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-037"
+        ],
+        [
+          "G020",
+          "DOC-056"
+        ],
+        [
+          "G020",
+          "DOC-057"
+        ]
+      ],
+      "in_candidates_outside_top10": [
+        [
+          "G015",
+          "DOC-037",
+          28
+        ],
+        [
+          "G019",
+          "DOC-021",
+          22
+        ],
+        [
+          "G020",
+          "DOC-021",
+          25
+        ],
+        [
+          "G020",
+          "DOC-023",
+          37
+        ],
+        [
+          "G020",
+          "DOC-058",
+          35
+        ],
+        [
+          "G021",
+          "DOC-022",
+          23
+        ],
+        [
+          "G021",
+          "DOC-094",
+          11
+        ],
+        [
+          "G022",
+          "DOC-091",
+          21
+        ],
+        [
+          "G023",
+          "DOC-094",
+          42
+        ],
+        [
+          "G024",
+          "DOC-100",
+          21
+        ],
+        [
+          "G025",
+          "DOC-036",
+          34
+        ],
+        [
+          "G026",
+          "DOC-023",
+          35
+        ],
+        [
+          "G026",
+          "DOC-056",
+          15
+        ],
+        [
+          "G026",
+          "DOC-100",
+          22
+        ],
+        [
+          "G027",
+          "DOC-077",
+          36
+        ],
+        [
+          "G029",
+          "DOC-036",
+          34
+        ]
+      ]
+    },
+    "x3b": {
+      "not_in_candidates": [
+        [
+          "G011",
+          "DOC-091"
+        ],
+        [
+          "G015",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-037"
+        ],
+        [
+          "G019",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-037"
+        ],
+        [
+          "G020",
+          "DOC-056"
+        ],
+        [
+          "G020",
+          "DOC-057"
+        ]
+      ],
+      "in_candidates_outside_top10": [
+        [
+          "G015",
+          "DOC-037",
+          38
+        ],
+        [
+          "G019",
+          "DOC-021",
+          22
+        ],
+        [
+          "G020",
+          "DOC-021",
+          25
+        ],
+        [
+          "G020",
+          "DOC-023",
+          37
+        ],
+        [
+          "G020",
+          "DOC-058",
+          35
+        ],
+        [
+          "G021",
+          "DOC-022",
+          23
+        ],
+        [
+          "G021",
+          "DOC-094",
+          11
+        ],
+        [
+          "G022",
+          "DOC-091",
+          21
+        ],
+        [
+          "G023",
+          "DOC-094",
+          42
+        ],
+        [
+          "G024",
+          "DOC-100",
+          21
+        ],
+        [
+          "G025",
+          "DOC-036",
+          34
+        ],
+        [
+          "G026",
+          "DOC-021",
+          12
+        ],
+        [
+          "G026",
+          "DOC-023",
+          37
+        ],
+        [
+          "G026",
+          "DOC-056",
+          11
+        ],
+        [
+          "G026",
+          "DOC-100",
+          23
+        ],
+        [
+          "G027",
+          "DOC-077",
+          21
+        ],
+        [
+          "G029",
+          "DOC-036",
+          14
+        ]
+      ]
+    },
+    "x3c": {
+      "not_in_candidates": [
+        [
+          "G011",
+          "DOC-091"
+        ],
+        [
+          "G015",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-036"
+        ],
+        [
+          "G017",
+          "DOC-037"
+        ],
+        [
+          "G019",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-036"
+        ],
+        [
+          "G020",
+          "DOC-037"
+        ],
+        [
+          "G020",
+          "DOC-056"
+        ],
+        [
+          "G020",
+          "DOC-057"
+        ]
+      ],
+      "in_candidates_outside_top10": [
+        [
+          "G015",
+          "DOC-037",
+          38
+        ],
+        [
+          "G019",
+          "DOC-021",
+          22
+        ],
+        [
+          "G020",
+          "DOC-021",
+          25
+        ],
+        [
+          "G020",
+          "DOC-023",
+          37
+        ],
+        [
+          "G020",
+          "DOC-058",
+          35
+        ],
+        [
+          "G021",
+          "DOC-022",
+          23
+        ],
+        [
+          "G021",
+          "DOC-094",
+          11
+        ],
+        [
+          "G022",
+          "DOC-091",
+          21
+        ],
+        [
+          "G023",
+          "DOC-094",
+          42
+        ],
+        [
+          "G024",
+          "DOC-100",
+          21
+        ],
+        [
+          "G025",
+          "DOC-036",
+          34
+        ],
+        [
+          "G026",
+          "DOC-021",
+          12
+        ],
+        [
+          "G026",
+          "DOC-023",
+          37
+        ],
+        [
+          "G026",
+          "DOC-056",
+          11
+        ],
+        [
+          "G026",
+          "DOC-100",
+          23
+        ],
+        [
+          "G027",
+          "DOC-077",
+          21
+        ],
+        [
+          "G029",
+          "DOC-036",
+          14
+        ]
+      ]
+    }
+  },
+  "identifier_ranks": [
+    {
+      "query": "G001",
+      "identifiers": [
+        "CHG-2507"
+      ],
+      "doc": "DOC-021",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1,
+      "relevant": true
+    },
+    {
+      "query": "G003",
+      "identifiers": [
+        "VP-0412"
+      ],
+      "doc": "DOC-037",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1,
+      "relevant": true
+    },
+    {
+      "query": "G008",
+      "identifiers": [
+        "DEV-2507-03"
+      ],
+      "doc": "DOC-071",
+      "baseline": 8,
+      "x3a": 1,
+      "x3b": 8,
+      "x3c": 1,
+      "relevant": true
+    },
+    {
+      "query": "G013",
+      "identifiers": [
+        "CAPA-2507-01",
+        "DEV-2507-03-CAPA"
+      ],
+      "doc": "DOC-077",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1,
+      "relevant": true
+    },
+    {
+      "query": "G013",
+      "identifiers": [
+        "CAPA-2507-01",
+        "DEV-2507-03-CAPA"
+      ],
+      "doc": "DOC-073",
+      "baseline": 3,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2,
+      "relevant": true
+    }
+  ],
+  "query_meta": {
+    "G001": {
+      "identifiers": [
+        "CHG-2507"
+      ],
+      "identifier_docs": [
+        "DOC-021"
+      ],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 26,
+      "dense_docs": 24
+    },
+    "G002": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 44,
+      "dense_docs": 27
+    },
+    "G003": {
+      "identifiers": [
+        "VP-0412"
+      ],
+      "identifier_docs": [
+        "DOC-037"
+      ],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 41,
+      "dense_docs": 28
+    },
+    "G004": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "VALIDATION"
+      ],
+      "type_docs": 18,
+      "bm25_docs": 36,
+      "dense_docs": 38
+    },
+    "G005": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "STABILITY"
+      ],
+      "type_docs": 14,
+      "bm25_docs": 27,
+      "dense_docs": 23
+    },
+    "G006": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 20,
+      "dense_docs": 24
+    },
+    "G007": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 31,
+      "dense_docs": 27
+    },
+    "G008": {
+      "identifiers": [
+        "DEV-2507-03"
+      ],
+      "identifier_docs": [
+        "DOC-071"
+      ],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 29,
+      "dense_docs": 24
+    },
+    "G009": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "DEVIATION"
+      ],
+      "type_docs": 14,
+      "bm25_docs": 32,
+      "dense_docs": 22
+    },
+    "G010": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 29,
+      "dense_docs": 26
+    },
+    "G011": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "COA"
+      ],
+      "type_docs": 1,
+      "bm25_docs": 29,
+      "dense_docs": 35
+    },
+    "G012": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "CAPA"
+      ],
+      "type_docs": 6,
+      "bm25_docs": 25,
+      "dense_docs": 24
+    },
+    "G013": {
+      "identifiers": [
+        "CAPA-2507-01",
+        "DEV-2507-03-CAPA"
+      ],
+      "identifier_docs": [
+        "DOC-077",
+        "DOC-073"
+      ],
+      "codes": [
+        "CAPA"
+      ],
+      "type_docs": 6,
+      "bm25_docs": 20,
+      "dense_docs": 23
+    },
+    "G014": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "CHANGE_CONTROL"
+      ],
+      "type_docs": 14,
+      "bm25_docs": 47,
+      "dense_docs": 32
+    },
+    "G015": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "CHANGE_CONTROL",
+        "STABILITY"
+      ],
+      "type_docs": 27,
+      "bm25_docs": 20,
+      "dense_docs": 26
+    },
+    "G016": {
+      "identifiers": [
+        "L-2507",
+        "P-01"
+      ],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 37,
+      "dense_docs": 40
+    },
+    "G017": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "STABILITY"
+      ],
+      "type_docs": 14,
+      "bm25_docs": 19,
+      "dense_docs": 22
+    },
+    "G018": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "STABILITY"
+      ],
+      "type_docs": 14,
+      "bm25_docs": 42,
+      "dense_docs": 25
+    },
+    "G019": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 42,
+      "dense_docs": 35
+    },
+    "G020": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 44,
+      "dense_docs": 33
+    },
+    "G021": {
+      "identifiers": [
+        "RM-17"
+      ],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 20,
+      "dense_docs": 26
+    },
+    "G022": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 22,
+      "dense_docs": 22
+    },
+    "G023": {
+      "identifiers": [
+        "RM17-SPEC"
+      ],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 26,
+      "dense_docs": 31
+    },
+    "G024": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 46,
+      "dense_docs": 37
+    },
+    "G025": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 36,
+      "dense_docs": 39
+    },
+    "G026": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "STABILITY"
+      ],
+      "type_docs": 14,
+      "bm25_docs": 43,
+      "dense_docs": 28
+    },
+    "G027": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "CAPA",
+        "DEVIATION",
+        "STABILITY"
+      ],
+      "type_docs": 34,
+      "bm25_docs": 36,
+      "dense_docs": 22
+    },
+    "G028": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 33,
+      "dense_docs": 28
+    },
+    "G029": {
+      "identifiers": [],
+      "identifier_docs": [],
+      "codes": [
+        "COA",
+        "STABILITY",
+        "VALIDATION"
+      ],
+      "type_docs": 33,
+      "bm25_docs": 28,
+      "dense_docs": 27
+    },
+    "G030": {
+      "identifiers": [
+        "LT-2507-T04"
+      ],
+      "identifier_docs": [],
+      "codes": [],
+      "type_docs": 0,
+      "bm25_docs": 33,
+      "dense_docs": 40
+    }
+  },
+  "rank_rows": [
+    {
+      "query": "G001",
+      "doc": "DOC-021",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G002",
+      "doc": "DOC-021",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G002",
+      "doc": "DOC-023",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G003",
+      "doc": "DOC-037",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G004",
+      "doc": "DOC-036",
+      "baseline": 5,
+      "x3a": 5,
+      "x3b": 3,
+      "x3c": 3
+    },
+    {
+      "query": "G005",
+      "doc": "DOC-057",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G005",
+      "doc": "DOC-058",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 3,
+      "x3c": 3
+    },
+    {
+      "query": "G006",
+      "doc": "DOC-057",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G007",
+      "doc": "DOC-056",
+      "baseline": 5,
+      "x3a": 5,
+      "x3b": 5,
+      "x3c": 5
+    },
+    {
+      "query": "G008",
+      "doc": "DOC-071",
+      "baseline": 8,
+      "x3a": 1,
+      "x3b": 8,
+      "x3c": 1
+    },
+    {
+      "query": "G009",
+      "doc": "DOC-072",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G010",
+      "doc": "DOC-071",
+      "baseline": 4,
+      "x3a": 4,
+      "x3b": 4,
+      "x3c": 4
+    },
+    {
+      "query": "G010",
+      "doc": "DOC-091",
+      "baseline": 8,
+      "x3a": 8,
+      "x3b": 8,
+      "x3c": 8
+    },
+    {
+      "query": "G011",
+      "doc": "DOC-023",
+      "baseline": 10,
+      "x3a": 10,
+      "x3b": 10,
+      "x3c": 10
+    },
+    {
+      "query": "G011",
+      "doc": "DOC-091",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G011",
+      "doc": "DOC-094",
+      "baseline": 7,
+      "x3a": 7,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G012",
+      "doc": "DOC-006",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 7,
+      "x3c": 7
+    },
+    {
+      "query": "G012",
+      "doc": "DOC-073",
+      "baseline": 5,
+      "x3a": 5,
+      "x3b": 5,
+      "x3c": 5
+    },
+    {
+      "query": "G013",
+      "doc": "DOC-073",
+      "baseline": 3,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G013",
+      "doc": "DOC-077",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G014",
+      "doc": "DOC-022",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G015",
+      "doc": "DOC-021",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G015",
+      "doc": "DOC-023",
+      "baseline": 4,
+      "x3a": 4,
+      "x3b": 3,
+      "x3c": 3
+    },
+    {
+      "query": "G015",
+      "doc": "DOC-036",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G015",
+      "doc": "DOC-037",
+      "baseline": 28,
+      "x3a": 28,
+      "x3b": 38,
+      "x3c": 38
+    },
+    {
+      "query": "G016",
+      "doc": "DOC-094",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G017",
+      "doc": "DOC-036",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G017",
+      "doc": "DOC-037",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G018",
+      "doc": "DOC-056",
+      "baseline": 5,
+      "x3a": 5,
+      "x3b": 5,
+      "x3c": 5
+    },
+    {
+      "query": "G018",
+      "doc": "DOC-058",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G019",
+      "doc": "DOC-021",
+      "baseline": 22,
+      "x3a": 22,
+      "x3b": 22,
+      "x3c": 22
+    },
+    {
+      "query": "G019",
+      "doc": "DOC-023",
+      "baseline": 3,
+      "x3a": 3,
+      "x3b": 3,
+      "x3c": 3
+    },
+    {
+      "query": "G019",
+      "doc": "DOC-036",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G020",
+      "doc": "DOC-021",
+      "baseline": 25,
+      "x3a": 25,
+      "x3b": 25,
+      "x3c": 25
+    },
+    {
+      "query": "G020",
+      "doc": "DOC-023",
+      "baseline": 37,
+      "x3a": 37,
+      "x3b": 37,
+      "x3c": 37
+    },
+    {
+      "query": "G020",
+      "doc": "DOC-036",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G020",
+      "doc": "DOC-037",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G020",
+      "doc": "DOC-056",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G020",
+      "doc": "DOC-057",
+      "baseline": null,
+      "x3a": null,
+      "x3b": null,
+      "x3c": null
+    },
+    {
+      "query": "G020",
+      "doc": "DOC-058",
+      "baseline": 35,
+      "x3a": 35,
+      "x3b": 35,
+      "x3c": 35
+    },
+    {
+      "query": "G021",
+      "doc": "DOC-022",
+      "baseline": 23,
+      "x3a": 23,
+      "x3b": 23,
+      "x3c": 23
+    },
+    {
+      "query": "G021",
+      "doc": "DOC-072",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G021",
+      "doc": "DOC-094",
+      "baseline": 11,
+      "x3a": 11,
+      "x3b": 11,
+      "x3c": 11
+    },
+    {
+      "query": "G022",
+      "doc": "DOC-071",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G022",
+      "doc": "DOC-072",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G022",
+      "doc": "DOC-091",
+      "baseline": 21,
+      "x3a": 21,
+      "x3b": 21,
+      "x3c": 21
+    },
+    {
+      "query": "G023",
+      "doc": "DOC-021",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G023",
+      "doc": "DOC-094",
+      "baseline": 42,
+      "x3a": 42,
+      "x3b": 42,
+      "x3c": 42
+    },
+    {
+      "query": "G024",
+      "doc": "DOC-021",
+      "baseline": 8,
+      "x3a": 8,
+      "x3b": 8,
+      "x3c": 8
+    },
+    {
+      "query": "G024",
+      "doc": "DOC-023",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G024",
+      "doc": "DOC-100",
+      "baseline": 21,
+      "x3a": 21,
+      "x3b": 21,
+      "x3c": 21
+    },
+    {
+      "query": "G025",
+      "doc": "DOC-003",
+      "baseline": 7,
+      "x3a": 7,
+      "x3b": 7,
+      "x3c": 7
+    },
+    {
+      "query": "G025",
+      "doc": "DOC-036",
+      "baseline": 34,
+      "x3a": 34,
+      "x3b": 34,
+      "x3c": 34
+    },
+    {
+      "query": "G025",
+      "doc": "DOC-037",
+      "baseline": 5,
+      "x3a": 5,
+      "x3b": 5,
+      "x3c": 5
+    },
+    {
+      "query": "G026",
+      "doc": "DOC-021",
+      "baseline": 4,
+      "x3a": 4,
+      "x3b": 12,
+      "x3c": 12
+    },
+    {
+      "query": "G026",
+      "doc": "DOC-023",
+      "baseline": 35,
+      "x3a": 35,
+      "x3b": 37,
+      "x3c": 37
+    },
+    {
+      "query": "G026",
+      "doc": "DOC-056",
+      "baseline": 15,
+      "x3a": 15,
+      "x3b": 11,
+      "x3c": 11
+    },
+    {
+      "query": "G026",
+      "doc": "DOC-057",
+      "baseline": 5,
+      "x3a": 5,
+      "x3b": 4,
+      "x3c": 4
+    },
+    {
+      "query": "G026",
+      "doc": "DOC-058",
+      "baseline": 6,
+      "x3a": 6,
+      "x3b": 6,
+      "x3c": 6
+    },
+    {
+      "query": "G026",
+      "doc": "DOC-100",
+      "baseline": 22,
+      "x3a": 22,
+      "x3b": 23,
+      "x3c": 23
+    },
+    {
+      "query": "G027",
+      "doc": "DOC-072",
+      "baseline": 10,
+      "x3a": 10,
+      "x3b": 7,
+      "x3c": 7
+    },
+    {
+      "query": "G027",
+      "doc": "DOC-073",
+      "baseline": 6,
+      "x3a": 6,
+      "x3b": 5,
+      "x3c": 5
+    },
+    {
+      "query": "G027",
+      "doc": "DOC-077",
+      "baseline": 36,
+      "x3a": 36,
+      "x3b": 21,
+      "x3c": 21
+    },
+    {
+      "query": "G028",
+      "doc": "DOC-006",
+      "baseline": 2,
+      "x3a": 2,
+      "x3b": 2,
+      "x3c": 2
+    },
+    {
+      "query": "G028",
+      "doc": "DOC-073",
+      "baseline": 5,
+      "x3a": 5,
+      "x3b": 5,
+      "x3c": 5
+    },
+    {
+      "query": "G028",
+      "doc": "DOC-077",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    },
+    {
+      "query": "G029",
+      "doc": "DOC-036",
+      "baseline": 34,
+      "x3a": 34,
+      "x3b": 14,
+      "x3c": 14
+    },
+    {
+      "query": "G030",
+      "doc": "DOC-058",
+      "baseline": 1,
+      "x3a": 1,
+      "x3b": 1,
+      "x3c": 1
+    }
+  ],
+  "per_query": {
+    "baseline": {
+      "G001": {
+        "top10": [
+          "DOC-021",
+          "DOC-028",
+          "DOC-077",
+          "DOC-025",
+          "DOC-085",
+          "DOC-031",
+          "DOC-054",
+          "DOC-027",
+          "DOC-071",
+          "DOC-099"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G002": {
+        "top10": [
+          "DOC-021",
+          "DOC-023",
+          "DOC-029",
+          "DOC-068",
+          "DOC-022",
+          "DOC-040",
+          "DOC-096",
+          "DOC-033",
+          "DOC-034",
+          "DOC-066"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G003": {
+        "top10": [
+          "DOC-037",
+          "DOC-036",
+          "DOC-046",
+          "DOC-039",
+          "DOC-054",
+          "DOC-043",
+          "DOC-055",
+          "DOC-041",
+          "DOC-042",
+          "DOC-040"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G004": {
+        "top10": [
+          "DOC-003",
+          "DOC-079",
+          "DOC-042",
+          "DOC-051",
+          "DOC-036",
+          "DOC-016",
+          "DOC-029",
+          "DOC-046",
+          "DOC-096",
+          "DOC-009"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G005": {
+        "top10": [
+          "DOC-057",
+          "DOC-058",
+          "DOC-062",
+          "DOC-064",
+          "DOC-056",
+          "DOC-070",
+          "DOC-061",
+          "DOC-060",
+          "DOC-067",
+          "DOC-068"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G006": {
+        "top10": [
+          "DOC-061",
+          "DOC-057",
+          "DOC-058",
+          "DOC-004",
+          "DOC-066",
+          "DOC-068",
+          "DOC-070",
+          "DOC-030",
+          "DOC-015",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G007": {
+        "top10": [
+          "DOC-064",
+          "DOC-030",
+          "DOC-068",
+          "DOC-060",
+          "DOC-056",
+          "DOC-057",
+          "DOC-004",
+          "DOC-061",
+          "DOC-062",
+          "DOC-070"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G008": {
+        "top10": [
+          "DOC-072",
+          "DOC-078",
+          "DOC-080",
+          "DOC-074",
+          "DOC-075",
+          "DOC-073",
+          "DOC-085",
+          "DOC-071",
+          "DOC-103",
+          "DOC-031"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.125,
+        "ndcg@10": 0.31546487678572877,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G009": {
+        "top10": [
+          "DOC-072",
+          "DOC-071",
+          "DOC-074",
+          "DOC-005",
+          "DOC-077",
+          "DOC-080",
+          "DOC-075",
+          "DOC-078",
+          "DOC-086",
+          "DOC-083"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 2,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 2,
+        "candidate_recall": 1.0
+      },
+      "G010": {
+        "top10": [
+          "DOC-104",
+          "DOC-013",
+          "DOC-080",
+          "DOC-071",
+          "DOC-072",
+          "DOC-054",
+          "DOC-042",
+          "DOC-091",
+          "DOC-039",
+          "DOC-008"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.2640681225725909,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.45749452618986164,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G011": {
+        "top10": [
+          "DOC-002",
+          "DOC-028",
+          "DOC-022",
+          "DOC-033",
+          "DOC-032",
+          "DOC-021",
+          "DOC-094",
+          "DOC-024",
+          "DOC-105",
+          "DOC-023"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.14285714285714285,
+        "ndcg@10": 0.2920782154400332,
+        "hn@10": 1,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G012": {
+        "top10": [
+          "DOC-006",
+          "DOC-088",
+          "DOC-101",
+          "DOC-103",
+          "DOC-073",
+          "DOC-102",
+          "DOC-072",
+          "DOC-074",
+          "DOC-075",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.8503449055347546,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8503449055347546,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G013": {
+        "top10": [
+          "DOC-077",
+          "DOC-071",
+          "DOC-073",
+          "DOC-075",
+          "DOC-031",
+          "DOC-088",
+          "DOC-072",
+          "DOC-074",
+          "DOC-080",
+          "DOC-078"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9197207891481876,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9197207891481876,
+        "hn@10": 2,
+        "candidate_recall": 1.0
+      },
+      "G014": {
+        "top10": [
+          "DOC-022",
+          "DOC-029",
+          "DOC-072",
+          "DOC-074",
+          "DOC-021",
+          "DOC-075",
+          "DOC-080",
+          "DOC-076",
+          "DOC-026",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G015": {
+        "top10": [
+          "DOC-022",
+          "DOC-021",
+          "DOC-001",
+          "DOC-023",
+          "DOC-027",
+          "DOC-024",
+          "DOC-028",
+          "DOC-032",
+          "DOC-031",
+          "DOC-002"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.4144299250118475,
+        "hn@5": 0,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.4144299250118475,
+        "hn@10": 0,
+        "candidate_recall": 0.75
+      },
+      "G016": {
+        "top10": [
+          "DOC-028",
+          "DOC-094",
+          "DOC-021",
+          "DOC-077",
+          "DOC-104",
+          "DOC-071",
+          "DOC-022",
+          "DOC-056",
+          "DOC-085",
+          "DOC-054"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G017": {
+        "top10": [
+          "DOC-022",
+          "DOC-032",
+          "DOC-030",
+          "DOC-028",
+          "DOC-002",
+          "DOC-033",
+          "DOC-031",
+          "DOC-029",
+          "DOC-003",
+          "DOC-027"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.0
+      },
+      "G018": {
+        "top10": [
+          "DOC-058",
+          "DOC-060",
+          "DOC-097",
+          "DOC-004",
+          "DOC-056",
+          "DOC-070",
+          "DOC-062",
+          "DOC-064",
+          "DOC-068",
+          "DOC-103"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.8503449055347546,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8503449055347546,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G019": {
+        "top10": [
+          "DOC-001",
+          "DOC-088",
+          "DOC-023",
+          "DOC-060",
+          "DOC-022",
+          "DOC-008",
+          "DOC-010",
+          "DOC-033",
+          "DOC-014",
+          "DOC-029"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.3333333333333333,
+        "ndcg@5": 0.23463936301137822,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.23463936301137822,
+        "hn@10": 0,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G020": {
+        "top10": [
+          "DOC-018",
+          "DOC-016",
+          "DOC-008",
+          "DOC-015",
+          "DOC-010",
+          "DOC-060",
+          "DOC-088",
+          "DOC-011",
+          "DOC-068",
+          "DOC-014"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.42857142857142855
+      },
+      "G021": {
+        "top10": [
+          "DOC-072",
+          "DOC-002",
+          "DOC-021",
+          "DOC-028",
+          "DOC-071",
+          "DOC-104",
+          "DOC-027",
+          "DOC-054",
+          "DOC-077",
+          "DOC-091"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.46927872602275644,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G022": {
+        "top10": [
+          "DOC-071",
+          "DOC-072",
+          "DOC-104",
+          "DOC-073",
+          "DOC-008",
+          "DOC-005",
+          "DOC-074",
+          "DOC-077",
+          "DOC-080",
+          "DOC-013"
+        ],
+        "recall@5": 0.6666666666666666,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.7653606369886217,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.7653606369886217,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G023": {
+        "top10": [
+          "DOC-027",
+          "DOC-021",
+          "DOC-022",
+          "DOC-044",
+          "DOC-037",
+          "DOC-045",
+          "DOC-028",
+          "DOC-060",
+          "DOC-036",
+          "DOC-023"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 1,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G024": {
+        "top10": [
+          "DOC-023",
+          "DOC-001",
+          "DOC-071",
+          "DOC-002",
+          "DOC-027",
+          "DOC-034",
+          "DOC-085",
+          "DOC-021",
+          "DOC-078",
+          "DOC-030"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.617319681505689,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G025": {
+        "top10": [
+          "DOC-042",
+          "DOC-014",
+          "DOC-007",
+          "DOC-018",
+          "DOC-037",
+          "DOC-029",
+          "DOC-003",
+          "DOC-006",
+          "DOC-032",
+          "DOC-058"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.18154179253735267,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3379680345449381,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G026": {
+        "top10": [
+          "DOC-064",
+          "DOC-062",
+          "DOC-068",
+          "DOC-021",
+          "DOC-057",
+          "DOC-058",
+          "DOC-030",
+          "DOC-097",
+          "DOC-070",
+          "DOC-061"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.27727342735504823,
+        "hn@5": 0,
+        "recall@10": 0.5,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.35517551357284516,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G027": {
+        "top10": [
+          "DOC-005",
+          "DOC-074",
+          "DOC-079",
+          "DOC-080",
+          "DOC-006",
+          "DOC-073",
+          "DOC-101",
+          "DOC-088",
+          "DOC-078",
+          "DOC-072"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.16666666666666666,
+        "ndcg@10": 0.30281242839865,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G028": {
+        "top10": [
+          "DOC-077",
+          "DOC-006",
+          "DOC-102",
+          "DOC-088",
+          "DOC-073",
+          "DOC-101",
+          "DOC-103",
+          "DOC-078",
+          "DOC-074",
+          "DOC-072"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9469024295259745,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9469024295259745,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G029": {
+        "top10": [
+          "DOC-085",
+          "DOC-094",
+          "DOC-028",
+          "DOC-019",
+          "DOC-099",
+          "DOC-027",
+          "DOC-025",
+          "DOC-021",
+          "DOC-029",
+          "DOC-072"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 1,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G030": {
+        "top10": [
+          "DOC-058",
+          "DOC-091",
+          "DOC-063",
+          "DOC-078",
+          "DOC-080",
+          "DOC-057",
+          "DOC-099",
+          "DOC-083",
+          "DOC-079",
+          "DOC-075"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      }
+    },
+    "x3a": {
+      "G001": {
+        "top10": [
+          "DOC-021",
+          "DOC-028",
+          "DOC-077",
+          "DOC-025",
+          "DOC-085",
+          "DOC-031",
+          "DOC-054",
+          "DOC-027",
+          "DOC-071",
+          "DOC-099"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G002": {
+        "top10": [
+          "DOC-021",
+          "DOC-023",
+          "DOC-029",
+          "DOC-068",
+          "DOC-022",
+          "DOC-040",
+          "DOC-096",
+          "DOC-033",
+          "DOC-034",
+          "DOC-066"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G003": {
+        "top10": [
+          "DOC-037",
+          "DOC-036",
+          "DOC-046",
+          "DOC-039",
+          "DOC-054",
+          "DOC-043",
+          "DOC-055",
+          "DOC-041",
+          "DOC-042",
+          "DOC-040"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G004": {
+        "top10": [
+          "DOC-003",
+          "DOC-079",
+          "DOC-042",
+          "DOC-051",
+          "DOC-036",
+          "DOC-016",
+          "DOC-029",
+          "DOC-046",
+          "DOC-096",
+          "DOC-009"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G005": {
+        "top10": [
+          "DOC-057",
+          "DOC-058",
+          "DOC-062",
+          "DOC-064",
+          "DOC-056",
+          "DOC-070",
+          "DOC-061",
+          "DOC-060",
+          "DOC-067",
+          "DOC-068"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G006": {
+        "top10": [
+          "DOC-061",
+          "DOC-057",
+          "DOC-058",
+          "DOC-004",
+          "DOC-066",
+          "DOC-068",
+          "DOC-070",
+          "DOC-030",
+          "DOC-015",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G007": {
+        "top10": [
+          "DOC-064",
+          "DOC-030",
+          "DOC-068",
+          "DOC-060",
+          "DOC-056",
+          "DOC-057",
+          "DOC-004",
+          "DOC-061",
+          "DOC-062",
+          "DOC-070"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G008": {
+        "top10": [
+          "DOC-071",
+          "DOC-072",
+          "DOC-078",
+          "DOC-080",
+          "DOC-074",
+          "DOC-075",
+          "DOC-073",
+          "DOC-085",
+          "DOC-103",
+          "DOC-031"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G009": {
+        "top10": [
+          "DOC-072",
+          "DOC-071",
+          "DOC-074",
+          "DOC-005",
+          "DOC-077",
+          "DOC-080",
+          "DOC-075",
+          "DOC-078",
+          "DOC-086",
+          "DOC-083"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 2,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 2,
+        "candidate_recall": 1.0
+      },
+      "G010": {
+        "top10": [
+          "DOC-104",
+          "DOC-013",
+          "DOC-080",
+          "DOC-071",
+          "DOC-072",
+          "DOC-054",
+          "DOC-042",
+          "DOC-091",
+          "DOC-039",
+          "DOC-008"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.2640681225725909,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.45749452618986164,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G011": {
+        "top10": [
+          "DOC-002",
+          "DOC-028",
+          "DOC-022",
+          "DOC-033",
+          "DOC-032",
+          "DOC-021",
+          "DOC-094",
+          "DOC-024",
+          "DOC-105",
+          "DOC-023"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.14285714285714285,
+        "ndcg@10": 0.2920782154400332,
+        "hn@10": 1,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G012": {
+        "top10": [
+          "DOC-006",
+          "DOC-088",
+          "DOC-101",
+          "DOC-103",
+          "DOC-073",
+          "DOC-102",
+          "DOC-072",
+          "DOC-074",
+          "DOC-075",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.8503449055347546,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8503449055347546,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G013": {
+        "top10": [
+          "DOC-077",
+          "DOC-073",
+          "DOC-071",
+          "DOC-075",
+          "DOC-031",
+          "DOC-088",
+          "DOC-072",
+          "DOC-074",
+          "DOC-080",
+          "DOC-078"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 2,
+        "candidate_recall": 1.0
+      },
+      "G014": {
+        "top10": [
+          "DOC-022",
+          "DOC-029",
+          "DOC-072",
+          "DOC-074",
+          "DOC-021",
+          "DOC-075",
+          "DOC-080",
+          "DOC-076",
+          "DOC-026",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G015": {
+        "top10": [
+          "DOC-022",
+          "DOC-021",
+          "DOC-001",
+          "DOC-023",
+          "DOC-027",
+          "DOC-024",
+          "DOC-028",
+          "DOC-032",
+          "DOC-031",
+          "DOC-002"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.4144299250118475,
+        "hn@5": 0,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.4144299250118475,
+        "hn@10": 0,
+        "candidate_recall": 0.75
+      },
+      "G016": {
+        "top10": [
+          "DOC-028",
+          "DOC-094",
+          "DOC-021",
+          "DOC-077",
+          "DOC-104",
+          "DOC-071",
+          "DOC-022",
+          "DOC-056",
+          "DOC-085",
+          "DOC-054"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G017": {
+        "top10": [
+          "DOC-022",
+          "DOC-032",
+          "DOC-030",
+          "DOC-028",
+          "DOC-002",
+          "DOC-033",
+          "DOC-031",
+          "DOC-029",
+          "DOC-003",
+          "DOC-027"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.0
+      },
+      "G018": {
+        "top10": [
+          "DOC-058",
+          "DOC-060",
+          "DOC-097",
+          "DOC-004",
+          "DOC-056",
+          "DOC-070",
+          "DOC-062",
+          "DOC-064",
+          "DOC-068",
+          "DOC-103"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.8503449055347546,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.8503449055347546,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G019": {
+        "top10": [
+          "DOC-001",
+          "DOC-088",
+          "DOC-023",
+          "DOC-060",
+          "DOC-022",
+          "DOC-008",
+          "DOC-010",
+          "DOC-033",
+          "DOC-014",
+          "DOC-029"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.3333333333333333,
+        "ndcg@5": 0.23463936301137822,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.23463936301137822,
+        "hn@10": 0,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G020": {
+        "top10": [
+          "DOC-018",
+          "DOC-016",
+          "DOC-008",
+          "DOC-015",
+          "DOC-010",
+          "DOC-060",
+          "DOC-088",
+          "DOC-011",
+          "DOC-068",
+          "DOC-014"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.42857142857142855
+      },
+      "G021": {
+        "top10": [
+          "DOC-072",
+          "DOC-002",
+          "DOC-021",
+          "DOC-028",
+          "DOC-071",
+          "DOC-104",
+          "DOC-027",
+          "DOC-054",
+          "DOC-077",
+          "DOC-091"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.46927872602275644,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G022": {
+        "top10": [
+          "DOC-071",
+          "DOC-072",
+          "DOC-104",
+          "DOC-073",
+          "DOC-008",
+          "DOC-005",
+          "DOC-074",
+          "DOC-077",
+          "DOC-080",
+          "DOC-013"
+        ],
+        "recall@5": 0.6666666666666666,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.7653606369886217,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.7653606369886217,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G023": {
+        "top10": [
+          "DOC-027",
+          "DOC-021",
+          "DOC-022",
+          "DOC-044",
+          "DOC-037",
+          "DOC-045",
+          "DOC-028",
+          "DOC-060",
+          "DOC-036",
+          "DOC-023"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 1,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G024": {
+        "top10": [
+          "DOC-023",
+          "DOC-001",
+          "DOC-071",
+          "DOC-002",
+          "DOC-027",
+          "DOC-034",
+          "DOC-085",
+          "DOC-021",
+          "DOC-078",
+          "DOC-030"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.617319681505689,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G025": {
+        "top10": [
+          "DOC-042",
+          "DOC-014",
+          "DOC-007",
+          "DOC-018",
+          "DOC-037",
+          "DOC-029",
+          "DOC-003",
+          "DOC-006",
+          "DOC-032",
+          "DOC-058"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.18154179253735267,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3379680345449381,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G026": {
+        "top10": [
+          "DOC-064",
+          "DOC-062",
+          "DOC-068",
+          "DOC-021",
+          "DOC-057",
+          "DOC-058",
+          "DOC-030",
+          "DOC-097",
+          "DOC-070",
+          "DOC-061"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.27727342735504823,
+        "hn@5": 0,
+        "recall@10": 0.5,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.35517551357284516,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G027": {
+        "top10": [
+          "DOC-005",
+          "DOC-074",
+          "DOC-079",
+          "DOC-080",
+          "DOC-006",
+          "DOC-073",
+          "DOC-101",
+          "DOC-088",
+          "DOC-078",
+          "DOC-072"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.16666666666666666,
+        "ndcg@10": 0.30281242839865,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G028": {
+        "top10": [
+          "DOC-077",
+          "DOC-006",
+          "DOC-102",
+          "DOC-088",
+          "DOC-073",
+          "DOC-101",
+          "DOC-103",
+          "DOC-078",
+          "DOC-074",
+          "DOC-072"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9469024295259745,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9469024295259745,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G029": {
+        "top10": [
+          "DOC-085",
+          "DOC-094",
+          "DOC-028",
+          "DOC-019",
+          "DOC-099",
+          "DOC-027",
+          "DOC-025",
+          "DOC-021",
+          "DOC-029",
+          "DOC-072"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 1,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G030": {
+        "top10": [
+          "DOC-058",
+          "DOC-091",
+          "DOC-063",
+          "DOC-078",
+          "DOC-080",
+          "DOC-057",
+          "DOC-099",
+          "DOC-083",
+          "DOC-079",
+          "DOC-075"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      }
+    },
+    "x3b": {
+      "G001": {
+        "top10": [
+          "DOC-021",
+          "DOC-028",
+          "DOC-077",
+          "DOC-025",
+          "DOC-085",
+          "DOC-031",
+          "DOC-054",
+          "DOC-027",
+          "DOC-071",
+          "DOC-099"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G002": {
+        "top10": [
+          "DOC-021",
+          "DOC-023",
+          "DOC-029",
+          "DOC-068",
+          "DOC-022",
+          "DOC-040",
+          "DOC-096",
+          "DOC-033",
+          "DOC-034",
+          "DOC-066"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G003": {
+        "top10": [
+          "DOC-037",
+          "DOC-036",
+          "DOC-046",
+          "DOC-039",
+          "DOC-054",
+          "DOC-043",
+          "DOC-055",
+          "DOC-041",
+          "DOC-042",
+          "DOC-040"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G004": {
+        "top10": [
+          "DOC-051",
+          "DOC-042",
+          "DOC-036",
+          "DOC-046",
+          "DOC-041",
+          "DOC-053",
+          "DOC-003",
+          "DOC-079",
+          "DOC-045",
+          "DOC-016"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.3333333333333333,
+        "ndcg@5": 0.5,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.5,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G005": {
+        "top10": [
+          "DOC-057",
+          "DOC-062",
+          "DOC-058",
+          "DOC-064",
+          "DOC-056",
+          "DOC-061",
+          "DOC-070",
+          "DOC-067",
+          "DOC-060",
+          "DOC-068"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9197207891481876,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9197207891481876,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G006": {
+        "top10": [
+          "DOC-061",
+          "DOC-057",
+          "DOC-058",
+          "DOC-004",
+          "DOC-066",
+          "DOC-068",
+          "DOC-070",
+          "DOC-030",
+          "DOC-015",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G007": {
+        "top10": [
+          "DOC-064",
+          "DOC-030",
+          "DOC-068",
+          "DOC-060",
+          "DOC-056",
+          "DOC-057",
+          "DOC-004",
+          "DOC-061",
+          "DOC-062",
+          "DOC-070"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G008": {
+        "top10": [
+          "DOC-072",
+          "DOC-078",
+          "DOC-080",
+          "DOC-074",
+          "DOC-075",
+          "DOC-073",
+          "DOC-085",
+          "DOC-071",
+          "DOC-103",
+          "DOC-031"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.125,
+        "ndcg@10": 0.31546487678572877,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G009": {
+        "top10": [
+          "DOC-072",
+          "DOC-071",
+          "DOC-074",
+          "DOC-080",
+          "DOC-075",
+          "DOC-078",
+          "DOC-086",
+          "DOC-083",
+          "DOC-085",
+          "DOC-082"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G010": {
+        "top10": [
+          "DOC-104",
+          "DOC-013",
+          "DOC-080",
+          "DOC-071",
+          "DOC-072",
+          "DOC-054",
+          "DOC-042",
+          "DOC-091",
+          "DOC-039",
+          "DOC-008"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.2640681225725909,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.45749452618986164,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G011": {
+        "top10": [
+          "DOC-094",
+          "DOC-002",
+          "DOC-028",
+          "DOC-022",
+          "DOC-033",
+          "DOC-032",
+          "DOC-021",
+          "DOC-024",
+          "DOC-105",
+          "DOC-023"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.6049306994552042,
+        "hn@10": 1,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G012": {
+        "top10": [
+          "DOC-101",
+          "DOC-088",
+          "DOC-103",
+          "DOC-102",
+          "DOC-073",
+          "DOC-077",
+          "DOC-006",
+          "DOC-072",
+          "DOC-074",
+          "DOC-075"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.23719771276929622,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.4415801103577823,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G013": {
+        "top10": [
+          "DOC-077",
+          "DOC-073",
+          "DOC-088",
+          "DOC-071",
+          "DOC-101",
+          "DOC-103",
+          "DOC-075",
+          "DOC-102",
+          "DOC-031",
+          "DOC-072"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 2,
+        "candidate_recall": 1.0
+      },
+      "G014": {
+        "top10": [
+          "DOC-022",
+          "DOC-029",
+          "DOC-021",
+          "DOC-026",
+          "DOC-028",
+          "DOC-034",
+          "DOC-030",
+          "DOC-072",
+          "DOC-032",
+          "DOC-024"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G015": {
+        "top10": [
+          "DOC-022",
+          "DOC-021",
+          "DOC-023",
+          "DOC-027",
+          "DOC-024",
+          "DOC-028",
+          "DOC-032",
+          "DOC-031",
+          "DOC-030",
+          "DOC-033"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.44149241373678083,
+        "hn@5": 0,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.44149241373678083,
+        "hn@10": 0,
+        "candidate_recall": 0.75
+      },
+      "G016": {
+        "top10": [
+          "DOC-028",
+          "DOC-094",
+          "DOC-021",
+          "DOC-077",
+          "DOC-104",
+          "DOC-071",
+          "DOC-022",
+          "DOC-056",
+          "DOC-085",
+          "DOC-054"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G017": {
+        "top10": [
+          "DOC-022",
+          "DOC-032",
+          "DOC-030",
+          "DOC-028",
+          "DOC-002",
+          "DOC-033",
+          "DOC-031",
+          "DOC-029",
+          "DOC-003",
+          "DOC-027"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.0
+      },
+      "G018": {
+        "top10": [
+          "DOC-060",
+          "DOC-058",
+          "DOC-070",
+          "DOC-062",
+          "DOC-056",
+          "DOC-097",
+          "DOC-064",
+          "DOC-068",
+          "DOC-067",
+          "DOC-063"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6240505200038379,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6240505200038379,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G019": {
+        "top10": [
+          "DOC-001",
+          "DOC-088",
+          "DOC-023",
+          "DOC-060",
+          "DOC-022",
+          "DOC-008",
+          "DOC-010",
+          "DOC-033",
+          "DOC-014",
+          "DOC-029"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.3333333333333333,
+        "ndcg@5": 0.23463936301137822,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.23463936301137822,
+        "hn@10": 0,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G020": {
+        "top10": [
+          "DOC-018",
+          "DOC-016",
+          "DOC-008",
+          "DOC-015",
+          "DOC-010",
+          "DOC-060",
+          "DOC-088",
+          "DOC-011",
+          "DOC-068",
+          "DOC-014"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.42857142857142855
+      },
+      "G021": {
+        "top10": [
+          "DOC-072",
+          "DOC-002",
+          "DOC-021",
+          "DOC-028",
+          "DOC-071",
+          "DOC-104",
+          "DOC-027",
+          "DOC-054",
+          "DOC-077",
+          "DOC-091"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.46927872602275644,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G022": {
+        "top10": [
+          "DOC-071",
+          "DOC-072",
+          "DOC-104",
+          "DOC-073",
+          "DOC-008",
+          "DOC-005",
+          "DOC-074",
+          "DOC-077",
+          "DOC-080",
+          "DOC-013"
+        ],
+        "recall@5": 0.6666666666666666,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.7653606369886217,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.7653606369886217,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G023": {
+        "top10": [
+          "DOC-027",
+          "DOC-021",
+          "DOC-022",
+          "DOC-044",
+          "DOC-037",
+          "DOC-045",
+          "DOC-028",
+          "DOC-060",
+          "DOC-036",
+          "DOC-023"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 1,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G024": {
+        "top10": [
+          "DOC-023",
+          "DOC-001",
+          "DOC-071",
+          "DOC-002",
+          "DOC-027",
+          "DOC-034",
+          "DOC-085",
+          "DOC-021",
+          "DOC-078",
+          "DOC-030"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.617319681505689,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G025": {
+        "top10": [
+          "DOC-042",
+          "DOC-014",
+          "DOC-007",
+          "DOC-018",
+          "DOC-037",
+          "DOC-029",
+          "DOC-003",
+          "DOC-006",
+          "DOC-032",
+          "DOC-058"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.18154179253735267,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3379680345449381,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G026": {
+        "top10": [
+          "DOC-064",
+          "DOC-068",
+          "DOC-062",
+          "DOC-057",
+          "DOC-097",
+          "DOC-058",
+          "DOC-070",
+          "DOC-061",
+          "DOC-060",
+          "DOC-065"
+        ],
+        "recall@5": 0.16666666666666666,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.14606834984270645,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.2381129204348816,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G027": {
+        "top10": [
+          "DOC-074",
+          "DOC-079",
+          "DOC-080",
+          "DOC-101",
+          "DOC-073",
+          "DOC-088",
+          "DOC-072",
+          "DOC-078",
+          "DOC-075",
+          "DOC-085"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.18154179253735267,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3379680345449381,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G028": {
+        "top10": [
+          "DOC-077",
+          "DOC-006",
+          "DOC-102",
+          "DOC-088",
+          "DOC-073",
+          "DOC-101",
+          "DOC-103",
+          "DOC-078",
+          "DOC-074",
+          "DOC-072"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9469024295259745,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9469024295259745,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G029": {
+        "top10": [
+          "DOC-094",
+          "DOC-085",
+          "DOC-028",
+          "DOC-019",
+          "DOC-099",
+          "DOC-027",
+          "DOC-025",
+          "DOC-021",
+          "DOC-029",
+          "DOC-054"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 1,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G030": {
+        "top10": [
+          "DOC-058",
+          "DOC-091",
+          "DOC-063",
+          "DOC-078",
+          "DOC-080",
+          "DOC-057",
+          "DOC-099",
+          "DOC-083",
+          "DOC-079",
+          "DOC-075"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      }
+    },
+    "x3c": {
+      "G001": {
+        "top10": [
+          "DOC-021",
+          "DOC-028",
+          "DOC-077",
+          "DOC-025",
+          "DOC-085",
+          "DOC-031",
+          "DOC-054",
+          "DOC-027",
+          "DOC-071",
+          "DOC-099"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G002": {
+        "top10": [
+          "DOC-021",
+          "DOC-023",
+          "DOC-029",
+          "DOC-068",
+          "DOC-022",
+          "DOC-040",
+          "DOC-096",
+          "DOC-033",
+          "DOC-034",
+          "DOC-066"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G003": {
+        "top10": [
+          "DOC-037",
+          "DOC-036",
+          "DOC-046",
+          "DOC-039",
+          "DOC-054",
+          "DOC-043",
+          "DOC-055",
+          "DOC-041",
+          "DOC-042",
+          "DOC-040"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G004": {
+        "top10": [
+          "DOC-051",
+          "DOC-042",
+          "DOC-036",
+          "DOC-046",
+          "DOC-041",
+          "DOC-053",
+          "DOC-003",
+          "DOC-079",
+          "DOC-045",
+          "DOC-016"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.3333333333333333,
+        "ndcg@5": 0.5,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.5,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G005": {
+        "top10": [
+          "DOC-057",
+          "DOC-062",
+          "DOC-058",
+          "DOC-064",
+          "DOC-056",
+          "DOC-061",
+          "DOC-070",
+          "DOC-067",
+          "DOC-060",
+          "DOC-068"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9197207891481876,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9197207891481876,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G006": {
+        "top10": [
+          "DOC-061",
+          "DOC-057",
+          "DOC-058",
+          "DOC-004",
+          "DOC-066",
+          "DOC-068",
+          "DOC-070",
+          "DOC-030",
+          "DOC-015",
+          "DOC-084"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G007": {
+        "top10": [
+          "DOC-064",
+          "DOC-030",
+          "DOC-068",
+          "DOC-060",
+          "DOC-056",
+          "DOC-057",
+          "DOC-004",
+          "DOC-061",
+          "DOC-062",
+          "DOC-070"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G008": {
+        "top10": [
+          "DOC-071",
+          "DOC-072",
+          "DOC-078",
+          "DOC-080",
+          "DOC-074",
+          "DOC-075",
+          "DOC-073",
+          "DOC-085",
+          "DOC-103",
+          "DOC-031"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G009": {
+        "top10": [
+          "DOC-072",
+          "DOC-071",
+          "DOC-074",
+          "DOC-080",
+          "DOC-075",
+          "DOC-078",
+          "DOC-086",
+          "DOC-083",
+          "DOC-085",
+          "DOC-082"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G010": {
+        "top10": [
+          "DOC-104",
+          "DOC-013",
+          "DOC-080",
+          "DOC-071",
+          "DOC-072",
+          "DOC-054",
+          "DOC-042",
+          "DOC-091",
+          "DOC-039",
+          "DOC-008"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.2640681225725909,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.45749452618986164,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G011": {
+        "top10": [
+          "DOC-094",
+          "DOC-002",
+          "DOC-028",
+          "DOC-022",
+          "DOC-033",
+          "DOC-032",
+          "DOC-021",
+          "DOC-024",
+          "DOC-105",
+          "DOC-023"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.6049306994552042,
+        "hn@10": 1,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G012": {
+        "top10": [
+          "DOC-101",
+          "DOC-088",
+          "DOC-103",
+          "DOC-102",
+          "DOC-073",
+          "DOC-077",
+          "DOC-006",
+          "DOC-072",
+          "DOC-074",
+          "DOC-075"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.23719771276929622,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.4415801103577823,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G013": {
+        "top10": [
+          "DOC-077",
+          "DOC-073",
+          "DOC-088",
+          "DOC-071",
+          "DOC-101",
+          "DOC-103",
+          "DOC-075",
+          "DOC-102",
+          "DOC-031",
+          "DOC-072"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 2,
+        "candidate_recall": 1.0
+      },
+      "G014": {
+        "top10": [
+          "DOC-022",
+          "DOC-029",
+          "DOC-021",
+          "DOC-026",
+          "DOC-028",
+          "DOC-034",
+          "DOC-030",
+          "DOC-072",
+          "DOC-032",
+          "DOC-024"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G015": {
+        "top10": [
+          "DOC-022",
+          "DOC-021",
+          "DOC-023",
+          "DOC-027",
+          "DOC-024",
+          "DOC-028",
+          "DOC-032",
+          "DOC-031",
+          "DOC-030",
+          "DOC-033"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.44149241373678083,
+        "hn@5": 0,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.44149241373678083,
+        "hn@10": 0,
+        "candidate_recall": 0.75
+      },
+      "G016": {
+        "top10": [
+          "DOC-028",
+          "DOC-094",
+          "DOC-021",
+          "DOC-077",
+          "DOC-104",
+          "DOC-071",
+          "DOC-022",
+          "DOC-056",
+          "DOC-085",
+          "DOC-054"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309297535714575,
+        "hn@5": 1,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6309297535714575,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G017": {
+        "top10": [
+          "DOC-022",
+          "DOC-032",
+          "DOC-030",
+          "DOC-028",
+          "DOC-002",
+          "DOC-033",
+          "DOC-031",
+          "DOC-029",
+          "DOC-003",
+          "DOC-027"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.0
+      },
+      "G018": {
+        "top10": [
+          "DOC-060",
+          "DOC-058",
+          "DOC-070",
+          "DOC-062",
+          "DOC-056",
+          "DOC-097",
+          "DOC-064",
+          "DOC-068",
+          "DOC-067",
+          "DOC-063"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6240505200038379,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.6240505200038379,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G019": {
+        "top10": [
+          "DOC-001",
+          "DOC-088",
+          "DOC-023",
+          "DOC-060",
+          "DOC-022",
+          "DOC-008",
+          "DOC-010",
+          "DOC-033",
+          "DOC-014",
+          "DOC-029"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.3333333333333333,
+        "ndcg@5": 0.23463936301137822,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 0.3333333333333333,
+        "ndcg@10": 0.23463936301137822,
+        "hn@10": 0,
+        "candidate_recall": 0.6666666666666666
+      },
+      "G020": {
+        "top10": [
+          "DOC-018",
+          "DOC-016",
+          "DOC-008",
+          "DOC-015",
+          "DOC-010",
+          "DOC-060",
+          "DOC-088",
+          "DOC-011",
+          "DOC-068",
+          "DOC-014"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 0,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 0,
+        "candidate_recall": 0.42857142857142855
+      },
+      "G021": {
+        "top10": [
+          "DOC-072",
+          "DOC-002",
+          "DOC-021",
+          "DOC-028",
+          "DOC-071",
+          "DOC-104",
+          "DOC-027",
+          "DOC-054",
+          "DOC-077",
+          "DOC-091"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.46927872602275644,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G022": {
+        "top10": [
+          "DOC-071",
+          "DOC-072",
+          "DOC-104",
+          "DOC-073",
+          "DOC-008",
+          "DOC-005",
+          "DOC-074",
+          "DOC-077",
+          "DOC-080",
+          "DOC-013"
+        ],
+        "recall@5": 0.6666666666666666,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.7653606369886217,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.7653606369886217,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G023": {
+        "top10": [
+          "DOC-027",
+          "DOC-021",
+          "DOC-022",
+          "DOC-044",
+          "DOC-037",
+          "DOC-045",
+          "DOC-028",
+          "DOC-060",
+          "DOC-036",
+          "DOC-023"
+        ],
+        "recall@5": 0.5,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.38685280723454163,
+        "hn@5": 1,
+        "recall@10": 0.5,
+        "mrr@10": 0.5,
+        "ndcg@10": 0.38685280723454163,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G024": {
+        "top10": [
+          "DOC-023",
+          "DOC-001",
+          "DOC-071",
+          "DOC-002",
+          "DOC-027",
+          "DOC-034",
+          "DOC-085",
+          "DOC-021",
+          "DOC-078",
+          "DOC-030"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.46927872602275644,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.617319681505689,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G025": {
+        "top10": [
+          "DOC-042",
+          "DOC-014",
+          "DOC-007",
+          "DOC-018",
+          "DOC-037",
+          "DOC-029",
+          "DOC-003",
+          "DOC-006",
+          "DOC-032",
+          "DOC-058"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.18154179253735267,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3379680345449381,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G026": {
+        "top10": [
+          "DOC-064",
+          "DOC-068",
+          "DOC-062",
+          "DOC-057",
+          "DOC-097",
+          "DOC-058",
+          "DOC-070",
+          "DOC-061",
+          "DOC-060",
+          "DOC-065"
+        ],
+        "recall@5": 0.16666666666666666,
+        "mrr@5": 0.25,
+        "ndcg@5": 0.14606834984270645,
+        "hn@5": 0,
+        "recall@10": 0.3333333333333333,
+        "mrr@10": 0.25,
+        "ndcg@10": 0.2381129204348816,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G027": {
+        "top10": [
+          "DOC-074",
+          "DOC-079",
+          "DOC-080",
+          "DOC-101",
+          "DOC-073",
+          "DOC-088",
+          "DOC-072",
+          "DOC-078",
+          "DOC-075",
+          "DOC-085"
+        ],
+        "recall@5": 0.3333333333333333,
+        "mrr@5": 0.2,
+        "ndcg@5": 0.18154179253735267,
+        "hn@5": 0,
+        "recall@10": 0.6666666666666666,
+        "mrr@10": 0.2,
+        "ndcg@10": 0.3379680345449381,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G028": {
+        "top10": [
+          "DOC-077",
+          "DOC-006",
+          "DOC-102",
+          "DOC-088",
+          "DOC-073",
+          "DOC-101",
+          "DOC-103",
+          "DOC-078",
+          "DOC-074",
+          "DOC-072"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9469024295259745,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 0.9469024295259745,
+        "hn@10": 0,
+        "candidate_recall": 1.0
+      },
+      "G029": {
+        "top10": [
+          "DOC-094",
+          "DOC-085",
+          "DOC-028",
+          "DOC-019",
+          "DOC-099",
+          "DOC-027",
+          "DOC-025",
+          "DOC-021",
+          "DOC-029",
+          "DOC-054"
+        ],
+        "recall@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0,
+        "hn@5": 1,
+        "recall@10": 0.0,
+        "mrr@10": 0.0,
+        "ndcg@10": 0.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      },
+      "G030": {
+        "top10": [
+          "DOC-058",
+          "DOC-091",
+          "DOC-063",
+          "DOC-078",
+          "DOC-080",
+          "DOC-057",
+          "DOC-099",
+          "DOC-083",
+          "DOC-079",
+          "DOC-075"
+        ],
+        "recall@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0,
+        "hn@5": 0,
+        "recall@10": 1.0,
+        "mrr@10": 1.0,
+        "ndcg@10": 1.0,
+        "hn@10": 1,
+        "candidate_recall": 1.0
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+ "conditions": {
+  "baseline": {
+   "depth": 50,
+   "index": "stored"
+  },
+  "x4a": {
+   "depth": 100,
+   "index": "stored"
+  },
+  "x5a": {
+   "depth": 100,
+   "index": "x5a"
+  },
+  "x5b": {
+   "depth": 100,
+   "index": "x5b"
+  }
+ },
+ "config_version": "x5-config-v2",
+ "control": {
+  "sample": 100,
+  "seed": 0
+ },
+ "depth_unit": "chunks",
+ "embedding": "rag_step1.BgeM3 PINNED_REVISION, cpu, batch 8, max_tokens 8192, normalize, float32",
+ "excluded": [
+  "Gold labels",
+  "workbook evaluation columns",
+  "approval_status",
+  "version",
+  "dates",
+  "evidence_type_code",
+  "Action Item evidence_type_codes",
+  "LLM context",
+  "CODE_HINTS changes"
+ ],
+ "known_limitation": "DOC-092 #7 / DOC-095 #7 residual hint phrase; data unchanged",
+ "rrf_k": 60,
+ "supersedes": "storage/rag/x5/config.json (x5a-meta-context-v1; different definition, kept, unused)",
+ "templates": {
+  "x5a": "[Document Context]\nDocument Number: <document_number>\nTitle: <title>\nDocument Type: <document_type>\n\n[Original Chunk]\n<index_text>",
+  "x5b": "[Document Context]\nDocument Number: <document_number>\nTitle: <title>\nDocument Type: <document_type>\nSection: <section_path>\n\n[Original Chunk]\n<index_text>"
+ },
+ "weights": "equal",
+ "xlsx_verified_fields": {
+  "document_number": "문서번호",
+  "document_type": "문서유형",
+  "title": "문서명"
+ }
+}

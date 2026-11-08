@@ -1,0 +1,19 @@
+{
+ "candidates": "X4-a full union (BM25/dense top-100 chunks, RRF k=60)",
+ "concurrency": 5,
+ "error_policy": "1 retry, then ERROR keeps RRF position",
+ "gold_in_prompt": false,
+ "max_completion_tokens": 400,
+ "model": "gpt-4o-mini-2024-07-18",
+ "n_queries": 3,
+ "prompt_version": "x7-pointwise-v1",
+ "quote_match": "all whitespace removed (official) + collapsed whitespace (reported)",
+ "rules_version": "x7-rules-v1",
+ "schema_sha256": "e0998428610b13b43ee5981f6aa951efb44243e037ae0ab21187b13f0dec4fe2",
+ "seed": 0,
+ "system_prompt_sha256": "03c50f47018fbaaa51d0a25a9d077a286eaeb9197c52efd229fecdacc2f82791",
+ "temperature": 0,
+ "tie_break": "RRF rank",
+ "user_template_sha256": "e89f02e698bc267349556dd7b2fcc733da192bc90b16de27ac0e18f35a5eb767",
+ "x6_profile_in_prompt": false
+}

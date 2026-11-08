@@ -1,0 +1,22 @@
+{
+ "applies_to": "BM25 query only",
+ "clause_boundary": "[,.?!;]",
+ "dense": "original query embedding",
+ "depth_chunks": 100,
+ "evaluation": "Dev24 gold-overlay.json, neutral removed before scoring",
+ "excluded_part": "clause start .. marker",
+ "markers": [
+  "제외하고",
+  "제외한",
+  "아니라",
+  "아닌",
+  "말고",
+  "빼고"
+ ],
+ "protected": [
+  "IDENTIFIER tokens in A",
+  "tokens also in B"
+ ],
+ "rrf_k": 60,
+ "version": "x8b-negation-v1"
+}

@@ -1,0 +1,194 @@
+{
+ "depth": 50,
+ "dropped_ambiguous": {
+  "원자료": [
+   "STABILITY",
+   "VALIDATION"
+  ]
+ },
+ "fusion": "document RRF over each list's document ranks; ties by (best rank in any list, chunk position)",
+ "identifier_rule": "normalise = upper; [\\s_.-]+ -> '-'; strip '-'; full-string equality with document_number",
+ "rrf_k": 60,
+ "rule_version": "x3-rules-v1",
+ "source_code_hints": {
+  "CALIBRATION": "장비 교정·적합성 기록",
+  "CAPA": "시정·예방조치 기록과 효과성 확인",
+  "CHANGE_CONTROL": "변경 요청서, 변경 승인 기록, 변경 영향평가",
+  "COA": "원자재 시험성적서(CoA)",
+  "DEVIATION": "일탈 보고서, 조사·원인분석 기록",
+  "MBR": "제조기록서(배치 기록), 칭량·불출·포장 정산 기록",
+  "QI": "품질 개선(QI) 계획",
+  "SOP": "표준작업절차서",
+  "STABILITY": "안정성 시험 계획·결과·원자료",
+  "TRAINING": "교육훈련 기록",
+  "VALIDATION": "밸리데이션 계획서(Protocol)·보고서(Report)·원자료"
+ },
+ "source_display_names": {
+  "CALIBRATION": "교정 기록",
+  "CAPA": "CAPA",
+  "CHANGE_CONTROL": "변경관리",
+  "COA": "CoA",
+  "DEVIATION": "Deviation",
+  "MBR": "MBR",
+  "OTHER": "기타",
+  "QI": "QI",
+  "SOP": "SOP",
+  "STABILITY": "Stability",
+  "TRAINING": "교육 기록",
+  "VALIDATION": "Validation"
+ },
+ "term_sources": {
+  "capa": [
+   "CAPA"
+  ],
+  "coa": [
+   "CoA"
+  ],
+  "deviation": [
+   "Deviation"
+  ],
+  "mbr": [
+   "MBR"
+  ],
+  "protocol": [
+   "Protocol"
+  ],
+  "qi": [
+   "QI"
+  ],
+  "report": [
+   "Report"
+  ],
+  "sop": [
+   "SOP"
+  ],
+  "stability": [
+   "Stability"
+  ],
+  "validation": [
+   "Validation"
+  ],
+  "결과": [
+   "결과"
+  ],
+  "교육기록": [
+   "교육 기록"
+  ],
+  "교육훈련기록": [
+   "교육훈련 기록"
+  ],
+  "교정기록": [
+   "교정 기록"
+  ],
+  "배치기록": [
+   "배치 기록"
+  ],
+  "밸리데이션계획서": [
+   "밸리데이션 계획서"
+  ],
+  "변경관리": [
+   "변경관리"
+  ],
+  "변경승인기록": [
+   "변경 승인 기록"
+  ],
+  "변경영향평가": [
+   "변경 영향평가"
+  ],
+  "변경요청서": [
+   "변경 요청서"
+  ],
+  "보고서": [
+   "보고서"
+  ],
+  "불출": [
+   "불출"
+  ],
+  "시정": [
+   "시정"
+  ],
+  "안정성시험계획": [
+   "안정성 시험 계획"
+  ],
+  "예방조치기록과효과성확인": [
+   "예방조치 기록과 효과성 확인"
+  ],
+  "원인분석기록": [
+   "원인분석 기록"
+  ],
+  "원자료": [
+   "원자료"
+  ],
+  "원자재시험성적서": [
+   "원자재 시험성적서"
+  ],
+  "일탈보고서": [
+   "일탈 보고서"
+  ],
+  "장비교정": [
+   "장비 교정"
+  ],
+  "적합성기록": [
+   "적합성 기록"
+  ],
+  "제조기록서": [
+   "제조기록서"
+  ],
+  "조사": [
+   "조사"
+  ],
+  "칭량": [
+   "칭량"
+  ],
+  "포장정산기록": [
+   "포장 정산 기록"
+  ],
+  "표준작업절차서": [
+   "표준작업절차서"
+  ],
+  "품질개선계획": [
+   "품질 개선  계획"
+  ]
+ },
+ "terms": {
+  "capa": "CAPA",
+  "coa": "COA",
+  "deviation": "DEVIATION",
+  "mbr": "MBR",
+  "protocol": "VALIDATION",
+  "qi": "QI",
+  "report": "VALIDATION",
+  "sop": "SOP",
+  "stability": "STABILITY",
+  "validation": "VALIDATION",
+  "결과": "STABILITY",
+  "교육기록": "TRAINING",
+  "교육훈련기록": "TRAINING",
+  "교정기록": "CALIBRATION",
+  "배치기록": "MBR",
+  "밸리데이션계획서": "VALIDATION",
+  "변경관리": "CHANGE_CONTROL",
+  "변경승인기록": "CHANGE_CONTROL",
+  "변경영향평가": "CHANGE_CONTROL",
+  "변경요청서": "CHANGE_CONTROL",
+  "보고서": "VALIDATION",
+  "불출": "MBR",
+  "시정": "CAPA",
+  "안정성시험계획": "STABILITY",
+  "예방조치기록과효과성확인": "CAPA",
+  "원인분석기록": "DEVIATION",
+  "원자재시험성적서": "COA",
+  "일탈보고서": "DEVIATION",
+  "장비교정": "CALIBRATION",
+  "적합성기록": "CALIBRATION",
+  "제조기록서": "MBR",
+  "조사": "DEVIATION",
+  "칭량": "MBR",
+  "포장정산기록": "MBR",
+  "표준작업절차서": "SOP",
+  "품질개선계획": "QI"
+ },
+ "type_list_rank": "documents with matched evidence_type_code inside the scope mask, by best dense chunk score over the whole corpus; ties by chunk position",
+ "type_rule": "EVIDENCE_TYPES display + CODE_HINTS split on parens , · /; key = casefold no-space; len>=2; drop terms mapping to >1 code; substring match on casefold no-space query",
+ "weights": "equal"
+}

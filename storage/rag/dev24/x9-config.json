@@ -1,0 +1,24 @@
+{
+ "arms": [
+  "x4a",
+  "x8c"
+ ],
+ "b_chunks": 3,
+ "batch_size": 16,
+ "dedupe_text": true,
+ "device": "cuda",
+ "dtype": "float32",
+ "evaluation": "Dev24 gold-overlay.json, neutral removed",
+ "max_length": 512,
+ "method": "B",
+ "rerank_top_docs": 20,
+ "reranker": "BAAI/bge-reranker-v2-m3",
+ "reranker_query": "original user query (both arms)",
+ "retrieval_depth_chunks": 100,
+ "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+ "rrf_k": 60,
+ "tail": "RRF order after rank 20",
+ "tf32": false,
+ "ties": "RRF order",
+ "version": "x9-rerank-v1"
+}

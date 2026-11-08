@@ -1,0 +1,19 @@
+{
+ "bm25": "rag_x8b.bm25_tokens (identical to X8-b)",
+ "dense_query": "query minus each (A + marker); clause prefix kept; protected identifiers of A appended",
+ "depth_chunks": 100,
+ "document_embeddings": "unchanged",
+ "evaluation": "Dev24 gold-overlay.json, neutral removed before scoring",
+ "markers": [
+  "제외하고",
+  "제외한",
+  "아니라",
+  "아닌",
+  "말고",
+  "빼고"
+ ],
+ "no_negation": "identical to X4-a",
+ "parsing": "rag_x8b.split_negations (x8b-negation-v1)",
+ "rrf_k": 60,
+ "version": "x8c-negation-dense-v1"
+}

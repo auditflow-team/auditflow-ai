@@ -1,0 +1,450 @@
+{
+ "normalisation_collisions": {},
+ "same_document_number_multiple_docs": {
+  "SOP-QA-021": [
+   "DOC-001",
+   "DOC-002"
+  ]
+ },
+ "prefix_families": {
+  "CHG-2507": [
+   "CHG-2507-RA",
+   "CHG-2507-APP",
+   "CHG-2507-TR",
+   "CHG-2507-ATT",
+   "CHG-2507-SPEC",
+   "CHG-2507-SUP",
+   "CHG-2507-VAL",
+   "CHG-2507-STB",
+   "CHG-2507-DEV",
+   "CHG-2507-PLAN",
+   "CHG-2507-CLOSE",
+   "CHG-2507-DRAFT"
+  ],
+  "VR-0412": [
+   "VR-0412-SIG",
+   "VR-0412-ATT"
+  ],
+  "VP-0412": [
+   "VP-0412-OLD"
+  ],
+  "STB-0107": [
+   "STB-0107-PLAN",
+   "STB-0107-DATA",
+   "STB-0107-DRAFT"
+  ],
+  "DEV-2507-03": [
+   "DEV-2507-03-INV",
+   "DEV-2507-03-CAPA",
+   "DEV-2507-03-DRAFT",
+   "DEV-2507-03-REDACT"
+  ],
+  "MBR-P01-2507": [
+   "MBR-P01-2507-MASTER",
+   "MBR-P01-2507-RM17-DISP",
+   "MBR-P01-2507-PKG"
+  ]
+ },
+ "DEV-2507-03_vs_DEV-2507-03-INV_equal": false,
+ "code_hints_keys_subset_of_evidence_types": true,
+ "db_codes_not_in_code_hints": [
+  "OTHER"
+ ],
+ "db_evidence_type_counts": {
+  "CALIBRATION": 1,
+  "CAPA": 6,
+  "CHANGE_CONTROL": 15,
+  "COA": 2,
+  "DEVIATION": 17,
+  "MBR": 5,
+  "OTHER": 3,
+  "QI": 3,
+  "SOP": 20,
+  "STABILITY": 16,
+  "TRAINING": 1,
+  "VALIDATION": 20
+ },
+ "document_type_to_code_consistent": [],
+ "queries": [
+  {
+   "query_id": "G001",
+   "identifiers": [
+    "CHG-2507"
+   ],
+   "identifier_matches": [
+    "DOC-021"
+   ],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G002",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G003",
+   "identifiers": [
+    "VP-0412"
+   ],
+   "identifier_matches": [
+    "DOC-037"
+   ],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G004",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "VALIDATION"
+   ],
+   "type_docs": 20,
+   "relevant_with_matched_code": [
+    "DOC-036"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-037"
+   ]
+  },
+  {
+   "query_id": "G005",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "STABILITY"
+   ],
+   "type_docs": 16,
+   "relevant_with_matched_code": [
+    "DOC-057",
+    "DOC-058"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-056"
+   ]
+  },
+  {
+   "query_id": "G006",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G007",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G008",
+   "identifiers": [
+    "DEV-2507-03"
+   ],
+   "identifier_matches": [
+    "DOC-071"
+   ],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G009",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "DEVIATION"
+   ],
+   "type_docs": 17,
+   "relevant_with_matched_code": [
+    "DOC-072"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-071"
+   ]
+  },
+  {
+   "query_id": "G010",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G011",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "COA"
+   ],
+   "type_docs": 2,
+   "relevant_with_matched_code": [
+    "DOC-094"
+   ],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G012",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "CAPA"
+   ],
+   "type_docs": 6,
+   "relevant_with_matched_code": [
+    "DOC-073"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-077"
+   ]
+  },
+  {
+   "query_id": "G013",
+   "identifiers": [
+    "CAPA-2507-01",
+    "DEV-2507-03-CAPA"
+   ],
+   "identifier_matches": [
+    "DOC-073",
+    "DOC-077"
+   ],
+   "codes": [
+    "CAPA"
+   ],
+   "type_docs": 6,
+   "relevant_with_matched_code": [
+    "DOC-073",
+    "DOC-077"
+   ],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G014",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "CHANGE_CONTROL"
+   ],
+   "type_docs": 15,
+   "relevant_with_matched_code": [
+    "DOC-022"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-021"
+   ]
+  },
+  {
+   "query_id": "G015",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "CHANGE_CONTROL",
+    "STABILITY"
+   ],
+   "type_docs": 31,
+   "relevant_with_matched_code": [
+    "DOC-021",
+    "DOC-023"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-056"
+   ]
+  },
+  {
+   "query_id": "G016",
+   "identifiers": [
+    "L-2507",
+    "P-01"
+   ],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G017",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "STABILITY"
+   ],
+   "type_docs": 16,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": [
+    "DOC-057",
+    "DOC-058"
+   ]
+  },
+  {
+   "query_id": "G018",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "STABILITY"
+   ],
+   "type_docs": 16,
+   "relevant_with_matched_code": [
+    "DOC-056",
+    "DOC-058"
+   ],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G019",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G020",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G021",
+   "identifiers": [
+    "RM-17"
+   ],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G022",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G023",
+   "identifiers": [
+    "RM17-SPEC"
+   ],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G024",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G025",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G026",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "STABILITY"
+   ],
+   "type_docs": 16,
+   "relevant_with_matched_code": [
+    "DOC-056",
+    "DOC-057",
+    "DOC-058"
+   ],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G027",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "CAPA",
+    "DEVIATION",
+    "STABILITY"
+   ],
+   "type_docs": 39,
+   "relevant_with_matched_code": [
+    "DOC-072",
+    "DOC-073",
+    "DOC-077"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-071"
+   ]
+  },
+  {
+   "query_id": "G028",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  },
+  {
+   "query_id": "G029",
+   "identifiers": [],
+   "identifier_matches": [],
+   "codes": [
+    "COA",
+    "STABILITY",
+    "VALIDATION"
+   ],
+   "type_docs": 38,
+   "relevant_with_matched_code": [
+    "DOC-036"
+   ],
+   "hard_negatives_with_matched_code": [
+    "DOC-058",
+    "DOC-094"
+   ]
+  },
+  {
+   "query_id": "G030",
+   "identifiers": [
+    "LT-2507-T04"
+   ],
+   "identifier_matches": [],
+   "codes": [],
+   "type_docs": 0,
+   "relevant_with_matched_code": [],
+   "hard_negatives_with_matched_code": []
+  }
+ ]
+}

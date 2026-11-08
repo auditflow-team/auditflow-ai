@@ -1,0 +1,27 @@
+﻿query_id,query,doc_key,label,x4a_bm25_doc_rank,x4a_dense_doc_rank,x4a_rrf_rank,x4a_rrf_score,in_x4a_top10,pdf
+G013,CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?,DOC-077,정답,1,1,1,기록 없음,True,DOC-077_CAPA-2507-01_CHG-2507 공급업체 관리 CAPA.pdf
+G013,CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?,DOC-073,정답,3,3,3,기록 없음,True,DOC-073_DEV-2507-03-CAPA.pdf
+G013,CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?,DOC-071,HN,기록 없음,기록 없음,2,기록 없음,True,DOC-071_DEV-2507-03_CHG-2507 원자재 변경 관련 Deviation 보고서.pdf
+G013,CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?,DOC-072,HN,기록 없음,기록 없음,7,기록 없음,True,DOC-072_DEV-2507-03-INV.pdf
+G023,RM17-SPEC 최신 규격은?,DOC-021,정답,3,2,2,기록 없음,True,DOC-021_CHG-2507_변경관리_마스터예시.pdf
+G023,RM17-SPEC 최신 규격은?,DOC-094,정답,55,31,41,0.01968,False,DOC-094_RM-17-COA-2507.pdf
+G023,RM17-SPEC 최신 규격은?,DOC-022,HN,기록 없음,기록 없음,3,기록 없음,True,DOC-022_CHG-2507-RA_변경 영향 평가.pdf
+G025,반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?,DOC-037,정답,8,3,5,기록 없음,True,DOC-037_VP-0412_원자재 RM-17 변경 Validation Protocol.pdf
+G025,반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?,DOC-036,정답,39,22,20,0.0223,False,DOC-036_VR-0412_원자재 RM-17 변경 Validation Report.pdf
+G025,반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?,DOC-003,정답,7,14,7,기록 없음,True,DOC-003_SOP-QA-034_v1.0.pdf
+G025,반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?,DOC-058,HN,기록 없음,기록 없음,10,기록 없음,True,DOC-058_STB-0107-DATA_RM-17 Stability 원자료 및 결과표.pdf
+G020,승인된 문서 보여줘,DOC-021,정답,11,56,18,0.02271,False,DOC-021_CHG-2507_변경관리_마스터예시.pdf
+G020,승인된 문서 보여줘,DOC-023,정답,목록 밖,19,66,0.01266,False,DOC-023_CHG-2507-APP_변경 승인 기록.pdf
+G020,승인된 문서 보여줘,DOC-036,정답,58,60,52,0.01681,False,DOC-036_VR-0412_원자재 RM-17 변경 Validation Report.pdf
+G020,승인된 문서 보여줘,DOC-037,정답,59,목록 밖,85,0.0084,False,DOC-037_VP-0412_원자재 RM-17 변경 Validation Protocol.pdf
+G020,승인된 문서 보여줘,DOC-056,정답,73,47,51,0.01686,False,DOC-056_STB-0107_RM-17 변경 원자재 Stability Test Report.pdf
+G020,승인된 문서 보여줘,DOC-057,정답,55,51,46,0.0177,False,DOC-057_STB-0107-PLAN_RM-17 Stability 시험 계획서.pdf
+G020,승인된 문서 보여줘,DOC-058,정답,48,18,20,0.02208,False,DOC-058_STB-0107-DATA_RM-17 Stability 원자료 및 결과표.pdf
+G020,승인된 문서 보여줘,DOC-100,HN,기록 없음,기록 없음,68,기록 없음,False,DOC-100_RECON-2507.pdf
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,DOC-100,정답,13,46,16,0.02313,False,DOC-100_RECON-2507.pdf
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,DOC-021,정답,9,7,4,기록 없음,True,DOC-021_CHG-2507_변경관리_마스터예시.pdf
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,DOC-023,정답,76,21,23,0.0197,False,DOC-023_CHG-2507-APP_변경 승인 기록.pdf
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,DOC-057,정답,12,6,5,기록 없음,True,DOC-057_STB-0107-PLAN_RM-17 Stability 시험 계획서.pdf
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,DOC-058,정답,11,12,6,기록 없음,True,DOC-058_STB-0107-DATA_RM-17 Stability 원자료 및 결과표.pdf
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,DOC-056,정답,3,29,7,기록 없음,True,DOC-056_STB-0107_RM-17 변경 원자재 Stability Test Report.pdf
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,DOC-036,HN,기록 없음,기록 없음,28,기록 없음,False,DOC-036_VR-0412_원자재 RM-17 변경 Validation Report.pdf

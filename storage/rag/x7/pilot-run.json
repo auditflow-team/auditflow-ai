@@ -1,0 +1,7238 @@
+{
+ "generated_at": "2026-11-08T10:42:04+00:00",
+ "freeze_sha256": "a1bcd8802e1ac9e46a96d0b6a7104be051c268dbfd8497e0a97937c318740bd5",
+ "budget_usd": 0.2,
+ "spent_usd_this_run": 0.104378,
+ "wall_seconds": 115.79,
+ "results": [
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-077",
+   "rrf_rank": 1,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3837,
+    "cached_input": 0,
+    "output": 147
+   },
+   "usd": 0.0006637,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.964,
+   "parsed": {
+    "document_id": "DOC-077",
+    "relevance_grade": 2,
+    "reason": "문서에서는 CAPA-2507-01이 DEV-2507-03 조사에서 확인된 수기 Lot 전사 오류와 관련된 가상 CAPA 기록이라고 명시하고 있지만, 두 기록이 동일하다고 직접적으로 언급하지는 않는다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "CAPA-2507-01은 DEV-2507-03 조사에서 확인된 수기 Lot 전사 오류와 입고 단계 독립 대조 미흡을 시정·예방하고, 연속 입고 Lot에서 재발 여부를 확인한 가상 CAPA 기록이다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-071",
+   "rrf_rank": 2,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3872,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.0006228,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.296,
+   "parsed": {
+    "document_id": "DOC-071",
+    "relevance_grade": 1,
+    "reason": "문서에서는 CAPA-2507-01에 대한 언급이 있지만, DEV-2507-03-CAPA에 대한 직접적인 정보는 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-073",
+   "rrf_rank": 3,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3673,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0005864,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.885,
+   "parsed": {
+    "document_id": "DOC-073",
+    "relevance_grade": 1,
+    "reason": "문서 원문에서는 DEV-2507-03-CAPA에 대한 정보만 포함되어 있으며, CAPA-2507-01에 대한 언급이나 비교 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-075",
+   "rrf_rank": 4,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3617,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.0005845,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.175,
+   "parsed": {
+    "document_id": "DOC-075",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공하는 내용이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-031",
+   "rrf_rank": 5,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3965,
+    "cached_input": 0,
+    "output": 64
+   },
+   "usd": 0.0006331,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 6.722,
+   "parsed": {
+    "document_id": "DOC-031",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용은 없으며, 관련된 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-088",
+   "rrf_rank": 6,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3604,
+    "cached_input": 0,
+    "output": 74
+   },
+   "usd": 0.000585,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.048,
+   "parsed": {
+    "document_id": "DOC-088",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA와 관련된 여러 기록 및 조치가 언급되지만, CAPA-2507-01과 DEV-2507-03-CAPA가 동일한 기록인지에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-072",
+   "rrf_rank": 7,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3718,
+    "cached_input": 0,
+    "output": 76
+   },
+   "usd": 0.0006033,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.127,
+   "parsed": {
+    "document_id": "DOC-072",
+    "relevance_grade": 1,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교가 없으며, 이 두 기록이 동일한지 여부를 판단할 수 있는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-074",
+   "rrf_rank": 8,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3598,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.0005829,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.377,
+   "parsed": {
+    "document_id": "DOC-074",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01이나 DEV-2507-03-CAPA에 대한 직접적인 언급이 없으며, 이 두 기록이 동일한지 여부를 판단할 수 있는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-080",
+   "rrf_rank": 9,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3614,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.0005841,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.074,
+   "parsed": {
+    "document_id": "DOC-080",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공하는 내용은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-078",
+   "rrf_rank": 10,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3553,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.000575,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.802,
+   "parsed": {
+    "document_id": "DOC-078",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공하는 내용이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-084",
+   "rrf_rank": 11,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3591,
+    "cached_input": 0,
+    "output": 76
+   },
+   "usd": 0.0005843,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.09,
+   "parsed": {
+    "document_id": "DOC-084",
+    "relevance_grade": 1,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교가 없으며, 이 두 기록이 동일한지 여부를 판단할 수 있는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-083",
+   "rrf_rank": 12,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3636,
+    "cached_input": 0,
+    "output": 68
+   },
+   "usd": 0.0005862,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.284,
+   "parsed": {
+    "document_id": "DOC-083",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA DOC-102와 관련된 내용이 언급되지만, CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-103",
+   "rrf_rank": 13,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3631,
+    "cached_input": 0,
+    "output": 66
+   },
+   "usd": 0.0005843,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.802,
+   "parsed": {
+    "document_id": "DOC-103",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2515-01과 DEV-2515에 대한 내용만 포함되어 있으며, CAPA-2507-01과 DEV-2507-03-CAPA에 대한 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-091",
+   "rrf_rank": 14,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2334,
+    "cached_input": 0,
+    "output": 61
+   },
+   "usd": 0.0003867,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.115,
+   "parsed": {
+    "document_id": "DOC-091",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이 없으며, 관련된 정보도 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-101",
+   "rrf_rank": 15,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3667,
+    "cached_input": 0,
+    "output": 67
+   },
+   "usd": 0.0005902,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.352,
+   "parsed": {
+    "document_id": "DOC-101",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2510-01과 관련된 내용만 포함되어 있으며, CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-081",
+   "rrf_rank": 16,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3597,
+    "cached_input": 0,
+    "output": 58
+   },
+   "usd": 0.0005743,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.926,
+   "parsed": {
+    "document_id": "DOC-081",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-105",
+   "rrf_rank": 17,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3039,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.0004991,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.811,
+   "parsed": {
+    "document_id": "DOC-105",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 비교나 동일성에 대한 언급은 없다. 질문에 대한 답변을 제공하는 내용이 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-102",
+   "rrf_rank": 18,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3661,
+    "cached_input": 0,
+    "output": 80
+   },
+   "usd": 0.0005971,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.899,
+   "parsed": {
+    "document_id": "DOC-102",
+    "relevance_grade": 1,
+    "reason": "문서에서는 CAPA-2514-01과 DEV-2514 공정 중 혼합시간 편차에 대한 내용만 다루고 있으며, CAPA-2507-01이나 DEV-2507-03-CAPA에 대한 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-021",
+   "rrf_rank": 19,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 5219,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.0008249,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.924,
+   "parsed": {
+    "document_id": "DOC-021",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이 전혀 없으며, 이 두 기록이 같은 것인지에 대한 정보도 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-086",
+   "rrf_rank": 20,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3601,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.0005822,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.375,
+   "parsed": {
+    "document_id": "DOC-086",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공하는 내용이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-082",
+   "rrf_rank": 21,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3589,
+    "cached_input": 0,
+    "output": 76
+   },
+   "usd": 0.000584,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.974,
+   "parsed": {
+    "document_id": "DOC-082",
+    "relevance_grade": 1,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교가 없으며, 이 두 기록이 동일한지 여부를 판단할 수 있는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-033",
+   "rrf_rank": 22,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4005,
+    "cached_input": 0,
+    "output": 64
+   },
+   "usd": 0.0006391,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.394,
+   "parsed": {
+    "document_id": "DOC-033",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없으므로, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-023",
+   "rrf_rank": 23,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4010,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0006393,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.105,
+   "parsed": {
+    "document_id": "DOC-023",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 따라서 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-106",
+   "rrf_rank": 24,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2346,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0003897,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.482,
+   "parsed": {
+    "document_id": "DOC-106",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 따라서 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-022",
+   "rrf_rank": 25,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4124,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0006564,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.812,
+   "parsed": {
+    "document_id": "DOC-022",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용은 없으며, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-024",
+   "rrf_rank": 26,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3927,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0006268,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.01,
+   "parsed": {
+    "document_id": "DOC-024",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용은 없으며, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-032",
+   "rrf_rank": 27,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3990,
+    "cached_input": 0,
+    "output": 64
+   },
+   "usd": 0.0006369,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.407,
+   "parsed": {
+    "document_id": "DOC-032",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없으므로, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-098",
+   "rrf_rank": 28,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2251,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0003754,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.865,
+   "parsed": {
+    "document_id": "DOC-098",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 따라서 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-028",
+   "rrf_rank": 29,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3948,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.00063,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.983,
+   "parsed": {
+    "document_id": "DOC-028",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용은 없으며, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-027",
+   "rrf_rank": 30,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3976,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0006342,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.037,
+   "parsed": {
+    "document_id": "DOC-027",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용은 없으며, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-079",
+   "rrf_rank": 31,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3641,
+    "cached_input": 0,
+    "output": 65
+   },
+   "usd": 0.0005851,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.786,
+   "parsed": {
+    "document_id": "DOC-079",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 비교 정보가 포함되어 있지 않다. 따라서 질문에 대한 관련성이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-025",
+   "rrf_rank": 32,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4027,
+    "cached_input": 0,
+    "output": 64
+   },
+   "usd": 0.0006424,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.339,
+   "parsed": {
+    "document_id": "DOC-025",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없으므로, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-087",
+   "rrf_rank": 33,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3556,
+    "cached_input": 0,
+    "output": 66
+   },
+   "usd": 0.000573,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.73,
+   "parsed": {
+    "document_id": "DOC-087",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 비교 정보가 포함되어 있지 않다. 따라서 질문에 대한 관련성이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-085",
+   "rrf_rank": 34,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3551,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.0005747,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.793,
+   "parsed": {
+    "document_id": "DOC-085",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공하는 내용이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-029",
+   "rrf_rank": 35,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3942,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0006291,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.824,
+   "parsed": {
+    "document_id": "DOC-029",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용은 없으며, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-030",
+   "rrf_rank": 36,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3890,
+    "cached_input": 0,
+    "output": 64
+   },
+   "usd": 0.0006219,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.972,
+   "parsed": {
+    "document_id": "DOC-030",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없으므로, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-034",
+   "rrf_rank": 37,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3940,
+    "cached_input": 0,
+    "output": 64
+   },
+   "usd": 0.0006294,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.798,
+   "parsed": {
+    "document_id": "DOC-034",
+    "relevance_grade": 1,
+    "reason": "문서에서 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용은 없으며, 관련된 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-104",
+   "rrf_rank": 38,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3407,
+    "cached_input": 0,
+    "output": 64
+   },
+   "usd": 0.0005494,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.832,
+   "parsed": {
+    "document_id": "DOC-104",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없으며, 관련된 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-107",
+   "rrf_rank": 39,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2302,
+    "cached_input": 0,
+    "output": 69
+   },
+   "usd": 0.0003867,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.964,
+   "parsed": {
+    "document_id": "DOC-107",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 질문에 대한 답변을 제공하는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-046",
+   "rrf_rank": 40,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3278,
+    "cached_input": 0,
+    "output": 58
+   },
+   "usd": 0.0005265,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.57,
+   "parsed": {
+    "document_id": "DOC-046",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-005",
+   "rrf_rank": 41,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2845,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.00047,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.448,
+   "parsed": {
+    "document_id": "DOC-005",
+    "relevance_grade": 1,
+    "reason": "문서에서는 CAPA와 관련된 절차와 조치에 대한 내용이 포함되어 있지만, 특정 기록인 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-067",
+   "rrf_rank": 42,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3353,
+    "cached_input": 0,
+    "output": 67
+   },
+   "usd": 0.0005431,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.474,
+   "parsed": {
+    "document_id": "DOC-067",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이 없으며, 질문에 대한 답변을 제공하는 내용이 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-037",
+   "rrf_rank": 43,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3460,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0005544,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.797,
+   "parsed": {
+    "document_id": "DOC-037",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-052",
+   "rrf_rank": 44,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3311,
+    "cached_input": 0,
+    "output": 69
+   },
+   "usd": 0.000538,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.137,
+   "parsed": {
+    "document_id": "DOC-052",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 질문에 대한 답변을 제공하는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-041",
+   "rrf_rank": 45,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3366,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.0005481,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.558,
+   "parsed": {
+    "document_id": "DOC-041",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이 없으며, 이 두 기록이 동일한지 여부를 판단할 수 있는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-036",
+   "rrf_rank": 46,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3500,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.0005682,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.942,
+   "parsed": {
+    "document_id": "DOC-036",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이 없으며, 이 두 기록이 동일한지 여부를 판단할 수 있는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-061",
+   "rrf_rank": 47,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3342,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0005367,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.546,
+   "parsed": {
+    "document_id": "DOC-061",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-058",
+   "rrf_rank": 48,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3391,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.000544,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.447,
+   "parsed": {
+    "document_id": "DOC-058",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-006",
+   "rrf_rank": 49,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2775,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.0004595,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.073,
+   "parsed": {
+    "document_id": "DOC-006",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 비교가 전혀 없으며, 이 두 기록의 내용이나 관계에 대한 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-045",
+   "rrf_rank": 50,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3305,
+    "cached_input": 0,
+    "output": 71
+   },
+   "usd": 0.0005383,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.255,
+   "parsed": {
+    "document_id": "DOC-045",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공할 수 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-017",
+   "rrf_rank": 51,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3432,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.000558,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.343,
+   "parsed": {
+    "document_id": "DOC-017",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 정보가 전혀 없으며, 이 두 기록이 같은 기록인지에 대한 내용도 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-054",
+   "rrf_rank": 52,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3356,
+    "cached_input": 0,
+    "output": 71
+   },
+   "usd": 0.000546,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.119,
+   "parsed": {
+    "document_id": "DOC-054",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공할 수 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-097",
+   "rrf_rank": 53,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2254,
+    "cached_input": 0,
+    "output": 65
+   },
+   "usd": 0.0003771,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.878,
+   "parsed": {
+    "document_id": "DOC-097",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 질문과 관련된 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-014",
+   "rrf_rank": 54,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3469,
+    "cached_input": 0,
+    "output": 66
+   },
+   "usd": 0.0005599,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.5,
+   "parsed": {
+    "document_id": "DOC-014",
+    "relevance_grade": 1,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이 없으며, 이 두 기록이 동일한지 여부에 대한 정보도 제공되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-099",
+   "rrf_rank": 55,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2197,
+    "cached_input": 0,
+    "output": 67
+   },
+   "usd": 0.0003698,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.528,
+   "parsed": {
+    "document_id": "DOC-099",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01이나 DEV-2507-03-CAPA에 대한 직접적인 언급이 없으며, 질문에 대한 답변을 제공하는 내용이 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-056",
+   "rrf_rank": 56,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3561,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0005695,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.556,
+   "parsed": {
+    "document_id": "DOC-056",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-093",
+   "rrf_rank": 57,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2263,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.0003827,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.619,
+   "parsed": {
+    "document_id": "DOC-093",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이 없으며, 이 두 기록이 동일한지 여부를 판단할 수 있는 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-055",
+   "rrf_rank": 58,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3308,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0005316,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.815,
+   "parsed": {
+    "document_id": "DOC-055",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-048",
+   "rrf_rank": 59,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3311,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.000532,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.869,
+   "parsed": {
+    "document_id": "DOC-048",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-063",
+   "rrf_rank": 60,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3330,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0005349,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.942,
+   "parsed": {
+    "document_id": "DOC-063",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-100",
+   "rrf_rank": 61,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2238,
+    "cached_input": 0,
+    "output": 77
+   },
+   "usd": 0.0003819,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.052,
+   "parsed": {
+    "document_id": "DOC-100",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA 및 Deviation 관련 문서의 목록과 연결 목적이 언급되어 있지만, CAPA-2507-01과 DEV-2507-03-CAPA에 대한 구체적인 정보나 동일성 여부는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-068",
+   "rrf_rank": 62,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3318,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.0005355,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.858,
+   "parsed": {
+    "document_id": "DOC-068",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 따라서 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-049",
+   "rrf_rank": 63,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3309,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0005317,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.629,
+   "parsed": {
+    "document_id": "DOC-049",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-050",
+   "rrf_rank": 64,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3311,
+    "cached_input": 0,
+    "output": 73
+   },
+   "usd": 0.0005404,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.343,
+   "parsed": {
+    "document_id": "DOC-050",
+    "relevance_grade": 1,
+    "reason": "문서에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 직접적인 언급이나 비교 내용이 없다. 관련된 주제나 용어는 등장하지만, 질문에 대한 답변을 제공하지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G013",
+   "doc_key": "DOC-051",
+   "rrf_rank": 65,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3309,
+    "cached_input": 0,
+    "output": 71
+   },
+   "usd": 0.0005389,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.482,
+   "parsed": {
+    "document_id": "DOC-051",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 CAPA-2507-01과 DEV-2507-03-CAPA에 대한 언급이나 관련 정보가 전혀 포함되어 있지 않다. 따라서 질문에 대한 답변을 제공할 수 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-042",
+   "rrf_rank": 1,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3352,
+    "cached_input": 0,
+    "output": 118
+   },
+   "usd": 0.0005736,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.031,
+   "parsed": {
+    "document_id": "DOC-042",
+    "relevance_grade": 2,
+    "reason": "문서에는 반복 값이 기준을 벗어날 경우의 적합성 판정 기준이 명시되어 있으며, 평균값에 대한 언급이 있지만 질문에 대한 직접적인 답변은 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "각 값 ≤2.0 %              적합"
+     },
+     {
+      "page_number": 2,
+      "exact_quote": "함량 평균                      99.63 %                참고 통계                개별값 병행"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-014",
+   "rrf_rank": 2,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3468,
+    "cached_input": 3328,
+    "output": 103
+   },
+   "usd": 0.0003324,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.872,
+   "parsed": {
+    "document_id": "DOC-014",
+    "relevance_grade": 3,
+    "reason": "문서에서는 초기 OOS 결과를 삭제하거나 평균으로 가리지 말고, 반복시험은 최초 결과가 부적합하다는 이유만으로 수행하지 말라고 명시하고 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "초기 OOS 결과를 삭제하거나 평균으로 가리지 않는다. 반복시험은 최초 결과가 부적합하다는 이유만으로 수행하지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-007",
+   "rrf_rank": 3,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3528,
+    "cached_input": 0,
+    "output": 101
+   },
+   "usd": 0.0005898,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.704,
+   "parsed": {
+    "document_id": "DOC-007",
+    "relevance_grade": 3,
+    "reason": "문서에서는 실제 결과가 허용범위를 벗어나면 평균으로 상쇄하지 않고 해당 결과를 보존해 이탈 절차로 연결한다고 명시하고 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "실제 결과가 허용범위를 벗어나면 평균으로 상쇄하지 않고 해당 결과를 보존해 이탈 절차로 연결한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-018",
+   "rrf_rank": 4,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3505,
+    "cached_input": 0,
+    "output": 73
+   },
+   "usd": 0.0005695,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.243,
+   "parsed": {
+    "document_id": "DOC-018",
+    "relevance_grade": 1,
+    "reason": "문서에서는 세척기록과 관련된 기준 및 처리 원칙을 설명하고 있지만, 질문에서 언급한 '반복 값'이나 '평균으로 통과'에 대한 구체적인 내용은 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-037",
+   "rrf_rank": 5,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3459,
+    "cached_input": 3328,
+    "output": 88
+   },
+   "usd": 0.000322,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 8.034,
+   "parsed": {
+    "document_id": "DOC-037",
+    "relevance_grade": 2,
+    "reason": "문서에서는 개별 부적합을 평균으로 상쇄할 수 있다는 내용을 언급하고 있지만, 질문에서 요구하는 '기준을 벗어난 경우'에 대한 명확한 지침은 제공되지 않는다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "개별 부적합을 평균으로 상쇄"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-029",
+   "rrf_rank": 6,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3941,
+    "cached_input": 3840,
+    "output": 67
+   },
+   "usd": 0.0003434,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 7.153,
+   "parsed": {
+    "document_id": "DOC-029",
+    "relevance_grade": 1,
+    "reason": "문서에서는 반복 수, 수용 기준, 데이터 제외·재시험 규칙에 대한 언급이 있지만, 평균으로 통과시킬 수 있는지에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-003",
+   "rrf_rank": 7,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2907,
+    "cached_input": 0,
+    "output": 79
+   },
+   "usd": 0.0004834,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.802,
+   "parsed": {
+    "document_id": "DOC-003",
+    "relevance_grade": 3,
+    "reason": "문서에서는 반복 측정 결과가 기준을 초과할 경우 평균값으로 개별 부적합을 상쇄하지 않는다고 명시하고 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "평균값으로 개별 부적합을 상쇄하지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-006",
+   "rrf_rank": 8,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2774,
+    "cached_input": 2688,
+    "output": 82
+   },
+   "usd": 0.0002637,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.009,
+   "parsed": {
+    "document_id": "DOC-006",
+    "relevance_grade": 1,
+    "reason": "문서에서는 CAPA 절차와 효과성 확인에 대한 내용을 다루고 있지만, 질문에서 언급한 '반복 값'이나 '기준을 벗어난 경우 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-032",
+   "rrf_rank": 9,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3989,
+    "cached_input": 3072,
+    "output": 53
+   },
+   "usd": 0.0003997,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.55,
+   "parsed": {
+    "document_id": "DOC-032",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 반복 값의 기준 벗어남에 대한 내용이나 평균으로 통과시키는 절차에 대한 언급이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-058",
+   "rrf_rank": 10,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3390,
+    "cached_input": 3200,
+    "output": 63
+   },
+   "usd": 0.0003063,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.473,
+   "parsed": {
+    "document_id": "DOC-058",
+    "relevance_grade": 1,
+    "reason": "문서에는 데이터 무결성과 추적성에 대한 내용이 포함되어 있지만, 질문에서 묻는 특정 기준을 벗어난 반복 값의 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-051",
+   "rrf_rank": 11,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3308,
+    "cached_input": 3200,
+    "output": 67
+   },
+   "usd": 0.0002964,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.071,
+   "parsed": {
+    "document_id": "DOC-051",
+    "relevance_grade": 1,
+    "reason": "문서에는 검증 특성과 판정 기준 설정에 대한 내용이 포함되어 있지만, 질문에서 요구하는 특정한 기준을 벗어난 반복 값에 대한 평균 통과 여부에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-079",
+   "rrf_rank": 12,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3640,
+    "cached_input": 3456,
+    "output": 68
+   },
+   "usd": 0.0003276,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.047,
+   "parsed": {
+    "document_id": "DOC-079",
+    "relevance_grade": 1,
+    "reason": "문서에서는 시험 결과 검토 중 사전 정의된 경향 범위와 다른 결과 패턴이 확인된 사례를 다루고 있지만, 반복 값의 평균 통과 여부에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-023",
+   "rrf_rank": 13,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4009,
+    "cached_input": 0,
+    "output": 53
+   },
+   "usd": 0.0006332,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.152,
+   "parsed": {
+    "document_id": "DOC-023",
+    "relevance_grade": 0,
+    "reason": "문서 원문은 변경 승인 기록과 관련된 내용으로, 반복 값이나 평균 통과 기준에 대한 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-025",
+   "rrf_rank": 14,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4026,
+    "cached_input": 0,
+    "output": 55
+   },
+   "usd": 0.0006369,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.749,
+   "parsed": {
+    "document_id": "DOC-025",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-021",
+   "rrf_rank": 15,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 5218,
+    "cached_input": 5120,
+    "output": 58
+   },
+   "usd": 0.0004335,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.575,
+   "parsed": {
+    "document_id": "DOC-021",
+    "relevance_grade": 1,
+    "reason": "문서에서는 시험 결과와 관련된 기준 및 승인 절차에 대해 언급하고 있으나, 평균으로 통과시키는 것에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-030",
+   "rrf_rank": 16,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3889,
+    "cached_input": 3712,
+    "output": 84
+   },
+   "usd": 0.0003553,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 6.378,
+   "parsed": {
+    "document_id": "DOC-030",
+    "relevance_grade": 1,
+    "reason": "문서에서는 안정성 영향평가와 관련된 내용이 다루어지고 있지만, 질문에서 언급한 '반복 값'이나 '기준을 벗어나는 경우 평균으로 통과시킬 수 있는지'에 대한 구체적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-016",
+   "rrf_rank": 17,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3396,
+    "cached_input": 0,
+    "output": 69
+   },
+   "usd": 0.0005508,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.805,
+   "parsed": {
+    "document_id": "DOC-016",
+    "relevance_grade": 1,
+    "reason": "문서에서는 Validation 편차 처리 절차에 대한 내용을 다루고 있지만, 특정한 반복 값이 기준을 벗어났을 때 평균으로 통과시킬 수 있는지에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-065",
+   "rrf_rank": 18,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3370,
+    "cached_input": 0,
+    "output": 150
+   },
+   "usd": 0.0005955,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.167,
+   "parsed": {
+    "document_id": "DOC-065",
+    "relevance_grade": 2,
+    "reason": "문서에는 온·습도 기록의 적합성을 평가하는 기준이 언급되어 있지만, 질문에서 요구하는 특정한 기준을 벗어난 경우에 대한 명확한 답변은 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "온·습도 기록의 적합성은 모니터링 빈도, 센서 교정, 알람 이력, 데이터 누락 여부와 보관 위치에 따라 평가한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "설정 범위 이탈이 있으면 해당 시료와 기간의 영향평가를 수행한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-027",
+   "rrf_rank": 19,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3975,
+    "cached_input": 3072,
+    "output": 50
+   },
+   "usd": 0.0003959,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.532,
+   "parsed": {
+    "document_id": "DOC-027",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균으로 통과시키는 절차에 대한 내용이 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-036",
+   "rrf_rank": 20,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3499,
+    "cached_input": 3328,
+    "output": 65
+   },
+   "usd": 0.0003142,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.626,
+   "parsed": {
+    "document_id": "DOC-036",
+    "relevance_grade": 1,
+    "reason": "문서에서는 반복 값의 기준과 관련된 정보가 포함되어 있지만, 질문에서 묻는 '평균으로 통과시킬 수 있는지'에 대한 직접적인 답변은 제공되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-083",
+   "rrf_rank": 21,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3635,
+    "cached_input": 3456,
+    "output": 68
+   },
+   "usd": 0.0003268,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.609,
+   "parsed": {
+    "document_id": "DOC-083",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-034",
+   "rrf_rank": 22,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3939,
+    "cached_input": 3840,
+    "output": 49
+   },
+   "usd": 0.0003323,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.542,
+   "parsed": {
+    "document_id": "DOC-034",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값이나 평균 통과에 대한 기준이나 절차에 대한 내용이 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-080",
+   "rrf_rank": 23,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3613,
+    "cached_input": 3456,
+    "output": 64
+   },
+   "usd": 0.0003211,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.884,
+   "parsed": {
+    "document_id": "DOC-080",
+    "relevance_grade": 0,
+    "reason": "문서 원문은 원자재 식별 오류 조사와 관련된 내용으로, 질문에서 언급한 반복 값의 기준이나 평균 통과 여부에 대한 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-004",
+   "rrf_rank": 24,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2755,
+    "cached_input": 0,
+    "output": 67
+   },
+   "usd": 0.0004534,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.75,
+   "parsed": {
+    "document_id": "DOC-004",
+    "relevance_grade": 1,
+    "reason": "문서에서는 안정성 시험 자료 검토 절차에 대한 내용을 다루고 있지만, 반복 값이 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-056",
+   "rrf_rank": 25,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3560,
+    "cached_input": 3456,
+    "output": 69
+   },
+   "usd": 0.0003162,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.685,
+   "parsed": {
+    "document_id": "DOC-056",
+    "relevance_grade": 1,
+    "reason": "문서에서는 안정성 시험의 기준과 결과를 다루고 있지만, 질문에서 언급한 '반복 값'이나 '평균으로 통과'에 대한 구체적인 내용은 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-074",
+   "rrf_rank": 26,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3597,
+    "cached_input": 3456,
+    "output": 68
+   },
+   "usd": 0.0003211,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.679,
+   "parsed": {
+    "document_id": "DOC-074",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-085",
+   "rrf_rank": 27,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3550,
+    "cached_input": 3456,
+    "output": 55
+   },
+   "usd": 0.0003063,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.918,
+   "parsed": {
+    "document_id": "DOC-085",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않으며, 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-033",
+   "rrf_rank": 28,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4004,
+    "cached_input": 3072,
+    "output": 52
+   },
+   "usd": 0.0004014,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 6.709,
+   "parsed": {
+    "document_id": "DOC-033",
+    "relevance_grade": 0,
+    "reason": "문서 원문은 변경 관리와 관련된 내용으로, 반복 값이나 평균 통과 기준에 대한 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-072",
+   "rrf_rank": 29,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3717,
+    "cached_input": 3072,
+    "output": 55
+   },
+   "usd": 0.0003601,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.636,
+   "parsed": {
+    "document_id": "DOC-072",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않으며, 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-066",
+   "rrf_rank": 30,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3308,
+    "cached_input": 0,
+    "output": 95
+   },
+   "usd": 0.0005532,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.114,
+   "parsed": {
+    "document_id": "DOC-066",
+    "relevance_grade": 1,
+    "reason": "문서에는 반복 측정 결과와 RSD 기준 충족 설정에 대한 내용이 있지만, 평균으로 통과시킬 수 있는지에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "정밀성            반복 측정 결과                     RSD 기준 충족 설정           반복 수·계산표"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-082",
+   "rrf_rank": 31,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3588,
+    "cached_input": 0,
+    "output": 68
+   },
+   "usd": 0.000579,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.361,
+   "parsed": {
+    "document_id": "DOC-082",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-087",
+   "rrf_rank": 32,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3555,
+    "cached_input": 0,
+    "output": 68
+   },
+   "usd": 0.000574,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.333,
+   "parsed": {
+    "document_id": "DOC-087",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-078",
+   "rrf_rank": 33,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3552,
+    "cached_input": 0,
+    "output": 55
+   },
+   "usd": 0.0005658,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.233,
+   "parsed": {
+    "document_id": "DOC-078",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않으며, 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-024",
+   "rrf_rank": 34,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3926,
+    "cached_input": 3840,
+    "output": 55
+   },
+   "usd": 0.0003339,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.486,
+   "parsed": {
+    "document_id": "DOC-024",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않으며, 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-102",
+   "rrf_rank": 35,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3660,
+    "cached_input": 0,
+    "output": 88
+   },
+   "usd": 0.0006018,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.073,
+   "parsed": {
+    "document_id": "DOC-102",
+    "relevance_grade": 1,
+    "reason": "문서에서는 혼합시간 편차의 재발 방지를 위한 조치와 효과 확인 계획을 다루고 있지만, 질문에서 묻는 '반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-031",
+   "rrf_rank": 36,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3964,
+    "cached_input": 3072,
+    "output": 51
+   },
+   "usd": 0.0003948,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.075,
+   "parsed": {
+    "document_id": "DOC-031",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 반복 값의 기준 벗어남에 대한 평균 통과 여부에 대한 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-081",
+   "rrf_rank": 37,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3596,
+    "cached_input": 3072,
+    "output": 68
+   },
+   "usd": 0.0003498,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.428,
+   "parsed": {
+    "document_id": "DOC-081",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-075",
+   "rrf_rank": 38,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3616,
+    "cached_input": 3072,
+    "output": 68
+   },
+   "usd": 0.0003528,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.662,
+   "parsed": {
+    "document_id": "DOC-075",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-015",
+   "rrf_rank": 39,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3457,
+    "cached_input": 0,
+    "output": 78
+   },
+   "usd": 0.0005654,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.244,
+   "parsed": {
+    "document_id": "DOC-015",
+    "relevance_grade": 1,
+    "reason": "문서에서는 안정성 시험 시료 관리 절차와 관련된 내용이 포함되어 있지만, 질문에서 언급한 '반복 값 중 하나가 기준을 벗어나는 경우 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-022",
+   "rrf_rank": 40,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4123,
+    "cached_input": 3968,
+    "output": 60
+   },
+   "usd": 0.0003569,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.445,
+   "parsed": {
+    "document_id": "DOC-022",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 반복 값의 기준을 벗어나는 경우에 대한 언급이나 평균으로 통과시키는 절차에 대한 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-052",
+   "rrf_rank": 41,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3310,
+    "cached_input": 3200,
+    "output": 71
+   },
+   "usd": 0.0002991,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.684,
+   "parsed": {
+    "document_id": "DOC-052",
+    "relevance_grade": 1,
+    "reason": "문서에서는 공정 파라미터의 기준과 범위에 대한 검토 및 기록 방법을 설명하고 있지만, 평균으로 통과시키는 구체적인 기준이나 절차에 대한 내용은 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-086",
+   "rrf_rank": 42,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3600,
+    "cached_input": 0,
+    "output": 55
+   },
+   "usd": 0.000573,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.335,
+   "parsed": {
+    "document_id": "DOC-086",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않으며, 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-049",
+   "rrf_rank": 43,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3308,
+    "cached_input": 3200,
+    "output": 68
+   },
+   "usd": 0.000297,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.892,
+   "parsed": {
+    "document_id": "DOC-049",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 나타나지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-084",
+   "rrf_rank": 44,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3590,
+    "cached_input": 3072,
+    "output": 56
+   },
+   "usd": 0.0003417,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.273,
+   "parsed": {
+    "document_id": "DOC-084",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않다. 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-046",
+   "rrf_rank": 45,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3277,
+    "cached_input": 3200,
+    "output": 70
+   },
+   "usd": 0.0002936,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.146,
+   "parsed": {
+    "document_id": "DOC-046",
+    "relevance_grade": 1,
+    "reason": "문서에는 반복 시험의 기준 및 결과 해석에 대한 내용이 포함되어 있지만, 질문에서 묻는 특정한 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-050",
+   "rrf_rank": 46,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3310,
+    "cached_input": 3200,
+    "output": 68
+   },
+   "usd": 0.0002973,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.693,
+   "parsed": {
+    "document_id": "DOC-050",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-043",
+   "rrf_rank": 47,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3313,
+    "cached_input": 0,
+    "output": 68
+   },
+   "usd": 0.0005378,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.641,
+   "parsed": {
+    "document_id": "DOC-043",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 나타나지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-073",
+   "rrf_rank": 48,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3672,
+    "cached_input": 3584,
+    "output": 57
+   },
+   "usd": 0.0003162,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.46,
+   "parsed": {
+    "document_id": "DOC-073",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과 여부에 대한 내용이 포함되어 있지 않다. 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-101",
+   "rrf_rank": 49,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3666,
+    "cached_input": 3584,
+    "output": 55
+   },
+   "usd": 0.0003141,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.29,
+   "parsed": {
+    "document_id": "DOC-101",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-088",
+   "rrf_rank": 50,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3603,
+    "cached_input": 3456,
+    "output": 68
+   },
+   "usd": 0.000322,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.83,
+   "parsed": {
+    "document_id": "DOC-088",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-103",
+   "rrf_rank": 51,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3630,
+    "cached_input": 0,
+    "output": 55
+   },
+   "usd": 0.0005775,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.487,
+   "parsed": {
+    "document_id": "DOC-103",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않으며, 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-061",
+   "rrf_rank": 52,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3341,
+    "cached_input": 3200,
+    "output": 68
+   },
+   "usd": 0.000302,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.61,
+   "parsed": {
+    "document_id": "DOC-061",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-060",
+   "rrf_rank": 53,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3321,
+    "cached_input": 0,
+    "output": 66
+   },
+   "usd": 0.0005378,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.615,
+   "parsed": {
+    "document_id": "DOC-060",
+    "relevance_grade": 1,
+    "reason": "문서에는 반복 값의 기준을 벗어난 경우에 대한 구체적인 내용이나 지침이 포함되어 있지 않다. 질문과 관련된 정보는 없지만, 관련 용어가 등장한다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-011",
+   "rrf_rank": 54,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3447,
+    "cached_input": 0,
+    "output": 72
+   },
+   "usd": 0.0005602,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.948,
+   "parsed": {
+    "document_id": "DOC-011",
+    "relevance_grade": 1,
+    "reason": "문서에는 감사 대응 절차와 관련된 내용이 포함되어 있지만, 질문에서 언급한 '반복 값'이나 '기준을 벗어나는 경우'에 대한 구체적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-044",
+   "rrf_rank": 55,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3318,
+    "cached_input": 0,
+    "output": 77
+   },
+   "usd": 0.0005439,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.451,
+   "parsed": {
+    "document_id": "DOC-044",
+    "relevance_grade": 1,
+    "reason": "문서에서는 시험법 영향 평가와 관련된 여러 기준 및 절차를 다루고 있지만, 질문에서 언급한 '반복 값'과 '기준을 벗어나는 경우'에 대한 구체적인 내용은 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-053",
+   "rrf_rank": 56,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3280,
+    "cached_input": 0,
+    "output": 55
+   },
+   "usd": 0.000525,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.716,
+   "parsed": {
+    "document_id": "DOC-053",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않으며, 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-009",
+   "rrf_rank": 57,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3483,
+    "cached_input": 0,
+    "output": 57
+   },
+   "usd": 0.0005566,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.257,
+   "parsed": {
+    "document_id": "DOC-009",
+    "relevance_grade": 1,
+    "reason": "문서에서는 교정 상태와 허용오차에 대한 내용을 다루고 있지만, 평균으로 통과시키는 방법에 대한 구체적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-104",
+   "rrf_rank": 58,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3406,
+    "cached_input": 3328,
+    "output": 55
+   },
+   "usd": 0.0002943,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.258,
+   "parsed": {
+    "document_id": "DOC-104",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-105",
+   "rrf_rank": 59,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3038,
+    "cached_input": 2944,
+    "output": 68
+   },
+   "usd": 0.0002757,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.814,
+   "parsed": {
+    "document_id": "DOC-105",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 나타나지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-028",
+   "rrf_rank": 60,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3947,
+    "cached_input": 3840,
+    "output": 60
+   },
+   "usd": 0.00034,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.486,
+   "parsed": {
+    "document_id": "DOC-028",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어나는 경우에 대한 언급이나 평균으로 통과시키는 절차에 대한 내용이 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-108",
+   "rrf_rank": 61,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2292,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0003792,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.535,
+   "parsed": {
+    "document_id": "DOC-108",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 평균 통과 여부에 대한 정보나 기준이 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-094",
+   "rrf_rank": 62,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2247,
+    "cached_input": 0,
+    "output": 68
+   },
+   "usd": 0.0003778,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.928,
+   "parsed": {
+    "document_id": "DOC-094",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어난 경우 평균으로 통과시킬 수 있는지에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-005",
+   "rrf_rank": 63,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2844,
+    "cached_input": 0,
+    "output": 81
+   },
+   "usd": 0.0004752,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.1,
+   "parsed": {
+    "document_id": "DOC-005",
+    "relevance_grade": 1,
+    "reason": "문서에서는 사건 조사 및 분류 절차에 대한 내용을 다루고 있지만, 질문에서 언급한 '반복 값'이나 '기준을 벗어난 경우 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-002",
+   "rrf_rank": 64,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3085,
+    "cached_input": 0,
+    "output": 73
+   },
+   "usd": 0.0005066,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.052,
+   "parsed": {
+    "document_id": "DOC-002",
+    "relevance_grade": 0,
+    "reason": "문서 원문은 원자재 변경 관리 절차에 대한 내용을 다루고 있으며, 질문에서 언급된 '반복 값'이나 '기준을 벗어나는 경우'에 대한 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-039",
+   "rrf_rank": 65,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3354,
+    "cached_input": 0,
+    "output": 70
+   },
+   "usd": 0.0005451,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.513,
+   "parsed": {
+    "document_id": "DOC-039",
+    "relevance_grade": 1,
+    "reason": "문서에서는 원자재 변경 Validation Protocol에 대한 내용이 포함되어 있지만, 질문에서 언급한 '반복 값'이나 '기준을 벗어나는 경우'에 대한 구체적인 정보는 제공되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-064",
+   "rrf_rank": 66,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3345,
+    "cached_input": 0,
+    "output": 71
+   },
+   "usd": 0.0005443,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.6,
+   "parsed": {
+    "document_id": "DOC-064",
+    "relevance_grade": 1,
+    "reason": "문서에는 시험 결과와 관련된 내용이 포함되어 있지만, 질문에서 묻는 '반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-070",
+   "rrf_rank": 67,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3331,
+    "cached_input": 0,
+    "output": 85
+   },
+   "usd": 0.0005507,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.949,
+   "parsed": {
+    "document_id": "DOC-070",
+    "relevance_grade": 1,
+    "reason": "문서에서는 안정성 추세 검토와 관련된 여러 항목의 기준 내 변동을 다루고 있지만, 질문에서 묻는 '반복 값 중 하나가 기준을 벗어나는 경우 평균으로 통과시킬 수 있는지'에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-057",
+   "rrf_rank": 68,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3466,
+    "cached_input": 0,
+    "output": 74
+   },
+   "usd": 0.0005643,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.697,
+   "parsed": {
+    "document_id": "DOC-057",
+    "relevance_grade": 1,
+    "reason": "문서에는 안정성 시험 계획서와 관련된 내용이 포함되어 있지만, 질문에서 묻는 '반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-068",
+   "rrf_rank": 69,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3317,
+    "cached_input": 3200,
+    "output": 74
+   },
+   "usd": 0.0003019,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.109,
+   "parsed": {
+    "document_id": "DOC-068",
+    "relevance_grade": 1,
+    "reason": "문서에는 시험 결과 승인 기록과 관련된 내용이 포함되어 있지만, 질문에서 묻는 '반복 값 중 하나가 기준을 벗어날 경우 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-041",
+   "rrf_rank": 70,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3365,
+    "cached_input": 0,
+    "output": 57
+   },
+   "usd": 0.0005389,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.231,
+   "parsed": {
+    "document_id": "DOC-041",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과 여부에 대한 내용이 포함되어 있지 않다. 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-045",
+   "rrf_rank": 71,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3304,
+    "cached_input": 3200,
+    "output": 56
+   },
+   "usd": 0.0002892,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.696,
+   "parsed": {
+    "document_id": "DOC-045",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않다. 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-055",
+   "rrf_rank": 72,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3307,
+    "cached_input": 3200,
+    "output": 56
+   },
+   "usd": 0.0002897,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.512,
+   "parsed": {
+    "document_id": "DOC-055",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않다. 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-067",
+   "rrf_rank": 73,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3352,
+    "cached_input": 0,
+    "output": 76
+   },
+   "usd": 0.0005484,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.397,
+   "parsed": {
+    "document_id": "DOC-067",
+    "relevance_grade": 1,
+    "reason": "문서에서는 안정성 편차 조사와 관련된 내용이 포함되어 있지만, 질문에서 묻는 '반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있는지'에 대한 직접적인 정보는 제공되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-063",
+   "rrf_rank": 74,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3329,
+    "cached_input": 3200,
+    "output": 56
+   },
+   "usd": 0.0002929,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.749,
+   "parsed": {
+    "document_id": "DOC-063",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과에 대한 내용이 포함되어 있지 않다. 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-077",
+   "rrf_rank": 75,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3836,
+    "cached_input": 3712,
+    "output": 67
+   },
+   "usd": 0.0003372,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.831,
+   "parsed": {
+    "document_id": "DOC-077",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준을 벗어나는 경우 평균으로 통과시키는 방법에 대한 정보가 포함되어 있지 않다. 질문과 관련된 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-013",
+   "rrf_rank": 76,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3441,
+    "cached_input": 0,
+    "output": 50
+   },
+   "usd": 0.0005461,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.479,
+   "parsed": {
+    "document_id": "DOC-013",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 반복 값의 기준이나 평균으로 통과시키는 절차에 대한 내용이 전혀 언급되지 않는다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-071",
+   "rrf_rank": 77,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3871,
+    "cached_input": 3712,
+    "output": 58
+   },
+   "usd": 0.000337,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.577,
+   "parsed": {
+    "document_id": "DOC-071",
+    "relevance_grade": 0,
+    "reason": "문서 원문은 특정한 반복 값이나 기준에 대한 내용이 없으며, 평균 통과 여부에 대한 언급도 없다. 따라서 질문과 관련이 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-040",
+   "rrf_rank": 78,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3339,
+    "cached_input": 0,
+    "output": 57
+   },
+   "usd": 0.000535,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.623,
+   "parsed": {
+    "document_id": "DOC-040",
+    "relevance_grade": 0,
+    "reason": "문서 원문에는 반복 값의 기준이나 평균 통과 여부에 대한 내용이 포함되어 있지 않다. 질문과 관련된 정보가 전혀 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-020",
+   "rrf_rank": 79,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3418,
+    "cached_input": 0,
+    "output": 75
+   },
+   "usd": 0.0005577,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.71,
+   "parsed": {
+    "document_id": "DOC-020",
+    "relevance_grade": 1,
+    "reason": "문서에서는 감사 후속조치 및 이력관리 절차에 대한 내용을 다루고 있지만, 반복 값의 기준을 벗어나는 경우 평균으로 통과시킬 수 있는지에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G025",
+   "doc_key": "DOC-048",
+   "rrf_rank": 80,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3310,
+    "cached_input": 0,
+    "output": 60
+   },
+   "usd": 0.0005325,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.435,
+   "parsed": {
+    "document_id": "DOC-048",
+    "relevance_grade": 1,
+    "reason": "문서에는 검토 및 승인 과정에서 기준 적용과 관련된 내용이 포함되어 있지만, 질문에서 묻는 특정한 평균 통과 여부에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-077",
+   "rrf_rank": 1,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3836,
+    "cached_input": 0,
+    "output": 174
+   },
+   "usd": 0.0006798,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.32,
+   "parsed": {
+    "document_id": "DOC-077",
+    "relevance_grade": 3,
+    "reason": "문서에서는 효과성 확인 기준으로 세 Lot에서 불일치가 없고 필수 확인란이 모두 작성되어야 한다고 명시하고 있으며, 이는 효과성 확인 자료의 중요성을 강조한다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "효과성 기준은 (1) SUP-02 연속 3개 입고 Lot에서 공급자 Lot·자재 코드·내부 Lot 간 불일치 0건, (2) 필수 이중 확인 기록 100% 존재, (3) 관련 기간 동안 동일 유형 재발 0건이다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "단순 교육 완료만을 효과성 증거로 사용하지 않고 실제 입고 기록을 확인한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-006",
+   "rrf_rank": 2,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2774,
+    "cached_input": 0,
+    "output": 162
+   },
+   "usd": 0.0005133,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.938,
+   "parsed": {
+    "document_id": "DOC-006",
+    "relevance_grade": 3,
+    "reason": "문서에서는 효과성 확인 기준으로 연속 3개 Lot에서 불일치가 0건이고 모든 기록이 완결되어야 한다고 명시하고 있다. 따라서 세 Lot 기록이 빠져있으면 완료 처리가 불가능하다는 것을 알 수 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "기준 충족으로 본다. 한 건의 확인자료가 누락되거나 불일치가 확인되면 통과시키지 않고 추가 조사한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "효과성 평가는 조치 승인 후 적절한 기간에 수행하고, 해당 기간에 적용된 Lot 또는 업무를 추적한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-102",
+   "rrf_rank": 3,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3660,
+    "cached_input": 3584,
+    "output": 150
+   },
+   "usd": 0.0003702,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.751,
+   "parsed": {
+    "document_id": "DOC-102",
+    "relevance_grade": 3,
+    "reason": "문서에는 효과성 확인 기준과 관련하여 후속 적격 배치의 혼합시간 기록 완전성 100%와 허용범위 이탈 0건이 요구된다고 명시되어 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "효과성 확인은 후속 3개 적격 배치의 혼합시간 기록 완전성 100%, 허용범위 이탈 0건, 관련 기록 독립 검토 완료로 설정한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "조치 완료만으로 효과성 완료 또는 종결 승인으로 간주하지 않음"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-088",
+   "rrf_rank": 4,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3603,
+    "cached_input": 3456,
+    "output": 127
+   },
+   "usd": 0.0003574,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.889,
+   "parsed": {
+    "document_id": "DOC-088",
+    "relevance_grade": 3,
+    "reason": "문서에는 효과성 확인과 관련된 조치 및 기준이 명시되어 있으며, 세 Lot 기록의 유무가 효과성 확인에 영향을 미친다는 내용이 포함되어 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "효과성 확인은 조치가 수행됐다는 사실과 재발 방지 효과가 관찰됐다는 사실을 분리한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "조치 완료만으로 효과성 완료 또는 종결 승인으로 간주하지 않음"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-073",
+   "rrf_rank": 5,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3672,
+    "cached_input": 3584,
+    "output": 128
+   },
+   "usd": 0.0003588,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.684,
+   "parsed": {
+    "document_id": "DOC-073",
+    "relevance_grade": 3,
+    "reason": "문서에는 효과성 확인의 기준과 절차가 명시되어 있으며, 세 Lot 기록의 포함 여부가 효과성 확인의 완료 여부에 영향을 미친다는 내용이 포함되어 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "효과성 확인은 조치가 수행됐다는 사실과 재발 방지 효과가 관찰됐다는 사실을 분리한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "조치 완료만으로 효과성 완료 또는 종결 승인으로 간주하지 않음"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-101",
+   "rrf_rank": 6,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3666,
+    "cached_input": 0,
+    "output": 166
+   },
+   "usd": 0.0006495,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.604,
+   "parsed": {
+    "document_id": "DOC-101",
+    "relevance_grade": 3,
+    "reason": "문서에서는 효과성 확인 및 종결 기준에 대해 명확히 설명하고 있으며, 조치 완료만으로 효과성 완료 또는 종결 승인으로 간주하지 않는다고 명시하고 있다. 이는 질문에서 언급한 세 Lot 기록의 부재가 완료 처리에 영향을 미친다는 것을 직접적으로 담고 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "종결은 영향평가, 조치 증거, 효과성 확인, 관련 기록의 공개·보존 상태가 모두 검토된 후에만 가능하다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "종결 제한: 조치 완료만으로 효과성 완료 또는 종결 승인으로 간주하지 않음"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-103",
+   "rrf_rank": 7,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3630,
+    "cached_input": 3456,
+    "output": 155
+   },
+   "usd": 0.0003783,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.662,
+   "parsed": {
+    "document_id": "DOC-103",
+    "relevance_grade": 2,
+    "reason": "문서에서는 효과성 확인 및 종결 기준에 대해 설명하고 있으며, 조치 완료만으로 효과성 완료 또는 종결 승인으로 간주하지 않는다고 명시하고 있다. 그러나 세 Lot 기록이 빠져있으면 완료 처리해도 되는지에 대한 직접적인 답변은 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 완료만으로 효과성 완료 또는 종결 승인으로 간주하지 않음"
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "효과성 확인은 조치가 수행됐다는 사실과 재발 방지 효과가 관찰됐다는 사실을 분리한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-021",
+   "rrf_rank": 8,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 5218,
+    "cached_input": 0,
+    "output": 65
+   },
+   "usd": 0.0008217,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.647,
+   "parsed": {
+    "document_id": "DOC-021",
+    "relevance_grade": 1,
+    "reason": "문서에서는 효과성 확인 및 완료 처리에 대한 구체적인 기준이나 세 Lot 기록의 필요성에 대한 언급이 없다. 질문과 관련된 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-078",
+   "rrf_rank": 9,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3552,
+    "cached_input": 3456,
+    "output": 162
+   },
+   "usd": 0.0003708,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.394,
+   "parsed": {
+    "document_id": "DOC-078",
+    "relevance_grade": 2,
+    "reason": "문서에는 세 Lot 기록의 누락과 관련된 내용이 포함되어 있으며, 이러한 결측 항목이 완료 처리에 영향을 미칠 수 있음을 시사한다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "결측 항목은 문서 번호·작성자·확보일을 확인하기 전까지 존재하는 증거처럼 다루지 않는다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "확인되지 않은 영향은 “없음” 대신 “미확인”으로 남기며, 보류·추가시험·재작업·폐기 등 처분은 권한 있는 검토자의 승인과 추적 가능한 근거를 요구한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-074",
+   "rrf_rank": 10,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3597,
+    "cached_input": 0,
+    "output": 143
+   },
+   "usd": 0.0006253,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.019,
+   "parsed": {
+    "document_id": "DOC-074",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인과 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리 여부에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "재발방지 조치가 필요한 경우 별도의 CAPA 번호를 발행하고 이 Deviation의 종결 상태와 CAPA의 효과성 상태를 서로 독립적으로 추적한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-082",
+   "rrf_rank": 11,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3588,
+    "cached_input": 3072,
+    "output": 115
+   },
+   "usd": 0.0003768,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.481,
+   "parsed": {
+    "document_id": "DOC-082",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인과 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 명확한 지침은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "품질 처분 판단에 QA 근거가 있는가"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-072",
+   "rrf_rank": 12,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3717,
+    "cached_input": 3072,
+    "output": 115
+   },
+   "usd": 0.0003962,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.318,
+   "parsed": {
+    "document_id": "DOC-072",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인과 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리 여부에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "품질 처분 판단에 QA 근거가 있는가"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-081",
+   "rrf_rank": 13,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3596,
+    "cached_input": 3072,
+    "output": 136
+   },
+   "usd": 0.0003906,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.48,
+   "parsed": {
+    "document_id": "DOC-081",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인 자료와 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리 여부에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "품질 처분           보류·재시험·재작업·폐기 판단에 QA 근거가 있는가                   □ 검토 □ 대기"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-075",
+   "rrf_rank": 14,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3616,
+    "cached_input": 3072,
+    "output": 131
+   },
+   "usd": 0.0003906,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.595,
+   "parsed": {
+    "document_id": "DOC-075",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인 및 조치에 대한 절차와 기준이 설명되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "품질 처분           보류·재시험·재작업·폐기 판단에 QA 근거가 있는가                   □ 검토 □ 대기"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-084",
+   "rrf_rank": 15,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3590,
+    "cached_input": 3072,
+    "output": 170
+   },
+   "usd": 0.0004101,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.263,
+   "parsed": {
+    "document_id": "DOC-084",
+    "relevance_grade": 2,
+    "reason": "문서에서는 효과성 확인과 관련된 조치 및 후속 관리에 대한 내용을 다루고 있으며, 특히 조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록해야 한다고 명시하고 있다. 그러나 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "재발방지 조치가 필요한 경우 별도의 CAPA 번호를 발행하고 이 Deviation의 종결 상태와 CAPA의 효과성 상태를 서로 독립적으로 추적한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-001",
+   "rrf_rank": 16,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3641,
+    "cached_input": 0,
+    "output": 133
+   },
+   "usd": 0.000626,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.723,
+   "parsed": {
+    "document_id": "DOC-001",
+    "relevance_grade": 2,
+    "reason": "문서에는 변경 관리 절차와 관련된 기록 작성 원칙이 설명되어 있지만, 특정 세 Lot 기록의 유무에 따른 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "미결 항목은 책임자와 완료 기한을 지정하고 종료 전 상태를 확인한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "미결 조치가 남아 있으면 완료로 표시하지 않으며, 업무상 다음 단계 진행이 가능한지 QA가 범위별로 결정한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-079",
+   "rrf_rank": 17,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3640,
+    "cached_input": 3456,
+    "output": 119
+   },
+   "usd": 0.0003582,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.387,
+   "parsed": {
+    "document_id": "DOC-079",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인과 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록의 누락에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "근거 완결성 원자료·첨부·시스템 기록의 누락이 확인됐는가"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-085",
+   "rrf_rank": 18,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3550,
+    "cached_input": 0,
+    "output": 136
+   },
+   "usd": 0.0006141,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.624,
+   "parsed": {
+    "document_id": "DOC-085",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인 자료와 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리 여부에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "품질 처분           보류·재시험·재작업·폐기 판단에 QA 근거가 있는가                   □ 검토 □ 대기"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-080",
+   "rrf_rank": 19,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3613,
+    "cached_input": 3456,
+    "output": 152
+   },
+   "usd": 0.0003739,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.342,
+   "parsed": {
+    "document_id": "DOC-080",
+    "relevance_grade": 2,
+    "reason": "문서에서는 조치 및 후속 관리에 대한 내용을 다루고 있으며, 효과 확인 필요 여부를 기록해야 한다고 명시하고 있다. 그러나 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "재발방지 조치가 필요한 경우 별도의 CAPA 번호를 발행하고 이 Deviation의 종결 상태와 CAPA의 효과성 상태를 서로 독립적으로 추적한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-050",
+   "rrf_rank": 20,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3310,
+    "cached_input": 3200,
+    "output": 133
+   },
+   "usd": 0.0003363,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.768,
+   "parsed": {
+    "document_id": "DOC-050",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인 자료의 완전성 및 누락에 대한 언급이 있으며, 세 Lot 기록의 누락이 완료 처리에 미치는 영향에 대한 검토가 필요함을 시사한다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "원자료 누락           첨부 목록과 원본 데이터 비교              누락 영향평가, 보완 또는 제한"
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "결과 완전성         필요 원자료와 첨부 확인                      누락은 미완료 유지"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-087",
+   "rrf_rank": 21,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3555,
+    "cached_input": 0,
+    "output": 121
+   },
+   "usd": 0.0006059,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.385,
+   "parsed": {
+    "document_id": "DOC-087",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인과 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 명확한 지침은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "별도 CAPA·변경관리 필요 여부와 번호가 확정됐는가"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-083",
+   "rrf_rank": 22,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3635,
+    "cached_input": 3456,
+    "output": 135
+   },
+   "usd": 0.000367,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.919,
+   "parsed": {
+    "document_id": "DOC-083",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인과 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 명확한 지침은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "품질 처분           보류·재시험·재작업·폐기 판단에 QA 근거가 있는가                   □ 검토 □ 대기"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-086",
+   "rrf_rank": 23,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3600,
+    "cached_input": 0,
+    "output": 136
+   },
+   "usd": 0.0006216,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.243,
+   "parsed": {
+    "document_id": "DOC-086",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인 자료와 관련된 조치 및 후속 관리에 대한 내용이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리 여부에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "조치 담당 역할과 일정, 완료 증거, 효과 확인 필요 여부를 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "품질 처분           보류·재시험·재작업·폐기 판단에 QA 근거가 있는가                   □ 검토 □ 대기"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-002",
+   "rrf_rank": 24,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3085,
+    "cached_input": 0,
+    "output": 167
+   },
+   "usd": 0.0005629,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.913,
+   "parsed": {
+    "document_id": "DOC-002",
+    "relevance_grade": 2,
+    "reason": "문서에서는 변경 종결 시 필요한 기록과 조건을 점검하는 내용을 담고 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 명확한 지침은 제공하지 않는다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "변경 종결자는 요청 내용과 승인 범위, 영향평가, 시험 계획·결과, 공급자 자료, 입고·제조 기록, 교육 및 문서 개정 상태를 점검한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "변경 승인 기록은 시험성적서나 제조기록을 대신하지 않으며, CoA 적합만으로 변경 승인 또는 사용 승인이 완료된 것으로 간주하지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-004",
+   "rrf_rank": 25,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2755,
+    "cached_input": 2560,
+    "output": 163
+   },
+   "usd": 0.0003191,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.257,
+   "parsed": {
+    "document_id": "DOC-004",
+    "relevance_grade": 2,
+    "reason": "문서에서는 안정성 시험 자료 검토 절차에 대해 설명하고 있으며, 특정 시점의 결과가 미완료 상태일 경우 이를 명확히 표시해야 한다고 언급하고 있다. 그러나 세 Lot 기록이 빠져있으면 완료 처리할 수 있는지에 대한 직접적인 답변은 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "계획된 모든 시점이 완료되지 않았으면 미완료 상태를 명확히 표시한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "승인된 시점의 결과만 보고서에 포함하며 이후 시점은 수행과 승인 전까지 미완료로 남긴다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-040",
+   "rrf_rank": 26,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3339,
+    "cached_input": 3200,
+    "output": 129
+   },
+   "usd": 0.0003383,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.349,
+   "parsed": {
+    "document_id": "DOC-040",
+    "relevance_grade": 2,
+    "reason": "문서에는 검토 및 승인 과정에서의 기록 완전성에 대한 내용이 포함되어 있으며, 특정 Lot 기록의 누락이 완료 처리에 영향을 미칠 수 있음을 암시하고 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "편차 처리           승인 검토 미완료 가능          편차 상태 확인              종결로 간주 금지"
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "결과 완전성         필요 원자료와 첨부 확인                      누락은 미완료 유지"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-005",
+   "rrf_rank": 27,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2844,
+    "cached_input": 0,
+    "output": 171
+   },
+   "usd": 0.0005292,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.948,
+   "parsed": {
+    "document_id": "DOC-005",
+    "relevance_grade": 2,
+    "reason": "문서에서는 사건 조치와 CAPA의 구분 및 종결 검토 과정에 대해 설명하고 있으며, 영향 평가 범위와 원인 결론 근거 확인이 중요하다고 언급하고 있다. 그러나 세 Lot 기록의 구체적인 요구사항이나 누락 시 완료 처리 여부에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "종결 검토자는 즉시 조치, 영향 범위, 조사 근거, 원인판정, 제품영향, 필요한 CAPA, 미결사항과 승인상태를 확인한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "미확정 영향이나 미완료 조치가 있으면 종결하지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-022",
+   "rrf_rank": 28,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4123,
+    "cached_input": 0,
+    "output": 149
+   },
+   "usd": 0.0007078,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.519,
+   "parsed": {
+    "document_id": "DOC-022",
+    "relevance_grade": 2,
+    "reason": "문서에서는 변경 영향 평가와 관련된 여러 항목을 다루고 있으며, 특히 '미확인 자료는 영향 없음으로 간주하지 않고 보완 항목으로 남긴다'는 내용이 있어, 세 Lot 기록의 부재에 대한 언급이 간접적으로 포함되어 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "미확인 자료는 영향 없음으로 간주하지 않고 보완 항목으로 남긴다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "미결 사항                    조치 소유자·기한·이관 기록           미완료 시 종결 제한"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-025",
+   "rrf_rank": 29,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4026,
+    "cached_input": 3840,
+    "output": 168
+   },
+   "usd": 0.0004167,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.032,
+   "parsed": {
+    "document_id": "DOC-025",
+    "relevance_grade": 2,
+    "reason": "문서에서는 변경 관리와 관련된 자료의 완전성 점검 결과를 다루고 있으며, 누락된 파일이 있을 경우 부적합 상태로 간주된다고 명시하고 있다. 그러나 세 Lot 기록의 구체적인 내용이나 완료 처리 여부에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "필수 공급업체 변경 통지 파일이 누락되어 첨부 완전성 검토는 부적합 상태다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "현재 판정은 누락 1건으로 보완 필요다. 따라서 대장은 완료된 변경 증거 묶음이라는 의미가 아니다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-109",
+   "rrf_rank": 30,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2286,
+    "cached_input": 0,
+    "output": 60
+   },
+   "usd": 0.0003789,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.886,
+   "parsed": {
+    "document_id": "DOC-109",
+    "relevance_grade": 1,
+    "reason": "문서에는 Lot 기록의 확인 및 검토에 대한 내용이 포함되어 있지만, 특정 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-007",
+   "rrf_rank": 31,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3528,
+    "cached_input": 3328,
+    "output": 165
+   },
+   "usd": 0.0003786,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.405,
+   "parsed": {
+    "document_id": "DOC-007",
+    "relevance_grade": 2,
+    "reason": "문서에서는 기록의 완전성과 오류 정정에 대한 절차를 설명하고 있으며, 특정 Lot 기록의 누락에 대한 직접적인 언급은 없지만, 기록의 정확성과 검토 절차에 대한 내용이 포함되어 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "기록의 정확성뿐 아니라 사용한 원자재·설비·공정조건·시험결과와 작업자 확인이 실제 수행 순서에 따라 남도록 관리한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "검토자는 필수 기록, 첨부 원자료, 승인, 교육, 예외 처리 및 후속조치가 서로 일치하는지 확인한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-106",
+   "rrf_rank": 32,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2345,
+    "cached_input": 0,
+    "output": 56
+   },
+   "usd": 0.0003853,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.224,
+   "parsed": {
+    "document_id": "DOC-106",
+    "relevance_grade": 1,
+    "reason": "문서에는 자재 상태와 관련된 검토 및 해석 기준이 포함되어 있지만, 세 Lot 기록의 유무에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-008",
+   "rrf_rank": 33,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3493,
+    "cached_input": 0,
+    "output": 61
+   },
+   "usd": 0.0005606,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.418,
+   "parsed": {
+    "document_id": "DOC-008",
+    "relevance_grade": 1,
+    "reason": "문서에서는 원자재 입고 및 식별 절차에 대한 내용을 다루고 있지만, 특정 세 Lot 기록의 유무와 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-037",
+   "rrf_rank": 34,
+   "status": "OK",
+   "attempts": 2,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3459,
+    "cached_input": 3328,
+    "output": 120
+   },
+   "usd": 0.0003413,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.465,
+   "parsed": {
+    "document_id": "DOC-037",
+    "relevance_grade": 2,
+    "reason": "문서에는 세 Lot 기록의 필요성과 관련된 내용이 포함되어 있지만, 특정 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 지침은 명시되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "시험 수행 중 계획 변경은 승인된 개정 없이 적용하지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-009",
+   "rrf_rank": 35,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3483,
+    "cached_input": 0,
+    "output": 194
+   },
+   "usd": 0.0006388,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.505,
+   "parsed": {
+    "document_id": "DOC-009",
+    "relevance_grade": 2,
+    "reason": "문서에는 교정 및 기록 관리 절차에 대한 내용이 포함되어 있지만, 특정 세 Lot 기록의 유무에 대한 직접적인 언급은 없다. 그러나 관련된 절차와 책임에 대한 정보가 포함되어 있어 질문에 대한 간접적인 도움이 될 수 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "업무 개시자는 요청·지시의 대상, 적용 문서 개정, 작업자의 교육 상태, 필요한 승인 및 기록 양식을 확인한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "필수 기록 장비 마스터, 위험평가, 교정 일정, 교정 성적서, 사용·점검 로그, 수리 이력, 부적합 조사, 영향평가, 사용중지·복귀 승인, 대체 장비 적합성 확인을 보관한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-010",
+   "rrf_rank": 36,
+   "status": "OK",
+   "attempts": 2,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3448,
+    "cached_input": 0,
+    "output": 124
+   },
+   "usd": 0.0005916,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.679,
+   "parsed": {
+    "document_id": "DOC-010",
+    "relevance_grade": 2,
+    "reason": "문서에는 문서 관리 및 기록 작성 원칙에 대한 내용이 포함되어 있지만, 특정 세 Lot 기록의 유무에 따른 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "각 단계의 수행자와 확인자는 자신의 역할에 맞게 사실을 기록한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "보존기간은 기록 유형별 보존일정과 관련 제품·배치·조사 상태를 기준으로 적용한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-011",
+   "rrf_rank": 37,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3447,
+    "cached_input": 0,
+    "output": 137
+   },
+   "usd": 0.0005992,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.092,
+   "parsed": {
+    "document_id": "DOC-011",
+    "relevance_grade": 2,
+    "reason": "문서에서는 감사 대응 절차와 관련된 기록 작성 원칙 및 처리 원칙을 설명하고 있지만, 특정 세 Lot 기록의 누락에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "상충·누락·미승인 자료는 상태를 표시하고 담당 부서에서 해결한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "정상 절차와 다른 상황을 발견하면 우선 사람·제품·기록의 안전을 확보하고, 영향을 받을 수 있는 대상의 상태를 식별한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-012",
+   "rrf_rank": 38,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3435,
+    "cached_input": 0,
+    "output": 135
+   },
+   "usd": 0.0005962,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.278,
+   "parsed": {
+    "document_id": "DOC-012",
+    "relevance_grade": 2,
+    "reason": "문서에는 비식별화 절차와 관련된 책임 및 권한, 수행 순서, 판단 기준 등이 설명되어 있지만, 특정 세 Lot 기록의 유무에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "각 단계의 수행자와 확인자는 자신의 역할에 맞게 사실을 기록한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "미결 조치가 남아 있으면 완료로 표시하지 않으며, 업무상 다음 단계 진행이 가능한지 QA가 범위별로 결정한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-013",
+   "rrf_rank": 39,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3441,
+    "cached_input": 0,
+    "output": 153
+   },
+   "usd": 0.0006079,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.869,
+   "parsed": {
+    "document_id": "DOC-013",
+    "relevance_grade": 2,
+    "reason": "문서에는 자재의 Lot 기록과 관련된 절차 및 확인 사항이 포함되어 있지만, 특정 세 Lot 기록이 빠져있을 경우 완료 처리가 가능한지에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "정상 절차와 다른 상황을 발견하면 우선 사람·제품·기록의 안전을 확보하고, 영향을 받을 수 있는 대상의 상태를 식별한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "미결 조치가 남아 있으면 완료로 표시하지 않으며, 업무상 다음 단계 진행이 가능한지 QA가 범위별로 결정한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-014",
+   "rrf_rank": 40,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3468,
+    "cached_input": 3328,
+    "output": 129
+   },
+   "usd": 0.000348,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.605,
+   "parsed": {
+    "document_id": "DOC-014",
+    "relevance_grade": 2,
+    "reason": "문서에서는 OOS 처리 절차와 관련된 여러 단계와 책임을 설명하고 있지만, 특정 세 Lot 기록의 유무에 따른 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "이 절차는 실제 업무에서 담당자가 어떤 순서로 판단하고 기록해야 하는지 정한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "보존기간은 기록 유형별 보존일정과 관련 제품·배치·조사 상태를 기준으로 적용한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-015",
+   "rrf_rank": 41,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3457,
+    "cached_input": 3328,
+    "output": 196
+   },
+   "usd": 0.0003865,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.172,
+   "parsed": {
+    "document_id": "DOC-015",
+    "relevance_grade": 2,
+    "reason": "문서에는 안정성 시험 시료 관리 절차와 관련된 내용이 포함되어 있지만, 특정 세 Lot 기록의 유무에 대한 직접적인 언급은 없다. 그러나 관련 절차와 기록 작성 원칙이 설명되어 있어 질문에 대한 간접적인 도움이 될 수 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "7. 세부 관리 기준 통제 기준 계획된 시점과 실제 시험일을 같은 값으로 덮어쓰지 않는다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "10. 기록 및 보존 필수 기록 시료등록대장, 라벨·용기 수량, 보관 위치, 인출·인계 기록, 챔버 모니터링, 알람·이탈, 계획 변경 승인, 시험 의뢰 및 잔량·폐기 기록을 보관한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-016",
+   "rrf_rank": 42,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3396,
+    "cached_input": 3200,
+    "output": 175
+   },
+   "usd": 0.0003744,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.951,
+   "parsed": {
+    "document_id": "DOC-016",
+    "relevance_grade": 2,
+    "reason": "문서에서는 Validation 편차 처리 절차에 대한 내용을 다루고 있으며, 기록의 중요성과 편차 발생 시의 처리 절차를 설명하고 있다. 그러나 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 지침은 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "편차를 적시에 기록하고, 결과를 임의 제외하거나 프로토콜을 소급 수정하지 않도록 한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "필수 기록 승인 프로토콜과 개정, 실행 원자료, 편차 등록·조사, 위험평가, 재수행 승인, 데이터 제외 근거, 최종 보고서 및 QA 승인 기록을 보관한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-017",
+   "rrf_rank": 43,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3431,
+    "cached_input": 0,
+    "output": 145
+   },
+   "usd": 0.0006017,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.735,
+   "parsed": {
+    "document_id": "DOC-017",
+    "relevance_grade": 2,
+    "reason": "문서에는 기록의 생성 및 보존 절차와 관련된 내용이 포함되어 있지만, 특정 세 Lot 기록의 유무에 따른 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "업무 개시자는 요청·지시의 대상, 적용 문서 개정, 작업자의 교육 상태, 필요한 승인 및 기록 양식을 확인한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "미결 조치가 남아 있으면 완료로 표시하지 않으며, 업무상 다음 단계 진행이 가능한지 QA가 범위별로 결정한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-018",
+   "rrf_rank": 44,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3505,
+    "cached_input": 3328,
+    "output": 181
+   },
+   "usd": 0.0003848,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.323,
+   "parsed": {
+    "document_id": "DOC-018",
+    "relevance_grade": 2,
+    "reason": "문서에는 세척 및 라인 클리어런스 절차와 관련된 기록 작성 원칙이 포함되어 있지만, 특정 세 Lot 기록의 유무에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "필수 기록 세척기록, 세척제 조제·Lot, 설비 상태, 작업자·확인자, 세척 샘플링·분석결과, 보유시간, 라인 클리어런스 체크, 불합격·재세척·QA 처분을 보관한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "검토·예외·종결 기록            검토자 / QA                  미결사항, 근거, 영향 범위, 최종 상태"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-019",
+   "rrf_rank": 45,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3433,
+    "cached_input": 0,
+    "output": 175
+   },
+   "usd": 0.0006199,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 4.285,
+   "parsed": {
+    "document_id": "DOC-019",
+    "relevance_grade": 2,
+    "reason": "문서에서는 공급자 변경 평가 절차와 관련된 기록 작성 원칙 및 필수 기록에 대해 설명하고 있지만, 특정 세 Lot 기록의 유무에 따른 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "필수 기록 공급자 마스터, 평가계획, 설문·감사자료, 품질협약, 변경통지, 위험평가, 승인 범위·조건, 성능·불만 추세, 시정조치 및 재평가를 보관한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "검토·예외·종결 기록            검토자 / QA                  미결사항, 근거, 영향 범위, 최종 상태"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-020",
+   "rrf_rank": 46,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3418,
+    "cached_input": 0,
+    "output": 127
+   },
+   "usd": 0.0005889,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.146,
+   "parsed": {
+    "document_id": "DOC-020",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인과 관련된 절차와 기준이 명시되어 있지만, 특정 세 Lot 기록의 유무에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "재발이 없다는 결론은 관찰 기간·자료 범위·검출 한계를 함께 남긴다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "보존기간은 기록 유형별 보존일정과 관련 제품·배치·조사 상태를 기준으로 적용한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-046",
+   "rrf_rank": 47,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3277,
+    "cached_input": 0,
+    "output": 134
+   },
+   "usd": 0.0005719,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.53,
+   "parsed": {
+    "document_id": "DOC-046",
+    "relevance_grade": 2,
+    "reason": "문서에는 샘플링 계획 및 근거와 관련된 내용이 포함되어 있지만, 세 Lot 기록의 누락에 대한 직접적인 언급이나 완료 처리에 대한 지침은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "샘플링 계획 및 근거은 VR-0424 식별자에 해당하는 평가 기록이다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "이 문서는 샘플링 근거의 구조를 보여주는 합성 기록이며 현장 표본 수를 지시하지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-098",
+   "rrf_rank": 48,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2250,
+    "cached_input": 2176,
+    "output": 60
+   },
+   "usd": 0.0002103,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.409,
+   "parsed": {
+    "document_id": "DOC-098",
+    "relevance_grade": 1,
+    "reason": "문서에는 Lot 기록의 상태와 관리 방법에 대한 내용이 포함되어 있지만, 특정 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-027",
+   "rrf_rank": 49,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3975,
+    "cached_input": 0,
+    "output": 55
+   },
+   "usd": 0.0006293,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.618,
+   "parsed": {
+    "document_id": "DOC-027",
+    "relevance_grade": 1,
+    "reason": "문서에서는 변경 관리 및 검증 계획에 대한 내용을 다루고 있지만, 세 Lot 기록의 효과성 확인 여부에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-107",
+   "rrf_rank": 50,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2301,
+    "cached_input": 0,
+    "output": 63
+   },
+   "usd": 0.000383,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.685,
+   "parsed": {
+    "document_id": "DOC-107",
+    "relevance_grade": 1,
+    "reason": "문서에는 포장·라벨 정산 기록과 관련된 내용이 포함되어 있지만, 세 Lot 기록의 유무에 대한 직접적인 언급이나 완료 처리에 대한 지침은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-071",
+   "rrf_rank": 51,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3871,
+    "cached_input": 3712,
+    "output": 59
+   },
+   "usd": 0.0003376,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.691,
+   "parsed": {
+    "document_id": "DOC-071",
+    "relevance_grade": 1,
+    "reason": "문서에는 세 Lot 기록의 유무에 대한 직접적인 언급이 없으며, 효과성 확인 자료의 완전성에 대한 내용도 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-091",
+   "rrf_rank": 52,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2333,
+    "cached_input": 2176,
+    "output": 53
+   },
+   "usd": 0.0002185,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.945,
+   "parsed": {
+    "document_id": "DOC-091",
+    "relevance_grade": 1,
+    "reason": "문서에는 제조기록서와 관련된 내용이 포함되어 있지만, 세 Lot 기록의 효과성 확인 여부에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-093",
+   "rrf_rank": 53,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2262,
+    "cached_input": 2176,
+    "output": 133
+   },
+   "usd": 0.0002559,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.726,
+   "parsed": {
+    "document_id": "DOC-093",
+    "relevance_grade": 2,
+    "reason": "문서에는 교육 이수와 관련된 기록 및 확인 방법이 포함되어 있지만, 특정 Lot 기록의 유무에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "각 값은 해당 문서의 범위와 상태에서만 해석하며, 다른 Lot이나 절차의 수치와 혼용하지 않는다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "교육이 완료됐다는 사실만으로 특정 작업자의 해당 시점 자격이나 제품 영향이 없었다고 결론내리지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-096",
+   "rrf_rank": 54,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2238,
+    "cached_input": 0,
+    "output": 59
+   },
+   "usd": 0.0003711,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.605,
+   "parsed": {
+    "document_id": "DOC-096",
+    "relevance_grade": 1,
+    "reason": "문서에는 교정 이력과 관련된 내용이 포함되어 있지만, 세 Lot 기록의 유무에 대한 직접적인 언급이나 완료 처리에 대한 지침은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-097",
+   "rrf_rank": 55,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2253,
+    "cached_input": 2176,
+    "output": 56
+   },
+   "usd": 0.0002083,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.879,
+   "parsed": {
+    "document_id": "DOC-097",
+    "relevance_grade": 1,
+    "reason": "문서에서는 검체 인수인계 기록과 관련된 내용이 포함되어 있지만, 세 Lot 기록의 효과성 확인 여부에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-100",
+   "rrf_rank": 56,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2237,
+    "cached_input": 0,
+    "output": 71
+   },
+   "usd": 0.0003781,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.92,
+   "parsed": {
+    "document_id": "DOC-100",
+    "relevance_grade": 1,
+    "reason": "문서에는 효과성 확인 자료와 관련된 세 Lot 기록의 누락 여부에 대한 직접적인 언급이 없다. 질문과 관련된 내용은 있지만, 질문에 대한 명확한 답변은 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-108",
+   "rrf_rank": 57,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2292,
+    "cached_input": 2176,
+    "output": 57
+   },
+   "usd": 0.0002148,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.552,
+   "parsed": {
+    "document_id": "DOC-108",
+    "relevance_grade": 1,
+    "reason": "문서에는 세 Lot 기록의 유무에 대한 직접적인 언급이 없으며, 질문에 대한 답변을 제공하는 내용이 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-094",
+   "rrf_rank": 58,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2247,
+    "cached_input": 0,
+    "output": 51
+   },
+   "usd": 0.0003676,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.31,
+   "parsed": {
+    "document_id": "DOC-094",
+    "relevance_grade": 1,
+    "reason": "문서에는 세 Lot 기록의 효과성 확인에 대한 직접적인 내용이 없으며, 관련된 정보가 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-099",
+   "rrf_rank": 59,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 2196,
+    "cached_input": 0,
+    "output": 60
+   },
+   "usd": 0.0003654,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.44,
+   "parsed": {
+    "document_id": "DOC-099",
+    "relevance_grade": 1,
+    "reason": "문서에는 공급업체 변경 승인 회신과 관련된 정보가 포함되어 있지만, 세 Lot 기록의 효과성 확인 자료에 대한 직접적인 언급이나 지침은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-033",
+   "rrf_rank": 60,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 5,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 4004,
+    "cached_input": 3072,
+    "output": 149
+   },
+   "usd": 0.0004596,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.963,
+   "parsed": {
+    "document_id": "DOC-033",
+    "relevance_grade": 2,
+    "reason": "문서에서는 변경 관리 종료 확인서의 검토 및 승인 절차에 대해 설명하고 있으며, 미확인 증거에 대한 처리 방침도 언급하고 있다. 그러나 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 지침은 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "증거가 미확인인 경우 “완료” 대신 “확인 필요”로 둔다."
+     },
+     {
+      "page_number": 5,
+      "exact_quote": "미결 사항                    조치 소유자·기한·이관 기록           미완료 시 종결 제한"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-030",
+   "rrf_rank": 61,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3889,
+    "cached_input": 3712,
+    "output": 59
+   },
+   "usd": 0.0003404,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.683,
+   "parsed": {
+    "document_id": "DOC-030",
+    "relevance_grade": 1,
+    "reason": "문서에서는 안정성 영향평가와 관련된 절차 및 기준을 설명하고 있지만, 세 Lot 기록의 유무와 완료 처리에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-053",
+   "rrf_rank": 62,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3280,
+    "cached_input": 3200,
+    "output": 125
+   },
+   "usd": 0.000327,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.372,
+   "parsed": {
+    "document_id": "DOC-053",
+    "relevance_grade": 2,
+    "reason": "문서에는 Validation 실행 일정 및 결과와 관련된 내용이 포함되어 있지만, 세 Lot 기록의 누락에 대한 직접적인 언급이나 완료 처리에 대한 명확한 지침은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "Validation 실행 일정 및 결과은 VR-0431 식별자에 해당하는 평가 기록이다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "각각의 위험은 검색 결과와 원본 문서의 식별자를 대조해 통제한다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-064",
+   "rrf_rank": 63,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3345,
+    "cached_input": 0,
+    "output": 131
+   },
+   "usd": 0.0005803,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 5.183,
+   "parsed": {
+    "document_id": "DOC-064",
+    "relevance_grade": 2,
+    "reason": "문서에는 세 Lot 기록의 확인 기준과 관련된 내용이 포함되어 있지만, 특정 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 지침은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "변경 식별          본문·메타데이터의 변경번호를 함께 확인                일치 / 불일치 / 불명"
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "미결 편차            사건번호와 조사·조치 상태 확인             영향 수용 전 적합 판정 제한"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-031",
+   "rrf_rank": 64,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 5,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3964,
+    "cached_input": 0,
+    "output": 150
+   },
+   "usd": 0.0006846,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.701,
+   "parsed": {
+    "document_id": "DOC-031",
+    "relevance_grade": 2,
+    "reason": "문서에는 변경 관리와 관련된 여러 절차와 기준이 설명되어 있지만, 특정 세 Lot 기록의 누락이 완료 처리에 미치는 영향에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "검증 원칙 변경 적용 영향 확인 시 사건 발견 시각, 관련 자재·제품·Lot, 사용 여부, 즉시 통제, 잠재 영향 평가, 조사 단계 및 QA 판단을 대조한다."
+     },
+     {
+      "page_number": 5,
+      "exact_quote": "미결 사항                    조치 소유자·기한·이관 기록           미완료 시 종결 제한"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-024",
+   "rrf_rank": 65,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 5,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3926,
+    "cached_input": 3840,
+    "output": 144
+   },
+   "usd": 0.0003873,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.764,
+   "parsed": {
+    "document_id": "DOC-024",
+    "relevance_grade": 2,
+    "reason": "문서에는 변경 교육 이행 확인과 관련된 내용이 포함되어 있지만, 세 Lot 기록의 유무에 대한 직접적인 언급은 없다. 그러나 교육 완료와 관련된 절차와 기준이 설명되어 있어 질문에 대한 간접적인 도움이 될 수 있다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "변경 교육 이행 확인은 CHG-2507-TR 식별자 아래 해당 변경 판단과 증거를 보존한다."
+     },
+     {
+      "page_number": 5,
+      "exact_quote": "종결 판정 교육 완료는 변경 승인이나 Validation 완료를 대체하지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-054",
+   "rrf_rank": 66,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3355,
+    "cached_input": 3200,
+    "output": 165
+   },
+   "usd": 0.0003623,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 8.265,
+   "parsed": {
+    "document_id": "DOC-054",
+    "relevance_grade": 2,
+    "reason": "문서에는 원자재 대체 시험 기록과 관련된 검토 및 승인 절차가 상세히 설명되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 명확한 지침은 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 3,
+      "exact_quote": "각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다. 시험·보고 데이터가 없는 경우 추정값을 채우지 않고 “미확인” 또는 “미실시”로 유지한다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "결과 완전성         필요 원자료와 첨부 확인                      누락은 미완료 유지"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-043",
+   "rrf_rank": 67,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3313,
+    "cached_input": 3200,
+    "output": 171
+   },
+   "usd": 0.0003595,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.797,
+   "parsed": {
+    "document_id": "DOC-043",
+    "relevance_grade": 2,
+    "reason": "문서에는 공정 적격성 확인 보고서의 작성 및 검토 절차와 관련된 내용이 포함되어 있지만, 특정 Lot 기록이 빠져있을 경우 완료 처리에 대한 직접적인 지침이나 결론은 명시되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다. 시험·보고 데이터가 없는 경우 추정값을 채우지 않고 “미확인” 또는 “미실시”로 유지한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "미결 편차            사건번호와 조사·조치 상태 확인             영향 수용 전 적합 판정 제한"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-055",
+   "rrf_rank": 68,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3307,
+    "cached_input": 3200,
+    "output": 93
+   },
+   "usd": 0.0003119,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.116,
+   "parsed": {
+    "document_id": "DOC-055",
+    "relevance_grade": 2,
+    "reason": "문서에는 효과성 확인 자료와 관련된 검토 항목 및 기록이 포함되어 있지만, 세 Lot 기록이 빠져있을 경우 완료 처리에 대한 명확한 지침은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 4,
+      "exact_quote": "최종 결론          근거 범위 안에서만 표현                      과대 일반화 방지"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-036",
+   "rrf_rank": 69,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3499,
+    "cached_input": 3328,
+    "output": 62
+   },
+   "usd": 0.0003124,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.707,
+   "parsed": {
+    "document_id": "DOC-036",
+    "relevance_grade": 1,
+    "reason": "문서에는 세 Lot 기록의 유무에 대한 직접적인 언급이 없으며, 효과성 확인 자료의 완료 처리에 대한 명확한 지침도 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-065",
+   "rrf_rank": 70,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3370,
+    "cached_input": 0,
+    "output": 145
+   },
+   "usd": 0.0005925,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.881,
+   "parsed": {
+    "document_id": "DOC-065",
+    "relevance_grade": 2,
+    "reason": "문서에는 안정성 시험 장비 로그와 관련된 기록 관리 및 검토 절차가 포함되어 있지만, 특정 세 Lot 기록의 누락에 대한 완료 처리 여부에 대한 직접적인 정보는 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "문서의 승인 상태, 버전, 제품·Lot 및 변경번호를 함께 확인해야 하며, 요약문은 원자료 또는 별도 승인 기록을 대체하지 않는다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "결과 완전성         필요 원자료와 첨부 확인                      누락은 미완료 유지"
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-104",
+   "rrf_rank": 71,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3406,
+    "cached_input": 3328,
+    "output": 58
+   },
+   "usd": 0.0002961,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.4,
+   "parsed": {
+    "document_id": "DOC-104",
+    "relevance_grade": 0,
+    "reason": "문서 원문에서는 세 Lot 기록의 효과성 확인 자료에 대한 언급이 없으며, 완료 처리에 대한 지침이나 기준도 포함되어 있지 않다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-052",
+   "rrf_rank": 72,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3310,
+    "cached_input": 3200,
+    "output": 63
+   },
+   "usd": 0.0002943,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 1.719,
+   "parsed": {
+    "document_id": "DOC-052",
+    "relevance_grade": 1,
+    "reason": "문서에는 공정 파라미터 확인 기록과 관련된 내용이 포함되어 있지만, 세 Lot 기록의 누락에 대한 직접적인 언급이나 완료 처리에 대한 지침은 없다.",
+    "evidence_quotes": []
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-039",
+   "rrf_rank": 73,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 2,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     },
+     {
+      "page_number": 3,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3354,
+    "cached_input": 0,
+    "output": 168
+   },
+   "usd": 0.0006039,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 3.233,
+   "parsed": {
+    "document_id": "DOC-039",
+    "relevance_grade": 2,
+    "reason": "문서에는 원자재 변경 Validation Protocol에 대한 검토 및 기록 처리 절차가 포함되어 있지만, 세 Lot 기록의 누락에 대한 직접적인 언급은 없다.",
+    "evidence_quotes": [
+     {
+      "page_number": 2,
+      "exact_quote": "각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다. 시험·보고 데이터가 없는 경우 추정값을 채우지 않고 '미확인' 또는 '미실시'로 유지한다."
+     },
+     {
+      "page_number": 3,
+      "exact_quote": "주요 위험은 잘못된 문서 버전 선택, 유사한 변경 건의 혼합, 근거자료 누락, 데이터 범위의 과도한 일반화다."
+     }
+    ]
+   }
+  },
+  {
+   "query_id": "G028",
+   "doc_key": "DOC-041",
+   "rrf_rank": 74,
+   "status": "OK",
+   "attempts": 1,
+   "validation": {
+    "quotes": [
+     {
+      "page_number": 1,
+      "page_valid": true,
+      "match_nows": true,
+      "match_collapsed": true
+     },
+     {
+      "page_number": 4,
+      "page_valid": true,
+      "match_nows": false,
+      "match_collapsed": false
+     }
+    ],
+    "problems": [],
+    "ok": true
+   },
+   "usage": {
+    "input": 3365,
+    "cached_input": 3200,
+    "output": 136
+   },
+   "usd": 0.0003463,
+   "model": "gpt-4o-mini-2024-07-18",
+   "finish_reason": "stop",
+   "seconds": 2.277,
+   "parsed": {
+    "document_id": "DOC-041",
+    "relevance_grade": 2,
+    "reason": "문서에는 원자료의 누락과 관련된 내용이 포함되어 있으며, 특히 누락된 파일이 언급되어 있다. 그러나 질문에서 요구하는 '완료 처리'에 대한 직접적인 정보는 포함되어 있지 않다.",
+    "evidence_quotes": [
+     {
+      "page_number": 1,
+      "exact_quote": "주요 원자료 일부가 누락되어 증거 묶음의 완전성은 실패다."
+     },
+     {
+      "page_number": 4,
+      "exact_quote": "결과 완전성         필요 원자료와 첨부 확인                      누락은 미완료 유지."
+     }
+    ]
+   }
+  }
+ ]
+}

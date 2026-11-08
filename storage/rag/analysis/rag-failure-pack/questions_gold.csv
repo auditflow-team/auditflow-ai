@@ -1,0 +1,6 @@
+﻿query_id,query,query_type,expected_route,metadata_filters,relevant_doc_ids,hard_negative_doc_ids,selection_reason
+G013,CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?,entity_disambiguation,ANSWER_DISTINGUISH_RECORDS,"{""change_id"": ""CHG-2507""}",DOC-077 | DOC-073,DOC-071 | DOC-072,두 문서를 비교해야 답할 수 있는 질문 (문서 하나씩으로는 판단이 어려움)
+G023,RM17-SPEC 최신 규격은?,identifier_version,ANSWER_WITH_VERSION,"{""change_id"": ""CHG-2507""}",DOC-021 | DOC-094,DOC-022,질문 식별자(RM17-SPEC)와 Gold 정답(DOC-094 CoA)의 불일치 가능성
+G025,반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?,rule_lookup,ANSWER_NO_AVERAGE_OFFSET,"{""change_id"": ""CHG-2507""}",DOC-037 | DOC-036 | DOC-003,DOC-058,관련 문서 누락 가능성 (Gold에 없는 절차서가 질문에 직접 답하는 문장을 포함하는지)
+G020,승인된 문서 보여줘,underspecified_scope,ASK_CLARIFICATION,{},DOC-021 | DOC-023 | DOC-036 | DOC-037 | DOC-056 | DOC-057 | DOC-058,DOC-100,"후보 내부 누락이 가장 많은 실패 사례 (7건). 범위 없는 모호한 질문, SOP가 상위 점유"
+G026,문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘,graph_like_cross_reference,ANSWER_TRACE_CHAIN,"{""change_id"": ""CHG-2507""}",DOC-100 | DOC-021 | DOC-023 | DOC-057 | DOC-058 | DOC-056,DOC-036,후보 내부 누락 2건. 같은 유형 형제 문서 경쟁 + 한쪽 검색기에서만 높은 순위

@@ -1,0 +1,99 @@
+{
+ "cost_estimate_usd_upper": {
+  "input_tokens": 19365,
+  "note": "list price must be re-checked",
+  "output_tokens_cap": 8000,
+  "price_basis": {
+   "input": 0.15,
+   "output": 0.6
+  },
+  "usd": 0.0077
+ },
+ "documents": {
+  "DOC-001": {
+   "boilerplate_chars_removed": 0,
+   "est_input_tokens": {
+    "high": 6582,
+    "low": 3949
+   },
+   "identity": {
+    "doc_key": "DOC-001",
+    "document_id": "a94b5aef-c4fb-5130-8ecc-c80113e966b5",
+    "document_number": "SOP-QA-021",
+    "document_title": "원자재 변경관리 절차",
+    "document_type": "SOP",
+    "page_count": 4,
+    "source_sha256": "93afbdaaa05f8d917b7389b7599fb6c6fcc73abc230815c43725c728070df675",
+    "version": "v3.1"
+   },
+   "input_chars": 6582,
+   "page_chars": [
+    1320,
+    1354,
+    1210,
+    1595
+   ],
+   "page_text_sha256": [
+    "4887b7fc2ed6d9f1ab01e502cc0abfd1b4c0c1b9fd01c0212576a968a768041d",
+    "aba7a63f3620d76a20bc0cb4481a44681e2c9519bccc3e7f4a3e9c7ff1194e60",
+    "ed0e341102021f3aee3fe7a7ded77c61e763539c41172838784c27656d7beee3",
+    "cfc442db9580c9ceef05f8e03d37deb0ea5725aadc4ca38d4212a69e6c8aec6c"
+   ],
+   "pages": 4,
+   "parser_version": "pymupdf2.1-mupdf1.28.6-v1",
+   "schema_chars": 2258,
+   "user_message_sha256": "86087eff3596b72add25fa94d3331b55b2ff07c0ec06701ce9622a7d92dbbb2e"
+  },
+  "DOC-024": {
+   "boilerplate_chars_removed": 0,
+   "est_input_tokens": {
+    "high": 8267,
+    "low": 4960
+   },
+   "identity": {
+    "doc_key": "DOC-024",
+    "document_id": "5a5127a6-5fcf-55dd-80ab-b84c00c82455",
+    "document_number": "CHG-2507-TR",
+    "document_title": "CHG-2507 교육 이행 확인",
+    "document_type": "변경관리",
+    "page_count": 5,
+    "source_sha256": "9aeb2a08e196012a764e97d1171f57f6380e2a5f843f815faee9f440a339f4cd",
+    "version": "v1.0"
+   },
+   "input_chars": 8267,
+   "page_chars": [
+    1186,
+    1158,
+    1435,
+    1702,
+    1658
+   ],
+   "page_text_sha256": [
+    "4795137e913dc65bd17e85abe65bd985d3121b2c42c008bb8e95c5fc5cc9f79d",
+    "27298097a00403217afd2febec7c977ce7f57a903e2494a2193470013c6ff6ba",
+    "6b5e965a2d5da9791f75e17d0d6ce414d17a7be8c745069fe754c2e3d742b70e",
+    "24c75b082e80849afcb36632077a6f3dccc2894fb84bbc34b3398da73d163fe9",
+    "7e62bc31b33b96c28f0920fe9ad6b3108971ed4de94bca462d6b5ffe4e480fe4"
+   ],
+   "pages": 5,
+   "parser_version": "pymupdf2.1-mupdf1.28.6-v1",
+   "schema_chars": 2258,
+   "user_message_sha256": "26c8e22121645d49325d4dc0149e4cebe761483fb0ef5ea563e44d31dde8652c"
+  }
+ },
+ "generated_at": "2026-11-08T09:55:12+00:00",
+ "gold_used": false,
+ "holdout_used": false,
+ "max_completion_tokens": 4000,
+ "model": "gpt-4o-mini",
+ "prompt_version": "x6-profile-prompt-v1",
+ "retries_max": 1,
+ "schema_sha256": "e7de9274a83776cec6bfc8ec1efa4ecdb2280f05bbb6afb6f44869576aea1508",
+ "schema_version": "x6-document-profile-v1",
+ "system_prompt_sha256": "58d03f20c6a16f6bb12dd201bf189fc63f27ea08fb0929d6327fe83d3f9fb935",
+ "targets": [
+  "DOC-001",
+  "DOC-024"
+ ],
+ "temperature": 0
+}

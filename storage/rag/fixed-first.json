@@ -1,0 +1,907 @@
+{
+  "experiment": "fixed",
+  "embedding_spec": {
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "device": "cpu",
+    "batch_size": 8,
+    "max_tokens": 8192,
+    "normalize": true,
+    "dtype": "float32",
+    "model_id": "BAAI/bge-m3",
+    "dimension": 1024,
+    "sentence_transformers_version": "5.7.0",
+    "transformers_version": "5.22.2",
+    "torch_version": "2.11.0"
+  },
+  "embedding_model": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181:975037032d992290",
+  "documents": [
+    {
+      "doc_key": "DOC-001",
+      "sha256": "93afbdaaa05f8d917b7389b7599fb6c6fcc73abc230815c43725c728070df675",
+      "seconds": 9.0659,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-002",
+      "sha256": "0aea598ffcaca29a6300bbd45bd3d6e174425cc448a300f36a85a0077f927f98",
+      "seconds": 8.2634,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-003",
+      "sha256": "986cb7c8e100889597a6181959acf0670acc67c53a45660be8dd01efa8b52d25",
+      "seconds": 8.4147,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-004",
+      "sha256": "7512a784698c1608686751a0e46d06c0eeec657c913561dd1597f1b3b12432c2",
+      "seconds": 6.9524,
+      "status": "written",
+      "chunks": 10,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-005",
+      "sha256": "bc5f46780e7b699df3f81022be96ad5b838ec88830c900c90d5b49c30fcf6ad4",
+      "seconds": 7.6688,
+      "status": "written",
+      "chunks": 10,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-006",
+      "sha256": "928863e4ce08edd05b708b4718cf47c1b0675999f22993993d57e15c3521ab6a",
+      "seconds": 7.5005,
+      "status": "written",
+      "chunks": 10,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-007",
+      "sha256": "8d4087127ebcad7812dd066bffab86c654340a50c04f41b8002be6962d10c4af",
+      "seconds": 8.331,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-008",
+      "sha256": "124a232caa6d6dd3f2f12151fedc5c4090407009ad0465fb6c24db774e5e3092",
+      "seconds": 9.297,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-009",
+      "sha256": "020f5cf6846d81ee66916a179b4bc3d2c7a1ecc3f9ebf8e948f76063135eda07",
+      "seconds": 8.9121,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-010",
+      "sha256": "5730fb234ff41b8aaacc72eee71a28163783c99ee945d0fd9a5b6fe18956d522",
+      "seconds": 9.3271,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-011",
+      "sha256": "4fa95b7503e2f08282129d9c1a4292084586e93baa6535313aa883b52d0e8235",
+      "seconds": 8.0884,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-012",
+      "sha256": "a019b43ac19d6a28113f7b27bdbb314951fe12822316dce4bb64b6c16e5d93bc",
+      "seconds": 9.2157,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-013",
+      "sha256": "49f5d634c9ddb5a2c48b7b8370cd10e12a035deef6188003e2b4cc1ac13620c0",
+      "seconds": 8.5666,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-014",
+      "sha256": "df866766f9cc070e0d9e72261af9a56afbdda8e7cdc9e1faf11269931c9eef2d",
+      "seconds": 9.0284,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-015",
+      "sha256": "864e61b665e0e61ad9746f99e831a4c02ecb9010dfafdc64b698705e42498812",
+      "seconds": 9.0361,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-016",
+      "sha256": "b75c7124d9b687e10b9be169c56e324c8e7e23dd9d3a67eafb5a64b1bd875b26",
+      "seconds": 8.5627,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-017",
+      "sha256": "97810c8e183d724f2c3be9aa7d23a9a802a485ef6f9b44e18f4439ad9221b7ca",
+      "seconds": 8.3753,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-018",
+      "sha256": "85c289ffbb71054c244c780cbbc3fcba14db636438a12a7384ec2bcfa1d2bb80",
+      "seconds": 9.2065,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-019",
+      "sha256": "4c4668da457c88465b41a283cd23151bfc063c6b8c2cacf54cfbbd0e92e37d2a",
+      "seconds": 9.0087,
+      "status": "written",
+      "chunks": 11,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-020",
+      "sha256": "253baa618fcc8b5d02421429840996422d2c47c5469d2c49036e66d004335541",
+      "seconds": 8.2089,
+      "status": "written",
+      "chunks": 10,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-021",
+      "sha256": "4ac1526bf6ee503384488b3e47a8f23d85b617f383ede2f48fc0b107993dfca4",
+      "seconds": 15.6705,
+      "status": "written",
+      "chunks": 24,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-022",
+      "sha256": "2f24b3c5938cd364632c1e6bf074e0f208d8250ca1a1897a65886cf3ccfcf85c",
+      "seconds": 9.9662,
+      "status": "written",
+      "chunks": 16,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-023",
+      "sha256": "4d15833eb18afa421ee8b8d3977fca80324101b42ea173383ba411a5f4e17671",
+      "seconds": 9.3678,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-024",
+      "sha256": "9aeb2a08e196012a764e97d1171f57f6380e2a5f843f815faee9f440a339f4cd",
+      "seconds": 9.7639,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-025",
+      "sha256": "aee691edb68fc9510cfb962ffada493224fab8e47c6b5d27667d10bfb33ecc76",
+      "seconds": 10.4649,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-026",
+      "sha256": "9ddb428f515facb5305555f1740beedbd8bbcd5324ddb440f4cc69d17665e6b8",
+      "seconds": 9.707,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-027",
+      "sha256": "4cfdbb15fd71197240f53267383cf7780b92fff39de9036b2574d240464df8a6",
+      "seconds": 11.8292,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-028",
+      "sha256": "f6946d53524a3881caf7735653550f1def32ac864f55a7be70586903e17e5f28",
+      "seconds": 15.3595,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-029",
+      "sha256": "879fba274850805b050bf4e2a93de9d87299260464d7ab057f09197b643e9d98",
+      "seconds": 10.4894,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-030",
+      "sha256": "23007d7231c84554e42b544174823046e30bccfcb76ec8fae9f0317cfa32135b",
+      "seconds": 8.5577,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-031",
+      "sha256": "99d0cafd08f52933f653134dddc911b392d43d8a0050a02e08af5c903514255b",
+      "seconds": 10.0378,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-032",
+      "sha256": "bf24df4f988fa17e254781a702d7fa78a2c35bf1b69d55a79878665b9b6f6072",
+      "seconds": 8.827,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-033",
+      "sha256": "48c335b30e442f225a4ae044eca56d98a5853ac4a716c69e70c8100ec96b0793",
+      "seconds": 9.9141,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-034",
+      "sha256": "2e7fe174a2597fb2d8e5b5d32827a6a785fa608227a1b0c566ae60131cb58029",
+      "seconds": 9.1334,
+      "status": "written",
+      "chunks": 15,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-035",
+      "sha256": "93a6702b12aaefd165118af0ee3648ae71228423f0068616cf9748b7a6de804f",
+      "seconds": 8.9451,
+      "status": "written",
+      "chunks": 14,
+      "pages": 5
+    },
+    {
+      "doc_key": "DOC-036",
+      "sha256": "9b336d368006b43276d46eff59ead7bf6b2b3197e74106b698b8184bcc7a86b6",
+      "seconds": 6.7132,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-037",
+      "sha256": "28758f60b35b32b9ba43f13b80d076f5bd7cb2d01aaf71e29fd8e3f430d83e23",
+      "seconds": 6.9283,
+      "status": "written",
+      "chunks": 14,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-038",
+      "sha256": "fe741138baae030f9f7483b353d705deac0cc3ec1db2de0cbac682c53e8bca6f",
+      "seconds": 6.7858,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-039",
+      "sha256": "5a7cd8212a8b34d7832ac05b0b3f6605bbb391bc11bec13597ef45f4b66027af",
+      "seconds": 7.1803,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-040",
+      "sha256": "bc9ab4a0ef842a6a43b96dcab0f3812741fab8cbc32a183e80c1ba9f01a638e6",
+      "seconds": 7.2976,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-041",
+      "sha256": "36e09d9069bf9822fd848b6fb4ed07af7137e380157a8af04e92686b0fcbf537",
+      "seconds": 7.0687,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-042",
+      "sha256": "1e6122515e4a2306eed39475a1c548636a1203e96c965e52da2b417d694086a0",
+      "seconds": 6.7973,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-043",
+      "sha256": "096003849ab30ca40c9a2839c5789ec1488df7bdb1b7a4a5d4f20cd97c80c3e9",
+      "seconds": 6.7734,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-044",
+      "sha256": "b58c348df5c7d309a14a954e2093c3c7e6dc5f5302318be17bc538a628f68d34",
+      "seconds": 6.8548,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-045",
+      "sha256": "529f9fccfb831406fc2794d1adac30fbdacc237ff68b4ae53ccb4305dd3f5d0a",
+      "seconds": 6.708,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-046",
+      "sha256": "27f3f49d3cac3b1eb86f73dd68a0c1763726cdf28372aeec1f192ee62db99dce",
+      "seconds": 6.3902,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-047",
+      "sha256": "f26fc6698f1c538897260296c2726f7bf15368424764e00d8eab72318c2610fb",
+      "seconds": 6.7778,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-048",
+      "sha256": "f0711ecc5eea5259188be00aaa04a109409b5392f530c74f4473475433e90fd5",
+      "seconds": 6.6457,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-049",
+      "sha256": "45dd0a86c0b86f2b43b86f6a0aeb670e0d37126f53793450d1cb79e34c424a23",
+      "seconds": 7.2711,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-050",
+      "sha256": "04f83f4e3ccf3a4debbec0da129fffd63c43e5fbcfca97347bfc80d174a67480",
+      "seconds": 6.5265,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-051",
+      "sha256": "ce93d880bce58a17ff1f7947a837f81398f3fd8abce6806c8616d0619b7f7f02",
+      "seconds": 6.4799,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-052",
+      "sha256": "86e33a5354ed5d360602b6266eb1c603d6dcdcee16e845cd1015964daef7682c",
+      "seconds": 6.997,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-053",
+      "sha256": "9575458ed2da6fadfcda9827276ba71a6470009dd318b060aaad53b95738e829",
+      "seconds": 6.8217,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-054",
+      "sha256": "8263330458c83e3cf52a9420850abb382693f1bc7bf0fafa25ab3358d8f4523d",
+      "seconds": 6.6596,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-055",
+      "sha256": "c675410b1282fa1014574f87a132c1e2b25ad7f59e5bc3576ecf1ebc2df31666",
+      "seconds": 7.092,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-056",
+      "sha256": "ede9d4a2983f39f01d16128d55ba165ddd894a65a95e1076d7c6905a2fdb3342",
+      "seconds": 6.9987,
+      "status": "written",
+      "chunks": 14,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-057",
+      "sha256": "66618148e1f0a24c6182a0c73067172679e875959bbf7be5d613cfd4cfdc0115",
+      "seconds": 6.7568,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-058",
+      "sha256": "c92f6c4b2677f062035f4bb8b7e2e709fee5f5adf809f9a6b51940388f656364",
+      "seconds": 6.7058,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-059",
+      "sha256": "4800e78d0fd9ae8800b2247604bf19a0235c0a485178795c82d4612ca92267ed",
+      "seconds": 6.8566,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-060",
+      "sha256": "153162f771087d2e1e9737ccf8cf1482b51e798dbc9d7c133081192d2b698f0b",
+      "seconds": 6.9114,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-061",
+      "sha256": "dd190f86eb54b78ec587a7f6dfe7159d4d245d066071a8a2aa10a2b9e0a7afcc",
+      "seconds": 6.6645,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-062",
+      "sha256": "a64b7a5648553ba233b682995e1ac8307a90d94c504c1757387c2b71ed4d381a",
+      "seconds": 7.4475,
+      "status": "written",
+      "chunks": 14,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-063",
+      "sha256": "97a2947b9d1c7093b714588849249ea4790aefe9fb529da7a2a4b35fae17cf1b",
+      "seconds": 6.8494,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-064",
+      "sha256": "c02bdb1a07f6771892f604da2475b3e35af5ef8d41d11726598456d414f9e044",
+      "seconds": 6.8845,
+      "status": "written",
+      "chunks": 14,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-065",
+      "sha256": "a23b0151aab22e76a26787708aaeb2e0a6c68fb3b0fd230e8e0ac9957612c56a",
+      "seconds": 7.0375,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-066",
+      "sha256": "11b2428895bfdd91b423d7b3329ab46d1571a20a5a2b022a79439a762f73d0ab",
+      "seconds": 7.1393,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-067",
+      "sha256": "14b886863f0bb4ee4fa65573bd4ac07efa70689fe6ee1fafdcc39f15bd27757e",
+      "seconds": 6.6279,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-068",
+      "sha256": "fa25dd7723a16ea40d9b55665795aa51cc2fcdc12e87a84b351c1712f5810ec5",
+      "seconds": 6.4781,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-069",
+      "sha256": "ecd6c8b2f78492b77b02fa6a787d29c9d083ffe991363125d9baf8e8f457ad99",
+      "seconds": 6.9691,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-070",
+      "sha256": "585ee4bd92d8c1d8730dd40cf3791014685378c088e4d0cac53774243bb985ad",
+      "seconds": 6.5743,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-071",
+      "sha256": "418a9a4025cab0a0c3d11d23a516ae9235364a68fb089b6efe0d0836684809be",
+      "seconds": 8.739,
+      "status": "written",
+      "chunks": 15,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-072",
+      "sha256": "8a8b651c1db9273e18dd98827cae09b6f12b6aa4545db61f5b673717ee87fba7",
+      "seconds": 8.2843,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-073",
+      "sha256": "648979c7583529d78277753699a02fb149d5de3ad1c30f06c2fc31d080b408ce",
+      "seconds": 8.418,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-074",
+      "sha256": "7412a5d4998137ea7824d261dfe844572ef8262999857031b036d003997df14c",
+      "seconds": 7.2445,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-075",
+      "sha256": "b185ed309482e26626aec26ee7dab88c48188f458c0654ab905a568e0267b986",
+      "seconds": 8.0298,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-076",
+      "sha256": "08c7cb4a6ceb55afd19c81b2db3dfcd4957f70ace19deffbf884f99f8784e9b0",
+      "seconds": 7.4652,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-077",
+      "sha256": "eba57751507f7d3781b013e3945fe18294fb61d7881ab9c923cd1af833295a63",
+      "seconds": 8.3828,
+      "status": "written",
+      "chunks": 15,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-078",
+      "sha256": "3dc95057bc8c417cf3b9ed6ec4afc5dfe2026c9cb29b076dc0be324f6265299d",
+      "seconds": 7.1098,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-079",
+      "sha256": "02f7c1fe36d2fcc2c9689154d39b892a16ca40c9cd7de113f6ff2c402fcfbd0e",
+      "seconds": 8.3853,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-080",
+      "sha256": "33e1577bd1d8a584334e2a88b47600612f5092a29e90deb96bca0b104a9ab887",
+      "seconds": 8.1695,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-081",
+      "sha256": "9b1b1a754203e8b7cd6a5794859643fdb3d0d572cc430924b39911a5ebc7c2b9",
+      "seconds": 7.1305,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-082",
+      "sha256": "a99eca707ec0fc95d0c0970e1940f04b33a7b3d915db9bac3ae305948733ff4f",
+      "seconds": 7.6117,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-083",
+      "sha256": "12c4c1dd35028f0aaf89bc38eb077989badf54fe05e170167247a50e922d08c1",
+      "seconds": 7.9721,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-084",
+      "sha256": "2f0a009505a6ef4baa572d5ed639199c21f84f7a8fe35338e023eaf77e386c7e",
+      "seconds": 7.5035,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-085",
+      "sha256": "b4e8f957f5ac98e7daa36c8ffe408414f01d986f911a44dfbb15282fcbb88958",
+      "seconds": 7.0527,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-086",
+      "sha256": "9b6b2bbe56627aa7438567044e95ffcfdcc4c38aa12ee768b187b41d733ae3a2",
+      "seconds": 7.8372,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-087",
+      "sha256": "4ce2023313e5fc8662ad58d2c6c319a39c4997329f1cf704673f4436a66efef1",
+      "seconds": 7.7039,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-088",
+      "sha256": "34c404205ccc0421b401398b7bcd1be2f92f4f8984ead87e2df976ff445e9540",
+      "seconds": 7.6889,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-089",
+      "sha256": "95e5b03118f2e4197d0297657938408b2af7963cfabc2540e05aca67d57705b1",
+      "seconds": 7.1355,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-090",
+      "sha256": "406e81144235d172f516488aaf0f7b8b4de7cfdb3d1135a94482b99a43314681",
+      "seconds": 7.8243,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-091",
+      "sha256": "dd281aa0e874beda4412e1b116a790a82b8b638dd91883b45e2a3750fd721ec6",
+      "seconds": 4.5976,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-092",
+      "sha256": "9cc9659e99bc736cc13c62b8d50cd79026026bab4b79b2a9334e3b77b8f1455d",
+      "seconds": 3.7029,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-093",
+      "sha256": "0ec8221539fba09d5d0eb39f2bab3f563381244af0d228bd101f654d0d6f8c7a",
+      "seconds": 3.2192,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-094",
+      "sha256": "a9901cdf19b6b3c5109168a12a4ed6a688a3ef9360058bba1de4e7b66ead6a36",
+      "seconds": 4.2706,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-095",
+      "sha256": "2a0fa2c7eff9023adf92e7d83d31ec326d93b50530ff3c02710ece62ff083095",
+      "seconds": 2.6846,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-096",
+      "sha256": "a3e13109252d7820796748059e295309408495afd662997b96d7bc232a6ebbbc",
+      "seconds": 4.2626,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-097",
+      "sha256": "da2b9678ca78b08106798b3f2f9e8ba6f5f2ccf7acab5d126ccaecbc6dc2c2b2",
+      "seconds": 3.6527,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-098",
+      "sha256": "26fce98dbde996db3bedfdde9229b780ae10b5d77d7af8846b6416200df2b3ae",
+      "seconds": 3.3826,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-099",
+      "sha256": "f3541b644ee92779cb23dd3d2cba2989dd8b65a7392351cc59088f7f0c4b712a",
+      "seconds": 3.8288,
+      "status": "written",
+      "chunks": 7,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-100",
+      "sha256": "8db66ebf27cd91686a83d82cf9b2f1e0e03caecfe140f46b1e638d16e247056b",
+      "seconds": 2.7945,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-101",
+      "sha256": "6a668071e0b20e75d4aff77732a97e2d3c3efc4466cb4cb59c245f21509fb125",
+      "seconds": 8.5726,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-102",
+      "sha256": "51419759c62ee9edefe1a98902a5341420abaa625c133a95d0b3189657aab1ec",
+      "seconds": 7.9437,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-103",
+      "sha256": "2d3ac0a5b644966fbdd83ace159a7a203a3bf1071477f994a9ad8831551f77af",
+      "seconds": 7.5706,
+      "status": "written",
+      "chunks": 13,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-104",
+      "sha256": "2db14c4ffb1cf947742df3bb2519e220e071b59035ee1e8ae3a393da6e5c3e80",
+      "seconds": 6.8454,
+      "status": "written",
+      "chunks": 12,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-105",
+      "sha256": "72d19b596f7d82de5d04512ea215d14ad5289082001801be7bb430fcfcf2b3a9",
+      "seconds": 5.8204,
+      "status": "written",
+      "chunks": 10,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-106",
+      "sha256": "b24de5b6b007e5d1db06ccd57739e49fa1d5de3ed226d981f319e0643ac291eb",
+      "seconds": 4.4942,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-107",
+      "sha256": "35f29f0c419a2abcc9dab1830334b15929054e2b3a434bd46974a85c9519e40e",
+      "seconds": 3.2799,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-108",
+      "sha256": "f6776a8ee3a4e49c115e6cfebaf35c5399cf4c138b70629c9c3ba429093d47b0",
+      "seconds": 3.8091,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    },
+    {
+      "doc_key": "DOC-109",
+      "sha256": "046743e7475ffc96daa45b25af68ff321f75e93cf2ad0e7d39c709ed2ea3d444",
+      "seconds": 4.0391,
+      "status": "written",
+      "chunks": 8,
+      "pages": 4
+    }
+  ],
+  "status": "complete",
+  "profile": {
+    "elapsed_seconds": 814.1447,
+    "peak_rss_bytes": 2254229504,
+    "rss_sample_interval_seconds": 0.05,
+    "peak_cuda_allocated_bytes": null
+  },
+  "chunks": 1331,
+  "written_documents": 109,
+  "skipped_documents": 0,
+  "model_load_profile": {
+    "elapsed_seconds": 42.418,
+    "peak_rss_bytes": 1990782976,
+    "rss_sample_interval_seconds": 0.05,
+    "peak_cuda_allocated_bytes": null
+  }
+}

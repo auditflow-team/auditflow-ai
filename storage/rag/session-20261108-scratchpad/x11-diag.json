@@ -1,0 +1,1841 @@
+{
+ "G008": {
+  "query": "DEV-2507-03에서 최초 발견한 건 뭐야?",
+  "scope": {
+   "product_code": null,
+   "lot_code": "L-2507",
+   "change_number": null
+  },
+  "query_ids": [
+   "DEV-2507-03"
+  ],
+  "bm25_tokens": [
+   "dev-2507",
+   "dev-2507-03",
+   "에서",
+   "최초",
+   "발견",
+   "견한",
+   "건",
+   "뭐야"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-071": {
+    "x8c": 8,
+    "bm25": 7,
+    "dense": 13,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03",
+    "title": "CHG-2507 원자재 변경 관련 Deviation 보고서",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "dev-2507",
+     "dev-2507-03",
+     "건",
+     "발견",
+     "에서",
+     "최초"
+    ],
+    "q_tokens_in_title": [
+     "dev-2507",
+     "dev-2507-03"
+    ],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 1,
+    "dense": 4,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-LOG",
+    "title": "Deviation 첨부자료 목록 및 로그",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "dev-2507",
+     "dev-2507-03",
+     "건",
+     "발견",
+     "에서",
+     "최초"
+    ],
+    "q_tokens_in_title": [
+     "dev-2507"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 2,
+    "bm25": 4,
+    "dense": 1,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03-INV",
+    "title": "DEV-2507-03 조사 및 원인분석 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "dev-2507",
+     "dev-2507-03",
+     "발견",
+     "에서",
+     "최초"
+    ],
+    "q_tokens_in_title": [
+     "dev-2507",
+     "dev-2507-03"
+    ],
+    "label": "HN"
+   },
+   {
+    "x8c": 3,
+    "bm25": 6,
+    "dense": 2,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2511",
+    "title": "원자재 식별 오류 조사",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "건",
+     "발견",
+     "에서",
+     "최초"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 3,
+    "dense": 11,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03-DRAFT",
+    "title": "DEV-2507-03 Deviation 초안",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "dev-2507",
+     "dev-2507-03",
+     "발견",
+     "에서",
+     "최초"
+    ],
+    "q_tokens_in_title": [
+     "dev-2507",
+     "dev-2507-03"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 5,
+    "bm25": 5,
+    "dense": 10,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03-REDACT",
+    "title": "DEV-2507-03 원본 첨부(식별정보 포함)",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "dev-2507",
+     "dev-2507-03",
+     "발견",
+     "에서",
+     "최초"
+    ],
+    "q_tokens_in_title": [
+     "dev-2507",
+     "dev-2507-03"
+    ],
+    "label": ""
+   }
+  ]
+ },
+ "G010": {
+  "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+  "scope": {
+   "product_code": "P-01",
+   "lot_code": "L-2507",
+   "change_number": null
+  },
+  "query_ids": [],
+  "bm25_tokens": [
+   "해당",
+   "원자",
+   "자재",
+   "재가",
+   "제조",
+   "조에",
+   "투입",
+   "입됐",
+   "됐는",
+   "는지",
+   "기록",
+   "록으",
+   "으로",
+   "확인",
+   "인해",
+   "해줘"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-091": {
+    "x8c": 8,
+    "bm25": 18,
+    "dense": 5,
+    "type": "MBR",
+    "evid": "MBR",
+    "number": "MBR-P01-2507",
+    "title": "P-01 Lot L-2507 제조기록서 발췌",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "기록",
+     "록으",
+     "원자",
+     "으로",
+     "자재",
+     "제조",
+     "해당",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "기록",
+     "제조"
+    ],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 6,
+    "dense": 1,
+    "type": "MBR",
+    "evid": "MBR",
+    "number": "MBR-P01-2507-MASTER",
+    "title": "P-01 Lot L-2507 제조기록서 Master",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "기록",
+     "는지",
+     "원자",
+     "으로",
+     "인해",
+     "자재",
+     "재가",
+     "제조",
+     "투입",
+     "해당",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "기록",
+     "제조"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 2,
+    "bm25": 3,
+    "dense": 4,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2511",
+    "title": "원자재 식별 오류 조사",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "기록",
+     "는지",
+     "됐는",
+     "록으",
+     "원자",
+     "으로",
+     "자재",
+     "재가",
+     "제조",
+     "해당",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "원자",
+     "자재"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 3,
+    "bm25": 4,
+    "dense": 3,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-PR-026",
+    "title": "공정 중 원자재 확인 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "기록",
+     "는지",
+     "록으",
+     "원자",
+     "으로",
+     "인해",
+     "자재",
+     "재가",
+     "제조",
+     "투입",
+     "해당",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "원자",
+     "자재",
+     "확인"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 2,
+    "dense": 19,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03",
+    "title": "CHG-2507 원자재 변경 관련 Deviation 보고서",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "기록",
+     "는지",
+     "원자",
+     "으로",
+     "인해",
+     "자재",
+     "재가",
+     "제조",
+     "조에",
+     "투입",
+     "해당",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "원자",
+     "자재"
+    ],
+    "label": "REL"
+   },
+   {
+    "x8c": 5,
+    "bm25": 7,
+    "dense": 13,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03-INV",
+    "title": "DEV-2507-03 조사 및 원인분석 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "기록",
+     "는지",
+     "됐는",
+     "록으",
+     "원자",
+     "으로",
+     "자재",
+     "재가",
+     "제조",
+     "해당",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "기록"
+    ],
+    "label": "HN"
+   }
+  ]
+ },
+ "G011": {
+  "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+  "scope": {
+   "product_code": null,
+   "lot_code": null,
+   "change_number": "CHG-2507"
+  },
+  "query_ids": [],
+  "bm25_tokens": [
+   "coa",
+   "가",
+   "적합",
+   "합이",
+   "이면",
+   "qa",
+   "변경",
+   "승인",
+   "인이",
+   "이나",
+   "투입",
+   "승인",
+   "인도",
+   "된",
+   "거야"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-023": {
+    "x8c": 10,
+    "bm25": 18,
+    "dense": 10,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-APP",
+    "title": "CHG-2507 변경 승인 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "가",
+     "변경",
+     "승인",
+     "이나",
+     "적합",
+     "투입"
+    ],
+    "q_tokens_in_title": [
+     "변경",
+     "승인"
+    ],
+    "label": "REL"
+   },
+   "DOC-091": {
+    "x8c": 56,
+    "bm25": 33,
+    "dense": null,
+    "type": "MBR",
+    "evid": "MBR",
+    "number": "MBR-P01-2507",
+    "title": "P-01 Lot L-2507 제조기록서 발췌",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "가",
+     "변경",
+     "승인",
+     "이나",
+     "적합"
+    ],
+    "q_tokens_in_title": [],
+    "label": "REL"
+   },
+   "DOC-094": {
+    "x8c": 7,
+    "bm25": 15,
+    "dense": 6,
+    "type": "기타",
+    "evid": "COA",
+    "number": "RM-17-COA-2507",
+    "title": "RM-17 Lot L-2507 CoA",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "가",
+     "변경",
+     "승인",
+     "이나",
+     "인이",
+     "적합"
+    ],
+    "q_tokens_in_title": [
+     "coa"
+    ],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 3,
+    "dense": 2,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-021",
+    "title": "원자재 변경관리 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "된",
+     "변경",
+     "승인",
+     "이나",
+     "인이",
+     "적합",
+     "투입"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 2,
+    "bm25": 5,
+    "dense": 1,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-SUP",
+    "title": "RM-17 공급업체 평가 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "가",
+     "변경",
+     "승인",
+     "이나",
+     "인이",
+     "적합",
+     "투입"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 3,
+    "bm25": 4,
+    "dense": 5,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-RA",
+    "title": "CHG-2507 변경 영향 평가",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "가",
+     "변경",
+     "승인",
+     "이나",
+     "인이",
+     "적합",
+     "투입"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 7,
+    "dense": 7,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-CLOSE",
+    "title": "CHG-2507 종료 확인서",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "가",
+     "된",
+     "변경",
+     "승인",
+     "이나",
+     "적합",
+     "투입"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 5,
+    "bm25": 17,
+    "dense": 3,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-PLAN",
+    "title": "CHG-2507 실행 및 전환 계획",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "coa",
+     "qa",
+     "가",
+     "변경",
+     "승인",
+     "이나",
+     "적합",
+     "투입"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   }
+  ]
+ },
+ "G015": {
+  "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+  "scope": {
+   "product_code": null,
+   "lot_code": null,
+   "change_number": "CHG-2507"
+  },
+  "query_ids": [],
+  "bm25_tokens": [
+   "변경",
+   "경관",
+   "관리",
+   "리에",
+   "에서",
+   "qa",
+   "승인",
+   "검증",
+   "계획",
+   "승인",
+   "결과",
+   "승인",
+   "적용",
+   "가능",
+   "능일",
+   "순서"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-036": {
+    "x8c": null,
+    "bm25": null,
+    "dense": null,
+    "type": "Validation",
+    "evid": "VALIDATION",
+    "number": "VR-0412",
+    "title": "원자재 RM-17 변경 Validation Report",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "qa",
+     "가능",
+     "검증",
+     "결과",
+     "계획",
+     "관리",
+     "변경",
+     "순서",
+     "승인",
+     "에서",
+     "적용"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": "REL"
+   },
+   "DOC-037": {
+    "x8c": 19,
+    "bm25": 25,
+    "dense": 24,
+    "type": "Validation",
+    "evid": "VALIDATION",
+    "number": "VP-0412",
+    "title": "원자재 RM-17 변경 Validation Protocol",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "qa",
+     "가능",
+     "결과",
+     "계획",
+     "관리",
+     "변경",
+     "순서",
+     "승인",
+     "에서",
+     "적용"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 2,
+    "dense": 1,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-RA",
+    "title": "CHG-2507 변경 영향 평가",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "qa",
+     "가능",
+     "검증",
+     "결과",
+     "경관",
+     "계획",
+     "관리",
+     "능일",
+     "변경",
+     "승인",
+     "에서",
+     "적용"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 2,
+    "bm25": 1,
+    "dense": 4,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507",
+    "title": "원자재 RM-17 공급처 및 규격 변경",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "qa",
+     "가능",
+     "검증",
+     "결과",
+     "경관",
+     "계획",
+     "관리",
+     "능일",
+     "변경",
+     "승인",
+     "에서",
+     "적용"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": "REL"
+   },
+   {
+    "x8c": 3,
+    "bm25": 7,
+    "dense": 2,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-021",
+    "title": "원자재 변경관리 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "qa",
+     "가능",
+     "검증",
+     "결과",
+     "경관",
+     "계획",
+     "관리",
+     "능일",
+     "변경",
+     "순서",
+     "승인",
+     "에서",
+     "적용"
+    ],
+    "q_tokens_in_title": [
+     "경관",
+     "관리",
+     "변경"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 3,
+    "dense": 8,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-SPEC",
+    "title": "RM-17 원자재 규격 개정 비교",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "qa",
+     "가능",
+     "검증",
+     "결과",
+     "경관",
+     "계획",
+     "관리",
+     "능일",
+     "변경",
+     "순서",
+     "승인",
+     "에서",
+     "적용"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 5,
+    "bm25": 8,
+    "dense": 3,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-APP",
+    "title": "CHG-2507 변경 승인 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "qa",
+     "가능",
+     "검증",
+     "결과",
+     "경관",
+     "계획",
+     "관리",
+     "능일",
+     "변경",
+     "승인",
+     "에서",
+     "적용"
+    ],
+    "q_tokens_in_title": [
+     "변경",
+     "승인"
+    ],
+    "label": "REL"
+   }
+  ]
+ },
+ "G021": {
+  "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+  "scope": {
+   "product_code": "P-01",
+   "lot_code": null,
+   "change_number": "CHG-2507"
+  },
+  "query_ids": [
+   "RM-17"
+  ],
+  "bm25_tokens": [
+   "rm-17",
+   "원료",
+   "공급",
+   "급자",
+   "바꾸",
+   "꾸면",
+   "면서",
+   "성적",
+   "적서",
+   "서랑",
+   "라벨",
+   "정보",
+   "보를",
+   "어떻",
+   "떻게",
+   "확인",
+   "인했",
+   "했어"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-094": {
+    "x8c": 8,
+    "bm25": 1,
+    "dense": 30,
+    "type": "기타",
+    "evid": "COA",
+    "number": "RM-17-COA-2507",
+    "title": "RM-17 Lot L-2507 CoA",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm-17",
+     "공급",
+     "급자",
+     "성적",
+     "적서",
+     "정보",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "rm-17"
+    ],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 4,
+    "dense": 6,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03-INV",
+    "title": "DEV-2507-03 조사 및 원인분석 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm-17",
+     "공급",
+     "라벨",
+     "보를",
+     "인했",
+     "정보",
+     "확인"
+    ],
+    "q_tokens_in_title": [],
+    "label": "REL"
+   },
+   {
+    "x8c": 2,
+    "bm25": 2,
+    "dense": 9,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-021",
+    "title": "원자재 변경관리 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "rm-17",
+     "공급",
+     "급자",
+     "떻게",
+     "라벨",
+     "바꾸",
+     "성적",
+     "어떻",
+     "원료",
+     "적서",
+     "정보",
+     "확인"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 3,
+    "bm25": 9,
+    "dense": 2,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507",
+    "title": "원자재 RM-17 공급처 및 규격 변경",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm-17",
+     "공급",
+     "급자",
+     "라벨",
+     "원료",
+     "정보",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "rm-17",
+     "공급"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 7,
+    "dense": 4,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-SUP",
+    "title": "RM-17 공급업체 평가 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm-17",
+     "공급",
+     "급자",
+     "원료",
+     "정보",
+     "확인"
+    ],
+    "q_tokens_in_title": [
+     "rm-17",
+     "공급"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 5,
+    "bm25": 5,
+    "dense": 11,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03",
+    "title": "CHG-2507 원자재 변경 관련 Deviation 보고서",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm-17",
+     "공급",
+     "급자",
+     "라벨",
+     "원료",
+     "정보",
+     "확인"
+    ],
+    "q_tokens_in_title": [],
+    "label": "REL"
+   }
+  ]
+ },
+ "G023": {
+  "query": "RM17-SPEC 최신 규격은?",
+  "scope": {
+   "product_code": null,
+   "lot_code": null,
+   "change_number": "CHG-2507"
+  },
+  "query_ids": [
+   "RM17-SPEC"
+  ],
+  "bm25_tokens": [
+   "rm17-spec",
+   "최신",
+   "규격",
+   "격은"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-094": {
+    "x8c": 41,
+    "bm25": 55,
+    "dense": 31,
+    "type": "기타",
+    "evid": "COA",
+    "number": "RM-17-COA-2507",
+    "title": "RM-17 Lot L-2507 CoA",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "규격",
+     "최신"
+    ],
+    "q_tokens_in_title": [],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 4,
+    "dense": 1,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-SPEC",
+    "title": "RM-17 원자재 규격 개정 비교",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm17-spec",
+     "규격"
+    ],
+    "q_tokens_in_title": [
+     "규격"
+    ],
+    "label": "REL"
+   },
+   {
+    "x8c": 2,
+    "bm25": 3,
+    "dense": 2,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507",
+    "title": "원자재 RM-17 공급처 및 규격 변경",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm17-spec",
+     "규격"
+    ],
+    "q_tokens_in_title": [
+     "규격"
+    ],
+    "label": "REL"
+   },
+   {
+    "x8c": 3,
+    "bm25": 6,
+    "dense": 10,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-RA",
+    "title": "CHG-2507 변경 영향 평가",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm17-spec",
+     "규격"
+    ],
+    "q_tokens_in_title": [],
+    "label": "HN"
+   },
+   {
+    "x8c": 4,
+    "bm25": 5,
+    "dense": 12,
+    "type": "Validation",
+    "evid": "VALIDATION",
+    "number": "VR-0422",
+    "title": "시험법 영향 평가 보고서",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm17-spec",
+     "규격",
+     "최신"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 5,
+    "bm25": 16,
+    "dense": 4,
+    "type": "Validation",
+    "evid": "VALIDATION",
+    "number": "VP-0412",
+    "title": "원자재 RM-17 변경 Validation Protocol",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "rm17-spec",
+     "규격",
+     "최신"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   }
+  ]
+ },
+ "G024": {
+  "query": "다른 제품이나 Lot에도 변경 승인 적용된다고 볼 수 있어?",
+  "scope": {
+   "product_code": null,
+   "lot_code": null,
+   "change_number": "CHG-2507"
+  },
+  "query_ids": [],
+  "bm25_tokens": [
+   "다른",
+   "제품",
+   "품이",
+   "이나",
+   "lot",
+   "에도",
+   "변경",
+   "승인",
+   "적용",
+   "용된",
+   "된다",
+   "다고",
+   "볼",
+   "수",
+   "있어"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-021": {
+    "x8c": 8,
+    "bm25": 29,
+    "dense": 2,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507",
+    "title": "원자재 RM-17 공급처 및 규격 변경",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "lot",
+     "다고",
+     "다른",
+     "된다",
+     "변경",
+     "수",
+     "승인",
+     "이나",
+     "적용",
+     "제품"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": "REL"
+   },
+   "DOC-100": {
+    "x8c": 18,
+    "bm25": 11,
+    "dense": 52,
+    "type": "기타",
+    "evid": "OTHER",
+    "number": "RECON-2507",
+    "title": "변경·시험·Deviation 상호참조 목록",
+    "product": "P-01",
+    "lot": null,
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "lot",
+     "다고",
+     "다른",
+     "변경",
+     "수",
+     "승인",
+     "이나",
+     "적용",
+     "제품"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 4,
+    "dense": 1,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-APP",
+    "title": "CHG-2507 변경 승인 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "lot",
+     "다른",
+     "변경",
+     "수",
+     "승인",
+     "용된",
+     "이나",
+     "적용",
+     "제품",
+     "품이"
+    ],
+    "q_tokens_in_title": [
+     "변경",
+     "승인"
+    ],
+    "label": "REL"
+   },
+   {
+    "x8c": 2,
+    "bm25": 2,
+    "dense": 5,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-021",
+    "title": "원자재 변경관리 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "lot",
+     "다고",
+     "다른",
+     "변경",
+     "수",
+     "승인",
+     "이나",
+     "적용",
+     "제품",
+     "품이"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 3,
+    "bm25": 1,
+    "dense": 12,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03",
+    "title": "CHG-2507 원자재 변경 관련 Deviation 보고서",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "lot",
+     "다른",
+     "된다",
+     "변경",
+     "수",
+     "승인",
+     "용된",
+     "이나",
+     "있어",
+     "적용",
+     "제품"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 5,
+    "dense": 11,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-021",
+    "title": "원자재 변경관리 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "lot",
+     "다고",
+     "변경",
+     "수",
+     "승인",
+     "에도",
+     "이나",
+     "적용",
+     "제품",
+     "품이"
+    ],
+    "q_tokens_in_title": [
+     "변경"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 5,
+    "bm25": 12,
+    "dense": 6,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-SPEC",
+    "title": "RM-17 원자재 규격 개정 비교",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "lot",
+     "다고",
+     "다른",
+     "변경",
+     "수",
+     "승인",
+     "용된",
+     "이나",
+     "적용",
+     "제품"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   }
+  ]
+ },
+ "G025": {
+  "query": "반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?",
+  "scope": {
+   "product_code": null,
+   "lot_code": null,
+   "change_number": "CHG-2507"
+  },
+  "query_ids": [],
+  "bm25_tokens": [
+   "반복",
+   "값",
+   "중",
+   "하나",
+   "나가",
+   "기준",
+   "준을",
+   "벗어",
+   "어나",
+   "나면",
+   "평균",
+   "균으",
+   "으로",
+   "통과",
+   "과시",
+   "시킬",
+   "수",
+   "있어"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-003": {
+    "x8c": 6,
+    "bm25": 7,
+    "dense": 14,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-034",
+    "title": "Validation 계획 및 승인 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "기준",
+     "반복",
+     "벗어",
+     "수",
+     "으로",
+     "준을",
+     "중",
+     "평균",
+     "하나"
+    ],
+    "q_tokens_in_title": [],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 3,
+    "dense": 1,
+    "type": "Validation",
+    "evid": "VALIDATION",
+    "number": "VR-0420",
+    "title": "원자재 변경 재현성 검증 보고서",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "값",
+     "기준",
+     "반복",
+     "수",
+     "으로",
+     "있어",
+     "중",
+     "평균"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 2,
+    "bm25": 1,
+    "dense": 5,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-PR-010",
+    "title": "제조기록서 작성 및 검토 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "값",
+     "균으",
+     "기준",
+     "나면",
+     "벗어",
+     "수",
+     "어나",
+     "으로",
+     "준을",
+     "중",
+     "평균",
+     "하나"
+    ],
+    "q_tokens_in_title": [],
+    "label": "REL"
+   },
+   {
+    "x8c": 3,
+    "bm25": 4,
+    "dense": 4,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-PR-031",
+    "title": "제조 설비 세척 및 라인 클리어런스",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "기준",
+     "나면",
+     "벗어",
+     "수",
+     "어나",
+     "으로",
+     "준을",
+     "하나"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 8,
+    "dense": 3,
+    "type": "Validation",
+    "evid": "VALIDATION",
+    "number": "VP-0412",
+    "title": "원자재 RM-17 변경 Validation Protocol",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "균으",
+     "기준",
+     "수",
+     "으로",
+     "있어",
+     "중",
+     "평균"
+    ],
+    "q_tokens_in_title": [],
+    "label": "REL"
+   },
+   {
+    "x8c": 5,
+    "bm25": 5,
+    "dense": 9,
+    "type": "변경관리",
+    "evid": "CHANGE_CONTROL",
+    "number": "CHG-2507-VAL",
+    "title": "CHG-2507 Validation 영향평가",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "기준",
+     "반복",
+     "벗어",
+     "수",
+     "어나",
+     "으로",
+     "준을",
+     "중",
+     "평균"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   }
+  ]
+ },
+ "G027": {
+  "query": "원인 조사 결과와 CAPA 완료를 한 문서로 볼 수 있어?",
+  "scope": {
+   "product_code": null,
+   "lot_code": null,
+   "change_number": "CHG-2507"
+  },
+  "query_ids": [],
+  "bm25_tokens": [
+   "원인",
+   "조사",
+   "결과",
+   "과와",
+   "capa",
+   "완료",
+   "료를",
+   "한",
+   "문서",
+   "서로",
+   "볼",
+   "수",
+   "있어"
+  ],
+  "negation": false,
+  "missing": {
+   "DOC-072": {
+    "x8c": 10,
+    "bm25": 29,
+    "dense": 6,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03-INV",
+    "title": "DEV-2507-03 조사 및 원인분석 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "과와",
+     "문서",
+     "서로",
+     "수",
+     "완료",
+     "원인",
+     "있어",
+     "조사",
+     "한"
+    ],
+    "q_tokens_in_title": [
+     "원인",
+     "조사"
+    ],
+    "label": "REL"
+   },
+   "DOC-073": {
+    "x8c": 6,
+    "bm25": 23,
+    "dense": 3,
+    "type": "CAPA",
+    "evid": "CAPA",
+    "number": "DEV-2507-03-CAPA",
+    "title": "DEV-2507-03 CAPA 및 효과성 확인",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "과와",
+     "문서",
+     "수",
+     "완료",
+     "원인",
+     "있어",
+     "조사",
+     "한"
+    ],
+    "q_tokens_in_title": [
+     "capa"
+    ],
+    "label": "REL"
+   },
+   "DOC-077": {
+    "x8c": 23,
+    "bm25": 47,
+    "dense": 19,
+    "type": "CAPA",
+    "evid": "CAPA",
+    "number": "CAPA-2507-01",
+    "title": "CHG-2507 공급업체 관리 CAPA",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "과와",
+     "료를",
+     "문서",
+     "수",
+     "완료",
+     "원인",
+     "있어",
+     "조사"
+    ],
+    "q_tokens_in_title": [
+     "capa"
+    ],
+    "label": "REL"
+   }
+  },
+  "top5": [
+   {
+    "x8c": 1,
+    "bm25": 4,
+    "dense": 4,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-052",
+    "title": "Deviation 조사 및 분류 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "료를",
+     "문서",
+     "서로",
+     "수",
+     "완료",
+     "원인",
+     "조사",
+     "한"
+    ],
+    "q_tokens_in_title": [
+     "조사"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 2,
+    "bm25": 2,
+    "dense": 7,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2507-03-DRAFT",
+    "title": "DEV-2507-03 Deviation 초안",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "과와",
+     "료를",
+     "문서",
+     "서로",
+     "수",
+     "완료",
+     "원인",
+     "있어",
+     "조사"
+    ],
+    "q_tokens_in_title": [],
+    "label": ""
+   },
+   {
+    "x8c": 3,
+    "bm25": 1,
+    "dense": 10,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2510",
+    "title": "시험 결과 이상 조사 기록",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "과와",
+     "문서",
+     "볼",
+     "서로",
+     "수",
+     "완료",
+     "원인",
+     "있어",
+     "조사"
+    ],
+    "q_tokens_in_title": [
+     "결과",
+     "조사"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 4,
+    "bm25": 3,
+    "dense": 11,
+    "type": "Deviation",
+    "evid": "DEVIATION",
+    "number": "DEV-2511",
+    "title": "원자재 식별 오류 조사",
+    "product": "P-01",
+    "lot": "L-2507",
+    "change": "CHG-2507",
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "과와",
+     "문서",
+     "서로",
+     "수",
+     "완료",
+     "원인",
+     "있어",
+     "조사"
+    ],
+    "q_tokens_in_title": [
+     "조사"
+    ],
+    "label": ""
+   },
+   {
+    "x8c": 5,
+    "bm25": 21,
+    "dense": 1,
+    "type": "SOP",
+    "evid": "SOP",
+    "number": "SOP-QA-060",
+    "title": "CAPA 발행 및 효과성 확인 절차",
+    "product": null,
+    "lot": null,
+    "change": null,
+    "q_tokens_in_doc": [
+     "capa",
+     "결과",
+     "문서",
+     "완료",
+     "원인",
+     "조사",
+     "한"
+    ],
+    "q_tokens_in_title": [
+     "capa"
+    ],
+    "label": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "conditions": {
+  "baseline": {
+   "depth": 50,
+   "lists": [
+    "bm25",
+    "dense"
+   ]
+  },
+  "x4a100": {
+   "depth": 100,
+   "lists": [
+    "bm25",
+    "dense"
+   ]
+  },
+  "x4a200": {
+   "depth": 200,
+   "lists": [
+    "bm25",
+    "dense"
+   ]
+  },
+  "x4b": {
+   "depth": 50,
+   "lists": [
+    "bm25",
+    "dense",
+    "doc_dense"
+   ]
+  },
+  "x4c": {
+   "depth": 50,
+   "lists": [
+    "bm25",
+    "dense",
+    "meta_bm25"
+   ]
+  }
+ },
+ "depth_unit": "chunks",
+ "doc_dense": "max chunk cosine over stored embeddings, all Scope-allowed documents",
+ "excluded_signals": [
+  "approval_status",
+  "version",
+  "effective dates",
+  "Gold labels",
+  "workbook evaluation columns",
+  "Action Item evidence_type_codes",
+  "doc_key",
+  "new dictionary terms"
+ ],
+ "meta_bm25": {
+  "b": 0.75,
+  "k1": 1.2,
+  "min_score": "> 0"
+ },
+ "meta_fields": [
+  "title",
+  "document_number",
+  "document_type"
+ ],
+ "meta_join": " ",
+ "meta_tokenizer": "id-prefix+hangul-bigram-v1",
+ "rrf_k": 60,
+ "ties": "(best rank in any list, representative chunk position)",
+ "version": "x4-config-v1",
+ "weights": "equal"
+}

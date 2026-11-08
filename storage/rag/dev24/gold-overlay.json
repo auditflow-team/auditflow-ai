@@ -1,0 +1,48 @@
+{
+ "version": "dev24-overlay-v1",
+ "created_at": "2026-11-08T12:17:41+00:00",
+ "base_gold_xlsx": "AuditFlow_AI_문서더미_109건.xlsx",
+ "base_gold_sha256": "4561f26313823fdf82bd08ec8b53ff17d96ba2825a10ee21e327d9b4997f1e42",
+ "decided_by": "user review (2026-11-08)",
+ "excluded_queries": [
+  "G006",
+  "G017",
+  "G018",
+  "G019",
+  "G020",
+  "G026"
+ ],
+ "relevant_overrides": {
+  "G021": [
+   "DOC-071",
+   "DOC-072",
+   "DOC-094"
+  ],
+  "G022": [
+   "DOC-071",
+   "DOC-072"
+  ],
+  "G023": [
+   "DOC-021",
+   "DOC-027",
+   "DOC-094"
+  ],
+  "G025": [
+   "DOC-003",
+   "DOC-007",
+   "DOC-037"
+  ],
+  "G029": [
+   "DOC-036",
+   "DOC-042"
+  ]
+ },
+ "neutral_documents": {
+  "G025": [
+   "DOC-014"
+  ]
+ },
+ "neutral_rule": "removed from the ranking before scoring (occupies no Top-k slot); sensitivity: kept as non-relevant",
+ "unchanged": "all other dev queries keep their original relevant_doc_ids and hard_negative_doc_ids",
+ "holdout": "not read"
+}

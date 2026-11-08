@@ -1,0 +1,44 @@
+{
+ "conditions": {
+  "baseline": {
+   "depth": 50,
+   "index": "stored"
+  },
+  "x4a": {
+   "depth": 100,
+   "index": "stored"
+  },
+  "x5a": {
+   "depth": 100,
+   "index": "x5a"
+  }
+ },
+ "control": {
+  "sample": 100,
+  "seed": 0
+ },
+ "depth_unit": "chunks",
+ "embedding": "rag_step1.BgeM3 PINNED_REVISION, cpu, batch 8, max_tokens 8192, normalize, float32",
+ "example_text": "[Document Context]\nDocument Number: <document_number>\nTitle: <title>\nDocument Type: <document_type>\nEvidence Type: <evidence_type_code>\nSection: <section_path>\n\n[Original Chunk]\n<index_text>",
+ "excluded": [
+  "Gold labels",
+  "workbook evaluation columns",
+  "approval_status",
+  "version",
+  "dates",
+  "Action Item evidence_type_codes",
+  "LLM context",
+  "new dictionary terms"
+ ],
+ "fields": [
+  "document_number",
+  "title",
+  "document_type",
+  "evidence_type_code",
+  "section_path (omitted when NULL)"
+ ],
+ "rrf_k": 60,
+ "template_version": "x5a-meta-context-v1",
+ "weights": "equal",
+ "x5b": "ON HOLD - no approved KO/EN type mapping"
+}

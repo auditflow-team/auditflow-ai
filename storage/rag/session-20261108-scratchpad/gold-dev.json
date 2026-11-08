@@ -1,0 +1,302 @@
+[
+ {
+  "query_id": "G001",
+  "query": "CHG-2507 변경 전후 공급업체와 규격 버전을 알려줘",
+  "query_type": "identifier_exact",
+  "relevant_doc_ids": "DOC-021",
+  "hard_negative_doc_ids": "DOC-023 | DOC-094",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G002",
+  "query": "변경 승인 날짜와 실제 적용할 수 있는 날짜는 각각 언제야?",
+  "query_type": "temporal_disambiguation",
+  "relevant_doc_ids": "DOC-023 | DOC-021",
+  "hard_negative_doc_ids": "DOC-036 | DOC-094",
+  "metadata_filters": "{\"product_id\": \"P-01\", \"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_WITH_CITATIONS",
+  "split": "dev"
+ },
+ {
+  "query_id": "G003",
+  "query": "VP-0412에서 정한 함량 사전 수용기준과 시료 수",
+  "query_type": "identifier_exact",
+  "relevant_doc_ids": "DOC-037",
+  "hard_negative_doc_ids": "DOC-036 | DOC-003",
+  "metadata_filters": "{\"document_role\": \"Validation Protocol\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G004",
+  "query": "Validation 반복 측정 세 건의 수치와 범위 판정",
+  "query_type": "numeric_lookup",
+  "relevant_doc_ids": "DOC-036",
+  "hard_negative_doc_ids": "DOC-037 | DOC-058",
+  "metadata_filters": "{\"lot_id\": \"L-2507\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G005",
+  "query": "Stability 장기 0·2·4·8주 시점의 함량값을 표로 줘",
+  "query_type": "table_row_retrieval",
+  "relevant_doc_ids": "DOC-058 | DOC-057",
+  "hard_negative_doc_ids": "DOC-056 | DOC-036 | DOC-004",
+  "metadata_filters": "{\"lot_id\": \"L-2507\", \"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_WITH_TABLE_CITATIONS",
+  "split": "dev"
+ },
+ {
+  "query_id": "G006",
+  "query": "안정성 시험의 예정 시점은 언제였어?",
+  "query_type": "semantic_lookup",
+  "relevant_doc_ids": "DOC-057",
+  "hard_negative_doc_ids": "DOC-058 | DOC-056",
+  "metadata_filters": "{\"document_role\": \"Stability 계획\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G007",
+  "query": "현재까지 안정성 요약 결론과 승인일",
+  "query_type": "summary_lookup",
+  "relevant_doc_ids": "DOC-056",
+  "hard_negative_doc_ids": "DOC-058 | DOC-036",
+  "metadata_filters": "{\"approval_status\": \"승인\"}",
+  "expected_route": "ANSWER_WITH_SCOPE_CAVEAT",
+  "split": "dev"
+ },
+ {
+  "query_id": "G008",
+  "query": "DEV-2507-03에서 최초 발견한 건 뭐야?",
+  "query_type": "identifier_exact",
+  "relevant_doc_ids": "DOC-071",
+  "hard_negative_doc_ids": "DOC-072 | DOC-091",
+  "metadata_filters": "{\"lot_id\": \"L-2507\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G009",
+  "query": "라벨 표시가 왜 달랐다고 조사에서 결론냈어?",
+  "query_type": "causal_cross_document",
+  "relevant_doc_ids": "DOC-072",
+  "hard_negative_doc_ids": "DOC-071 | DOC-073 | DOC-077",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_CAUSE_WITH_SOURCE",
+  "split": "dev"
+ },
+ {
+  "query_id": "G010",
+  "query": "해당 원자재가 제조에 투입됐는지 기록으로 확인해줘",
+  "query_type": "cross_document_trace",
+  "relevant_doc_ids": "DOC-091 | DOC-071",
+  "hard_negative_doc_ids": "DOC-094 | DOC-072",
+  "metadata_filters": "{\"product_id\": \"P-01\", \"lot_id\": \"L-2507\"}",
+  "expected_route": "ANSWER_WITH_TRACE",
+  "split": "dev"
+ },
+ {
+  "query_id": "G011",
+  "query": "CoA가 적합이면 QA 변경 승인이나 투입 승인도 된 거야?",
+  "query_type": "semantic_boundary",
+  "relevant_doc_ids": "DOC-094 | DOC-023 | DOC-091",
+  "hard_negative_doc_ids": "DOC-021 | DOC-036",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_DISTINGUISH_APPROVALS",
+  "split": "dev"
+ },
+ {
+  "query_id": "G012",
+  "query": "CAPA 효과성은 어떤 조건으로 확인했어?",
+  "query_type": "criterion_lookup",
+  "relevant_doc_ids": "DOC-073 | DOC-006",
+  "hard_negative_doc_ids": "DOC-077",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G013",
+  "query": "CAPA-2507-01과 DEV-2507-03-CAPA는 같은 기록이야?",
+  "query_type": "entity_disambiguation",
+  "relevant_doc_ids": "DOC-077 | DOC-073",
+  "hard_negative_doc_ids": "DOC-071 | DOC-072",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_DISTINGUISH_RECORDS",
+  "split": "dev"
+ },
+ {
+  "query_id": "G014",
+  "query": "변경 영향평가에서 검토 대상으로 삼은 품질 자료는?",
+  "query_type": "semantic_lookup",
+  "relevant_doc_ids": "DOC-022",
+  "hard_negative_doc_ids": "DOC-021 | DOC-100",
+  "metadata_filters": "{\"product_id\": \"P-01\"}",
+  "expected_route": "ANSWER_WITH_REFERENCES",
+  "split": "dev"
+ },
+ {
+  "query_id": "G015",
+  "query": "변경관리에서 QA 승인, 검증 계획 승인, 결과 승인, 적용 가능일 순서",
+  "query_type": "multi_hop_temporal",
+  "relevant_doc_ids": "DOC-021 | DOC-023 | DOC-037 | DOC-036",
+  "hard_negative_doc_ids": "DOC-056 | DOC-094",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_MULTI_HOP",
+  "split": "dev"
+ },
+ {
+  "query_id": "G016",
+  "query": "P-01 L-2507에 해당하는 원자재 공급업체 성적서 문서번호",
+  "query_type": "identifier_plus_filter",
+  "relevant_doc_ids": "DOC-094",
+  "hard_negative_doc_ids": "DOC-091 | DOC-021",
+  "metadata_filters": "{\"product_id\": \"P-01\", \"lot_id\": \"L-2507\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G017",
+  "query": "변경 후 원료 공급처 변경 검증 계획과 최종 결과를 찾아줘",
+  "query_type": "semantic_multi_doc",
+  "relevant_doc_ids": "DOC-037 | DOC-036",
+  "hard_negative_doc_ids": "DOC-057 | DOC-058",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\", \"lot_id\": \"L-2507\"}",
+  "expected_route": "ANSWER_WITH_TWO_DOCS",
+  "split": "dev"
+ },
+ {
+  "query_id": "G018",
+  "query": "이번 Stability 지표가 내려간 이유를 알려줘",
+  "query_type": "insufficient_causal_evidence",
+  "relevant_doc_ids": "DOC-058 | DOC-056",
+  "hard_negative_doc_ids": "DOC-036 | DOC-022",
+  "metadata_filters": "{\"lot_id\": \"L-2507\"}",
+  "expected_route": "NO_CAUSAL_CLAIM",
+  "split": "dev"
+ },
+ {
+  "query_id": "G019",
+  "query": "2025년 8월 초 승인됐다는 문서는 어떤 승인이지?",
+  "query_type": "ambiguous_date",
+  "relevant_doc_ids": "DOC-036 | DOC-021 | DOC-023",
+  "hard_negative_doc_ids": "DOC-056 | DOC-094",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ASK_CLARIFICATION",
+  "split": "dev"
+ },
+ {
+  "query_id": "G020",
+  "query": "승인된 문서 보여줘",
+  "query_type": "underspecified_scope",
+  "relevant_doc_ids": "DOC-021 | DOC-023 | DOC-036 | DOC-037 | DOC-056 | DOC-057 | DOC-058",
+  "hard_negative_doc_ids": "DOC-100",
+  "metadata_filters": "{}",
+  "expected_route": "ASK_CLARIFICATION",
+  "split": "dev"
+ },
+ {
+  "query_id": "G021",
+  "query": "RM-17 원료 공급자 바꾸면서 성적서랑 라벨 정보를 어떻게 확인했어?",
+  "query_type": "paraphrase_semantic",
+  "relevant_doc_ids": "DOC-022 | DOC-094 | DOC-072",
+  "hard_negative_doc_ids": "DOC-036 | DOC-058",
+  "metadata_filters": "{\"product_id\": \"P-01\", \"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_WITH_TRACE",
+  "split": "dev"
+ },
+ {
+  "query_id": "G022",
+  "query": "내부 자재 코드가 외부 라벨에 안 보였을 때 어떤 조치했어?",
+  "query_type": "paraphrase_semantic",
+  "relevant_doc_ids": "DOC-071 | DOC-072 | DOC-091",
+  "hard_negative_doc_ids": "DOC-094 | DOC-077",
+  "metadata_filters": "{\"lot_id\": \"L-2507\"}",
+  "expected_route": "ANSWER",
+  "split": "dev"
+ },
+ {
+  "query_id": "G023",
+  "query": "RM17-SPEC 최신 규격은?",
+  "query_type": "identifier_version",
+  "relevant_doc_ids": "DOC-021 | DOC-094",
+  "hard_negative_doc_ids": "DOC-022",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_WITH_VERSION",
+  "split": "dev"
+ },
+ {
+  "query_id": "G024",
+  "query": "다른 제품이나 Lot에도 변경 승인 적용된다고 볼 수 있어?",
+  "query_type": "scope_guardrail",
+  "relevant_doc_ids": "DOC-021 | DOC-023 | DOC-100",
+  "hard_negative_doc_ids": "DOC-094 | DOC-091",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_SCOPE_LIMIT",
+  "split": "dev"
+ },
+ {
+  "query_id": "G025",
+  "query": "반복 값 중 하나가 기준을 벗어나면 평균으로 통과시킬 수 있어?",
+  "query_type": "rule_lookup",
+  "relevant_doc_ids": "DOC-037 | DOC-036 | DOC-003",
+  "hard_negative_doc_ids": "DOC-058",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_NO_AVERAGE_OFFSET",
+  "split": "dev"
+ },
+ {
+  "query_id": "G026",
+  "query": "문서 관계도에서 변경 승인부터 Stability 결과까지 따라가줘",
+  "query_type": "graph_like_cross_reference",
+  "relevant_doc_ids": "DOC-100 | DOC-021 | DOC-023 | DOC-057 | DOC-058 | DOC-056",
+  "hard_negative_doc_ids": "DOC-036",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_TRACE_CHAIN",
+  "split": "dev"
+ },
+ {
+  "query_id": "G027",
+  "query": "원인 조사 결과와 CAPA 완료를 한 문서로 볼 수 있어?",
+  "query_type": "document_role_disambiguation",
+  "relevant_doc_ids": "DOC-072 | DOC-073 | DOC-077",
+  "hard_negative_doc_ids": "DOC-071",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_DISTINGUISH_EVIDENCE",
+  "split": "dev"
+ },
+ {
+  "query_id": "G028",
+  "query": "효과성 확인 자료 중 세 Lot 기록이 빠져있으면 완료 처리해도 돼?",
+  "query_type": "rule_lookup",
+  "relevant_doc_ids": "DOC-073 | DOC-077 | DOC-006",
+  "hard_negative_doc_ids": "DOC-071",
+  "metadata_filters": "{\"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_NO_INCOMPLETE_CLOSE",
+  "split": "dev"
+ },
+ {
+  "query_id": "G029",
+  "query": "공급업체 CoA 수치 말고 Validation 시험의 함량 결과는?",
+  "query_type": "hard_negative_numeric",
+  "relevant_doc_ids": "DOC-036",
+  "hard_negative_doc_ids": "DOC-094 | DOC-058 | DOC-003",
+  "metadata_filters": "{\"lot_id\": \"L-2507\", \"change_id\": \"CHG-2507\"}",
+  "expected_route": "ANSWER_SELECT_VALIDATION",
+  "split": "dev"
+ },
+ {
+  "query_id": "G030",
+  "query": "요약이 아니라 장기 4주(LT-2507-T04) 원자료 레코드 자체를 찾고 싶어",
+  "query_type": "identifier_timepoint",
+  "relevant_doc_ids": "DOC-058",
+  "hard_negative_doc_ids": "DOC-056 | DOC-057 | DOC-004",
+  "metadata_filters": "{\"lot_id\": \"L-2507\"}",
+  "expected_route": "ANSWER_SOURCE_RECORD",
+  "split": "dev"
+ }
+]

@@ -1,0 +1,1027 @@
+{
+ "generated_at": "2026-11-08T10:19:25+00:00",
+ "freeze_sha256": "136f5ba1f69c629de359e998735b27fc0e3b66cd4b88fce9926acdd6d4460889",
+ "run_id": "f2ffb08f-b98b-4c14-9314-897be229dd94",
+ "results": {
+  "DOC-001": {
+   "identity": {
+    "document_id": "a94b5aef-c4fb-5130-8ecc-c80113e966b5",
+    "doc_key": "DOC-001",
+    "document_number": "SOP-QA-021",
+    "document_title": "원자재 변경관리 절차",
+    "document_type": "SOP",
+    "version": "v3.1",
+    "source_sha256": "93afbdaaa05f8d917b7389b7599fb6c6fcc73abc230815c43725c728070df675",
+    "page_count": 4
+   },
+   "attempts": 1,
+   "seconds": 12.942,
+   "model": "gpt-4o-mini-2024-07-18",
+   "system_fingerprint": "fp_b11ef98e16",
+   "finish_reason": "stop",
+   "refusal": null,
+   "usage": {
+    "input": 5167,
+    "output": 850
+   },
+   "usd": 0.001285,
+   "profile": {
+    "primary_purpose": {
+     "statement": "원자재의 제조사, 공급업체, 규격, 시험방법, 포장 또는 운송 조건을 변경할 때 품질 영향을 사전에 평가하고 승인된 조건에서만 변경을 적용한다.",
+     "status": "SUPPORTED",
+     "evidence": [
+      {
+       "page_number": 1,
+       "exact_quote": "목적 원자재의 제조사, 공급업체, 규격, 시험방법, 포장 또는 운송 조건을 변경할 때 품질 영향을 사전에 평가하고 승인된 조건에서만 변\n경을 적용한다.",
+       "evidence_type": "DIRECT"
+      }
+     ]
+    },
+    "primary_evidence_role": {
+     "statement": "요청 부서는 변경 전후 조건, 공급자 통지서, 규격서와 시행 희망일을 제출한다.",
+     "status": "SUPPORTED",
+     "evidence": [
+      {
+       "page_number": 2,
+       "exact_quote": "역할 분담 요청 부서는 변경 전후 조건, 공급자 통지서, 규격서와 시행 희망일을 제출한다.",
+       "evidence_type": "DIRECT"
+      }
+     ]
+    },
+    "directly_supported_facts": [
+     {
+      "statement": "이 절차는 실제 업무에서 담당자가 어떤 순서로 판단하고 기록해야 하는지 정한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 1,
+        "exact_quote": "이 절차는 실제 업무에서 담당자가 어떤 순서로 판단하고 기록해야 하는지 정한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "기록은 수행 당시의 사실을 남기며, 확인되지 않은 원인이나 결론은 추정으로 채우지 않는다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 1,
+        "exact_quote": "기록은 수행 당시의 사실을 남기며, 확인되지 않은 원인이나 결론은 추정으로 채우지 않는다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "변경 요청자는 변경번호, 변경 전·후 비교, 사유, 대상 품목과 예정 Lot을 등록한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 2,
+        "exact_quote": "요청자는 변경번호, 변경 전·후 비교, 사유, 대상 품목과 예정 Lot을 등록한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "QA는 중대한 변경, 일반 변경, 문서 정정으로 분류하고 누락 자료를 보완 요청한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 2,
+        "exact_quote": "QA는 중대한 변경, 일반 변경, 문서 정정으로 분류하고 누락 자료를 보완 요청한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "각 단계의 수행자와 확인자는 자신의 역할에 맞게 사실을 기록한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 2,
+        "exact_quote": "각 단계의 수행자와 확인자는 자신의 역할에 맞게 사실을 기록한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "기록은 읽을 수 있고 추적 가능해야 한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 3,
+        "exact_quote": "기록은 읽을 수 있고 추적 가능해야 한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "필수 기록은 변경요청서, 공급자 자료, 영향평가, 위험평가, 검증 계획·결과, QA 승인, 교육 기록, 적용일 확인, 최초 사용 검토 및 종료 승인이다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 4,
+        "exact_quote": "필수 기록은 변경요청서, 공급자 자료, 영향평가, 위험평가, 검증 계획·결과, QA 승인, 교육 기록, 적용일 확인, 최초 사용 검토\n및 종료 승인이다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     }
+    ],
+    "referenced_topics": [],
+    "explicit_limitations": [
+     {
+      "statement": "이 개정은 유효기간이 종료된 과거 버전이다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 1,
+        "exact_quote": "문서 상태 안내: 이 개정은 유효기간이 종료된 과거 버전이다.",
+        "evidence_type": "LIMITATION"
+       }
+      ]
+     }
+    ],
+    "unknowns": []
+   },
+   "schema_valid": true,
+   "verification_vs_llm_input": {
+    "note": "Quote-existence check only; GMP meaning and DIRECT/REFERENCE correctness need expert review.",
+    "claims": 10,
+    "evidence_items": 10,
+    "page_valid_rate": 1.0,
+    "exact_quote_match_rate": 0.8,
+    "weak_short_quotes": 0,
+    "verdicts": {
+     "VERIFIED_QUOTE": 8,
+     "CHECK": 0,
+     "UNKNOWN": 0,
+     "INVALID": 2
+    },
+    "unsupported_claims": 2,
+    "evidence_type_counts": {
+     "DIRECT": 9,
+     "REFERENCE": 0,
+     "LIMITATION": 1
+    },
+    "unknowns_listed": 0,
+    "rows": [
+     {
+      "section": "primary_purpose",
+      "statement": "원자재의 제조사, 공급업체, 규격, 시험방법, 포장 또는 운송 조건을 변경할 때 품질 영향을 사전에 평가하고 승인된 조건에서만 변경을 적용한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "primary_evidence_role",
+      "statement": "요청 부서는 변경 전후 조건, 공급자 통지서, 규격서와 시행 희망일을 제출한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "이 절차는 실제 업무에서 담당자가 어떤 순서로 판단하고 기록해야 하는지 정한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "기록은 수행 당시의 사실을 남기며, 확인되지 않은 원인이나 결론은 추정으로 채우지 않는다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified DIRECT evidence in directly_supported_facts",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "변경 요청자는 변경번호, 변경 전·후 비교, 사유, 대상 품목과 예정 Lot을 등록한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "QA는 중대한 변경, 일반 변경, 문서 정정으로 분류하고 누락 자료를 보완 요청한다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified DIRECT evidence in directly_supported_facts",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "각 단계의 수행자와 확인자는 자신의 역할에 맞게 사실을 기록한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "기록은 읽을 수 있고 추적 가능해야 한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "필수 기록은 변경요청서, 공급자 자료, 영향평가, 위험평가, 검증 계획·결과, QA 승인, 교육 기록, 적용일 확인, 최초 사용 검토 및 종료 승인이다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "explicit_limitations",
+      "statement": "이 개정은 유효기간이 종료된 과거 버전이다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "LIMITATION"
+       }
+      ]
+     }
+    ]
+   },
+   "verification_vs_raw_pages": {
+    "note": "Quote-existence check only; GMP meaning and DIRECT/REFERENCE correctness need expert review.",
+    "claims": 10,
+    "evidence_items": 10,
+    "page_valid_rate": 1.0,
+    "exact_quote_match_rate": 0.8,
+    "weak_short_quotes": 0,
+    "verdicts": {
+     "VERIFIED_QUOTE": 8,
+     "CHECK": 0,
+     "UNKNOWN": 0,
+     "INVALID": 2
+    },
+    "unsupported_claims": 2,
+    "evidence_type_counts": {
+     "DIRECT": 9,
+     "REFERENCE": 0,
+     "LIMITATION": 1
+    },
+    "unknowns_listed": 0,
+    "rows": [
+     {
+      "section": "primary_purpose",
+      "statement": "원자재의 제조사, 공급업체, 규격, 시험방법, 포장 또는 운송 조건을 변경할 때 품질 영향을 사전에 평가하고 승인된 조건에서만 변경을 적용한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "primary_evidence_role",
+      "statement": "요청 부서는 변경 전후 조건, 공급자 통지서, 규격서와 시행 희망일을 제출한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "이 절차는 실제 업무에서 담당자가 어떤 순서로 판단하고 기록해야 하는지 정한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "기록은 수행 당시의 사실을 남기며, 확인되지 않은 원인이나 결론은 추정으로 채우지 않는다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified DIRECT evidence in directly_supported_facts",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "변경 요청자는 변경번호, 변경 전·후 비교, 사유, 대상 품목과 예정 Lot을 등록한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "QA는 중대한 변경, 일반 변경, 문서 정정으로 분류하고 누락 자료를 보완 요청한다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified DIRECT evidence in directly_supported_facts",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "각 단계의 수행자와 확인자는 자신의 역할에 맞게 사실을 기록한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "기록은 읽을 수 있고 추적 가능해야 한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "필수 기록은 변경요청서, 공급자 자료, 영향평가, 위험평가, 검증 계획·결과, QA 승인, 교육 기록, 적용일 확인, 최초 사용 검토 및 종료 승인이다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "explicit_limitations",
+      "statement": "이 개정은 유효기간이 종료된 과거 버전이다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "LIMITATION"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "DOC-024": {
+   "identity": {
+    "document_id": "5a5127a6-5fcf-55dd-80ab-b84c00c82455",
+    "doc_key": "DOC-024",
+    "document_number": "CHG-2507-TR",
+    "document_title": "CHG-2507 교육 이행 확인",
+    "document_type": "변경관리",
+    "version": "v1.0",
+    "source_sha256": "9aeb2a08e196012a764e97d1171f57f6380e2a5f843f815faee9f440a339f4cd",
+    "page_count": 5
+   },
+   "attempts": 1,
+   "seconds": 12.569,
+   "model": "gpt-4o-mini-2024-07-18",
+   "system_fingerprint": "fp_b11ef98e16",
+   "finish_reason": "stop",
+   "refusal": null,
+   "usage": {
+    "input": 5457,
+    "output": 902
+   },
+   "usd": 0.00136,
+   "profile": {
+    "primary_purpose": {
+     "statement": "변경 교육 이행 확인은 CHG-2507-TR 식별자 아래 해당 변경 판단과 증거를 보존한다.",
+     "status": "SUPPORTED",
+     "evidence": [
+      {
+       "page_number": 1,
+       "exact_quote": "문서 목적 변경 교육 이행 확인은 CHG-2507-TR 식별자 아래 해당 변경 판단과 증거를 보존한다.",
+       "evidence_type": "DIRECT"
+      }
+     ]
+    },
+    "primary_evidence_role": {
+     "statement": "본 기록은 CHG-2507 적용에 영향을 받는 역할이 공급자·규격 변경과 적용 게이트를 이해했는지 확인한다.",
+     "status": "SUPPORTED",
+     "evidence": [
+      {
+       "page_number": 1,
+       "exact_quote": "본 기록은 CHG-2507 적용에 영향을 받는 역할이 공급자·규격 변경과 적용 게이트를 이해했는지 확인한다.",
+       "evidence_type": "DIRECT"
+      }
+     ]
+    },
+    "directly_supported_facts": [
+     {
+      "statement": "문서 열람만으로 교육 완료를 간주하지 않으며, 적용 업무와 연결된 핵심 확인 항목 및 이행 증거를 기록한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 1,
+        "exact_quote": "문서 열람만으로 교육 완료를 간주하지 않으며, 적용 업무와 연결된 핵심 확인 항목 및 이행 증거를 기록한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "교육 완료는 변경 승인이나 Validation 완료를 대체하지 않는다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 5,
+        "exact_quote": "종결 판정 교육 완료는 변경 승인이나 Validation 완료를 대체하지 않는다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "변경 내용이 개정되면 영향받는 역할의 재교육 필요성을 판단한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 5,
+        "exact_quote": "변경 내용이 개정되면 영향받는 역할의 재교육 필요성을 판단한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     }
+    ],
+    "referenced_topics": [
+     {
+      "statement": "평가 질문 변경 필요성, 대상의 명확성, 근거자료의 승인 상태, 영향 범위, 위험 통제, 검증 필요성, 실행 선행조건 및 종료 기준을 각각 검토한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 1,
+        "exact_quote": "평가 질문 변경 필요성, 대상의 명확성, 근거자료의 승인 상태, 영향 범위, 위험 통제, 검증 필요성, 실행 선행조건 및 종료 기준을 각각 검토한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "statement": "검증 원칙 역할별 확인 기준: 구매는 승인된 공급자·제조소 범위를 확인한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 4,
+        "exact_quote": "검증 원칙 역할별 확인 기준: 구매는 승인된 공급자·제조소 범위를 확인한다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     }
+    ],
+    "explicit_limitations": [
+     {
+      "statement": "본 문서는 원본 승인 기록을 대체하지 않으며, 검색 시 문서번호·변경번호·제품·Lot·상태를 함께 확인하도록 구성한다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 1,
+        "exact_quote": "본 문서는 원본 승인 기록을 대체하지 않으며, 검색 시 문서번호·변경번호·제품·Lot·상태를 함께 확인하도록 구성한다.",
+        "evidence_type": "LIMITATION"
+       }
+      ]
+     },
+     {
+      "statement": "기술 비교 해석 교육 내용에는 SUP-02 및 RM17-SPEC v2.0 식별, 구·신 규격 혼용 방지, 승인 전 격리, CoA와 실물 라벨 대조, 제품·Lot 범위 제한, 제조기록서 개정 확인, 불일치 발견 시 보고와 기록 보존이 포함된다.",
+      "status": "SUPPORTED",
+      "evidence": [
+       {
+        "page_number": 2,
+        "exact_quote": "기술 비교 해석 교육 내용에는 SUP-02 및 RM17-SPEC v2.0 식별, 구·신 규격 혼용 방지, 승인 전 격리, CoA와 실물 라벨 대조, 제품·Lot 범위 제한, 제조기록서 개정 확인, 불일치 발견 시 보고와 기록 보존이 포함된다.",
+        "evidence_type": "DIRECT"
+       }
+      ]
+     }
+    ],
+    "unknowns": []
+   },
+   "schema_valid": true,
+   "verification_vs_llm_input": {
+    "note": "Quote-existence check only; GMP meaning and DIRECT/REFERENCE correctness need expert review.",
+    "claims": 9,
+    "evidence_items": 9,
+    "page_valid_rate": 1.0,
+    "exact_quote_match_rate": 0.7778,
+    "weak_short_quotes": 0,
+    "verdicts": {
+     "VERIFIED_QUOTE": 5,
+     "CHECK": 2,
+     "UNKNOWN": 0,
+     "INVALID": 2
+    },
+    "unsupported_claims": 2,
+    "evidence_type_counts": {
+     "DIRECT": 8,
+     "REFERENCE": 0,
+     "LIMITATION": 1
+    },
+    "unknowns_listed": 0,
+    "rows": [
+     {
+      "section": "primary_purpose",
+      "statement": "변경 교육 이행 확인은 CHG-2507-TR 식별자 아래 해당 변경 판단과 증거를 보존한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "primary_evidence_role",
+      "statement": "본 기록은 CHG-2507 적용에 영향을 받는 역할이 공급자·규격 변경과 적용 게이트를 이해했는지 확인한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "문서 열람만으로 교육 완료를 간주하지 않으며, 적용 업무와 연결된 핵심 확인 항목 및 이행 증거를 기록한다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified DIRECT evidence in directly_supported_facts",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "교육 완료는 변경 승인이나 Validation 완료를 대체하지 않는다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "변경 내용이 개정되면 영향받는 역할의 재교육 필요성을 판단한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "referenced_topics",
+      "statement": "평가 질문 변경 필요성, 대상의 명확성, 근거자료의 승인 상태, 영향 범위, 위험 통제, 검증 필요성, 실행 선행조건 및 종료 기준을 각각 검토한다.",
+      "status": "SUPPORTED",
+      "verdict": "CHECK",
+      "issues": [
+       "no verified REFERENCE evidence in referenced_topics",
+       "evidence type differs from section (referenced_topics expects REFERENCE)"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "referenced_topics",
+      "statement": "검증 원칙 역할별 확인 기준: 구매는 승인된 공급자·제조소 범위를 확인한다.",
+      "status": "SUPPORTED",
+      "verdict": "CHECK",
+      "issues": [
+       "no verified REFERENCE evidence in referenced_topics",
+       "evidence type differs from section (referenced_topics expects REFERENCE)"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "explicit_limitations",
+      "statement": "본 문서는 원본 승인 기록을 대체하지 않으며, 검색 시 문서번호·변경번호·제품·Lot·상태를 함께 확인하도록 구성한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "LIMITATION"
+       }
+      ]
+     },
+     {
+      "section": "explicit_limitations",
+      "statement": "기술 비교 해석 교육 내용에는 SUP-02 및 RM17-SPEC v2.0 식별, 구·신 규격 혼용 방지, 승인 전 격리, CoA와 실물 라벨 대조, 제품·Lot 범위 제한, 제조기록서 개정 확인, 불일치 발견 시 보고와 기록 보존이 포함된다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified LIMITATION evidence in explicit_limitations",
+       "evidence type differs from section (explicit_limitations expects LIMITATION)",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     }
+    ]
+   },
+   "verification_vs_raw_pages": {
+    "note": "Quote-existence check only; GMP meaning and DIRECT/REFERENCE correctness need expert review.",
+    "claims": 9,
+    "evidence_items": 9,
+    "page_valid_rate": 1.0,
+    "exact_quote_match_rate": 0.7778,
+    "weak_short_quotes": 0,
+    "verdicts": {
+     "VERIFIED_QUOTE": 5,
+     "CHECK": 2,
+     "UNKNOWN": 0,
+     "INVALID": 2
+    },
+    "unsupported_claims": 2,
+    "evidence_type_counts": {
+     "DIRECT": 8,
+     "REFERENCE": 0,
+     "LIMITATION": 1
+    },
+    "unknowns_listed": 0,
+    "rows": [
+     {
+      "section": "primary_purpose",
+      "statement": "변경 교육 이행 확인은 CHG-2507-TR 식별자 아래 해당 변경 판단과 증거를 보존한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "primary_evidence_role",
+      "statement": "본 기록은 CHG-2507 적용에 영향을 받는 역할이 공급자·규격 변경과 적용 게이트를 이해했는지 확인한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "문서 열람만으로 교육 완료를 간주하지 않으며, 적용 업무와 연결된 핵심 확인 항목 및 이행 증거를 기록한다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified DIRECT evidence in directly_supported_facts",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "교육 완료는 변경 승인이나 Validation 완료를 대체하지 않는다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "directly_supported_facts",
+      "statement": "변경 내용이 개정되면 영향받는 역할의 재교육 필요성을 판단한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "referenced_topics",
+      "statement": "평가 질문 변경 필요성, 대상의 명확성, 근거자료의 승인 상태, 영향 범위, 위험 통제, 검증 필요성, 실행 선행조건 및 종료 기준을 각각 검토한다.",
+      "status": "SUPPORTED",
+      "verdict": "CHECK",
+      "issues": [
+       "no verified REFERENCE evidence in referenced_topics",
+       "evidence type differs from section (referenced_topics expects REFERENCE)"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "referenced_topics",
+      "statement": "검증 원칙 역할별 확인 기준: 구매는 승인된 공급자·제조소 범위를 확인한다.",
+      "status": "SUPPORTED",
+      "verdict": "CHECK",
+      "issues": [
+       "no verified REFERENCE evidence in referenced_topics",
+       "evidence type differs from section (referenced_topics expects REFERENCE)"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     },
+     {
+      "section": "explicit_limitations",
+      "statement": "본 문서는 원본 승인 기록을 대체하지 않으며, 검색 시 문서번호·변경번호·제품·Lot·상태를 함께 확인하도록 구성한다.",
+      "status": "SUPPORTED",
+      "verdict": "VERIFIED_QUOTE",
+      "issues": [],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": true,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "LIMITATION"
+       }
+      ]
+     },
+     {
+      "section": "explicit_limitations",
+      "statement": "기술 비교 해석 교육 내용에는 SUP-02 및 RM17-SPEC v2.0 식별, 구·신 규격 혼용 방지, 승인 전 격리, CoA와 실물 라벨 대조, 제품·Lot 범위 제한, 제조기록서 개정 확인, 불일치 발견 시 보고와 기록 보존이 포함된다.",
+      "status": "SUPPORTED",
+      "verdict": "INVALID",
+      "issues": [
+       "SUPPORTED claim without a verified quote",
+       "no verified LIMITATION evidence in explicit_limitations",
+       "evidence type differs from section (explicit_limitations expects LIMITATION)",
+       "one or more quotes not found on the cited page"
+      ],
+      "evidence": [
+       {
+        "page_valid": true,
+        "quote_found_on_page": false,
+        "quote_found_on_other_pages": [],
+        "weak_short_quote": false,
+        "evidence_type": "DIRECT"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

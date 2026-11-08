@@ -1,0 +1,1401 @@
+{
+ "rows": [
+  {
+   "q": "G011",
+   "doc": "DOC-091",
+   "title": "P-01 Lot L-2507 제조기록서 발췌",
+   "type": "MBR",
+   "bm25": 33,
+   "dense": null,
+   "rrf": 57,
+   "rrf_score": 0.01075,
+   "rrf10_score": 0.02711,
+   "bm25_full": 33,
+   "dense_full": 92,
+   "bm25_chunk_ranks": [
+    58,
+    83
+   ],
+   "dense_chunk_ranks": [],
+   "above_same_type": 0,
+   "above_sop": 1,
+   "above_hn": 1,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER_DISTINGUISH_APPROVALS",
+   "title_en_words": [
+    "lot"
+   ],
+   "query_en_words": [
+    "coa"
+   ],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G015",
+   "doc": "DOC-036",
+   "title": "원자재 RM-17 변경 Validation Report",
+   "type": "Validation",
+   "bm25": null,
+   "dense": null,
+   "rrf": null,
+   "rrf_score": 0,
+   "rrf10_score": 0.02731,
+   "bm25_full": 40,
+   "dense_full": 62,
+   "bm25_chunk_ranks": [],
+   "dense_chunk_ranks": [],
+   "above_same_type": 0,
+   "above_sop": 2,
+   "above_hn": 0,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER_MULTI_HOP",
+   "title_en_words": [
+    "report",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G015",
+   "doc": "DOC-037",
+   "title": "원자재 RM-17 변경 Validation Protocol",
+   "type": "Validation",
+   "bm25": 25,
+   "dense": 24,
+   "rrf": 19,
+   "rrf_score": 0.02367,
+   "rrf10_score": 0.02731,
+   "bm25_full": 25,
+   "dense_full": 24,
+   "bm25_chunk_ranks": [
+    83
+   ],
+   "dense_chunk_ranks": [
+    38
+   ],
+   "above_same_type": 0,
+   "above_sop": 2,
+   "above_hn": 0,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER_MULTI_HOP",
+   "title_en_words": [
+    "protocol",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G017",
+   "doc": "DOC-036",
+   "title": "원자재 RM-17 변경 Validation Report",
+   "type": "Validation",
+   "bm25": null,
+   "dense": null,
+   "rrf": null,
+   "rrf_score": 0,
+   "rrf10_score": 0.02791,
+   "bm25_full": 42,
+   "dense_full": 71,
+   "bm25_chunk_ranks": [],
+   "dense_chunk_ranks": [],
+   "above_same_type": 0,
+   "above_sop": 2,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ANSWER_WITH_TWO_DOCS",
+   "title_en_words": [
+    "report",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G017",
+   "doc": "DOC-037",
+   "title": "원자재 RM-17 변경 Validation Protocol",
+   "type": "Validation",
+   "bm25": 27,
+   "dense": 25,
+   "rrf": 20,
+   "rrf_score": 0.02326,
+   "rrf10_score": 0.02791,
+   "bm25_full": 27,
+   "dense_full": 25,
+   "bm25_chunk_ranks": [
+    83
+   ],
+   "dense_chunk_ranks": [
+    62
+   ],
+   "above_same_type": 0,
+   "above_sop": 2,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ANSWER_WITH_TWO_DOCS",
+   "title_en_words": [
+    "protocol",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G019",
+   "doc": "DOC-021",
+   "title": "원자재 RM-17 공급처 및 규격 변경",
+   "type": "변경관리",
+   "bm25": 63,
+   "dense": 3,
+   "rrf": 17,
+   "rrf_score": 0.024,
+   "rrf10_score": 0.02583,
+   "bm25_full": 63,
+   "dense_full": 3,
+   "bm25_chunk_ranks": [
+    75,
+    83
+   ],
+   "dense_chunk_ranks": [
+    3,
+    9,
+    94
+   ],
+   "above_same_type": 3,
+   "above_sop": 3,
+   "above_hn": 0,
+   "above_relevant": 1,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [],
+   "query_en_words": [],
+   "ko_en_title_gap": false,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G019",
+   "doc": "DOC-036",
+   "title": "원자재 RM-17 변경 Validation Report",
+   "type": "Validation",
+   "bm25": null,
+   "dense": 49,
+   "rrf": 74,
+   "rrf_score": 0.00917,
+   "rrf10_score": 0.02583,
+   "bm25_full": 74,
+   "dense_full": 49,
+   "bm25_chunk_ranks": [],
+   "dense_chunk_ranks": [
+    71
+   ],
+   "above_same_type": 0,
+   "above_sop": 3,
+   "above_hn": 0,
+   "above_relevant": 1,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [
+    "report",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G020",
+   "doc": "DOC-021",
+   "title": "원자재 RM-17 공급처 및 규격 변경",
+   "type": "변경관리",
+   "bm25": 11,
+   "dense": 56,
+   "rrf": 18,
+   "rrf_score": 0.02271,
+   "rrf10_score": 0.02563,
+   "bm25_full": 11,
+   "dense_full": 56,
+   "bm25_chunk_ranks": [
+    12,
+    66,
+    98
+   ],
+   "dense_chunk_ranks": [
+    88
+   ],
+   "above_same_type": 0,
+   "above_sop": 6,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [],
+   "query_en_words": [],
+   "ko_en_title_gap": false,
+   "allowed_docs": 109
+  },
+  {
+   "q": "G020",
+   "doc": "DOC-023",
+   "title": "CHG-2507 변경 승인 기록",
+   "type": "변경관리",
+   "bm25": null,
+   "dense": 19,
+   "rrf": 66,
+   "rrf_score": 0.01266,
+   "rrf10_score": 0.02563,
+   "bm25_full": 87,
+   "dense_full": 19,
+   "bm25_chunk_ranks": [],
+   "dense_chunk_ranks": [
+    25,
+    90
+   ],
+   "above_same_type": 0,
+   "above_sop": 6,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [
+    "chg"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 109
+  },
+  {
+   "q": "G020",
+   "doc": "DOC-036",
+   "title": "원자재 RM-17 변경 Validation Report",
+   "type": "Validation",
+   "bm25": 58,
+   "dense": 60,
+   "rrf": 52,
+   "rrf_score": 0.01681,
+   "rrf10_score": 0.02563,
+   "bm25_full": 58,
+   "dense_full": 60,
+   "bm25_chunk_ranks": [
+    69
+   ],
+   "dense_chunk_ranks": [
+    97
+   ],
+   "above_same_type": 1,
+   "above_sop": 6,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [
+    "report",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 109
+  },
+  {
+   "q": "G020",
+   "doc": "DOC-037",
+   "title": "원자재 RM-17 변경 Validation Protocol",
+   "type": "Validation",
+   "bm25": 59,
+   "dense": null,
+   "rrf": 85,
+   "rrf_score": 0.0084,
+   "rrf10_score": 0.02563,
+   "bm25_full": 59,
+   "dense_full": 64,
+   "bm25_chunk_ranks": [
+    70
+   ],
+   "dense_chunk_ranks": [],
+   "above_same_type": 1,
+   "above_sop": 6,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [
+    "protocol",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 109
+  },
+  {
+   "q": "G020",
+   "doc": "DOC-056",
+   "title": "RM-17 변경 원자재 Stability Test Report",
+   "type": "Stability",
+   "bm25": 73,
+   "dense": 47,
+   "rrf": 51,
+   "rrf_score": 0.01686,
+   "rrf10_score": 0.02563,
+   "bm25_full": 73,
+   "dense_full": 47,
+   "bm25_chunk_ranks": [
+    87,
+    100
+   ],
+   "dense_chunk_ranks": [
+    68
+   ],
+   "above_same_type": 2,
+   "above_sop": 6,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [
+    "report",
+    "stability",
+    "test"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 109
+  },
+  {
+   "q": "G020",
+   "doc": "DOC-057",
+   "title": "RM-17 Stability 시험 계획서",
+   "type": "Stability",
+   "bm25": 55,
+   "dense": 51,
+   "rrf": 46,
+   "rrf_score": 0.0177,
+   "rrf10_score": 0.02563,
+   "bm25_full": 55,
+   "dense_full": 51,
+   "bm25_chunk_ranks": [
+    63,
+    68
+   ],
+   "dense_chunk_ranks": [
+    73
+   ],
+   "above_same_type": 2,
+   "above_sop": 6,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [
+    "stability"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 109
+  },
+  {
+   "q": "G020",
+   "doc": "DOC-058",
+   "title": "RM-17 Stability 원자료 및 결과표",
+   "type": "Stability",
+   "bm25": 48,
+   "dense": 18,
+   "rrf": 20,
+   "rrf_score": 0.02208,
+   "rrf10_score": 0.02563,
+   "bm25_full": 48,
+   "dense_full": 18,
+   "bm25_chunk_ranks": [
+    55
+   ],
+   "dense_chunk_ranks": [
+    23,
+    74
+   ],
+   "above_same_type": 2,
+   "above_sop": 6,
+   "above_hn": 0,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ASK_CLARIFICATION",
+   "title_en_words": [
+    "stability"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 109
+  },
+  {
+   "q": "G021",
+   "doc": "DOC-022",
+   "title": "CHG-2507 변경 영향 평가",
+   "type": "변경관리",
+   "bm25": 31,
+   "dense": 14,
+   "rrf": 14,
+   "rrf_score": 0.0245,
+   "rrf10_score": 0.02581,
+   "bm25_full": 31,
+   "dense_full": 14,
+   "bm25_chunk_ranks": [
+    69,
+    95
+   ],
+   "dense_chunk_ranks": [
+    23,
+    43,
+    44
+   ],
+   "above_same_type": 3,
+   "above_sop": 1,
+   "above_hn": 0,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER_WITH_TRACE",
+   "title_en_words": [
+    "chg"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G022",
+   "doc": "DOC-091",
+   "title": "P-01 Lot L-2507 제조기록서 발췌",
+   "type": "MBR",
+   "bm25": null,
+   "dense": 15,
+   "rrf": 35,
+   "rrf_score": 0.01333,
+   "rrf10_score": 0.02857,
+   "bm25_full": 50,
+   "dense_full": 15,
+   "bm25_chunk_ranks": [],
+   "dense_chunk_ranks": [
+    32,
+    43,
+    69
+   ],
+   "above_same_type": 1,
+   "above_sop": 3,
+   "above_hn": 1,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER",
+   "title_en_words": [
+    "lot"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G023",
+   "doc": "DOC-094",
+   "title": "RM-17 Lot L-2507 CoA",
+   "type": "기타",
+   "bm25": 55,
+   "dense": 31,
+   "rrf": 41,
+   "rrf_score": 0.01968,
+   "rrf10_score": 0.02705,
+   "bm25_full": 55,
+   "dense_full": 31,
+   "bm25_chunk_ranks": [
+    92
+   ],
+   "dense_chunk_ranks": [
+    48
+   ],
+   "above_same_type": 0,
+   "above_sop": 0,
+   "above_hn": 1,
+   "above_relevant": 1,
+   "scope_allows": true,
+   "route": "ANSWER_WITH_VERSION",
+   "title_en_words": [
+    "coa",
+    "lot"
+   ],
+   "query_en_words": [
+    "spec"
+   ],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G024",
+   "doc": "DOC-100",
+   "title": "변경·시험·Deviation 상호참조 목록",
+   "type": "기타",
+   "bm25": 11,
+   "dense": 52,
+   "rrf": 18,
+   "rrf_score": 0.02301,
+   "rrf10_score": 0.02504,
+   "bm25_full": 11,
+   "dense_full": 52,
+   "bm25_chunk_ranks": [
+    11,
+    18
+   ],
+   "dense_chunk_ranks": [
+    84
+   ],
+   "above_same_type": 0,
+   "above_sop": 2,
+   "above_hn": 0,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER_SCOPE_LIMIT",
+   "title_en_words": [
+    "deviation"
+   ],
+   "query_en_words": [
+    "lot"
+   ],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G025",
+   "doc": "DOC-036",
+   "title": "원자재 RM-17 변경 Validation Report",
+   "type": "Validation",
+   "bm25": 39,
+   "dense": 22,
+   "rrf": 20,
+   "rrf_score": 0.0223,
+   "rrf10_score": 0.02604,
+   "bm25_full": 39,
+   "dense_full": 22,
+   "bm25_chunk_ranks": [
+    53
+   ],
+   "dense_chunk_ranks": [
+    29,
+    90
+   ],
+   "above_same_type": 2,
+   "above_sop": 5,
+   "above_hn": 1,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER_NO_AVERAGE_OFFSET",
+   "title_en_words": [
+    "report",
+    "validation"
+   ],
+   "query_en_words": [],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G026",
+   "doc": "DOC-023",
+   "title": "CHG-2507 변경 승인 기록",
+   "type": "변경관리",
+   "bm25": 76,
+   "dense": 21,
+   "rrf": 23,
+   "rrf_score": 0.0197,
+   "rrf10_score": 0.02584,
+   "bm25_full": 76,
+   "dense_full": 21,
+   "bm25_chunk_ranks": [
+    98
+   ],
+   "dense_chunk_ranks": [
+    30,
+    34
+   ],
+   "above_same_type": 2,
+   "above_sop": 0,
+   "above_hn": 0,
+   "above_relevant": 4,
+   "scope_allows": true,
+   "route": "ANSWER_TRACE_CHAIN",
+   "title_en_words": [
+    "chg"
+   ],
+   "query_en_words": [
+    "stability"
+   ],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G026",
+   "doc": "DOC-100",
+   "title": "변경·시험·Deviation 상호참조 목록",
+   "type": "기타",
+   "bm25": 13,
+   "dense": 46,
+   "rrf": 16,
+   "rrf_score": 0.02313,
+   "rrf10_score": 0.02584,
+   "bm25_full": 13,
+   "dense_full": 46,
+   "bm25_chunk_ranks": [
+    14,
+    53
+   ],
+   "dense_chunk_ranks": [
+    92
+   ],
+   "above_same_type": 1,
+   "above_sop": 0,
+   "above_hn": 0,
+   "above_relevant": 4,
+   "scope_allows": true,
+   "route": "ANSWER_TRACE_CHAIN",
+   "title_en_words": [
+    "deviation"
+   ],
+   "query_en_words": [
+    "stability"
+   ],
+   "ko_en_title_gap": true,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G027",
+   "doc": "DOC-077",
+   "title": "CHG-2507 공급업체 관리 CAPA",
+   "type": "CAPA",
+   "bm25": 47,
+   "dense": 19,
+   "rrf": 23,
+   "rrf_score": 0.022,
+   "rrf10_score": 0.02639,
+   "bm25_full": 47,
+   "dense_full": 19,
+   "bm25_chunk_ranks": [
+    100
+   ],
+   "dense_chunk_ranks": [
+    24,
+    59,
+    77
+   ],
+   "above_same_type": 3,
+   "above_sop": 2,
+   "above_hn": 0,
+   "above_relevant": 2,
+   "scope_allows": true,
+   "route": "ANSWER_DISTINGUISH_EVIDENCE",
+   "title_en_words": [
+    "capa",
+    "chg"
+   ],
+   "query_en_words": [
+    "capa"
+   ],
+   "ko_en_title_gap": false,
+   "allowed_docs": 98
+  },
+  {
+   "q": "G029",
+   "doc": "DOC-036",
+   "title": "원자재 RM-17 변경 Validation Report",
+   "type": "Validation",
+   "bm25": null,
+   "dense": 23,
+   "rrf": 47,
+   "rrf_score": 0.01205,
+   "rrf10_score": 0.02826,
+   "bm25_full": 47,
+   "dense_full": 23,
+   "bm25_chunk_ranks": [],
+   "dense_chunk_ranks": [
+    32,
+    72
+   ],
+   "above_same_type": 0,
+   "above_sop": 1,
+   "above_hn": 1,
+   "above_relevant": 0,
+   "scope_allows": true,
+   "route": "ANSWER_SELECT_VALIDATION",
+   "title_en_words": [
+    "report",
+    "validation"
+   ],
+   "query_en_words": [
+    "coa",
+    "validation"
+   ],
+   "ko_en_title_gap": false,
+   "allowed_docs": 98
+  }
+ ],
+ "diversity": {
+  "x4a": {
+   "bm25_docs": 56.9667,
+   "bm25_max_chunks_one_doc": 6.1667,
+   "bm25_top3_doc_chunk_share": 0.1543,
+   "bm25_chunks": 100.0,
+   "dense_docs": 48.3667,
+   "dense_max_chunks_one_doc": 6.7333,
+   "dense_top3_doc_chunk_share": 0.1703,
+   "dense_chunks": 100.0,
+   "overlap_jaccard": 0.5372,
+   "union_docs": 68.7667,
+   "rel_total": 68,
+   "rel_in_cand": 66,
+   "rel_one_list_only": 6,
+   "rel_both": 60,
+   "rel_top10": 45,
+   "rel_in_cand_top10": 45
+  },
+  "x5a": {
+   "bm25_docs": 49.6667,
+   "bm25_max_chunks_one_doc": 9.0,
+   "bm25_top3_doc_chunk_share": 0.2243,
+   "bm25_chunks": 100.0,
+   "dense_docs": 34.3333,
+   "dense_max_chunks_one_doc": 10.1333,
+   "dense_top3_doc_chunk_share": 0.2673,
+   "dense_chunks": 100.0,
+   "overlap_jaccard": 0.4526,
+   "union_docs": 58.5,
+   "rel_total": 68,
+   "rel_in_cand": 64,
+   "rel_one_list_only": 6,
+   "rel_both": 58,
+   "rel_top10": 42,
+   "rel_in_cand_top10": 42
+  },
+  "x5b": {
+   "bm25_docs": 49.4667,
+   "bm25_max_chunks_one_doc": 8.8667,
+   "bm25_top3_doc_chunk_share": 0.2217,
+   "bm25_chunks": 100.0,
+   "dense_docs": 34.0667,
+   "dense_max_chunks_one_doc": 9.8667,
+   "dense_top3_doc_chunk_share": 0.2643,
+   "dense_chunks": 100.0,
+   "overlap_jaccard": 0.4564,
+   "union_docs": 57.9,
+   "rel_total": 68,
+   "rel_in_cand": 65,
+   "rel_one_list_only": 7,
+   "rel_both": 58,
+   "rel_top10": 42,
+   "rel_in_cand_top10": 42
+  }
+ },
+ "per_query": {
+  "G001": {
+   "top10": [
+    "DOC-021",
+    "DOC-028",
+    "DOC-077",
+    "DOC-025",
+    "DOC-027",
+    "DOC-099",
+    "DOC-085",
+    "DOC-104",
+    "DOC-031",
+    "DOC-024"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER"
+  },
+  "G002": {
+   "top10": [
+    "DOC-021",
+    "DOC-023",
+    "DOC-029",
+    "DOC-022",
+    "DOC-033",
+    "DOC-085",
+    "DOC-002",
+    "DOC-027",
+    "DOC-073",
+    "DOC-028"
+   ],
+   "scope": {
+    "product_code": "P-01",
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_WITH_CITATIONS"
+  },
+  "G003": {
+   "top10": [
+    "DOC-037",
+    "DOC-036",
+    "DOC-046",
+    "DOC-039",
+    "DOC-054",
+    "DOC-043",
+    "DOC-055",
+    "DOC-041",
+    "DOC-042",
+    "DOC-040"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": null
+   },
+   "route": "ANSWER"
+  },
+  "G004": {
+   "top10": [
+    "DOC-003",
+    "DOC-079",
+    "DOC-042",
+    "DOC-051",
+    "DOC-036",
+    "DOC-016",
+    "DOC-029",
+    "DOC-066",
+    "DOC-046",
+    "DOC-096"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": null
+   },
+   "route": "ANSWER"
+  },
+  "G005": {
+   "top10": [
+    "DOC-057",
+    "DOC-058",
+    "DOC-062",
+    "DOC-064",
+    "DOC-056",
+    "DOC-070",
+    "DOC-061",
+    "DOC-060",
+    "DOC-067",
+    "DOC-068"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_WITH_TABLE_CITATIONS"
+  },
+  "G006": {
+   "top10": [
+    "DOC-061",
+    "DOC-057",
+    "DOC-058",
+    "DOC-004",
+    "DOC-066",
+    "DOC-068",
+    "DOC-070",
+    "DOC-030",
+    "DOC-015",
+    "DOC-084"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": null
+   },
+   "route": "ANSWER"
+  },
+  "G007": {
+   "top10": [
+    "DOC-064",
+    "DOC-030",
+    "DOC-068",
+    "DOC-060",
+    "DOC-056",
+    "DOC-057",
+    "DOC-004",
+    "DOC-061",
+    "DOC-062",
+    "DOC-070"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": null
+   },
+   "route": "ANSWER_WITH_SCOPE_CAVEAT"
+  },
+  "G008": {
+   "top10": [
+    "DOC-072",
+    "DOC-078",
+    "DOC-080",
+    "DOC-074",
+    "DOC-075",
+    "DOC-073",
+    "DOC-085",
+    "DOC-071",
+    "DOC-103",
+    "DOC-031"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": null
+   },
+   "route": "ANSWER"
+  },
+  "G009": {
+   "top10": [
+    "DOC-072",
+    "DOC-071",
+    "DOC-074",
+    "DOC-005",
+    "DOC-077",
+    "DOC-080",
+    "DOC-075",
+    "DOC-078",
+    "DOC-086",
+    "DOC-083"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_CAUSE_WITH_SOURCE"
+  },
+  "G010": {
+   "top10": [
+    "DOC-104",
+    "DOC-013",
+    "DOC-080",
+    "DOC-071",
+    "DOC-072",
+    "DOC-054",
+    "DOC-042",
+    "DOC-091",
+    "DOC-039",
+    "DOC-008"
+   ],
+   "scope": {
+    "product_code": "P-01",
+    "lot_code": "L-2507",
+    "change_number": null
+   },
+   "route": "ANSWER_WITH_TRACE"
+  },
+  "G011": {
+   "top10": [
+    "DOC-002",
+    "DOC-028",
+    "DOC-022",
+    "DOC-033",
+    "DOC-032",
+    "DOC-021",
+    "DOC-094",
+    "DOC-024",
+    "DOC-105",
+    "DOC-023"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_DISTINGUISH_APPROVALS"
+  },
+  "G012": {
+   "top10": [
+    "DOC-006",
+    "DOC-088",
+    "DOC-101",
+    "DOC-103",
+    "DOC-073",
+    "DOC-102",
+    "DOC-072",
+    "DOC-074",
+    "DOC-075",
+    "DOC-084"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER"
+  },
+  "G013": {
+   "top10": [
+    "DOC-077",
+    "DOC-071",
+    "DOC-073",
+    "DOC-075",
+    "DOC-031",
+    "DOC-088",
+    "DOC-072",
+    "DOC-074",
+    "DOC-080",
+    "DOC-078"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_DISTINGUISH_RECORDS"
+  },
+  "G014": {
+   "top10": [
+    "DOC-022",
+    "DOC-029",
+    "DOC-072",
+    "DOC-074",
+    "DOC-021",
+    "DOC-075",
+    "DOC-080",
+    "DOC-076",
+    "DOC-026",
+    "DOC-084"
+   ],
+   "scope": {
+    "product_code": "P-01",
+    "lot_code": null,
+    "change_number": null
+   },
+   "route": "ANSWER_WITH_REFERENCES"
+  },
+  "G015": {
+   "top10": [
+    "DOC-022",
+    "DOC-021",
+    "DOC-001",
+    "DOC-023",
+    "DOC-027",
+    "DOC-024",
+    "DOC-028",
+    "DOC-032",
+    "DOC-019",
+    "DOC-031"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_MULTI_HOP"
+  },
+  "G016": {
+   "top10": [
+    "DOC-028",
+    "DOC-094",
+    "DOC-021",
+    "DOC-077",
+    "DOC-104",
+    "DOC-071",
+    "DOC-022",
+    "DOC-056",
+    "DOC-085",
+    "DOC-054"
+   ],
+   "scope": {
+    "product_code": "P-01",
+    "lot_code": "L-2507",
+    "change_number": null
+   },
+   "route": "ANSWER"
+  },
+  "G017": {
+   "top10": [
+    "DOC-022",
+    "DOC-032",
+    "DOC-030",
+    "DOC-028",
+    "DOC-002",
+    "DOC-033",
+    "DOC-031",
+    "DOC-029",
+    "DOC-003",
+    "DOC-027"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_WITH_TWO_DOCS"
+  },
+  "G018": {
+   "top10": [
+    "DOC-058",
+    "DOC-060",
+    "DOC-097",
+    "DOC-004",
+    "DOC-056",
+    "DOC-070",
+    "DOC-030",
+    "DOC-062",
+    "DOC-050",
+    "DOC-064"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": null
+   },
+   "route": "NO_CAUSAL_CLAIM"
+  },
+  "G019": {
+   "top10": [
+    "DOC-001",
+    "DOC-088",
+    "DOC-023",
+    "DOC-060",
+    "DOC-022",
+    "DOC-008",
+    "DOC-101",
+    "DOC-010",
+    "DOC-073",
+    "DOC-033"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ASK_CLARIFICATION"
+  },
+  "G020": {
+   "top10": [
+    "DOC-018",
+    "DOC-016",
+    "DOC-008",
+    "DOC-015",
+    "DOC-010",
+    "DOC-060",
+    "DOC-088",
+    "DOC-011",
+    "DOC-046",
+    "DOC-068"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": null
+   },
+   "route": "ASK_CLARIFICATION"
+  },
+  "G021": {
+   "top10": [
+    "DOC-072",
+    "DOC-002",
+    "DOC-021",
+    "DOC-028",
+    "DOC-071",
+    "DOC-104",
+    "DOC-027",
+    "DOC-094",
+    "DOC-056",
+    "DOC-054"
+   ],
+   "scope": {
+    "product_code": "P-01",
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_WITH_TRACE"
+  },
+  "G022": {
+   "top10": [
+    "DOC-071",
+    "DOC-072",
+    "DOC-104",
+    "DOC-073",
+    "DOC-008",
+    "DOC-005",
+    "DOC-074",
+    "DOC-077",
+    "DOC-080",
+    "DOC-013"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": null
+   },
+   "route": "ANSWER"
+  },
+  "G023": {
+   "top10": [
+    "DOC-027",
+    "DOC-021",
+    "DOC-022",
+    "DOC-044",
+    "DOC-037",
+    "DOC-045",
+    "DOC-028",
+    "DOC-060",
+    "DOC-036",
+    "DOC-023"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_WITH_VERSION"
+  },
+  "G024": {
+   "top10": [
+    "DOC-023",
+    "DOC-001",
+    "DOC-071",
+    "DOC-002",
+    "DOC-027",
+    "DOC-034",
+    "DOC-085",
+    "DOC-021",
+    "DOC-078",
+    "DOC-030"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_SCOPE_LIMIT"
+  },
+  "G025": {
+   "top10": [
+    "DOC-042",
+    "DOC-014",
+    "DOC-007",
+    "DOC-018",
+    "DOC-037",
+    "DOC-029",
+    "DOC-003",
+    "DOC-006",
+    "DOC-032",
+    "DOC-058"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_NO_AVERAGE_OFFSET"
+  },
+  "G026": {
+   "top10": [
+    "DOC-064",
+    "DOC-062",
+    "DOC-068",
+    "DOC-021",
+    "DOC-057",
+    "DOC-058",
+    "DOC-056",
+    "DOC-030",
+    "DOC-097",
+    "DOC-105"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_TRACE_CHAIN"
+  },
+  "G027": {
+   "top10": [
+    "DOC-005",
+    "DOC-074",
+    "DOC-079",
+    "DOC-080",
+    "DOC-006",
+    "DOC-073",
+    "DOC-101",
+    "DOC-088",
+    "DOC-078",
+    "DOC-072"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_DISTINGUISH_EVIDENCE"
+  },
+  "G028": {
+   "top10": [
+    "DOC-077",
+    "DOC-006",
+    "DOC-102",
+    "DOC-088",
+    "DOC-073",
+    "DOC-101",
+    "DOC-103",
+    "DOC-021",
+    "DOC-078",
+    "DOC-074"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": null,
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_NO_INCOMPLETE_CLOSE"
+  },
+  "G029": {
+   "top10": [
+    "DOC-085",
+    "DOC-094",
+    "DOC-028",
+    "DOC-019",
+    "DOC-099",
+    "DOC-027",
+    "DOC-025",
+    "DOC-021",
+    "DOC-029",
+    "DOC-072"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": "CHG-2507"
+   },
+   "route": "ANSWER_SELECT_VALIDATION"
+  },
+  "G030": {
+   "top10": [
+    "DOC-058",
+    "DOC-091",
+    "DOC-063",
+    "DOC-078",
+    "DOC-080",
+    "DOC-057",
+    "DOC-099",
+    "DOC-083",
+    "DOC-079",
+    "DOC-075"
+   ],
+   "scope": {
+    "product_code": null,
+    "lot_code": "L-2507",
+    "change_number": null
+   },
+   "route": "ANSWER_SOURCE_RECORD"
+  }
+ }
+}
