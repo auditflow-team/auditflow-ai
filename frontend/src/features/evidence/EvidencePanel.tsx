@@ -19,7 +19,9 @@ const ERROR_LABEL: Record<string, string> = {
   UNAPPROVED: "사내 미승인",
   RESTRICTED: "공개 제한",
   POTENTIAL_GAP: "사람 확인 필요",
+  OTHER: "사람이 지적",
 };
+const STAGE_LABEL: Record<string, string> = { ASSIGNEE: "담당자 문제 보고", REVIEWER: "책임자 반려" };
 
 const TICKET_NEXT: Record<ErrorTicketStatus, ErrorTicketStatus[]> = {
   OPEN: ["ASSIGNED", "REJECTED"],
@@ -185,6 +187,64 @@ function EvidenceTab() {
 
 // ---------------------------------------------------------------- 오류 목록 탭
 
+/** 담당자 '문제 보고'(사유 필수) → OTHER 티켓. 권한·상태·문서 ACL 판단은 서버가 합니다 (contracts §4.3) */
+function ProblemReport() {
+  const ctx = useBackRoomContext();
+  const id = ctx.action_item_id;
+  const { data: status } = useEvidence(id);
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [documentId, setDocumentId] = useState("");
+  const report = useEvidenceMutation(() => api.reportProblem(id!, reason, ctx.actor, documentId || null));
+
+  if (!id || !status) return null;
+  const reportable = status.status === "ASSIGNED" || status.status === "COLLECTING";
+  const docs = status.selections.filter((s) => s.status !== "EXCLUDED");
+  const close = () => { setOpen(false); setReason(""); setDocumentId(""); report.reset(); }; // prettier-ignore
+
+  return (
+    <section className="rounded-md border border-line p-2 text-xs">
+      {!open ? (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-muted">
+            {reportable ? "검증 규칙으로 잡히지 않는 문제를 직접 남길 수 있습니다." : "문제 보고는 제출 전(ASSIGNED·COLLECTING)에만 할 수 있습니다."}
+          </span>
+          <Button size="sm" variant="outline" className="shrink-0 whitespace-nowrap" disabled={!reportable} onClick={() => setOpen(true)}>
+            👤 문제 보고
+          </Button>
+        </div>
+      ) : (
+        <form
+          className="space-y-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            report.mutate(undefined, { onSuccess: close });
+          }}
+        >
+          <label className="block font-semibold" htmlFor="problem-reason">문제 보고 — 사유 (필수)</label>
+          <textarea
+            id="problem-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)}
+            className="w-full rounded-md border border-line px-2 py-1" placeholder="예: 원자료 첨부가 빠져 있어 확인 필요"
+          />
+          <label className="flex items-center gap-1.5">
+            <span className="shrink-0 text-muted">관련 문서 (선택)</span>
+            <select value={documentId} onChange={(e) => setDocumentId(e.target.value)} className="min-w-0 flex-1 rounded-md border border-line px-1 py-0.5">
+              <option value="">문서 지정 안 함</option>
+              {docs.map((s) => <option key={s.document.document_id} value={s.document.document_id}>{s.title ?? s.document.document_id.slice(0, 8)} · {short(s.document)}</option>)}
+            </select>
+          </label>
+          <p className="text-[11px] text-muted">그 건의 담당자만 보고할 수 있습니다. 화면 위 역할 전환에서 담당자로 바꿔 주세요. 보고한 문제는 막는 오류(BLOCKING)라, 고쳐서 "재검증 요청"으로 옮긴 뒤 다시 제출하면 해결됩니다.</p>
+          <ErrorLine error={report.error} />
+          <div className="flex justify-end gap-1">
+            <Button size="sm" variant="ghost" type="button" onClick={close}>취소</Button>
+            <Button size="sm" type="submit" disabled={!reason.trim() || report.isPending}>보고</Button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
 function ErrorListTab() {
   const ctx = useBackRoomContext();
   const [openOnly, setOpenOnly] = useState(true);
@@ -205,6 +265,7 @@ function ErrorListTab() {
 
   return (
     <div className="space-y-2 p-4">
+      <ProblemReport key={ctx.action_item_id ?? "none"} />
       <label className="flex items-center gap-1.5 text-xs text-muted">
         <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> 열린 티켓만
       </label>
@@ -214,11 +275,12 @@ function ErrorListTab() {
           <li key={t.id} className="rounded-md border border-line px-2 py-1.5 text-xs">
             <div className="flex flex-wrap items-center gap-1">
               <Badge tone={t.severity === "BLOCKING" ? "bad" : "amber"}>{ERROR_LABEL[t.error_code] ?? t.error_code}</Badge>
-              <span className="text-muted">{t.rule_id}</span>
+              {t.error_code !== "OTHER" && <span className="text-muted">{t.rule_id}</span>}
               <Badge tone="navy">{TICKET_LABEL[t.status]}</Badge>
               {t.assigned_department && <span className="text-muted">담당 {t.assigned_department}</span>}
+              {t.created_stage && <span className="text-muted">{STAGE_LABEL[t.created_stage] ?? t.created_stage} · {t.created_by}</span>}
             </div>
-            <p className="mt-1 break-words">{t.message}</p>
+            <p className="mt-1 break-words">{t.ticket_reason ?? t.message}</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {TICKET_NEXT[t.status].map((to) => (
                 <Button key={to} size="sm" variant={to === "REJECTED" ? "ghost" : "outline"} disabled={change.isPending} onClick={() => move(t, to)}>
@@ -230,7 +292,9 @@ function ErrorListTab() {
         ))}
         {data && !data.items.length && <li className="text-xs text-muted">티켓이 없습니다.</li>}
       </ul>
-      <p className="text-[11px] text-muted">"해결"은 재검증 요청 뒤 다시 제출해서 오류가 사라지면 서버가 바꿉니다.</p>
+      <p className="text-[11px] text-muted">
+        "해결"은 재검증 요청 뒤 다시 제출해서 오류가 사라지면 서버가 바꿉니다. 사람이 지적한 티켓은 재검증으로 닫히지 않고, 담당자 보고는 다시 제출할 때, 책임자 반려는 책임자가 승인할 때 해결됩니다.
+      </p>
     </div>
   );
 }

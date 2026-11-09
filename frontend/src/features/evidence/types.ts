@@ -40,11 +40,16 @@ export interface Selection {
   title: string | null; // 문서 제목 (표시용)
 }
 
+/** 사람이 만드는 티켓 코드 (contracts §4.2·§4.3 OTHER, PROPOSED). Rule Engine은 내지 않음 */
+export type TicketErrorCode = RuleErrorCode | "OTHER";
+/** OTHER 티켓을 만든 단계 (contracts §4.3) */
+export type TicketCreatedStage = "ASSIGNEE" | "REVIEWER";
+
 export interface Ticket {
   id: Uuid;
   action_item_id: Uuid;
   document_id: Uuid | null;
-  error_code: RuleErrorCode;
+  error_code: TicketErrorCode;
   severity: Severity;
   rule_id: string;
   rule_set_version: string;
@@ -53,6 +58,10 @@ export interface Ticket {
   assigned_department: string | null;
   row_version: number; // 상태 변경 때 expected_row_version으로 다시 보냄
   created_at: IsoDateTime;
+  // OTHER(사람이 만든 티켓)만 값이 있음, 나머지는 null (contracts §4.3)
+  created_stage: TicketCreatedStage | null;
+  created_by: string | null;
+  ticket_reason: string | null;
 }
 
 export interface ValidationSummary {
