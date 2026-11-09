@@ -1,13 +1,14 @@
 """시연 감사 세션 시드 테스트 (담당: 유수환)."""
 
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import AuditSession, Auditor
-from scripts.seed_demo_session import DEMO_AUDITORS, DEMO_SESSION_ID, seed_demo_session
+from app.db.models import AuditSession, Auditor, ScheduleSlot
+from scripts.seed_demo_session import DEMO_AUDITORS, DEMO_FIXED_SLOTS, DEMO_SESSION_ID, seed_demo_session
 
 FRONT_MOCKS = Path(__file__).resolve().parents[3] / "frontend" / "src" / "mocks" / "index.ts"
 
@@ -55,3 +56,19 @@ def test_seed_adds_auditors_a_b_and_keeps_used_numbers(migrated_db):
         assert seed_demo_session(s) == "unchanged"
         a, b = (s.get(Auditor, auditor_id) for auditor_id, _, _ in DEMO_AUDITORS)
         assert (a.last_seq, b.name) == (3, "감사관 B")  # 쓴 번호는 그대로
+
+
+def test_seed_adds_fixed_slots_and_breaks_once(migrated_db):
+    """contracts §3.4: FIXED·BREAK는 시드. 겹침 금지 제약 안에서 들어가고, 취소한 칸은 다시 살리지 않음."""
+    with Session(migrated_db) as s, s.begin():
+        seed_demo_session(s)
+    with Session(migrated_db) as s, s.begin():
+        rows = s.scalars(select(ScheduleSlot).where(ScheduleSlot.audit_session_id == DEMO_SESSION_ID)).all()
+        assert sorted((r.kind, r.label) for r in rows) == sorted((k, label) for _, _, k, label, _, _ in DEMO_FIXED_SLOTS)
+        assert all(r.status == "CONFIRMED" and r.action_item_id is None for r in rows)
+        tour = s.get(ScheduleSlot, DEMO_FIXED_SLOTS[1][0])
+        assert tour.starts_at == datetime(2026, 11, 5, 1, 30, tzinfo=UTC)  # 한국 10:30
+        tour.status, tour.cancel_reason = "CANCELLED", "투어 취소"
+    with Session(migrated_db) as s, s.begin():
+        assert seed_demo_session(s) == "unchanged"
+        assert s.get(ScheduleSlot, DEMO_FIXED_SLOTS[1][0]).status == "CANCELLED"
