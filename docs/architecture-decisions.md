@@ -72,6 +72,12 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 ### 배경
 개발 초기 단계라 구현하면서 검증이 필요합니다. 특히 아래 항목은 실제 구현과 측정 후에 유지할지 판단합니다.
 
+### Scheduler 실행 배치 (2026-11-09, 프로젝트 담당자 승인)
+기존 backend 이미지를 재사용하는 별도 Compose 서비스에서
+기존 DB Runner CLI를 실행합니다. migration 성공 후 시작하고 FastAPI 수명주기·worker 수와 분리합니다.
+앱 DB 설정만 공유하고 검색 캐시·RAG 설정은 연결하지 않습니다. 핵심 알림/잠금 로직과 DB 스키마는 유지합니다.
+실행·종료·격리 검증은 [infra/README.md](../infra/README.md#scheduler-자동-실행)에 기록합니다.
+
 ### 검증이 필요한 항목
 - 검색 구성(BM25 + BGE-M3 + RRF + BGE Reranker)을 모두 쓸 필요가 있는지: 측정 후 판단 (E0/E1/E2 평가)
 - LangGraph 도입이 업무 흐름 관리에 실제로 필요한지

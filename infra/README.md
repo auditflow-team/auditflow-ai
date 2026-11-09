@@ -9,10 +9,12 @@ SIMULATION / NOT FOR REGULATORY USE — 합성 데이터 시뮬레이션용이�
 |---|---|---|---|
 | `db` | `pgvector/pgvector:pg16` | 앱 DB. 처음 초기화할 때 `db/init/01-extensions.sql`로 `CREATE EXTENSION vector` | `POSTGRES_PORT` (기본 55440) |
 | `migrate` | `auditflow-dev-backend` (`backend.Dockerfile`) | `alembic upgrade head` 한 번 실행 후 종료 | — |
+| `scheduler` | `auditflow-dev-backend` | 기존 Runner CLI, DB 모드 T-30/T-10 알림 | — |
 | `backend` | `auditflow-dev-backend` | `uvicorn app.main:app` | `BACKEND_PORT` (기본 8000), `FRONTEND_PORT` (기본 5173, 아래 참고) |
 | `frontend` | `node:22-alpine` | `npm install` 후 `npm run dev` (Vite) | backend의 `FRONTEND_PORT`로 공개 |
 
 **실행 순서:** `db`가 healthy → `migrate`가 성공 종료 → `backend` 시작·healthy(`/api/v1/health`) → `frontend` 시작.
+`scheduler`도 `migrate` 성공 후 독립적으로 시작합니다. backend HTTP 서버가 시작될 때까지 기다리지 않습니다.
 
 - `frontend`는 `network_mode: service:backend`로 backend와 같은 네트워크를 씁니다. 그래서 기존 `frontend/vite.config.ts`의 프록시(`/api` → `http://localhost:8000`)가
   그대로 FastAPI로 연결됩니다. 프론트 파일을 고치거나 CORS를 추가하지 않았습니다. 이 때문에 5173 포트는 `backend` 서비스에서 공개합니다.
@@ -39,6 +41,58 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up --build
   docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate \
     python -m scripts.seed_documents --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx" --files dummy_data
   ```
+
+## Scheduler 자동 실행
+
+일반 `up --build`에 `scheduler`가 포함됩니다. backend와 같은 이미지를 재사용하고 공통 `DATABASE_URL`·`PYTHONUTF8`만 전달합니다.
+검색 환경변수, 모델 캐시·문서 볼륨, 공개 포트는 연결하지 않습니다. 기존 CLI를 별도 프로세스로 실행하며 FastAPI 내부에서는 시작하지 않습니다.
+
+```bash
+# 아래 명령은 설정된 앱 DB를 사용하는 시연/개발 스택의 운영 명령입니다. 격리 검증은 다음 절을 사용하세요.
+docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
+docker compose -f infra/docker-compose.yml --env-file infra/.env logs --tail=100 -f scheduler
+docker compose -f infra/docker-compose.yml --env-file infra/.env restart scheduler
+docker compose -f infra/docker-compose.yml --env-file infra/.env stop scheduler
+docker compose -f infra/docker-compose.yml --env-file infra/.env up -d scheduler
+```
+
+- 명령: `python -m app.scheduler.runner --mode db --interval-seconds 60`. 시작 직후 첫 tick, 이후 60초 간격입니다.
+- `restart: unless-stopped`: 비정상 종료를 Docker가 재시작합니다. 수동 `stop`은 중지 상태를 유지하며 `up -d scheduler`로 다시 시작합니다.
+- `init: true`로 신호를 전달하고 SIGTERM 시 기존 Runner가 실행 중인 tick 종료를 기다립니다. 30초를 넘기면 Docker가 강제 종료할 수 있습니다.
+  DB 호출이 막히면 정상 종료가 지연될 수 있으므로 강제 종료가 전혀 없다고 보장하지 않습니다.
+- 로그는 `DB tick: sent=... already_sent=... superseded=... failed=...`, DB 오류·잠금 skip으로 확인합니다.
+  `json-file` 로그는 파일당 10 MB, 최대 3개로 순환합니다. 컨테이너 Running이나 API `/health`만으로 tick 성공을 판단하지 마세요.
+  DB 오류는 프로세스를 종료하지 않고 다음 tick에 재시도하므로 재시작 정책만으로 DB 장애를 탐지하지 못합니다.
+- 기존 advisory lock과 Audit Trail 중복 억제를 그대로 사용합니다. 같은 DB/lock 경로를 쓰는 writer 사이의 억제이며 **exactly-once는 보장하지 않습니다.**
+- migration은 시작 시 의존성입니다. DB가 나중에 재시작돼도 migration 의존성이 계속 감시하는 것은 아닙니다.
+  Runner는 기존 `pool_pre_ping`과 다음 tick 재시도로 재연결을 시도합니다.
+
+### 개발·RAG DB를 사용하지 않는 격리 검증
+
+저장소 루트에서 아래를 실행합니다. 기존 backend 이미지 태그를 덮어쓰지 않고 전용 태그로 같은 Dockerfile을 빌드합니다.
+호스트 Python은 표준 라이브러리만 필요하며 테스트 패키지는 backend 이미지에 들어 있습니다.
+
+```bash
+docker build -f infra/backend.Dockerfile -t auditflow-scheduler-compose-check:local .
+python infra/e2e/scheduler_compose_e2e.py --image auditflow-scheduler-compose-check:local --regression
+```
+
+스크립트는 `infra/.env`·루트 `.env`를 읽지 않고 임시 자격증명과 무작위 `auditflow-scheduler-check-*` 프로젝트를 만듭니다.
+원본 Compose 설정을 검사한 뒤 `db`·`migrate`·`scheduler`만 복사해 전용 이미지 태그·새 네트워크·새 `pgdata`로 실행합니다.
+테스트 DB의 호스트 포트도 공개하지 않습니다. 기존 프로젝트와 이름이 겹치면 실행을 거부합니다.
+검색·frontend·backend HTTP 서비스는 시작하지 않으며, 이미지 코드가 현재 worktree와 다르면 검증 전에 거부합니다.
+
+검증 항목: Compose 환경/의존성, migration 성공 시각 → Runner 자동 시작, 실제 60초 tick의 T-30/T-10 생성,
+명시적 재시작·SIGKILL 후 자동 재시작과 중복 억제, SIGTERM 종료 코드 0, 선택적 Scheduler/Backend 전체 회귀입니다.
+시연용 시드 대신 새 테스트 DB에 합성 fixture만 넣고, 회귀 테스트 전 Scheduler를 중지합니다.
+성공·실패 모두 이 스크립트가 생성한 프로젝트만 `down --volumes`로 정리합니다. 제공한 이미지 태그는 삭제하지 않습니다.
+프로세스를 강제 종료해 cleanup이 실행되지 못한 경우에는 출력된 **그 테스트 프로젝트만** 확인 후 정리해야 합니다.
+
+실측 결과 (2026-11-09, Windows 11 + Docker Desktop, 기준 main `3487fb7` + 이 변경, 전용 이미지·새 테스트 DB):
+위 검증 항목 전부 PASS, Scheduler 회귀 `59 passed in 29.01s`, Backend 전체 `678 passed, 1 warning in 437.56s`
+(경고: `test_migrations.py`에서 기존 SQLAlchemy `vector` 타입 미인식 SAWarning). 실행 후 테스트 프로젝트 정리 확인.
+
+브라우저 알림 E2E와 실제 시연 DB 적용은 이 검증에 포함하지 않습니다. 별도 승인 후 진행합니다.
 
 ## PDF 파일 저장소 (`DOCUMENT_STORAGE_PATH`)
 
