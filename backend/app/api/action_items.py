@@ -94,17 +94,12 @@ _DISPLAY_NO_UNIQUE = "uq_action_items_session_display_no"
 _DISPLAY_NO_TRIES = 3
 
 
-def add_with_display_no(db: Session, item: ActionItem, auditor_id: uuid.UUID | None) -> None:
-    """Action Item을 저장하면서 화면 번호(A-01)를 붙입니다 (contracts §3.1 "감사관 명단과 번호").
+def add_with_display_no(db: Session, item: ActionItem, auditor_id: uuid.UUID) -> None:
+    """Action Item을 저장하면서 감사관별 화면 번호(A-01)를 붙입니다 (contracts §3.1).
 
-    - 번호는 next_display_no(신예림)가 감사관 행을 잠그고 매깁니다. 쓴 번호는 다시 쓰지 않습니다.
-    - UNIQUE 제약에 걸리면(누가 같은 번호를 직접 넣은 경우 등) 다음 번호로 다시 시도합니다.
-    - 감사관이 없는 예전 감사 요청(auditor_id NULL)의 Action Item은 번호 없이 저장합니다.
+    요청의 감사관 ID는 NOT NULL입니다. 번호는 next_display_no(신예림)가 감사관 행을 잠그고 매기며,
+    UNIQUE 제약에 걸리면 다음 번호로 다시 시도합니다.
     """
-    if auditor_id is None:
-        db.add(item)
-        db.flush()
-        return
     for _ in range(_DISPLAY_NO_TRIES):
         item.display_no = next_display_no(db, auditor_id)  # 감사관 행의 순번은 savepoint 밖에서 올라감
         try:
