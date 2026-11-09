@@ -19,9 +19,9 @@ Recipients (contracts §3.4, ADR-011 P6): the Action Item's current 담당자 (`
 inactive people are skipped and no backup is substituted (``backup_id`` delegation is TBD, contracts §9). Skips are
 listed in ``payload.skipped_recipients``. With nobody left the send fails and is retried while still due.
 
-Limits (see docs/scheduler-runner.md): Audit Trail has no unique key for reminders, so exactly-once relies on every
-runner using this advisory lock. It holds for the in-app channel only because delivery and record are the same
-INSERT; an external channel (mail, chat) could not be made exactly-once this way.
+Limits (see docs/scheduler-runner.md): Audit Trail has no unique key for reminders; exactly-once is not guaranteed.
+Duplicate suppression depends on every writer using this advisory lock and checking the existing events.
+In-app delivery is the event INSERT itself. External delivery (mail, chat) needs a separate reliability design.
 """
 
 from __future__ import annotations
@@ -33,9 +33,10 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
-from app.db.enums import ScheduleSlotKind, ScheduleSlotStatus
-from app.db.models import ActionItem, Person, ScheduleSlot
+from app.db.enums import AuditSessionStatus, ScheduleSlotKind, ScheduleSlotStatus
+from app.db.models import ActionItem, AuditSession, Person, ScheduleSlot
 from app.governance.audit_trail import ActorContext, EventType, list_events, record_event
+from app.governance.session_guard import ensure_session_open
 from app.scheduler.engine import Reminder, ReminderEngine, ScheduledSlot, SlotStatus, TickResult
 
 logger = logging.getLogger(__name__)
@@ -72,7 +73,9 @@ class PostgresScheduleSource:
     def upcoming(self, now: datetime, horizon: timedelta) -> list[ScheduledSlot]:
         rows = self.session.scalars(
             select(ScheduleSlot)
+            .join(AuditSession, AuditSession.id == ScheduleSlot.audit_session_id)
             .where(
+                AuditSession.status == AuditSessionStatus.ACTIVE.value,
                 ScheduleSlot.status == ScheduleSlotStatus.CONFIRMED.value,
                 ScheduleSlot.kind == ScheduleSlotKind.ACTION_ITEM.value,
                 ScheduleSlot.starts_at >= now,
@@ -133,6 +136,8 @@ class AuditTrailNotifier:
             or slot.action_item_id is None
         ):
             raise SlotNoLongerDue(f"slot {reminder.slot_id} is not CONFIRMED at {reminder.starts_at} any more")
+        # Serialize with session closure as well as slot cancellation (main PR #107).
+        ensure_session_open(self.session, slot.audit_session_id)
         item = self.session.get(ActionItem, slot.action_item_id, populate_existing=True)
         recipients, skipped = self._recipients(item)
         if not recipients:

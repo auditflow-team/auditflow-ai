@@ -27,6 +27,7 @@ One tick = one DB transaction:
 1. `pg_try_advisory_xact_lock(ADVISORY_LOCK_KEY)`. Not acquired → another runner is working → tick skipped
    (returns `None`). The lock is released at commit/rollback, also if the process dies (connection closes).
 2. **Source**: `status = 'CONFIRMED'` and `kind = 'ACTION_ITEM'` slots with `starts_at` in `[now, now + 31 min]`.
+   The audit session must be `ACTIVE`; closed sessions are excluded (main PR #107).
    `CANCELLED` slots are never read; `FIXED`/`BREAK` slots have no Action Item and get no reminder.
    DB `CONFIRMED` is mapped to the engine's `SCHEDULED`.
 3. **Engine** (unchanged): offset `m` is due when `starts_at - m <= now < starts_at`; after downtime only the
@@ -38,6 +39,8 @@ One tick = one DB transaction:
    - slot row `SELECT … FOR SHARE`: must still be `CONFIRMED` at the same `starts_at`. A concurrent cancel waits
      until this tick commits, so a reminder is never recorded after the cancel committed.
    - recipients = the Action Item's **current** `assignee_id` (담당자) and `reviewer_id` (책임자).
+   - `ensure_session_open` rechecks/holds the session `FOR SHARE` until commit. If closure committed first,
+     no reminder is recorded; if the tick locked first, the close API waits for that tick to commit.
 6. `record_event(NOTIFICATION_SENT)` inside a savepoint; all events commit together at the end of the tick.
    If the commit fails, nothing is recorded and the next tick retries.
 
@@ -87,8 +90,9 @@ and "… 10분 전입니다"; head-1/QA and lead-1/SCHEDULER see none. Display n
   scheduler `NOTIFICATION_SENT` goes through this runner and its advisory lock. A runner built differently, a
   different lock key, or manual inserts can duplicate. A DB unique constraint (or a sent-reminder table) would be
   the real guarantee — that is a DB schema change (신예림), not done here.
-- Exactly-once holds only because the in-app "delivery" *is* the INSERT. An external channel (mail/chat) sent
-  before commit would be at-least-once (crash after send, before commit → resend); sent after commit, at-most-once.
+- In-app "delivery" *is* the INSERT, so delivery and its record commit together. This does not establish an
+  exactly-once guarantee without a DB uniqueness constraint. For external mail/chat, send-before-commit can
+  duplicate after a crash; send-after-commit can lose delivery. Neither is implemented here.
 - A tick that cannot commit (DB down, lock lost on disconnect) records nothing; the next tick retries while the
   window is still open. If the runner is down past `starts_at`, the reminder is dropped (no late reminders).
 - Runner down through the T-30 window → only T-10 is sent (catch-up default).
@@ -96,8 +100,10 @@ and "… 10분 전입니다"; head-1/QA and lead-1/SCHEDULER see none. Display n
   graceful shutdown.
 - APScheduler state is in memory; the DB is the only durable state. Run one runner process per environment; the
   lock makes extra runners skip, it is not leader election.
-- `SYSTEM` role and the `NOTIFICATION_SENT` payload are not yet written into contracts §1 / §6 (team agreement
-  needed; this document is the scheduler-side description).
+- `SYSTEM`, `NOTIFICATION_SENT` payload and direct reads are documented as scheduler implementation / PROPOSED
+  in contracts §1 / §6 / §8. This records existing behavior; team-wide confirmation remains pending.
+- Session closure leaves slot history unchanged. Both schedule write endpoints reuse `ensure_session_open`
+  to reject changes to CLOSED sessions with 409; the runner excludes/rechecks closed sessions before recording.
 
 ## Verification
 
@@ -112,4 +118,11 @@ cancel between T-30 and T-10, cancel+replan, rerun/restart dedup, recipients re-
 missing recipients, advisory lock (second runner skips; cancel waits on `FOR SHARE`), 6 concurrent ticks,
 Asia/Seoul session timezone, system actor rejected, `/audit-events` output shape for the 🔔 rule.
 `test_reminder_engine.py` / `test_runner.py`: engine and MOCK runner (no DB needed by those tests themselves).
-Not covered: mail/chat delivery, browser E2E, the schedule API (not merged yet).
+`test_schedule_api_e2e.py`: real FastAPI HTTP handlers and PostgreSQL plus `run_db_tick(engine, now)`;
+API placement/list/audit query, KST/UTC T-30/T-10 and repeat ticks, cancellation before/after T-30,
+cancel + replan with a new slot ID, changed/inactive recipients, permission/duplicate/overlap rejection,
+and both commit orders of concurrent API cancellation versus a tick (including observed PostgreSQL lock wait).
+Also covers CLOSED-session placement/cancellation rejection and reminder suppression, including both commit
+orders of the real close API versus a tick.
+Prerequisite AUDIT_READY items and people are test fixtures; schedule placement/cancellation use the API.
+Not covered: mail/chat delivery, browser E2E, full prerequisite Action Item workflow.
