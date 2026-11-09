@@ -14,7 +14,7 @@ from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.api.deps import TransactionalRoute, get_actor, get_db
@@ -64,6 +64,20 @@ class QaDecisionIn(_In):
     decision: Literal["APPROVE", "REJECT"]
     reason: str | None = None
     expected_row_version: int | None = None
+
+
+class ProblemReportIn(_In):
+    """담당자 문제 보고. 사유는 공백만 있으면 422."""
+
+    reason: str = Field(min_length=1)
+    document_id: uuid.UUID | None = None
+
+    @field_validator("reason")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("사유가 비어 있습니다")
+        return v
 
 
 class TicketStatusIn(_In):
@@ -212,6 +226,20 @@ def list_error_tickets(
         limit=limit, offset=offset,
     )  # fmt: skip
     return to_json_value(page)
+
+
+@router.post("/action-items/{action_item_id}/error-tickets", status_code=201)
+def report_problem(
+    action_item_id: uuid.UUID,
+    body: ProblemReportIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    """담당자 '문제 보고'(사유 필수) → OTHER 티켓 (contracts §4.3 담당자 단계). 그 건의 담당자만, 제출 전에만."""
+    ticket = state_machine.report_assignee_problem(
+        db, action_item_id, reason=body.reason, actor=actor, document_id=body.document_id
+    )
+    return _ticket_out(ticket)
 
 
 @router.post("/error-tickets/{ticket_id}/status")
