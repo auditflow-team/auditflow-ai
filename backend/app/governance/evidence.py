@@ -27,6 +27,8 @@ from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
 from app.db.enums import RuleErrorCode, TicketCreatedStage
 from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, EvidenceSelection
+from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
+from app.governance.actor_check import ActorRejected, ensure_document_access
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.master_data import MATRIX_VERSION, required_codes_for
 from app.governance.context_checker import CONTEXT_RULE_SET_VERSION, PageSource, run_context_checks
@@ -75,6 +77,35 @@ def _item_for_update(session: Session, action_item_id: uuid.UUID) -> ActionItem:
     return item
 
 
+OUTSIDE_ACL_SCOPE = "OUTSIDE_ACL_SCOPE"
+
+
+def _ensure_search_grant(actor: ActorContext) -> None:
+    """Action Item·문서를 조회하기 전에: 문서 권한이 없는 역할(ADMIN)·검색 권한 미등록 사용자는 403.
+
+    404·403 차이로 존재 여부를 알 수 없게 미리 검사·PDF 열람과 같은 순서로 확인합니다 (acl.md §5).
+    """
+    ensure_document_access(actor)
+    try:
+        ensure_search_grant(actor)
+    except AclDenied as exc:
+        raise ActorRejected(OUTSIDE_ACL_SCOPE, "검색 허용 범위 밖의 문서입니다") from exc
+
+
+def _ensure_documents_allowed(session: Session, actor: ActorContext, item: ActionItem, document_ids) -> None:
+    """증빙으로 다루는 문서가 그 사람의 검색 허용 범위 안인지. 범위 밖·없는 문서는 같은 403.
+
+    제출하면 본문 검사 결과(본문 일부가 들어간 메시지)가 응답·VALIDATION_RUN에 남으므로,
+    볼 수 없는 문서의 본문이 증빙 경로로 새지 않게 선택과 제출 때 모두 확인합니다.
+    """
+    try:
+        allowed = search_allowed_document_ids(session, actor, item)
+    except AclDenied as exc:
+        raise ActorRejected(OUTSIDE_ACL_SCOPE, "검색 허용 범위 밖의 문서입니다") from exc
+    if any(d not in allowed for d in document_ids):
+        raise ActorRejected(OUTSIDE_ACL_SCOPE, "검색 허용 범위 밖의 문서입니다")
+
+
 def _require_collecting(session: Session, item: ActionItem, actor: ActorContext) -> None:
     """증빙은 COLLECTING에서만 바꿀 수 있습니다. ASSIGNED면 첫 선택과 함께 COLLECTING으로 옮깁니다."""
     if item.status == AIS.ASSIGNED.value:
@@ -96,10 +127,13 @@ def select_evidence(
     actor: ActorContext,
     attached_manually: bool = False,
 ) -> EvidenceSelection:
-    """문서 버전 하나를 증빙으로 고릅니다. 제외했던 문서를 다시 고르면 그 행을 되살립니다."""
+    """문서 버전 하나를 증빙으로 고릅니다. 제외했던 문서를 다시 고르면 그 행을 되살립니다.
+
+    검색 허용 범위 밖이거나 등록되지 않은 문서는 같은 403 (OUTSIDE_ACL_SCOPE) — 존재 여부를 알리지 않음.
+    """
+    _ensure_search_grant(actor)
     item = _item_for_update(session, action_item_id)
-    if session.get(Document, document.document_id) is None:
-        raise NotFound(f"등록되지 않은 문서입니다: {document.document_id}")
+    _ensure_documents_allowed(session, actor, item, [document.document_id])
     if not document.sha256:
         raise EvidenceError("해시가 없는 DocRef는 증빙으로 고를 수 없습니다 (ID·버전·해시 세 값 필요)")
     _require_collecting(session, item, actor)
@@ -238,6 +272,7 @@ def submit_evidence(
 
     검증 범위는 호출자가 보내지 않고 저장된 값으로 만듭니다 (scope_for 참고).
     """
+    _ensure_search_grant(actor)
     item = _item_for_update(session, action_item_id)
     selections = list(
         session.scalars(
@@ -250,6 +285,8 @@ def submit_evidence(
         )
     )
     refs = [DocRef(s.document_id, s.document_version, s.document_sha256) for s in selections]
+    # 선택 뒤 권한이 바뀌었거나 다른 사람이 제출하는 경우도 막음 (본문 일부가 검증 결과에 남기 때문)
+    _ensure_documents_allowed(session, actor, item, [r.document_id for r in refs])
     transition_action_item(
         session, item.id, AIS.SUBMITTED, actor=actor, expected_row_version=expected_row_version
     )

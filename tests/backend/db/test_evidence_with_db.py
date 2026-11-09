@@ -9,10 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, AuditRequest, AuditSession, ErrorTicket, EvidenceSelection
 from app.db.models import Document
+from app.governance.actor_check import ActorRejected
 from app.governance.audit_trail import ActorContext, list_events
 from app.governance.evidence import EvidenceError, exclude_evidence, select_evidence, submit_evidence
 from app.governance.rule_engine import DocRef
-from app.governance.state_machine import InvalidTransition, NotFound, StaleVersion, transition_error_ticket
+from app.governance.state_machine import InvalidTransition, StaleVersion, transition_error_ticket
 from support_people import test_assignment, test_auditor
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
@@ -64,9 +65,9 @@ def _new_doc(engine, **overrides) -> DocRef:
     return DocRef(doc_id, values["version"], values["sha256"])
 
 
-def _select(engine, item_id, ref, **kw):
+def _select(engine, item_id, ref, actor=ACTOR, **kw):
     with Session(engine) as s, s.begin():
-        return select_evidence(s, item_id, ref, actor=ACTOR, **kw).id
+        return select_evidence(s, item_id, ref, actor=actor, **kw).id
 
 
 def _set_request_codes(engine, item_id, required):
@@ -75,11 +76,11 @@ def _set_request_codes(engine, item_id, required):
         s.get(ActionItem, item_id).evidence_type_codes = list(required) if required is not None else []
 
 
-def _submit(engine, item_id, required=REQUIRED, **kw):
+def _submit(engine, item_id, required=REQUIRED, actor=ACTOR, **kw):
     kw.setdefault("page_source", clean_pages)  # 기본은 파서 연결 상태. 미연결은 page_source=None으로 명시
     _set_request_codes(engine, item_id, required)
     with Session(engine) as s, s.begin():
-        return submit_evidence(s, item_id, actor=ACTOR, **kw)
+        return submit_evidence(s, item_id, actor=actor, **kw)
 
 
 def _status(engine, item_id) -> str:
@@ -140,7 +141,7 @@ def test_selection_is_rejected_when_invalid(migrated_db):
     _select(migrated_db, item_id, ref)
     with pytest.raises(EvidenceError, match="이미"):
         _select(migrated_db, item_id, ref)
-    with pytest.raises(NotFound):
+    with pytest.raises(ActorRejected, match="허용 범위"):  # 없는 문서도 범위 밖과 같은 403 (존재 여부 비노출)
         _select(migrated_db, item_id, DocRef(uuid.uuid4(), "v1.0", "a" * 64))
     with pytest.raises(EvidenceError, match="해시"):
         _select(migrated_db, item_id, DocRef(_new_doc(migrated_db, sha256=None).document_id, "v1.0", None))
@@ -418,3 +419,31 @@ def test_unknown_request_code_is_warning_not_pass(migrated_db):
     [ticket] = _tickets(migrated_db, item_id)
     assert (ticket.error_code, ticket.rule_id, ticket.severity) == ("POTENTIAL_GAP", "REQ-02", "WARNING")
     assert _validation_run(migrated_db, item_id).payload["required_evidence"]["required_codes"] is None
+
+
+LIMITED = ActorContext("demo-limited", "ASSIGNEE", "VALIDATION")  # 감사 공개 가능 문서만 검색 허용
+
+
+def test_selection_and_submission_stay_inside_search_acl(migrated_db):
+    # 볼 수 없는 문서의 본문이 증빙 경로(본문 검사 결과 메시지)로 새지 않게 선택·제출 모두 검색 ACL 확인
+    item_id = _new_item(migrated_db)
+    restricted = _new_doc(migrated_db, disclosure_class="RESTRICTED")
+    open_doc = _new_doc(migrated_db)
+    with pytest.raises(ActorRejected, match="허용 범위") as exc:
+        _select(migrated_db, item_id, restricted, actor=LIMITED)
+    assert exc.value.reason == "OUTSIDE_ACL_SCOPE"
+    _select(migrated_db, item_id, open_doc, actor=LIMITED)  # 허용 범위 안은 그대로 가능
+    _select(migrated_db, item_id, restricted)  # 3등급 모두 허용된 사람이 고름
+    with pytest.raises(ActorRejected, match="허용 범위"):
+        _submit(migrated_db, item_id, actor=LIMITED)  # 범위 밖 문서가 섞인 제출은 거부, 아무것도 안 바뀜
+    assert _status(migrated_db, item_id) == "COLLECTING" and _tickets(migrated_db, item_id) == []
+    assert _submit(migrated_db, item_id).action_item_status in ("QA_REVIEW", "COLLECTING")  # 권한 있는 사람은 제출 가능
+
+
+def test_unregistered_or_admin_cannot_select(migrated_db):
+    item_id, ref = _new_item(migrated_db), _new_doc(migrated_db)
+    for actor, reason in [(ActorContext("stranger", "ASSIGNEE", None), "OUTSIDE_ACL_SCOPE"),
+                          (ActorContext("admin-1", "ADMIN", None), "NO_DOCUMENT_ACCESS")]:  # fmt: skip
+        with pytest.raises(ActorRejected) as exc:
+            _select(migrated_db, item_id, ref, actor=actor)
+        assert exc.value.reason == reason
