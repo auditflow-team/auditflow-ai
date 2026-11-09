@@ -8,7 +8,7 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 
 | 함수 | 하는 일 | 기록 이벤트 |
 |---|---|---|
-| `select_evidence(s, action_item_id, DocRef, actor=, attached_manually=False)` | 문서 버전 하나를 증빙으로 고릅니다. Action Item이 `ASSIGNED`면 `COLLECTING`으로 옮깁니다. 제외했던 문서는 같은 행을 되살립니다. | `EVIDENCE_SELECTED` (직접 첨부면 `EVIDENCE_ATTACHED`) |
+| `select_evidence(s, action_item_id, DocRef, actor=, attached_manually=False)` | 문서 버전 하나를 증빙으로 고릅니다. Action Item이 `ASSIGNED`면 `COLLECTING`으로 옮깁니다. 제외했던 문서는 같은 행을 되살립니다. **검색 허용 범위 밖·없는 문서는 같은 403** (제출 때도 다시 확인, [acl.md §5-1](acl.md#5-1-증빙-선택제출도-같은-검색-acl-2026-11-09)) | `EVIDENCE_SELECTED` (직접 첨부면 `EVIDENCE_ATTACHED`) |
 | `exclude_evidence(s, action_item_id, document_id, actor=, reason=)` | 고른 증빙을 뺍니다. 사유가 필요하고, 행은 `EXCLUDED`로 남습니다. | `EVIDENCE_EXCLUDED` |
 | `submit_evidence(s, action_item_id, actor=, page_source=None, expected_row_version=)` | 제출하고 Rule Engine으로 검증한 뒤, Error Ticket을 정리하고 다음 상태로 옮깁니다. | `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_*` |
 
