@@ -29,6 +29,7 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 | ADR-009 | 합성 문서 더미 v1 (109건)과 저장 위치 | 검토 중 | 2026-11-05 |
 | ADR-010 | Backend 공통 API 앱 구조와 담당자별 라우터 | 검토 중 | 2026-11-05 |
 | ADR-011 | MVP 개발 범위 — 인증·권한 관리 고도화 제외, 핵심 업무 흐름 유지 | 검토 중 | 2026-11-06 |
+| ADR-012 | Gold Set v2 E0를 검색 평가 공통 기준선으로 사용 | 채택 | 2026-11-09 |
 
 ---
 
@@ -363,6 +364,39 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 - 문서: [proposal-people-registry.md](proposal-people-registry.md) §7·§8, contracts §3 API 표·§3.1·§6.1의 인원 관리 항목에 "MVP 제외(고도화)"를 표시했습니다.
 - 코드: 바뀌는 것 없음. 시연 구성에서 QA 공개 승인자(`head-1`)는 담당자·책임자와 다른 사람이며, 이 조건은 시드 검사(`demo_people.validate`)가 확인합니다. 서버가 강제하는 규칙은 아닙니다.
 - 팀원 작업: 신예림 — 문서 제시 API의 ADMIN 403은 이미 구현되어 있어 그대로 둡니다. 최윤지 — 없음.
+
+---
+
+## ADR-012. Gold Set v2 E0를 검색 평가 공통 기준선으로 사용
+
+- **상태**: 채택 (검색 평가 담당 최윤지, 2026-11-09)
+- **날짜**: 2026-11-09
+- **관련 PR**: #
+
+### 내용
+
+- 검색 구성을 비교하는 모든 실험의 공통 기준선은 **Gold Set v2 Dev30 E0**입니다 ([ai/rag_gold_v2](../ai/rag_gold_v2/README.md)).
+  - 평가 문항: Gold v2(PR #99) `split=dev` 30문항. Holdout 18문항은 최종 평가 전까지 열람·실행하지 않고, 워크북 `RAG검증연결` 19문항은 평가 범위가 아닙니다.
+  - 코퍼스: 저장된 STEP 1 structure 코퍼스(1,393청크/109문서, 태그 `…:a294c9f1611c0820`). 재색인하지 않고 `rag_service.compat` 호환성 검사(probe cosine ≥ 0.9999 후보값)를 통과해야 실행합니다.
+  - 검색: `hybrid_doc`, BM25·Dense 청크 상위 50, 문서 RRF k=60. Scope ON을 기본 비교, OFF는 보조.
+  - 지표: Hit·Recall·MRR @5·@10, Hard Negative는 전체와 Scope 통과분을 구분.
+  - 설정은 `freeze`로 고정합니다(sha256 `fb94c546…f7de`). 질문별 기준 Top 10·지표는 `ai/rag_gold_v2/reference/e0-dev30.json`, 재현 확인은 `python -m rag_gold_v2 verify`.
+- 라벨 검토 대기 문항(G004·G016·G018·G026)은 제외하지 않고 표시만 합니다. 검색 결과가 좋다는 이유로 Gold 정답을 바꾸지 않습니다.
+- Gold v1 시기 실험 수치(STEP 2 E1/E2, E3, E4, X 시리즈)는 v2와 직접 비교하지 않습니다. main에서 v1 전용 실험 코드 `ai/rag_e3`, `ai/rag_e4`(+`ai/tests/test_rag_e4.py`)를 지웠습니다. Git 이력과 `backup/rag-work-20261108`에 남아 있습니다.
+- 유지: `ai/rag_cpu_compat`(임베딩 호환성 근거, PR #73), `ai/rag_step2/experiments.py`(HTTP E2E `--offline-expected` 형식 의존).
+- 기준선 측정값(2026-11-09, RTX 4070 Laptop, torch 2.11.0+cu128): Scope ON·OFF 모두 Hit@5 1.000, Recall@5 0.983, MRR@5 0.933, Recall@10 1.000. 실측 1회이며 측정 조건은 `ai/rag_gold_v2/README.md`에 있습니다.
+- E1(bge-reranker-v2-m3로 Top 10/20 재정렬)은 Dev30에서 E0 대비 유의한 개선이 없고(부호검정 p=1.0) Top 20에서는 Recall@5가 내려가 **채택하지 않았습니다**. E1 코드·결과는 main에 넣지 않고 작업 브랜치에만 둡니다.
+
+### 배경
+- Gold v2(PR #99)에서 48문항의 질문·정답이 모두 바뀌었고, 이전 실험들은 서로 다른 임베딩 태그(GPU `a294…`, CPU 재색인 `975037…`)에서 측정되어 수치를 이어서 비교할 수 없었습니다.
+- 팀원이 같은 조건으로 실험하려면 고정 설정, 질문별 기준 결과, 재현 확인 방법이 main에 있어야 합니다.
+- 검토한 대안: 기준 결과를 README 수치로만 남기는 방식. 질문별 순위가 없어 재현 여부를 판정할 수 없어 택하지 않았습니다.
+
+### 영향
+- 코드: `ai/rag_gold_v2/` 추가(오프라인 평가, 검색 서비스가 import하지 않음), `ai/tests/test_rag_gold_v2.py` 추가, `ai/rag_e3`·`ai/rag_e4`·`ai/tests/test_rag_e4.py` 삭제. PDF 파서·청커·임베딩·DB·검색 엔진·검색 API·프론트엔드는 바꾸지 않았습니다. DB 스키마·API·공통 계약 변경 없음.
+- 문서: `ai/README.md`, `ai/rag_step1/README.md`, `ai/rag_step2/README.md`, 루트 README의 v1 평가 설명을 이 기준선에 맞게 정리했습니다.
+- 재현 제약: 기준 코퍼스 DB는 현재 최윤지 로컬 컨테이너에만 있습니다. 공유 방법(백업 복원 또는 같은 버전 GPU 재색인)은 `ai/rag_gold_v2/README.md` §3에 있으며, GPU 재색인·CPU 인코더로 Top 10이 같은지는 미측정입니다.
+- 팀원 작업: 유수환(Gold v2 작성, PR #99) — dev 4문항(G004·G016·G018·G026) 라벨 범위 검토 요청. 신예림 — 없음(검색 결과는 Rule Engine·Release Gate·QA 판단에 쓰지 않는 원칙 유지).
 
 ---
 

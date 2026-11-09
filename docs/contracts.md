@@ -99,6 +99,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 
 - 시스템 actor는 **API 요청 주체가 될 수 없습니다.** `people` 표에 등록하지 않고, 역할 값에 `SYSTEM`이 없으므로 헤더로 보내면 공통 확인에서 403(`UNKNOWN_ROLE`·`NOT_REGISTERED`)입니다 (테스트로 고정).
 - 새 시스템 actor가 필요하면 이 표에 한 줄 추가합니다.
+
 **역할 전환 UI와 actor 전달 방식** — 합의 (2026-11-06 유수환 제안·신예림 확인, 역할 전환 UI #78, 공통 확인 연결 #88)
 
 | 항목 | 내용 |
@@ -503,10 +504,10 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 |---|---|
 | actor | 시스템 actor `system-scheduler` / `SYSTEM` (§1) |
 | 대상 | `entity_type`=`schedule_slot`, `entity_id`=일정 칸 id, `audit_session_id`=감사 세션 id |
-| payload | `schedule_slot_id`, `action_item_id`, `display_no`, `reminder`(`T-30`/`T-10`), `starts_at`, `recipients`(보낼 때 다시 읽은 담당자·책임자 `actor_id` 목록 중 실제로 보낸 사람), `skipped_recipients`(비활성 등으로 보내지 않은 사람), `channel` |
+| payload | `schedule_slot_id`, `action_item_id`, `display_no`, `auditor_id`, `reminder`(`T-30`/`T-10`), `offset_minutes`(30/10), `starts_at`, `due_at`(UTC ISO 8601), `assignee_id`, `reviewer_id`, `recipients`(실제 수신자 ID 배열), `skipped_recipients`(`{role, person_id, reason}` 배열, NOT_ASSIGNED/INACTIVE), `channel`(`IN_APP`). 상세: [scheduler-runner.md](scheduler-runner.md) |
 | 받는 사람 | 보낼 때 Action Item의 현재 담당자·책임자를 다시 읽습니다. **비활성 사용자는 자동 대체하지 않고 제외하며 `skipped_recipients`에 남깁니다** (이번 범위, 최윤지) |
 | 중복 확인 | 같은 (`schedule_slot_id`, `reminder`)의 `NOTIFICATION_SENT`가 있으면 다시 보내지 않습니다. 시간 변경은 '취소 후 새 칸'이라 새 칸 id로 다시 예약되므로 `starts_at`은 키에 넣지 않습니다. `CANCELLED` 칸은 보내지 않습니다 |
-| 동시 실행 | Scheduler가 PostgreSQL Advisory Lock으로 한 번에 하나만 실행합니다. Audit Trail에는 UNIQUE 제약이 없으므로 **DB가 보장하는 정확히 1회(exactly-once)는 아닙니다.** 보낸 뒤 기록 저장이 실패하면 다음 실행에서 다시 보낼 수 있습니다(최소 1회) |
+| 동시 실행 | Scheduler가 PostgreSQL Advisory Lock으로 한 번에 하나만 실행합니다. Audit Trail에는 알림용 UNIQUE 제약이 없으므로 **exactly-once를 보장하지 않습니다.** IN_APP 전달은 이벤트 INSERT 자체라 기록과 함께 commit/rollback됩니다. 외부 전송은 미구현이며 별도 신뢰성 설계가 필요합니다 |
 | `ESCALATION_TRIGGERED` | 같은 actor·대상 형식. payload 세부는 최윤지 자율 |
 
 ### 6.2 이벤트 공통 필드 — PROPOSED
@@ -580,6 +581,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 최윤지 (검색 범위 필터) | `action_items`: `id`, `status`, `product_code`, `lot_code`, `change_number` | 2026-11-05 |
 | 신예림 (Rule Engine 검증 범위) | `action_items`: `product_code`, `lot_code`, `change_number` / `audit_sessions`: `audit_date` | 2026-11-05 |
 | 신예림 (상태 머신 다시 열기 차단, §3.4) | `schedule_slots`: `action_item_id`, `status` | 2026-11-06 |
+| 최윤지 (Scheduler, 구현 현황 / PROPOSED, PR #106) | `schedule_slots`: `id`, `audit_session_id`, `auditor_id`, `kind`, `action_item_id`, `status`, `starts_at` / `action_items`: `id`, `display_no`, `assignee_id`, `reviewer_id` / `people`: `person_id`, `active` / `audit_sessions`: `id`, `status`. 조회 전용이며 슬롯은 발송 전 `FOR SHARE`로 재확인. 세션 종료는 §3.5의 `ensure_session_open` 재사용. Audit Trail 조회·기록은 `list_events`·`record_event` 사용 | 2026-11-09 |
 
 ---
 
