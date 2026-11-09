@@ -88,8 +88,8 @@ python infra/e2e/scheduler_compose_e2e.py --image auditflow-scheduler-compose-ch
 성공·실패 모두 이 스크립트가 생성한 프로젝트만 `down --volumes`로 정리합니다. 제공한 이미지 태그는 삭제하지 않습니다.
 프로세스를 강제 종료해 cleanup이 실행되지 못한 경우에는 출력된 **그 테스트 프로젝트만** 확인 후 정리해야 합니다.
 
-실측 결과 (2026-11-09, Windows 11 + Docker Desktop, 기준 main `3487fb7` + 이 변경, 전용 이미지·새 테스트 DB):
-위 검증 항목 전부 PASS, Scheduler 회귀 `59 passed in 29.01s`, Backend 전체 `678 passed, 1 warning in 437.56s`
+실측 결과 (2026-11-09, Windows 11 + Docker Desktop, 기준 main `8b6303c` + 이 변경, 전용 이미지·새 테스트 DB):
+위 검증 항목 전부 PASS, Scheduler 회귀 `59 passed in 30.35s`, Backend 전체 `722 passed, 1 warning in 518.69s`
 (경고: `test_migrations.py`에서 기존 SQLAlchemy `vector` 타입 미인식 SAWarning). 실행 후 테스트 프로젝트 정리 확인.
 
 브라우저 알림 E2E와 실제 시연 DB 적용은 이 검증에 포함하지 않습니다. 별도 승인 후 진행합니다.
