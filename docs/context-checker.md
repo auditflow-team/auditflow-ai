@@ -32,7 +32,11 @@ findings = check_document_text(DocRef(...), body_text)   # 본문 텍스트(문�
 | 파서 오류 (해시 불일치·미파싱 등) | 판정을 보류하고 `POTENTIAL_GAP`(WARNING, `CTX-00`)을 남깁니다. QA가 확인합니다. | `unavailable_documents`에 문서 ID |
 | 다른 버전의 페이지가 섞임, 텍스트가 비어 있음 | `POTENTIAL_GAP`(WARNING, `CTX-00`) | `status: RUN` |
 
-- API(`POST /api/v1/action-items/{id}/evidence/submit`)는 환경변수 `PARSED_PAGES_DIR`가 있으면 파서(`PdfPageService` + `JsonDirPageStore`)를 연결합니다 (`backend/app/api/page_source.py`). 없으면 위의 미연결 경고가 남습니다.
+- API(`POST /api/v1/action-items/{id}/evidence/submit`)는 기본으로 DB `document_pages`를 읽습니다 (`app.governance.document_pages.db_page_source`, 2026-11-09 전환). [임시] 환경변수 `PARSED_PAGES_DIR`가 있으면 파서(`PdfPageService` + `JsonDirPageStore`)의 JSON 결과를 대신 읽습니다 (`backend/app/api/page_source.py`).
+- DB 읽기(`load_document_pages`) 규칙: `document_pages`에는 version·source_path가 없으므로 **`documents`의 현재 버전·해시**가 요청 DocRef와 같아야 하고(아니면 `StaleDocRef`), 원본 PDF 파일은 읽지 않습니다(2026-11-09 최윤지 권장). 그 해시로 파싱한 페이지만 읽으며(예전 파일 페이지는 섞지 않음), 페이지가 1부터 빠짐없어야 하고(`IncompletePages`), 한 문서의 페이지는 같은 `parser_version`이어야 합니다(`MixedParserVersions`). 페이지가 없으면 `PagesNotStored`. 모두 빈 목록·다른 텍스트로 대신하지 않고, 본문 검사가 '본문을 받지 못함'(POTENTIAL_GAP, CTX-00)으로 남깁니다.
+- 권한은 이 함수가 아니라 부르는 쪽이 확인합니다 (증빙 선택·제출의 검색 ACL, [acl.md](acl.md)).
+- 적재(PDF → `document_pages`)는 최윤지 담당입니다(2026-11-09 합의): 문서 버전 1건의 페이지 전체를 원자적으로 저장하고 `documents`의 버전·해시를 검증하며, 실패하면 전체 rollback합니다. 이 모듈은 읽기만 합니다.
+- 검색 청크(`document_chunks`)에는 `parser_version`이 없어, 같은 파일을 다른 파서 버전으로 다시 파싱하면 청크 본문과 페이지 본문이 어긋날 수 있습니다. 본문 검사는 VALIDATION_RUN에 문서별 `parser_versions`를 남깁니다. 청크에 파서 버전을 기록할지는 최윤지와 협의 (**TBD**, 스키마 변경 필요).
 - **본문에 적힌 누락을 BLOCKING으로 막으려면 파서가 연결돼야 합니다.** 미연결 경고(WARNING)만으로는 진행이 막히지 않습니다.
 - 파서 오류의 종류는 파서 구현에서 정합니다. 그래서 종류와 상관없이 판정을 보류하고, 오류 이름과 메시지를 근거에 남깁니다.
 

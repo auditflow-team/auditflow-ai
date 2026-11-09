@@ -1,8 +1,8 @@
-"""PDF 파서(최윤지, ai/pdf_parser) 연결 — 공용 (처음 추가: 신예림).
+"""증빙 제출의 본문 출처(Context Checker page_source) — 공용 (처음 추가: 신예림).
 
-PARSED_PAGES_DIR 환경변수가 있으면, 그 폴더에 미리 파싱해 둔 결과(JsonDirPageStore)를 읽는
-`get_document_pages`를 돌려줍니다. 증빙 제출은 이것을 Context Checker의 page_source로 넘깁니다.
-없으면 None → 본문 검사 미연결 (POTENTIAL_GAP 경고가 남음).
+기본: DB `document_pages` (app.governance.document_pages, 2026-11-09 최윤지·신예림 합의로 전환).
+  그 문서 버전의 페이지가 저장돼 있지 않으면 본문 검사가 '본문을 받지 못함'(POTENTIAL_GAP)으로 남깁니다.
+[임시] PARSED_PAGES_DIR 환경변수가 있으면 그 폴더에 미리 파싱해 둔 결과(JsonDirPageStore)를 대신 읽습니다.
 
 [임시] ai/ 패키지를 import 경로에 넣는 방식은 패키지 설치 방식이 정해지면 바꿉니다 (ADR-010 영향 항목).
 파서를 쓰려면 ai/requirements.txt(pymupdf)도 설치해야 합니다.
@@ -15,7 +15,12 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_db
 from app.governance.context_checker import PageSource
+from app.governance.document_pages import db_page_source
 
 AI_DIR = Path(__file__).resolve().parents[3] / "ai"
 
@@ -36,6 +41,9 @@ def configured_page_source() -> PageSource | None:
     return PdfPageService(JsonDirPageStore(root)).get_document_pages
 
 
-def get_page_source() -> PageSource | None:
-    """FastAPI 의존성. 테스트에서는 app.dependency_overrides로 바꿉니다."""
-    return configured_page_source()
+def get_page_source(db: Session = Depends(get_db)) -> PageSource | None:
+    """FastAPI 의존성. PARSED_PAGES_DIR(임시)가 있으면 그 폴더, 없으면 같은 요청의 DB 세션으로 document_pages를 읽습니다.
+
+    테스트에서는 app.dependency_overrides로 바꿉니다.
+    """
+    return configured_page_source() or db_page_source(db)
