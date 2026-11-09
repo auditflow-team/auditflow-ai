@@ -83,7 +83,7 @@ def test_assignee_reports_problem_as_other_ticket(api):
         ev = s.scalars(select(AuditEvent).where(AuditEvent.entity_id == t["id"])).one()
     assert (ev.event_type, ev.payload["created_stage"], ev.payload["ticket_reason"]) == (
         "ERROR_TICKET_CREATED", "ASSIGNEE", "원자료 확인 필요")
-    listed = client.get(f"{API_PREFIX}/error-tickets", params={"action_item_id": str(item)}).json()["items"]
+    listed = client.get(f"{API_PREFIX}/error-tickets", params={"action_item_id": str(item)}, headers=ASSIGNEE).json()["items"]
     assert [x["id"] for x in listed] == [t["id"]]
 
 

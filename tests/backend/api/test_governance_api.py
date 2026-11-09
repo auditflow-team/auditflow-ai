@@ -88,7 +88,7 @@ def test_happy_path_select_submit_qa_and_release(api, migrated_db):
     # Matrix가 없어 POTENTIAL_GAP 경고만 있음 (본문 검사는 연결됨 → CTX-NA 없음)
     assert {f["rule_id"] for f in body["validation"]["findings"]} == {"REQ-02"}
 
-    queue = client.get(url(f"/audit-sessions/{sid}/qa-review")).json()
+    queue = client.get(url(f"/audit-sessions/{sid}/qa-review"), headers=OWNER).json()
     assert queue["total"] == 1 and queue["items"][0]["release_status"] == {ref["document_id"]: "NONE"}
 
     r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "APPROVE"}, headers=REVIEWER)
@@ -113,7 +113,7 @@ def test_body_stated_omission_blocks_and_ticket_flow_works(api, migrated_db):
     assert body["action_item_status"] == "COLLECTING"
     assert "DOC_MISSING" in {f["error_code"] for f in body["validation"]["findings"]}
 
-    tickets = client.get(url("/error-tickets"), params={"audit_session_id": str(sid), "severity": "BLOCKING"}).json()
+    tickets = client.get(url("/error-tickets"), params={"audit_session_id": str(sid), "severity": "BLOCKING"}, headers=OWNER).json()
     [ticket] = tickets["items"]
     assert (ticket["error_code"], ticket["rule_id"]) == ("DOC_MISSING", "CTX-01")
 
@@ -131,7 +131,7 @@ def test_body_stated_omission_blocks_and_ticket_flow_works(api, migrated_db):
     )
     assert r.status_code == 409 and r.json()["error"]["code"] == "ROW_VERSION_CONFLICT"
 
-    evidence_view = client.get(url(f"/action-items/{item}/evidence")).json()
+    evidence_view = client.get(url(f"/action-items/{item}/evidence"), headers=OWNER).json()
     assert evidence_view["latest_validation"]["context_check_status"] == "RUN"
     assert [s["title"] for s in evidence_view["selections"]] == ["VR"]
 
@@ -171,7 +171,7 @@ def test_input_rules_and_errors(api, migrated_db):
     r = client.post(url("/release-approvals"), json={"audit_session_id": str(sid), "document": bad}, headers=QA)
     assert (r.status_code, r.json()["error"]["code"]) == (409, "HASH_MISMATCH")
     # 잘못된 목록 조건
-    r = client.get(url("/error-tickets"), params={"status": "DONE"})
+    r = client.get(url("/error-tickets"), params={"status": "DONE"}, headers=OWNER)
     assert (r.status_code, r.json()["error"]["code"]) == (422, "VALIDATION_ERROR")
 
 
@@ -182,7 +182,7 @@ def test_failed_request_changes_nothing(api, migrated_db):
     client.post(url(f"/action-items/{item}/evidence"), json={"document": ref}, headers=OWNER)
     # 두 번째 선택은 409 → 같은 요청 안의 변경이 없어야 함 (선택 1건 그대로)
     assert client.post(url(f"/action-items/{item}/evidence"), json={"document": ref}, headers=OWNER).status_code == 409
-    view = client.get(url(f"/action-items/{item}/evidence")).json()
+    view = client.get(url(f"/action-items/{item}/evidence"), headers=OWNER).json()
     assert [s["status"] for s in view["selections"]] == ["SELECTED"]
 
 
@@ -197,7 +197,7 @@ def test_qa_reject_needs_reason_and_returns_to_collecting(api, migrated_db):
     r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "REJECT", "reason": "원자료 보완"}, headers=REVIEWER)
     assert r.status_code == 200 and r.json()["status"] == "COLLECTING"
     # 반려 사유가 같은 요청에서 OTHER 티켓으로 남음 (contracts §4.3)
-    tickets = client.get(url("/error-tickets"), params={"action_item_id": str(item)}).json()["items"]
+    tickets = client.get(url("/error-tickets"), params={"action_item_id": str(item)}, headers=OWNER).json()["items"]
     [t] = [x for x in tickets if x["error_code"] == "OTHER"]
     assert all(x["created_stage"] is None for x in tickets if x["error_code"] != "OTHER")
     assert {k: t[k] for k in ("error_code", "severity", "status", "created_stage", "created_by", "ticket_reason")} == {
@@ -247,3 +247,38 @@ def test_selecting_evidence_outside_search_acl_is_403_without_details(api, migra
     r = client.post(url(f"/action-items/{uuid.uuid4()}/evidence"), json={"document": unknown},
                     headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})  # fmt: skip
     assert r.status_code == 403  # ADMIN은 Action Item 조회 전에 막힘
+
+
+def test_read_routes_also_need_a_registered_actor(api, migrated_db):
+    # #88 때 빠졌던 조회 경로: 헤더 없거나 미등록이면 403
+    client, _ = api
+    sid, item = _setup(migrated_db)
+    for path in (f"/action-items/{item}/evidence", "/error-tickets", f"/audit-sessions/{sid}/qa-review", "/audit-events"):
+        for headers in ({}, {"X-Actor-Id": "stranger", "X-Actor-Role": "ASSIGNEE"}):
+            r = client.get(url(path), headers=headers)
+            assert r.status_code == 403, (path, r.text)
+
+
+def test_ticket_evidence_text_is_hidden_outside_the_readers_search_acl(api, migrated_db):
+    # 본문 검사 티켓 메시지에는 본문 일부가 들어감 → 검색 허용 범위 밖 문서면 조회 응답에서 메시지만 가림
+    client, _ = api
+    _, item = _setup(migrated_db)
+    doc = _doc(migrated_db)
+    with Session(migrated_db) as s, s.begin():
+        s.get(Document, uuid.UUID(doc["document_id"])).disclosure_class = "RESTRICTED"
+    MISSING_BODY_DOCS.add(doc["document_id"])
+    assert client.post(url(f"/action-items/{item}/evidence"), json={"document": doc}, headers=OWNER).status_code == 201
+    client.post(url(f"/action-items/{item}/evidence/submit"), json={}, headers=OWNER)
+    limited = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}
+
+    def ctx_messages(headers):
+        tickets = client.get(url("/error-tickets"), params={"action_item_id": str(item)}, headers=headers).json()["items"]
+        open_ = client.get(url(f"/action-items/{item}/evidence"), headers=headers).json()["open_tickets"]
+        return [t["message"] for t in tickets + open_ if t["rule_id"].startswith("CTX-0") and t["document_id"]]
+
+    full = ctx_messages(OWNER)
+    assert full and all("누락 1건" in m for m in full)  # 권한 있는 사람은 근거 문장 그대로
+    hidden = ctx_messages(limited)
+    assert hidden and all(m == "검색 허용 범위 밖 문서라 근거 문장을 표시하지 않습니다" for m in hidden)
+    body = client.get(url("/error-tickets"), params={"action_item_id": str(item)}, headers=limited).text
+    assert "누락 1건" not in body  # 응답 어디에도 본문 조각 없음 (오류 코드·상태는 그대로)

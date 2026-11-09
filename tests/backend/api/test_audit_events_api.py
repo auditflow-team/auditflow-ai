@@ -43,7 +43,7 @@ def test_lists_session_events_newest_first_with_total(client, migrated_db):
     first, second = _events(migrated_db, sid)
     _events(migrated_db, other)  # 다른 세션은 섞이지 않음
 
-    body = client.get(url("/audit-events"), params={"audit_session_id": str(sid)}).json()
+    body = client.get(url("/audit-events"), params={"audit_session_id": str(sid)}, headers=OWNER).json()
     assert (body["total"], body["limit"], body["offset"]) == (4, 50, 0)
     assert [(e["entity_id"], e["event_type"]) for e in body["items"]] == [
         (second, "VALIDATION_RUN"), (second, "EVIDENCE_SELECTED"), (first, "VALIDATION_RUN"), (first, "EVIDENCE_SELECTED"),
@@ -52,21 +52,21 @@ def test_lists_session_events_newest_first_with_total(client, migrated_db):
     assert e["actor"] == {"actor_id": "val-1", "role": "DEPARTMENT_OWNER", "department_code": "VALIDATION"}
     assert e["payload"] == {"note": "VALIDATION_RUN"} and e["audit_session_id"] == str(sid) and e["occurred_at"]
 
-    oldest = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "order": "oldest"}).json()
+    oldest = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "order": "oldest"}, headers=OWNER).json()
     assert [e["id"] for e in oldest["items"]] == sorted(e["id"] for e in body["items"])
 
 
 def test_filters_and_paging(client, migrated_db):
     sid = uuid.uuid4()
     first, _ = _events(migrated_db, sid)
-    by_entity = client.get(url("/audit-events"), params={"entity_type": "action_item", "entity_id": first}).json()
+    by_entity = client.get(url("/audit-events"), params={"entity_type": "action_item", "entity_id": first}, headers=OWNER).json()
     assert by_entity["total"] == 2 and {e["entity_id"] for e in by_entity["items"]} == {first}
 
-    by_type = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "event_type": "VALIDATION_RUN"}).json()
+    by_type = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "event_type": "VALIDATION_RUN"}, headers=OWNER).json()
     assert by_type["total"] == 2 and {e["event_type"] for e in by_type["items"]} == {"VALIDATION_RUN"}
 
-    page1 = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "limit": 3}).json()
-    page2 = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "limit": 3, "offset": 3}).json()
+    page1 = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "limit": 3}, headers=OWNER).json()
+    page2 = client.get(url("/audit-events"), params={"audit_session_id": str(sid), "limit": 3, "offset": 3}, headers=OWNER).json()
     assert (page1["total"], len(page1["items"]), len(page2["items"])) == (4, 3, 1)
 
 
@@ -75,7 +75,7 @@ def test_filters_and_paging(client, migrated_db):
     [{"event_type": "NOT_AN_EVENT"}, {"limit": 0}, {"limit": 501}, {"offset": -1}, {"order": "random"}],
 )
 def test_invalid_query_is_rejected(client, params):
-    r = client.get(url("/audit-events"), params=params)
+    r = client.get(url("/audit-events"), params=params, headers=OWNER)
     assert (r.status_code, r.json()["error"]["code"]) == (422, "VALIDATION_ERROR")
 
 

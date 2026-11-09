@@ -84,6 +84,8 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 
 제외(`exclude_evidence`)는 본문을 보여 주지 않아 추가 확인을 하지 않습니다.
 
+**조회 응답의 근거 문장 가리기** (2026-11-09): 본문 검사로 생긴 Error Ticket의 `message`에도 본문 일부가 들어갑니다. `GET /error-tickets`, `GET /action-items/{id}/evidence`(열린 티켓), `GET /audit-sessions/{id}/qa-review`(경고 티켓)는 요청한 사람의 검색 허용 범위 밖 문서에 걸린 티켓의 `message`만 "검색 허용 범위 밖 문서라 근거 문장을 표시하지 않습니다"로 바꿔 보냅니다 (`queries.redact_tickets`, `acl.readable_document_ids`). 오류 코드·상태 등 나머지 칸과 문서 없는 티켓은 그대로입니다. Audit Trail 기록(`VALIDATION_RUN`·티켓 이벤트)에는 원래 본문 문장을 넣지 않습니다.
+
 ## 6. 공통 요청 주체 확인
 
 > 코드: `backend/app/governance/actor_check.py` · 테스트: `tests/backend/db/test_actor_check_with_db.py`
