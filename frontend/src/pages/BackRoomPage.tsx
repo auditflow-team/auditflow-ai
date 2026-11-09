@@ -1,6 +1,8 @@
 // Back Room — 공통 틀 + Action Item 목록 (담당: 유수환)
 // 검색 패널(최윤지), 증빙·검증 패널(신예림)은 각 담당자가 BackRoomFrame의 슬롯에 넣습니다.
 import { useEffect, useMemo, useState } from "react";
+import { useNow } from "@/features/action-items/useNow";
+import { useSearchParams } from "react-router-dom";
 import { BackRoomFrame } from "@/features/back-room-frame/BackRoomFrame";
 import { ActionItemCard } from "@/features/action-items/ActionItemCard";
 import { ReassignDialog } from "@/features/action-items/ReassignDialog";
@@ -12,20 +14,16 @@ import { PrecheckedSearchPanel } from "@/features/search/PrecheckedSearchPanel";
 import { MOCK_SESSION } from "@/mocks";
 import { useCurrentActorOption } from "@/app/actor";
 
-/** 경과 시간 표시를 1분마다 다시 계산 */
-function useNow(intervalMs = 60_000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(t);
-  }, [intervalMs]);
-  return now;
-}
-
 export function BackRoomPage() {
   const { data: items = [] } = useActionItems(MOCK_SESSION.audit_session_id);
   const { data: people = [] } = usePeople();
-  const [actionItemId, setActionItemId] = useState<string | null>(null);
+  // Command Center에서 행을 누르면 /back-room?item=<id>로 와서 그 건이 선택됨
+  const [params] = useSearchParams();
+  const linked = params.get("item");
+  const [actionItemId, setActionItemId] = useState<string | null>(linked);
+  useEffect(() => {
+    if (linked) setActionItemId(linked);
+  }, [linked]);
   const [reassignId, setReassignId] = useState<string | null>(null);
   const selected = items.find((i) => i.id === actionItemId);
   // [MOCK] 상단 시연용 역할 전환에서 고른 사람·역할 (실제 로그인 아님)
