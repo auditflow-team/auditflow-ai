@@ -38,6 +38,7 @@ from app.governance.rule_engine import (
     ValidationScope,
     validate,
 )
+from app.governance.session_guard import ensure_session_open
 from app.governance.state_machine import (
     SCOPE_FIELDS,
     OPEN_TICKET_STATUSES,
@@ -70,6 +71,7 @@ def _item_for_update(session: Session, action_item_id: uuid.UUID) -> ActionItem:
     item = session.get(ActionItem, action_item_id, with_for_update=True)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ensure_session_open(session, item.audit_session_id)  # 종료된 감사는 증빙 선택·제외·제출 금지 (contracts §3.5)
     return item
 
 

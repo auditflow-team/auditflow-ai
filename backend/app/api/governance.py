@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.page_source import get_page_source
 from app.db.models import Document, ErrorTicket, EvidenceSelection, ReleaseApproval
-from app.governance import evidence, file_access, precheck, presentation, queries, release_gate, rule_engine, state_machine
+from app.governance import audit_session, evidence, file_access, precheck, presentation, queries, release_gate, rule_engine, state_machine
 from app.governance.actor_check import ActorRejected
 from app.api.errors import ApiError, VALIDATION_ERROR
 from app.governance.audit_trail import ActorContext, EventType, count_events, list_events, to_json_value
@@ -85,6 +85,13 @@ class TicketStatusIn(_In):
     expected_row_version: int | None = None
     reason: str | None = None
     assigned_department: str | None = None
+
+
+class CloseSessionIn(_In):
+    """감사 종료. 미완료가 있으면 acknowledge_incomplete=true와 사유가 있어야 종료됨 (contracts §3.5)."""
+
+    acknowledge_incomplete: bool = False
+    reason: str | None = None
 
 
 class ReleaseApprovalIn(_In):
@@ -280,6 +287,32 @@ def qa_decision(
         expected_row_version=body.expected_row_version, reason=body.reason,
     )  # fmt: skip
     return {"action_item_id": str(item.id), "status": item.status, "row_version": item.row_version}
+
+
+# ---------- QA Head 감사 종료 (contracts §3.5) ----------
+
+
+@router.post("/audit-sessions/{audit_session_id}/close")
+def close_session(
+    audit_session_id: uuid.UUID,
+    body: CloseSessionIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    """QA_HEAD만. 미완료가 있는데 확인·사유가 없으면 409 + details.incomplete(action_item_id·display_no·status).
+
+    종료 ≠ 공개 승인. 종료 뒤에도 조회·Audit Trail 조회·ZIP Export·공개 승인 무효화는 됩니다.
+    """
+    try:
+        closed = audit_session.close_audit_session(
+            db, audit_session_id, actor=actor, acknowledge_incomplete=body.acknowledge_incomplete, reason=body.reason
+        )
+    except audit_session.IncompleteSession as exc:
+        raise ApiError(409, "INVALID_STATE_TRANSITION", str(exc), to_json_value({
+            "reason": "INCOMPLETE_ITEMS", "incomplete": exc.incomplete, "open_error_ticket_ids": exc.open_error_ticket_ids,
+        })) from exc  # fmt: skip
+    return to_json_value({"audit_session_id": closed.id, "status": closed.status, "closed_by": closed.closed_by,
+                          "closed_at": closed.closed_at})  # fmt: skip
 
 
 # ---------- 공개 승인 · 무효화 (contracts §3.2) ----------

@@ -38,6 +38,7 @@ from app.db.enums import DisclosureClass, ReleaseApprovalStatus, Role
 from app.db.models import AuditSession, Document, ReleaseApproval
 from app.governance.actor_check import require_role
 from app.governance.audit_trail import ActorContext, EventType, record_event
+from app.governance.session_guard import ensure_session_open
 
 
 class ReasonCode(StrEnum):
@@ -259,6 +260,7 @@ def approve_release(
     require_role(actor, Role.QA)
     if session.get(AuditSession, audit_session_id) is None:
         raise NotFound(f"감사 세션이 없습니다: {audit_session_id}")
+    ensure_session_open(session, audit_session_id)  # 종료 후 공개 승인 금지. 무효화는 허용 (contracts §3.5)
     registered = session.get(Document, document.document_id)
     if registered is None:
         raise NotFound(f"등록되지 않은 문서입니다: {document.document_id}")
