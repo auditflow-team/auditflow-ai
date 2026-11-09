@@ -310,8 +310,8 @@ Action Item 추출 모듈(유수환)의 테스트 입력과 기대값입니다. 
 | 2 | 검색 패널, 미리 검사 배지 | 최윤지 (화면) · 신예림 (미리 검사 API) | 병합됨 (#56·#74·#80) |
 | 2~3 | 증빙 선택·제출, Rule Engine, Context Checker, Error Ticket, 증빙·오류·QA 화면 | 신예림 | 모듈·API·화면 병합됨 (#33·#41 등) · 화면은 MOCK |
 | 4 | 책임자 review(`qa-decision`), 공개 승인·무효화, Release Gate | 신예림 | 병합됨 · 최소 역할 검사 병합됨 (#98: 검토 결정은 그 건의 책임자만, 공개 승인·무효화는 QA만) · P6 용어 확정은 최윤지 확인 대기 · 반려 사유 선택은 제안 단계 |
-| 1·5 | 감사관 명단·`display_no`·`status_changed_at`·`ACTION_ITEM_STATUS_CHANGED` | 신예림 (DB·상태 머신) · 유수환 (번호 API) | `status_changed_at`·상태 이벤트 병합됨 (#97) · API 응답 필드는 유수환 작업 중 · 감사관 명단·`display_no`는 신예림 작업 중 |
-| 5 | Ready & Schedule 화면·API | 유수환 (테이블 신예림) | 계약 합의 (§3.4, #90) · 화면 MOCK 뼈대 · API 미구현 |
+| 1·5 | 감사관 명단·`display_no`·`status_changed_at`·`ACTION_ITEM_STATUS_CHANGED` | 신예림 (DB·상태 머신) · 유수환 (번호 API) | `status_changed_at`·상태 이벤트 (#97)·응답 필드 (#101) 병합됨 · 감사관 명단·`display_no` DB (#100) 병합됨 · 요청 감사관 필수·번호 붙이기·감사관 명단 API·시드 A·B는 유수환 PR |
+| 5 | Ready & Schedule 화면·API | 유수환 (테이블 신예림) | 테이블·겹침 제약 병합됨 (#100) · 배치·취소·조회 API와 고정 일정·휴식 시드는 유수환 PR · 화면은 MOCK 뼈대 (API 연결 전) |
 | 5 | 30분·10분 전 알림 엔진, 독립 Runner | 최윤지 | 병합됨 (#59·#84) · Mock 일정 |
 | 6 | '문서 제시' API, Front Room 제시 화면 | 신예림 (API) · 유수환 (화면) | 병합됨 (#63·#68) |
 | 6 | Front Room 결과 기록·조회 (`감사 중`/Pass/Fail) | 신예림 (테이블) · 유수환 (API) | 테이블 병합됨 (#69) · API 미구현 |

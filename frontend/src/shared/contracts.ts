@@ -45,6 +45,10 @@ export interface ActionItem {
   id: Uuid;
   audit_session_id: Uuid;
   audit_request_id: Uuid;
+  /** 화면 번호 A-01 (서버가 만들 때 붙임, 읽기 전용). 감사관 없는 예전 요청은 null. 선택 필드인 것은 기존 테스트 객체 호환용 */
+  display_no?: string | null;
+  /** 지금 상태로 바뀐 시각 UTC (읽기 전용, 실제 API는 항상 보냄) */
+  status_changed_at?: string;
   title: string;
   description: string;
   evidence_type_codes: string[]; // 코드 목록은 마스터 데이터, 형식 TBD
@@ -58,6 +62,14 @@ export interface ActionItem {
   product_code: string | null;
   lot_code: string | null;
   change_number: string | null;
+}
+
+/** §3.1 감사관 명단 (세션마다, MVP는 시드 A·B) — GET /audit-sessions/{id}/auditors */
+export interface Auditor {
+  auditor_id: Uuid;
+  audit_session_id: Uuid;
+  code: string; // "A"~"Z", 세션 안에서만 고유
+  name: string;
 }
 
 /** 범위 칸 이름 — 확정 요청의 unrestricted_scope_fields 값 (contracts §3.1) */

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.action_items.extraction import PROMPT_VERSION, ExtractionError, LlmActionItem, LlmExtraction
 from app.api.audit_requests import _Unavailable, get_llm
-from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor
 from app.main import API_PREFIX, create_app
 from scripts.seed_people import seed_people
 
@@ -44,7 +44,12 @@ def setup(migrated_db):
         closed = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="closed", audit_date="2026-11-04", status="CLOSED")
         s.add_all([sess, closed])
         s.flush()
-        ids = {"session": str(sess.id), "closed": str(closed.id)}
+        a, b, other = (Auditor(audit_session_id=sess.id, code="A", name="감사관 A"), Auditor(audit_session_id=sess.id, code="B", name="감사관 B"),
+                       Auditor(audit_session_id=closed.id, code="A", name="다른 세션 감사관"))  # fmt: skip
+        s.add_all([a, b, other])
+        s.flush()
+        ids = {"session": str(sess.id), "closed": str(closed.id), "auditor": str(a.auditor_id), "auditor_b": str(b.auditor_id),
+               "other_auditor": str(other.auditor_id)}  # fmt: skip
     app = create_app()
     return app, migrated_db, ids
 
@@ -65,7 +70,7 @@ def test_register_extracts_draft_items_and_records_versions(setup):
         _llm_item("Validation Report", ["VALIDATION"], product_code="P-01", change_number="CHG-2507"),
         _llm_item("Deviation 기록", ["DEVIATION"], change_number="CHG-2507"),
     ]))  # fmt: skip
-    r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "raw_text": TEXT}, headers=SCRIBE)
+    r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT}, headers=SCRIBE)
     assert r.status_code == 201, r.text
     body = r.json()
     assert body["extraction"]["status"] == "OK"
@@ -86,7 +91,7 @@ def test_python_rules_still_apply_to_llm_output(setup):
     """요청문에 없는 범위 값은 버리고, 부서가 다르면 나눕니다 (extraction 모듈 규칙)."""
     app, engine, ids = setup
     llm = FakeLLM(LlmExtraction(items=[_llm_item("자료", ["VALIDATION", "DEVIATION"], lot_code="L-9999")]))
-    r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "raw_text": TEXT}, headers=SCRIBE)
+    r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT}, headers=SCRIBE)
     items = r.json()["action_items"]
     assert [i["evidence_type_codes"] for i in items] == [["VALIDATION"], ["DEVIATION"]]
     assert all(i["lot_code"] is None for i in items)
@@ -96,7 +101,7 @@ def test_python_rules_still_apply_to_llm_output(setup):
 def test_extraction_failure_keeps_the_request(setup):
     app, engine, ids = setup
     llm = FakeLLM(error=ExtractionError("LLM이 응답을 거부했습니다"))
-    r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "raw_text": TEXT}, headers=SCRIBE)
+    r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT}, headers=SCRIBE)
     assert r.status_code == 201, r.text
     body = r.json()
     assert (body["extraction"]["status"], body["action_items"]) == ("FAILED", [])
@@ -113,14 +118,14 @@ def test_extraction_failure_keeps_the_request(setup):
 def test_no_llm_configured_is_reported_as_failed_extraction(setup):
     app, _, ids = setup
     r = _client(app, _Unavailable("OPENAI_API_KEY가 설정되지 않았습니다")).post(
-        f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "raw_text": TEXT}, headers=SCRIBE)
+        f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT}, headers=SCRIBE)
     assert (r.status_code, r.json()["extraction"]["status"]) == (201, "FAILED")
 
 
 def test_non_document_request_gives_zero_items(setup):
     app, _, ids = setup
     r = _client(app, FakeLLM(LlmExtraction(items=[]))).post(
-        f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "raw_text": "점심은 12시에 하겠습니다"}, headers=SCRIBE)
+        f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": "점심은 12시에 하겠습니다"}, headers=SCRIBE)
     assert (r.status_code, r.json()["action_items"], r.json()["extraction"]["status"]) == (201, [], "OK")
 
 
@@ -129,34 +134,82 @@ def test_extracted_draft_can_be_confirmed_and_assigned(setup):
     app, _, ids = setup
     llm = FakeLLM(LlmExtraction(items=[_llm_item("Validation Report", ["VALIDATION"], product_code="P-01", change_number="CHG-2507")]))
     client = _client(app, llm)
-    [item] = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "raw_text": TEXT}, headers=SCRIBE).json()["action_items"]
+    [item] = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT}, headers=SCRIBE).json()["action_items"]
     r = client.post(f"{API_PREFIX}/action-items/{item['id']}/confirm", json={"unrestricted_scope_fields": ["lot_code"]}, headers=SCRIBE)
     assert r.status_code == 200, r.text
     assert (r.json()["status"], r.json()["assignee_id"], r.json()["reviewer_id"]) == ("ASSIGNED", "val-1", "qa-1")
 
 
 @pytest.mark.parametrize(
-    ("body", "status"),
-    [({"raw_text": TEXT}, 422),  # 세션 없음
-     ({"audit_session_id": None, "raw_text": "   "}, 422),  # 공백만
-     ({"audit_session_id": None, "raw_text": TEXT, "relevance_score": 1}, 422),  # 모르는 필드
-     ({"audit_session_id": str(uuid.uuid4()), "raw_text": TEXT}, 404)],
+    ("body", "status", "reason"),
+    [({"raw_text": TEXT, "auditor_id": None}, 422, None),  # 세션 없음
+     ({"audit_session_id": None, "raw_text": TEXT}, 422, None),  # 감사관 없음 (contracts §3.1 필수)
+     ({"audit_session_id": None, "auditor_id": None, "raw_text": "   "}, 422, None),  # 공백만
+     ({"audit_session_id": None, "auditor_id": None, "raw_text": TEXT, "relevance_score": 1}, 422, None),  # 모르는 필드
+     ({"audit_session_id": None, "auditor_id": str(uuid.uuid4()), "raw_text": TEXT}, 422, "UNKNOWN_AUDITOR"),  # 없는 감사관
+     ({"audit_session_id": None, "auditor_id": "other", "raw_text": TEXT}, 422, "UNKNOWN_AUDITOR"),  # 다른 세션의 감사관
+     ({"audit_session_id": str(uuid.uuid4()), "auditor_id": None, "raw_text": TEXT}, 404, None)],
 )  # fmt: skip
-def test_input_rules(setup, body, status):
-    app, _, ids = setup
-    body = {**body, **({"audit_session_id": ids["session"]} if body.get("audit_session_id", "x") is None else {})}
+def test_input_rules(setup, body, status, reason):
+    """None = 이 테스트 세션·감사관으로 채움, "other" = 다른 세션의 감사관."""
+    app, engine, ids = setup
+    fill = {"audit_session_id": ids["session"], "auditor_id": ids["auditor"]}
+    body = {k: (fill[k] if v is None else ids["other_auditor"] if v == "other" else v) for k, v in body.items()}
     llm = FakeLLM(LlmExtraction(items=[]))
     r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", json=body, headers=SCRIBE)
     assert r.status_code == status
+    if reason:
+        assert r.json()["error"]["details"]["reason"] == reason
     assert llm.calls == 0  # 입력이 잘못되면 LLM을 부르지 않음
+    with Session(engine) as s:
+        assert s.scalar(select(AuditRequest)) is None  # 아무것도 저장 안 됨
+
+
+def test_numbers_items_per_auditor(setup):
+    """contracts §3.1: 서버가 감사관별 번호를 붙임. 추출 순서대로, 요청이 아니라 Action Item 단위, 감사관마다 따로."""
+    app, engine, ids = setup
+    llm = FakeLLM(LlmExtraction(items=[_llm_item("Validation Report", ["VALIDATION"]), _llm_item("Deviation 기록", ["DEVIATION"])]))
+    client = _client(app, llm)
+    post = lambda auditor: client.post(f"{API_PREFIX}/audit-requests", headers=SCRIBE,
+                                       json={"audit_session_id": ids["session"], "auditor_id": ids[auditor], "raw_text": TEXT})  # fmt: skip
+    first, by_b, second = post("auditor").json(), post("auditor_b").json(), post("auditor").json()
+    assert [i["display_no"] for i in first["action_items"]] == ["A-01", "A-02"]
+    assert [i["display_no"] for i in by_b["action_items"]] == ["B-01", "B-02"]
+    assert [i["display_no"] for i in second["action_items"]] == ["A-03", "A-04"]
+    manual = client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": first["audit_request_id"]}, headers=SCRIBE)
+    assert manual.json()["display_no"] == "A-05"  # 직접 추가도 그 요청 감사관의 다음 번호
+    with Session(engine) as s:
+        assert str(s.get(AuditRequest, uuid.UUID(first["audit_request_id"])).auditor_id) == ids["auditor"]
+    created = _events(engine, "AUDIT_REQUEST_CREATED")
+    assert [(e["auditor_id"], e["auditor_code"]) for e in created] == [(ids["auditor"], "A"), (ids["auditor_b"], "B"), (ids["auditor"], "A")]
+
+
+def test_failed_extraction_uses_no_number(setup):
+    app, engine, ids = setup
+    client = _client(app, FakeLLM(error=ExtractionError("x")))
+    body = client.post(f"{API_PREFIX}/audit-requests", headers=SCRIBE,
+                       json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT}).json()  # fmt: skip
+    manual = client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": body["audit_request_id"]}, headers=SCRIBE)
+    assert manual.json()["display_no"] == "A-01"
+
+
+def test_list_auditors(setup):
+    app, _, ids = setup
+    client = _client(app, FakeLLM(LlmExtraction(items=[])))
+    r = client.get(f"{API_PREFIX}/audit-sessions/{ids['session']}/auditors", headers=SCRIBE)
+    assert r.status_code == 200, r.text
+    assert [(a["code"], a["name"], a["auditor_id"]) for a in r.json()["items"]] == [
+        ("A", "감사관 A", ids["auditor"]), ("B", "감사관 B", ids["auditor_b"])]  # 다른 세션 감사관은 안 나옴
+    assert client.get(f"{API_PREFIX}/audit-sessions/{uuid.uuid4()}/auditors", headers=SCRIBE).status_code == 404
+    assert client.get(f"{API_PREFIX}/audit-sessions/{ids['session']}/auditors").status_code == 403  # 요청 주체 확인
 
 
 def test_closed_session_and_missing_actor(setup):
     app, _, ids = setup
     llm = FakeLLM(LlmExtraction(items=[]))
     client = _client(app, llm)
-    closed = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["closed"], "raw_text": TEXT}, headers=SCRIBE)
+    closed = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["closed"], "auditor_id": ids["other_auditor"], "raw_text": TEXT}, headers=SCRIBE)
     assert (closed.status_code, closed.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")
-    no_actor = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "raw_text": TEXT})
+    no_actor = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT})
     assert no_actor.status_code == 403
     assert llm.calls == 0

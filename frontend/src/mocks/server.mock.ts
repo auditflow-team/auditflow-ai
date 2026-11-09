@@ -8,7 +8,7 @@
  */
 import { ApiError } from "@/shared/api/client";
 import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
-import { MOCK_ACTION_ITEMS, MOCK_MESSAGES, MOCK_SESSION, USE_MOCK, mockDelay, type MockMessage } from "./index";
+import { MOCK_ACTION_ITEMS, MOCK_AUDITORS, MOCK_MESSAGES, MOCK_REQUEST_ID, MOCK_SESSION, USE_MOCK, mockDelay, type MockMessage } from "./index";
 import { MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, departmentLabel, departmentsOf, evidenceLabel } from "./masterData.mock";
 
 const db = {
@@ -20,7 +20,19 @@ const db = {
     return copy;
   }),
   actionItems: [...MOCK_ACTION_ITEMS],
+  // 감사 요청 → 요청한 감사관, 감사관 → 마지막 순번 (서버 next_display_no 흉내). 초기 MOCK 요청은 감사관 A의 A-01~A-03
+  requestAuditor: { [MOCK_REQUEST_ID]: MOCK_AUDITORS[0].auditor_id } as Record<string, string>,
+  lastSeq: { [MOCK_AUDITORS[0].auditor_id]: 3 } as Record<string, number>,
 };
+
+/** 서버와 같은 형식 A-01 (100번째부터 3자리). 쓴 번호는 다시 쓰지 않음 */
+function nextDisplayNo(auditor_id: string | undefined): string | null {
+  const auditor = MOCK_AUDITORS.find((a) => a.auditor_id === auditor_id);
+  if (!auditor) return null;
+  const seq = (db.lastSeq[auditor.auditor_id] ?? 0) + 1;
+  db.lastSeq[auditor.auditor_id] = seq;
+  return `${auditor.code}-${String(seq).padStart(2, "0")}`;
+}
 
 const uuid = () => crypto.randomUUID();
 const notFound = () => new ApiError(404, null, "리소스 없음", null);
@@ -76,16 +88,25 @@ export const mockServer = {
     if (m) m.audit_request_id = audit_request_id;
   },
 
-  /** POST /audit-requests — 요청 등록 + Action Item DRAFT 추출 */
-  createAuditRequest(message_id: string) {
+  /** GET /audit-sessions/{id}/auditors — 감사관 명단 */
+  listAuditors: () => mockDelay([...MOCK_AUDITORS]),
+
+  /** POST /audit-requests — 요청 등록 + Action Item DRAFT 추출 (감사관 필수, 번호는 서버가 붙임) */
+  createAuditRequest(message_id: string, auditor_id: string) {
     const m = db.messages.find((x) => x.id === message_id);
     if (!m) throw notFound();
+    if (!MOCK_AUDITORS.some((a) => a.auditor_id === auditor_id)) {
+      throw new ApiError(422, "VALIDATION_ERROR", "이 감사 세션의 감사관이 아닙니다", null);
+    }
     if (m.audit_request_id) throw invalidState("이미 감사 요청으로 등록된 메시지입니다");
     const audit_request_id = uuid();
     m.audit_request_id = audit_request_id;
+    db.requestAuditor[audit_request_id] = auditor_id;
     const scope = extractScope(m.text);
     const items: ActionItem[] = extract(m.text).map((e) => ({
       id: uuid(),
+      display_no: nextDisplayNo(auditor_id),
+      status_changed_at: new Date().toISOString(),
       audit_session_id: MOCK_SESSION.audit_session_id,
       audit_request_id,
       ...e,
@@ -103,6 +124,8 @@ export const mockServer = {
   addManualActionItem(audit_request_id: string) {
     const item: ActionItem = {
       id: uuid(),
+      display_no: nextDisplayNo(db.requestAuditor[audit_request_id]), // 같은 요청 감사관의 다음 번호
+      status_changed_at: new Date().toISOString(),
       audit_session_id: MOCK_SESSION.audit_session_id,
       audit_request_id,
       title: "",
