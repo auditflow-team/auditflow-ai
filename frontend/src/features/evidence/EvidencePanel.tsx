@@ -249,7 +249,10 @@ function QaReviewTab() {
   return (
     <div className="space-y-2 p-4">
       <p className="rounded-md bg-canvas px-2 py-1.5 text-[11px] text-muted">
-        QA 승인(대응 준비 완료)과 외부 공개 승인은 다릅니다. 외부로 나가는 문서는 문서 버전마다 공개 승인을 따로 받고, 다운로드 때 Release Gate가 다시 확인합니다.
+        책임자 검토 승인(대응 준비 완료)과 외부 공개 승인은 다릅니다. 외부로 나가는 문서는 문서 버전마다 공개 승인을 따로 받고, 다운로드 때 Release Gate가 다시 확인합니다.
+      </p>
+      <p className="rounded-md bg-canvas px-2 py-1.5 text-[11px] text-muted">
+        검토 승인·반려는 그 건의 책임자로, 공개 승인·무효화는 QA로 화면 위 역할 전환에서 바꿔 주세요. 다른 역할로 누르면 서버가 거절합니다.
       </p>
       <ErrorLine error={error ?? decide.error ?? approve.error ?? revoke.error} />
       <ul className="space-y-2">

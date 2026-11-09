@@ -21,7 +21,7 @@ from app.governance.release_gate import (
     revoke_release_approval,
 )
 
-QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
+QA = ActorContext("qa-1", "QA", "QA")  # 공개 승인·무효화는 QA 역할만 (contracts §5-G)
 EXPORTER = ActorContext("front-1", "FRONT_ROOM", None)
 FILE_BYTES = b"synthetic validation report"
 FILE_SHA = hashlib.sha256(FILE_BYTES).hexdigest()

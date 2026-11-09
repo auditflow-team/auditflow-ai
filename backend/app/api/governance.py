@@ -19,7 +19,6 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.page_source import get_page_source
-from app.db.enums import ActionItemStatus as AIS
 from app.db.models import Document, ErrorTicket, EvidenceSelection, ReleaseApproval
 from app.governance import evidence, file_access, precheck, presentation, queries, release_gate, rule_engine, state_machine
 from app.governance.actor_check import ActorRejected
@@ -242,14 +241,14 @@ def qa_decision(
     db: Session = Depends(get_db),
     actor: ActorContext = Depends(get_actor),
 ) -> dict:
-    """QA 승인(→ AUDIT_READY) / 반려(→ COLLECTING, 사유 필수). AUDIT_READY는 외부 공개 승인이 아닙니다 (contracts §4.4).
+    """책임자 검토 승인(→ AUDIT_READY) / 반려(→ COLLECTING, 사유 필수). 그 건의 책임자(reviewer_id)만 (P6, ADR-011).
 
-    QA 역할인지 확인하는 것은 역할 값이 TBD라 아직 하지 않습니다.
+    AUDIT_READY는 외부 공개 승인이 아닙니다 (contracts §4.4). 공개 승인은 QA가 문서별로 따로 합니다.
     """
-    target = AIS.AUDIT_READY if body.decision == "APPROVE" else AIS.COLLECTING
-    item = state_machine.transition_action_item(
-        db, action_item_id, target, actor=actor, expected_row_version=body.expected_row_version, reason=body.reason
-    )
+    item = state_machine.decide_review(
+        db, action_item_id, approve=body.decision == "APPROVE", actor=actor,
+        expected_row_version=body.expected_row_version, reason=body.reason,
+    )  # fmt: skip
     return {"action_item_id": str(item.id), "status": item.status, "row_version": item.row_version}
 
 

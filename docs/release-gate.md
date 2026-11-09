@@ -46,6 +46,8 @@ with Session(engine) as s, s.begin():
 
 ## 3. QA 공개 승인 · 무효화
 
+**QA 역할만** 할 수 있습니다 (contracts §5-G, ADR-011 MVP 최소 역할 검사). 다른 역할이면 `ActorRejected(ROLE_NOT_ALLOWED)` → 403 `ACCESS_DENIED`. 함수 안에서 검사하므로 API가 아닌 호출도 같습니다.
+
 | 함수 | 하는 일 | 기록 이벤트 |
 |---|---|---|
 | `approve_release(s, audit_session_id=, document=DocRef, actor=, comment=)` | DocRef 하나를 이 세션에서 공개 승인합니다 | `RELEASE_APPROVED` |
