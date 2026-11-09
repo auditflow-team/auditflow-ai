@@ -98,6 +98,7 @@
 | `backend/app/api/page_source.py` (PDF 파서 연결) | 공용 (처음 추가: 신예림, 파서는 최윤지) | 2026-11-05 |
 | `backend/app/action_items/`, `backend/scripts/evaluate_extraction.py`, `tests/backend/action_items/` | 유수환 | 2026-11-05 |
 | 배정 설명 문서 `docs/assignment.md` | 유수환 | 2026-11-06 |
+| `backend/app/api/people.py`(인원 조회, 읽기 전용), `tests/backend/api/test_people_api.py`, `tests/backend/api/test_reassign_api.py` | 유수환 | 2026-11-09 |
 
 ## 5. 담당자 자율 영역
 
