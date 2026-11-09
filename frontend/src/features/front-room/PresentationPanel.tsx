@@ -91,7 +91,7 @@ export function PresentationPanel() {
               {evidence.isLoading && <p className="text-sm text-muted">불러오는 중…</p>}
               {evidence.isError && <p role="alert" className="text-sm text-bad">증빙 상태를 불러오지 못했습니다.</p>}
               {evidence.data && !ready && (
-                <p className="text-sm text-muted">감사 준비 완료(AUDIT_READY) 후에 제시할 수 있습니다. 지금 상태: {evidence.data.status}</p>
+                <p className="text-sm text-muted">감사 대기(AUDIT_READY)가 된 뒤에 제시할 수 있습니다. 지금 상태: {evidence.data.status}</p>
               )}
               {ready && !submitted.length && <p className="text-sm text-muted">제출된 증빙이 없습니다.</p>}
               {ready && (

@@ -6,6 +6,7 @@ import { RoomStatusBar } from "@/features/room-status/RoomStatusBar";
 import { cn } from "@/shared/lib/utils";
 import { SimulationBanner } from "./SimulationBanner";
 import { RoleSwitcher } from "./RoleSwitcher";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 
 const NAV = [
   { to: "/front-room", label: "Front Room", icon: MessagesSquare },
@@ -45,7 +46,10 @@ export function AppLayout() {
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <RoleSwitcher />
+          <header className="flex items-center justify-end gap-3 border-b border-line bg-surface px-6 py-2">
+            <NotificationBell />
+            <RoleSwitcher />
+          </header>
           <main className="min-h-0 flex-1 overflow-auto p-6">
             <Outlet />
           </main>

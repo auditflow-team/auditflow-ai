@@ -22,7 +22,7 @@ export function ActionItemReview() {
 
   return (
     <Card className="flex h-full min-h-0 flex-col">
-      <CardHeader title="Action Item 확인" extra={draftCount ? <Badge tone="amber">확인 필요 {draftCount}건</Badge> : <Badge tone="ok">모두 확인됨</Badge>} />
+      <CardHeader title="Action Item 확인" extra={draftCount ? <Badge tone="amber">확인 대기 {draftCount}건</Badge> : <Badge tone="ok">모두 확인됨</Badge>} />
       <div className="flex-1 space-y-5 overflow-auto p-4">
         {isLoading && <p className="text-sm text-muted">불러오는 중…</p>}
         {!isLoading && !requests.length && <p className="text-sm text-muted">왼쪽 대화에서 감사 요청을 등록하면 여기에 Action Item이 나타납니다.</p>}
