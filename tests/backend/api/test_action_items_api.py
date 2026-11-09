@@ -1,6 +1,7 @@
 """Action Item API 테스트 (담당: 유수환). contracts §3, §3.1."""
 
 import uuid
+from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -60,7 +61,8 @@ def test_list_returns_contract_fields(api):
     assert item["id"] == item_id
     assert set(item) >= {"id", "audit_session_id", "audit_request_id", "title", "description", "evidence_type_codes", "status",
                          "department_codes", "assignee_id", "reviewer_id", "needs_reassignment", "source",
-                         "product_code", "lot_code", "change_number", "row_version"}  # fmt: skip
+                         "product_code", "lot_code", "change_number", "row_version", "status_changed_at"}  # fmt: skip
+    assert item["status_changed_at"] is not None  # 만들 때는 생성 시각 (contracts §3.1)
     assert (item["status"], item["department_codes"], item["assignee_id"], item["needs_reassignment"]) == ("DRAFT", [], None, False)
 
 
@@ -74,6 +76,20 @@ def test_confirm_assigns_department_assignee_and_reviewer(api):
     [confirmed] = _events(engine, "ACTION_ITEM_CONFIRMED")
     [assigned] = _events(engine, "DEPARTMENT_ASSIGNED")
     assert (assigned["assignee_id"], assigned["reviewer_id"]) == ("val-1", "qa-1")
+
+
+def test_status_changed_at_moves_with_status_only(api):
+    """contracts §3.1: 상태가 바뀔 때만 갱신. DRAFT 수정(제목)은 시각을 바꾸지 않음."""
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    url = f"{API_PREFIX}/action-items/{item_id}"
+    created = datetime.fromisoformat(client.get(url, headers=SCRIBE).json()["status_changed_at"])
+    edited = client.patch(url, json={"title": "VR-0412"}, headers=SCRIBE).json()
+    assert datetime.fromisoformat(edited["status_changed_at"]) == created
+    confirmed = client.post(f"{url}/confirm", json={"unrestricted_scope_fields": []}, headers=SCRIBE).json()
+    after = datetime.fromisoformat(confirmed["status_changed_at"])
+    assert after > created
+    assert datetime.fromisoformat(client.get(url, headers=SCRIBE).json()["status_changed_at"]) == after
 
 
 def test_confirm_requires_unrestricted_for_empty_scope(api):

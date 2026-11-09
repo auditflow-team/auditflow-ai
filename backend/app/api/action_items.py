@@ -75,7 +75,11 @@ def _check_codes(codes: list[str]) -> None:
 
 
 def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
-    """contracts §3.1 응답 모양 (감사 요청 등록 API도 같이 씀)."""
+    """contracts §3.1 응답 모양 (감사 요청 등록 API도 같이 씀).
+
+    status_changed_at은 상태 머신이 DB 시각(func.now())으로 넣으므로, 먼저 flush해 저장된 값을 읽습니다.
+    """
+    db.flush()
     ids = [i.id for i in items]
     depts: dict[uuid.UUID, list[str]] = {i: [] for i in ids}
     if ids:
@@ -86,7 +90,7 @@ def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
         to_json_value({
             "id": i.id, "audit_session_id": i.audit_session_id, "audit_request_id": i.audit_request_id,
             "title": i.title, "description": i.description, "evidence_type_codes": list(i.evidence_type_codes),
-            "status": i.status, "department_codes": sorted(depts[i.id]),
+            "status": i.status, "status_changed_at": i.status_changed_at, "department_codes": sorted(depts[i.id]),
             "assignee_id": i.assignee_id, "reviewer_id": i.reviewer_id, "needs_reassignment": needs[i.id],
             "source": i.source, "product_code": i.product_code, "lot_code": i.lot_code, "change_number": i.change_number,
             "row_version": i.row_version,
