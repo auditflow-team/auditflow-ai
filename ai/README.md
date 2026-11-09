@@ -1,22 +1,29 @@
 # ai/ — 파싱·검색 (담당: 최윤지)
 
-## Advanced RAG STEP 1
+## 검색 평가 기준선 — Gold Set v2 E0 (`rag_gold_v2`)
 
-Gold Set dev 평가 하네스와 실제 BGE-M3/pgvector 적재는 [rag_step1/README.md](rag_step1/README.md)를 참고하세요.
-실험별 전용 DB를 사용하며 운영 DB, 기존 마이그레이션, 공통 계약은 변경하지 않습니다.
+팀 공통 검색 평가 기준은 **Gold Set v2 Dev30 E0** 입니다 ([ADR-012](../docs/architecture-decisions.md#adr-012-gold-set-v2-e0를-검색-평가-공통-기준선으로-사용)).
+설정·기준 결과·팀원 재현 절차(`freeze` → `run` → `verify`)는 [rag_gold_v2/README.md](rag_gold_v2/README.md),
+질문별 기준 Top 10과 지표는 [rag_gold_v2/reference/e0-dev30.json](rag_gold_v2/reference/e0-dev30.json)에 있습니다.
+Holdout 18문항과 워크북 `RAG검증연결` 시트는 평가에 쓰지 않습니다. 검색 구성을 바꾸는 실험은 이 기준선과 같은 조건으로 비교합니다.
 
-## Advanced RAG STEP 2
+Gold Set v1 시기의 실험(STEP 2 E1/E2, E3 청킹 실패 분석, E4 Contextual Indexing, X 시리즈) 수치는 Gold·임베딩 환경이 달라
+v2 결과와 직접 비교하지 않습니다. E3·E4 실험 코드는 main에서 정리했고 Git 이력과 백업 브랜치 `backup/rag-work-20261108`에 남아 있습니다.
 
-BM25 · Dense · RRF 오프라인 검색기와 E1/E2 dev 평가는 [rag_step2/README.md](rag_step2/README.md)를 참고하세요.
-STEP 1 실험 DB를 읽기 전용으로 사용합니다. 검색 API가 아니며 ACL을 적용하지 않습니다(형식 TBD).
+## 임베딩 적재 (`rag_step1`)
 
-## E4 — 메타데이터 Contextual Indexing
+PDF → 청커 → BGE-M3 → 실험 전용 pgvector DB 적재, Gold dev 로더(`gold.py`)와 문서 단위 지표(`metrics.py`)는
+[rag_step1/README.md](rag_step1/README.md)를 참고하세요. 운영 DB, 기존 마이그레이션, 공통 계약은 변경하지 않습니다.
 
-규칙 기반 메타데이터 헤더 실험과 dev 결과는 [rag_e4/README.md](rag_e4/README.md)를 참고하세요. 원문·DB·저장된 임베딩은 바꾸지 않습니다.
+## 검색 엔진 (`rag_step2`)
+
+BM25 · Dense · RRF 검색기(`retriever.py`·`ranking.py`·`tokenizer.py`·`scope.py`·`corpus.py`)는 검색 서비스와 E0가 함께 씁니다.
+[rag_step2/README.md](rag_step2/README.md) 참고. `experiments.py`(STEP 2 E1/E2 러너)는 HTTP E2E(`infra/e2e/search_http_e2e.py`)의
+오프라인 기대값 형식 때문에 유지합니다.
 
 ## 검색 서비스 (`rag_service`) — contracts §5-A
 
-검색 API(`backend/app/search/service.py`)가 쓰는 운영 코퍼스 읽기 전용 로더(`corpus.py`)와 문서 Top-k 조립(`hits.py`)입니다. 순위는 STEP 2 잠정 기본값 `hybrid_doc`(N=50, RRF k=60)를 그대로 씁니다.
+검색 API(`backend/app/search/service.py`)가 쓰는 운영 코퍼스 읽기 전용 로더(`corpus.py`)와 문서 Top-k 조립(`hits.py`)입니다. 순위는 Gold v2 E0 기준선과 같은 `hybrid_doc`(N=50, RRF k=60)를 그대로 씁니다.
 
 - **ACL 적용:** 검색 ACL(`app.governance.acl.search_allowed_document_ids`, 신예림)이 돌려준 허용 문서 집합을 BM25·Dense **후보 선택 전에** 마스크로 겁니다. 비인가 문서는 순위·RRF 융합·Top-k에 들어가지 않습니다. `validate_hits`가 응답마다 다시 확인합니다.
 - **런타임 미연결:** 운영 DB `document_chunks` 적재, BGE-M3 질의 인코더, 페이지 원문 출처가 아직 연결되지 않아 검색 API는 503 `SEARCH_NOT_CONFIGURED`를 냅니다.
@@ -36,13 +43,14 @@ STEP 1 실험 DB를 읽기 전용으로 사용합니다. 검색 API가 아니며
 | 영향 | 허용 문서끼리의 BM25 점수 → 순서가 비인가 문서의 단어 분포에 따라 조금 달라질 수 있습니다. 같은 질의를 반복해 순서 변화를 관찰하면, 이론상 비인가 문서에 어떤 단어가 많은지 아주 약하게 추측할 수 있습니다 |
 | 영향 없음 | 비인가 문서의 ID·제목·본문·청크·점수는 응답과 `SEARCH_EXECUTED` 기록에 나오지 않습니다. Dense 점수는 문서별 독립이라 해당 없습니다. 응답 `relevance_score`는 RRF(순위 기반) 값입니다 |
 | 개선 후보 | ① 요청마다 허용 문서만으로 BM25 통계를 다시 계산 ② 허용 범위(권한 표 등급 조합)별 BM25 색인을 미리 만들어 캐시 ③ 현 상태 유지(위험 수용, 팀 합의) |
-| 확인할 것 | 후보 ①·②는 순위 결과가 달라질 수 있어 Gold Set dev 재평가(STEP 2 지표 비교)가 필요합니다. 실제 사용자 권한 정책(TBD)이 정해진 뒤 범위 조합 수를 보고 결정합니다 |
+| 확인할 것 | 후보 ①·②는 순위 결과가 달라질 수 있어 Gold v2 Dev30 E0 기준선 대비 재평가(`python -m rag_gold_v2 verify`로 차이 확인)가 필요합니다. 실제 사용자 권한 정책(TBD)이 정해진 뒤 범위 조합 수를 보고 결정합니다 |
 | 이번 상태 | 검색 알고리즘은 바꾸지 않았습니다 (PR #55) |
 
 ## BGE-M3 CPU 호환성 실험 (`rag_cpu_compat`)
 
 저장된 GPU 임베딩을 CPU 질의 임베딩으로 검색할 수 있는지 확인한 오프라인 실험입니다. 결과·재현 방법은 [rag_cpu_compat/README.md](rag_cpu_compat/README.md)를 참고하세요.
-결론(2026-11-06 승인): 기존 GPU 임베딩 재사용, CPU 재색인 안 함. 호환성 검사는 다음 STEP에서 구현합니다.
+결론(2026-11-06 승인): 기존 GPU 임베딩 재사용, CPU 재색인 안 함. 호환성 검사는 `rag_service/compat.py`로 구현했고 E0도 이 검사를 씁니다.
+이 실험의 벡터 cosine 근거는 Gold와 무관하게 유효하며, 함께 기록된 검색 지표 비교는 Gold v1 dev 기준입니다.
 
 ## PDF 파서 (`pdf_parser`) — contracts §5-F
 

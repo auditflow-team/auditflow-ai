@@ -34,6 +34,7 @@ from app.db.enums import Role, ScheduleSlotKind, ScheduleSlotStatus
 from app.db.models import ActionItem, AuditSession, Auditor, ScheduleSlot
 from app.governance.actor_check import require_role
 from app.governance.audit_trail import ActorContext, EventType, record_event, to_json_value
+from app.governance.session_guard import ensure_session_open
 
 router = APIRouter(route_class=TransactionalRoute, tags=["schedule (유수환)"])
 
@@ -114,6 +115,7 @@ def create_schedule_slot(body: SlotCreateIn, db: Session = Depends(get_db), acto
     item = db.get(ActionItem, body.action_item_id, with_for_update=True)  # 같은 건을 동시에 배치하지 않게 잠금
     if item is None:
         raise ApiError(404, NOT_FOUND, f"Action Item {body.action_item_id}이(가) 없습니다")
+    ensure_session_open(db, item.audit_session_id)
     auditor = db.get(Auditor, body.auditor_id)
     if auditor is None or auditor.audit_session_id != item.audit_session_id:
         raise ApiError(422, VALIDATION_ERROR, "이 감사 세션의 감사관이 아닙니다", {"reason": "UNKNOWN_AUDITOR"})
@@ -167,6 +169,7 @@ def cancel_schedule_slot(
     slot = db.get(ScheduleSlot, slot_id, with_for_update=True)
     if slot is None:
         raise ApiError(404, NOT_FOUND, f"일정 {slot_id}이(가) 없습니다")
+    ensure_session_open(db, slot.audit_session_id)
     if slot.status != CONFIRMED:
         raise ApiError(409, "INVALID_STATE_TRANSITION", "이미 취소된 일정입니다", {"reason": "ALREADY_CANCELLED"})
     slot.status = ScheduleSlotStatus.CANCELLED.value

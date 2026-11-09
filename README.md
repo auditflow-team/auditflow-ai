@@ -58,7 +58,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 | 기준 범위 | 제품 **P-01** · Lot **L-2507** · 변경 **CHG-2507** |
 | 합성 문서 | PDF 109건 — SOP 20, 변경관리 15, Validation 20, Stability 15, Deviation 17, CAPA 6, MBR 5, 기타 8, QI 3 |
 | 함정 문서 | 규칙 검증 기대값 `FAIL` 23건 — 구버전, 미승인, 제품·Lot·변경번호 불일치, 공개 제한, 첨부 누락 |
-| 평가 데이터 | RAG 질문 예시 Q01~Q19, Gold Set 초안 48건 (`dev` 30 / `holdout` 18) — 담당자 라벨 검토 전 |
+| 평가 데이터 | RAG 질문 예시 Q01~Q19, Gold Set **v2** 48건 (`dev` 30 / `holdout` 18, PR #99 감사관 문서 요청형) — dev 4문항 라벨 검토 대기 |
 | 위치 | `backend/dummy_data/` (PROPOSED) — 메타데이터 정본은 같은 폴더의 xlsx |
 
 ## 2. 주요 기능 (계획)
@@ -80,7 +80,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 | Audit Trail | 주요 업무 이벤트 append-only 기록 | 신예림 | 계획 |
 | 알림·에스컬레이션 | APScheduler 기반 | 최윤지 | 계획 |
 | ZIP Export | 공개 승인된 증빙만 ZIP으로 다운로드 (Release Gate 재검증) | 유수환 | 계획 |
-| 검색 평가 | Gold Set, E0/E1/E2 평가 | 최윤지·신예림 | 계획 |
+| 검색 평가 | Gold Set v2 Dev30 E0 공통 기준선 ([ai/rag_gold_v2](ai/rag_gold_v2/README.md), [ADR-012](docs/architecture-decisions.md#adr-012-gold-set-v2-e0를-검색-평가-공통-기준선으로-사용)), 이후 구성 비교 | 최윤지·신예림 | E0 측정 완료, holdout 미평가 |
 
 ## 3. 업무 파이프라인 (제안 v0.2, 변경 가능)
 
