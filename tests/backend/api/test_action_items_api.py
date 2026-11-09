@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Person
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor, Person
 from app.main import API_PREFIX, create_app
 from scripts.seed_people import seed_people
 
@@ -23,10 +23,14 @@ def api(migrated_db):
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation Report")
-        s.add(req)
+        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation Report")  # 감사관 없는 예전 요청
+        auditor = Auditor(audit_session_id=sess.id, code="A", name="감사관 A")
+        s.add_all([req, auditor])
         s.flush()
-        ids = {"session": sess.id, "request": req.id}
+        with_auditor = AuditRequest(audit_session_id=sess.id, auditor_id=auditor.auditor_id, raw_text="VR-0412")
+        s.add(with_auditor)
+        s.flush()
+        ids = {"session": sess.id, "request": req.id, "request_a": with_auditor.id, "auditor": auditor.auditor_id}
     return TestClient(create_app(), raise_server_exceptions=False), migrated_db, ids
 
 
@@ -61,7 +65,7 @@ def test_list_returns_contract_fields(api):
     assert item["id"] == item_id
     assert set(item) >= {"id", "audit_session_id", "audit_request_id", "title", "description", "evidence_type_codes", "status",
                          "department_codes", "assignee_id", "reviewer_id", "needs_reassignment", "source",
-                         "product_code", "lot_code", "change_number", "row_version", "status_changed_at"}  # fmt: skip
+                         "product_code", "lot_code", "change_number", "row_version", "status_changed_at", "display_no"}  # fmt: skip
     assert item["status_changed_at"] is not None  # 만들 때는 생성 시각 (contracts §3.1)
     assert (item["status"], item["department_codes"], item["assignee_id"], item["needs_reassignment"]) == ("DRAFT", [], None, False)
 
@@ -173,8 +177,22 @@ def test_manual_create(api):
     assert (item["status"], item["source"], item["audit_session_id"]) == ("DRAFT", "MANUAL", str(ids["session"]))
     [created] = _events(engine, "ACTION_ITEM_EDITED")
     assert created["change"] == "CREATED_MANUALLY"
+    assert item["display_no"] is None  # 감사관 없는 예전 요청은 번호 없음
     missing = client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": str(uuid.uuid4())}, headers=SCRIBE)
     assert missing.status_code == 404
+
+
+def test_manual_create_numbers_by_request_auditor_and_skips_taken_numbers(api):
+    """contracts §3.1: 같은 감사관 번호를 이어 받음. UNIQUE에 걸리면 다음 번호로 다시 시도."""
+    client, engine, ids = api
+    with Session(engine) as s, s.begin():  # 누가 A-02를 직접 넣어 둔 상황 (순번은 그대로 0)
+        s.add(ActionItem(audit_session_id=ids["session"], audit_request_id=ids["request_a"], title="x", source="MANUAL",
+                         status="DRAFT", evidence_type_codes=[], display_no="A-02"))  # fmt: skip
+    body = {"audit_request_id": str(ids["request_a"])}
+    nos = [client.post(f"{API_PREFIX}/action-items", json=body, headers=SCRIBE).json()["display_no"] for _ in range(2)]
+    assert nos == ["A-01", "A-03"]
+    with Session(engine) as s:
+        assert s.get(Auditor, ids["auditor"]).last_seq == 3  # 건너뛴 A-02도 다시 쓰지 않음
 
 
 def test_list_shows_needs_reassignment_and_filters_status(api):

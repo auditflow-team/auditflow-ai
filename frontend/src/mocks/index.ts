@@ -4,7 +4,7 @@
  * 실제 API 모드: 주소에 ?api=real 을 붙여 한 번 열면 그 브라우저에서 계속 실제 API를 씁니다 (?api=mock 으로 되돌림).
  * 빌드 환경변수 VITE_USE_MOCK=false 로도 끌 수 있습니다. 둘 다 없으면 MOCK (다른 담당자 개발·테스트 기본값).
  */
-import type { ActionItem } from "@/shared/contracts";
+import type { ActionItem, Auditor } from "@/shared/contracts";
 
 const API_MODE_KEY = "auditflow.apiMode";
 
@@ -34,14 +34,20 @@ export const MOCK_SESSION = {
   now: "11:31",
 };
 
+/** 감사관 A·B — backend/scripts/seed_demo_session.py DEMO_AUDITORS 와 auditor_id가 같아야 합니다 (테스트로 확인) */
+export const MOCK_AUDITORS: Auditor[] = [
+  { auditor_id: "00000000-0000-4000-8000-0000000000c1", code: "A", name: "감사관 A", audit_session_id: MOCK_SESSION.audit_session_id },
+  { auditor_id: "00000000-0000-4000-8000-0000000000c2", code: "B", name: "감사관 B", audit_session_id: MOCK_SESSION.audit_session_id },
+];
+
 export const MOCK_REQUEST_ID = "00000000-0000-4000-8000-0000000000a1";
 const base = { audit_session_id: MOCK_SESSION.audit_session_id, audit_request_id: MOCK_REQUEST_ID };
 
 /** 초기 상태 — 화면마다 여러 상태가 보이도록 섞어 둠 */
 export const MOCK_ACTION_ITEMS: ActionItem[] = [
-  { ...base, id: "00000000-0000-4000-8000-0000000000b1", title: "Validation Report", description: "CHG-2507 원자재 변경 관련 Validation Report", evidence_type_codes: ["VALIDATION"], status: "COLLECTING", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
-  { ...base, id: "00000000-0000-4000-8000-0000000000b2", title: "Stability Test", description: "변경 원자재 안정성 시험 자료", evidence_type_codes: ["STABILITY"], status: "ASSIGNED", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
-  { ...base, id: "00000000-0000-4000-8000-0000000000b3", title: "Deviation 기록", description: "해당 변경 관련 일탈 여부", evidence_type_codes: ["DEVIATION"], status: "DRAFT", department_codes: [], source: "LLM", product_code: null, lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b1", display_no: "A-01", title: "Validation Report", description: "CHG-2507 원자재 변경 관련 Validation Report", evidence_type_codes: ["VALIDATION"], status: "COLLECTING", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b2", display_no: "A-02", title: "Stability Test", description: "변경 원자재 안정성 시험 자료", evidence_type_codes: ["STABILITY"], status: "ASSIGNED", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b3", display_no: "A-03", title: "Deviation 기록", description: "해당 변경 관련 일탈 여부", evidence_type_codes: ["DEVIATION"], status: "DRAFT", department_codes: [], source: "LLM", product_code: null, lot_code: null, change_number: "CHG-2507" },
 ];
 
 /** Front Room 대화 — 계약에 없는 유수환 화면 전용 데이터 */

@@ -21,6 +21,7 @@ import urllib.request
 from sqlalchemy import create_engine, text
 
 DEMO_SESSION = "00000000-0000-4000-8000-000000000001"  # scripts.seed_demo_session
+DEMO_AUDITOR_A = "00000000-0000-4000-8000-0000000000c1"  # scripts.seed_demo_session 감사관 A (감사 요청 필수, contracts §3.1)
 CREATOR = ("scribe-1", "SCRIBE")      # creates and confirms Action Items
 SEARCHER = ("val-1", "ASSIGNEE")      # default assignee for VALIDATION (seed_people), all search classes
 LIMITED = ("demo-limited", "ASSIGNEE")  # E2E-only person: search grant = AUDIT_DISCLOSABLE only (acl.py)
@@ -84,7 +85,7 @@ def main(argv=None) -> int:
 
     # ---- Action Items through the real API: audit request -> manual items -> scope -> confirm (ASSIGNED) ----
     st, req, _ = http.call("POST", "/audit-requests", CREATOR,
-                           {"audit_session_id": DEMO_SESSION, "raw_text": "E2E: 밸리데이션 보고서와 공급업체 변경 근거를 보여 주세요."})
+                           {"audit_session_id": DEMO_SESSION, "auditor_id": DEMO_AUDITOR_A, "raw_text": "E2E: 밸리데이션 보고서와 공급업체 변경 근거를 보여 주세요."})
     check("POST /audit-requests 201", st == 201, f"extraction={req.get('extraction', {}).get('status') if st == 201 else req}")
     request_id = req["audit_request_id"]
     items = {}

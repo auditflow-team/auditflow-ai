@@ -10,7 +10,10 @@ export function ActionItemCard({ item, selected, onClick }: { item: ActionItem; 
     <div onClick={onClick} className={cn("rounded-lg border border-line bg-surface p-3", onClick && "cursor-pointer hover:bg-canvas", selected && "border-navy bg-navy-soft/40")}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{item.title || "(제목 없음)"}</div>
+          <div className="flex items-baseline gap-1.5">
+            {item.display_no && <span className="shrink-0 font-mono text-xs font-semibold text-front">{item.display_no}</span>}
+            <span className="truncate text-sm font-semibold">{item.title || "(제목 없음)"}</span>
+          </div>
           <div className="mt-1 flex flex-wrap gap-1">
             {item.evidence_type_codes.map((c) => <Badge key={c}>{evidenceLabel(c)}</Badge>)}
             {item.department_codes.map((c) => <Badge key={c} tone="navy">담당 {departmentLabel(c)}</Badge>)}

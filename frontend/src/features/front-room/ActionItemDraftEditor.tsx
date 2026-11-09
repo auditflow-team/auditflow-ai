@@ -79,7 +79,10 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
   return (
     <div className="rounded-lg border border-amber/60 bg-amber-soft/40 p-3">
       <div className="mb-2 flex items-center justify-between">
-        <Badge tone="amber">{item.source === "LLM" ? "AI 추출 · 확인 대기" : "직접 추가 · 확인 대기"}</Badge>
+        <div className="flex items-center gap-1.5">
+          {item.display_no && <span className="font-mono text-xs font-semibold text-front">{item.display_no}</span>}
+          <Badge tone="amber">{item.source === "LLM" ? "AI 추출 · 확인 대기" : "직접 추가 · 확인 대기"}</Badge>
+        </div>
         {dirty && <span className="text-xs text-muted">수정됨</span>}
       </div>
 
