@@ -54,13 +54,19 @@ export async function changeTicketStatus(
   return post(`/error-tickets/${ticket.id}/status`, actor, { to_status, expected_row_version: ticket.row_version, ...extra });
 }
 
+/** 담당자 '문제 보고' → 담당자 단계 OTHER 티켓 (그 건의 담당자만, ASSIGNED·COLLECTING만, 사유 필수) */
+export async function reportProblem(actionItemId: string, reason: string, actor: ActorContext, documentId?: string | null): Promise<Ticket> {
+  if (USE_MOCK) return evidenceMock.reportProblem(actionItemId, reason, actor.actor_id, documentId ?? null);
+  return post(`/action-items/${actionItemId}/error-tickets`, actor, { reason, document_id: documentId ?? null });
+}
+
 export async function getQaQueue(auditSessionId: string): Promise<QaPage> {
   if (USE_MOCK) return evidenceMock.qaQueue(auditSessionId);
   return apiFetch(`/audit-sessions/${auditSessionId}/qa-review`);
 }
 
 export async function qaDecision(actionItemId: string, decision: "APPROVE" | "REJECT", actor: ActorContext, reason?: string): Promise<unknown> {
-  if (USE_MOCK) return evidenceMock.qaDecision(actionItemId, decision, reason);
+  if (USE_MOCK) return evidenceMock.qaDecision(actionItemId, decision, actor.actor_id, reason);
   return post(`/action-items/${actionItemId}/qa-decision`, actor, { decision, reason });
 }
 

@@ -86,6 +86,13 @@ function view(id: string): EvidenceStatus {
 const titleOf = (documentId: string) =>
   Object.values(MOCK_CANDIDATES_BY_ITEM).flat().find((d) => d.document.document_id === documentId)?.title ?? null;
 
+/** 책임자가 만든 OTHER 티켓이 고쳐져 책임자 결정을 기다리는지 — QA_REVIEW 진입을 막지 않음 (contracts §4.3) */
+const awaitingReviewer = (t: Ticket) => t.error_code === "OTHER" && t.created_stage === "REVIEWER" && t.status === "RECHECK";
+const otherTicket = (itemId: string, stage: "ASSIGNEE" | "REVIEWER", reason: string, actorId: string, documentId: string | null): Ticket => ({
+  id: uuid(), action_item_id: itemId, document_id: documentId, error_code: "OTHER", severity: "BLOCKING", rule_id: "HUMAN",
+  rule_set_version: "HUMAN", message: reason, status: "OPEN", assigned_department: null, row_version: 1, created_at: now(),
+  created_stage: stage, created_by: actorId, ticket_reason: reason,
+}); // prettier-ignore
 const keyOf = (f: { error_code: string; rule_id: string; document_id: string | null }) => `${f.error_code}|${f.rule_id}|${f.document_id ?? ""}`;
 
 export const evidenceMock = {
@@ -156,7 +163,7 @@ export const evidenceMock = {
         const t: Ticket = {
           id: uuid(), action_item_id: itemId, document_id: f.document?.document_id ?? null, error_code: f.error_code, severity: f.severity,
           rule_id: f.rule_id, rule_set_version: MOCK_RULE_VERSIONS.rule_set_version, message: f.message, status: "OPEN",
-          assigned_department: null, row_version: 1, created_at: now(),
+          assigned_department: null, row_version: 1, created_at: now(), created_stage: null, created_by: null, ticket_reason: null,
         }; // prettier-ignore
         tickets.push(t);
         created.push(t.id);
@@ -164,11 +171,20 @@ export const evidenceMock = {
     }
     for (const [k, t] of openKeys) {
       if (t.status !== "RECHECK") continue;
+      if (t.error_code === "OTHER") {
+        // 사람이 만든 티켓은 재검증으로 닫지 않음. 담당자 단계 것만 이 제출로 닫고, 책임자 단계 것은 책임자가 결정 (서버와 같음)
+        if (t.created_stage === "ASSIGNEE") {
+          t.status = "RESOLVED";
+          t.row_version += 1;
+          resolved.push(t.id);
+        }
+        continue;
+      }
       t.status = foundKeys.has(k) ? "FIX_IN_PROGRESS" : "RESOLVED";
       t.row_version += 1;
       (foundKeys.has(k) ? reopened : resolved).push(t.id);
     }
-    const blocking = tickets.some((t) => t.action_item_id === itemId && t.severity === "BLOCKING" && OPEN.includes(t.status));
+    const blocking = tickets.some((t) => t.action_item_id === itemId && t.severity === "BLOCKING" && OPEN.includes(t.status) && !awaitingReviewer(t));
     it.status = blocking ? "COLLECTING" : "QA_REVIEW";
     it.row_version += 2;
     const passed = !findings.some((f) => f.severity === "BLOCKING");
@@ -229,13 +245,33 @@ export const evidenceMock = {
     return mockDelay({ items: rows, total: rows.length, limit: 50, offset: 0 });
   },
 
-  qaDecision(itemId: string, decision: "APPROVE" | "REJECT", reason?: string) {
+  qaDecision(itemId: string, decision: "APPROVE" | "REJECT", actorId: string, reason?: string) {
     const it = item(itemId);
     if (it.status !== "QA_REVIEW") throw invalid(`Action Item을 ${it.status}에서 바꿀 수 없습니다`);
-    if (decision === "REJECT" && !reason) throw invalid("QA 반려에는 사유가 필요합니다");
+    if (decision === "REJECT" && !reason?.trim()) throw invalid("QA 반려에는 사유가 필요합니다");
+    // 책임자 단계 OTHER 중 RECHECK: 승인 → RESOLVED, 반려 → FIX_IN_PROGRESS (서버 decide_review와 같음)
+    for (const t of tickets.filter((x) => x.action_item_id === itemId && awaitingReviewer(x))) {
+      t.status = decision === "APPROVE" ? "RESOLVED" : "FIX_IN_PROGRESS";
+      t.row_version += 1;
+    }
+    if (decision === "APPROVE" && tickets.some((t) => t.action_item_id === itemId && t.severity === "BLOCKING" && OPEN.includes(t.status)))
+      throw invalid("해결되지 않은 BLOCKING 오류가 있어 AUDIT_READY로 갈 수 없습니다");
     it.status = decision === "APPROVE" ? "AUDIT_READY" : "COLLECTING";
     it.row_version += 1;
+    if (decision === "REJECT") tickets.push(otherTicket(itemId, "REVIEWER", reason!, actorId, null)); // 반려 사유 = OTHER 티켓
+    tickets = [...tickets];
     return mockDelay({ action_item_id: itemId, status: it.status, row_version: it.row_version });
+  },
+
+  /** 담당자 문제 보고 — 서버 규칙: 그 건의 담당자만(MOCK은 담당자 정보가 없어 확인 생략), ASSIGNED·COLLECTING만, 사유 필수 */
+  reportProblem(itemId: string, reason: string, actorId: string, documentId: string | null) {
+    const it = item(itemId);
+    if (it.status !== "ASSIGNED" && it.status !== "COLLECTING")
+      throw invalid(`Action Item이 ${it.status} 상태라 문제를 보고할 수 없습니다 (ASSIGNED·COLLECTING만)`);
+    if (!reason.trim()) throw new ApiError(422, "VALIDATION_ERROR", "사유가 비어 있습니다", null);
+    const t = otherTicket(itemId, "ASSIGNEE", reason, actorId, documentId);
+    tickets = [...tickets, t];
+    return mockDelay({ ...t });
   },
 
   approveRelease(sessionId: string, document: DocRef) {
