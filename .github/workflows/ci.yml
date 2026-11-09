@@ -30,6 +30,21 @@ jobs:
     name: python-ai (ai/tests)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      page-postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: auditflow_document_pages_test
+          POSTGRES_USER: page_ingest_test
+          POSTGRES_HOST_AUTH_METHOD: trust  # disposable job-only DB; no persistent volumes
+        ports:
+          - 55439:5432
+        options: >-
+          --health-cmd "pg_isready -U page_ingest_test -d auditflow_document_pages_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      # Independent from backend's migrated_db and all RAG databases; fixture validates the endpoint.
+      DOCUMENT_PAGES_TEST_URL: postgresql+psycopg://page_ingest_test@127.0.0.1:55439/auditflow_document_pages_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
