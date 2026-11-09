@@ -18,6 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.governance import release_gate, state_machine
 from app.governance.actor_check import ActorRejected
 from app.governance.queries import QueryError
+from app.governance.session_guard import SessionClosed
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,7 @@ class ApiError(Exception):
 
 # 도메인 예외 → (HTTP 상태, 코드, details). 위에서부터 먼저 맞는 것을 씁니다 (하위 클래스를 먼저).
 DOMAIN_ERRORS: list[tuple[type[Exception], int, str, dict]] = [
+    (SessionClosed, 409, "INVALID_STATE_TRANSITION", {"reason": "AUDIT_SESSION_CLOSED"}),  # contracts §3.5
     (state_machine.StaleVersion, 409, ROW_VERSION_CONFLICT, {}),
     (StaleDataError, 409, ROW_VERSION_CONFLICT, {}),  # ORM row_version(version_id_col) 충돌. 전에는 500으로 나갔음
     (state_machine.NotFound, 404, NOT_FOUND, {}),

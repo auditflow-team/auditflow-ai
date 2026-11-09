@@ -61,6 +61,14 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 - `create_error_ticket()`(Rule Engine 경로)은 `OTHER`를 받지 않습니다(`ValueError`).
 - 기록: `ERROR_TICKET_CREATED` payload에 `created_stage`·`created_by`·`reason`, `ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`ticket_reason`(이 이벤트의 `reason`은 이번 상태 변경 사유라서 이름을 나눔).
 
+## 2-2. 감사 종료 뒤 변경 금지 (contracts §3.5)
+
+- QA Head 종료: `app.governance.audit_session.close_audit_session` (`POST /api/v1/audit-sessions/{id}/close`). QA_HEAD만(403) → 세션 존재(404) → 이미 종료(409) → 미완료 확인.
+  - 미완료 = `AUDIT_READY`가 아닌 Action Item 또는 열린 Error Ticket. 있으면 `acknowledge_incomplete=true`와 사유(공백 불가)가 있어야 종료되고, 없으면 409 + `details.incomplete`(`action_item_id`·`display_no`·`status`)·`open_error_ticket_ids`.
+  - `AUDIT_SESSION_CLOSED` payload: `incomplete`, `open_error_ticket_ids`, `reason`, `acknowledge_incomplete`. 세션에 `closed_by`·`closed_at`.
+- 종료 뒤 막는 곳(409 `INVALID_STATE_TRANSITION`, `details.reason`=`AUDIT_SESSION_CLOSED`): Action Item 상태 전이(책임자 결정 포함), Error Ticket 생성·상태 변경(담당자 문제 보고 포함), 증빙 선택·제외·제출, 공개 승인. **공개 승인 무효화·조회·Audit Trail 조회는 그대로.**
+- 확인 함수 `app.governance.session_guard.ensure_session_open`은 세션 행을 `FOR SHARE`로 읽고, 종료는 `FOR UPDATE`로 잠급니다. 종료와 동시에 온 변경은 종료가 끝날 때까지 기다린 뒤 거부됩니다(테스트로 확인). 유수환 API(Action Item 수정·배정·일정·Front Room 결과)도 이 함수를 씁니다.
+
 ## 3. 동시 수정과 오류
 
 | 상황 | 예외 | API 응답 (예정) |
