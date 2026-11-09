@@ -27,5 +27,10 @@ export const MOCK_AUDIT_EVENTS: AuditEvent[] = [
   { ...ev("e5", "ERROR_TICKET_CREATED", "2026-11-05T01:58:01Z", ["val-1", "ASSIGNEE"], null, { action_item_id: A01, error_code: "WRONG_VERSION" }), entity_type: "error_ticket", entity_id: "t1" },
   ev("e6", "QA_REVIEW_DECIDED", "2026-11-05T02:20:00Z", ["qa-1", "REVIEWER"], A01, { decision: "APPROVED" }),
   ev("e7", "SCHEDULE_CONFIRMED", "2026-11-05T02:22:00Z", ["lead-1", "SCHEDULER"], A01, { display_no: "A-01", assignee_id: "val-1", reviewer_id: "qa-1" }),
+  // A-02: 정하은이 "내 담당 아님"으로 김도윤에게 넘김 (담당자 본인 변경, contracts §3.1 P5)
+  ev("e9", "ASSIGNEE_CHANGED", "2026-11-05T01:50:00Z", ["val-2", "ASSIGNEE"], A02, {
+    before: { assignee_id: "val-2", reviewer_id: "qa-1" }, after: { assignee_id: "val-1", reviewer_id: "qa-1" },
+    reason: "Stability는 김도윤 담당", trigger: "SELF", status: "ASSIGNED",
+  }),
   ev("e8", "NOTIFICATION_SENT", "2026-11-05T02:00:00Z", ["system", "SCHEDULER"], A01, { offset_minutes: 30, recipients: ["val-1", "qa-1"] }),
 ];

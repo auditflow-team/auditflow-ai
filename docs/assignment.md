@@ -65,10 +65,24 @@ assignee_id·reviewer_id 저장 + ASSIGNEE_CHANGED(before·after·reason·trigge
 - 다른 부서 사람으로 바꾸는 경우는 TBD (contracts §9) → MVP는 같은 부서만 (422 `DEPARTMENT_MISMATCH`).
 - 화면에서 고를 사람 목록은 인원 조회 API(`GET /api/v1/people`, 읽기 전용)로 가져옵니다. 실제로 바꿀 수 있는지는 이 API가 다시 확인합니다.
 
+## Back Room 카드 표시 (2026-11-09 유수환 결정)
+
+화면 규칙은 [`frontend/src/features/action-items/cardLogic.ts`](../frontend/src/features/action-items/cardLogic.ts) 한 곳에 있고 테스트로 확인합니다.
+
+| 항목 | 규칙 |
+|---|---|
+| 담당 · 책임 | 인원 조회 API로 ID를 이름으로 바꿔 표시 (모르는 ID는 그대로) |
+| 경과 시간 | `status_changed_at`부터 지난 시간. **1시간(60분)을 넘으면 주황색.** 사람이 움직여야 하는 `ASSIGNED`·`COLLECTING`·`QA_REVIEW`만 (자동 검증 중 `SUBMITTED`, 감사 대기 `AUDIT_READY`는 제외). 재배정해도 다시 시작하지 않음 |
+| 내 담당 | 시연용 역할 전환의 현재 사람 기준. 담당자 = 그 건의 담당자 / 책임자 = 그 건의 책임자이고 검토 대기 / Back Room Lead = 재배정 필요한 건("재배정 필요") / 그 외 없음 |
+| 순서 | 내 담당 → 그 밖 → 배정 전. 같은 묶음 안에서는 원래 순서 |
+| 배정 전 (`DRAFT`·`CONFIRMED`) | 흐리게 + "Front Room 확인 대기" |
+| 담당자 변경 버튼 | 담당자 본인(`ASSIGNED`·`COLLECTING`) → "담당자 변경", Back Room Lead(재배정 필요) → "재배정". 그 밖의 역할에는 보이지 않음. 서버가 다시 확인 |
+| 변경 창 | 같은 부서 · 활성 · ASSIGNEE 역할 · 지금 담당자가 아닌 사람만. 사유 필수. 책임자만 비활성이면 담당자 선택 없이 "책임자 다시 지정" |
+| 🔔 알림 8번 | `ASSIGNEE_CHANGED` → 새 담당자("담당으로 바뀌었습니다")와 Back Room Lead("담당자가 A → B로 바뀌었습니다"). 바꾼 본인은 받지 않음. 서버 Audit Trail 기록을 읽어 보여 주므로 새로고침해도 다시 볼 수 있음 (읽음 표시만 브라우저에 저장) |
+
 ## 다음 작업
 
 | 할 일 | 담당 |
 |---|---|
 | "ASSIGNED부터 assignee_id·reviewer_id 필수" DB CHECK 제약 | 신예림 (이 함수가 값을 채우므로 이제 추가 가능) |
-| 담당자 변경 화면 (Back Room 카드 버튼 · 변경 창 · 🔔 알림 8번) | 유수환 (다음 PR) |
 | 검토 대기(`QA_REVIEW`) 중 책임자가 비활성이 된 경우의 재지정 | TBD — 지금은 `ASSIGNED`·`COLLECTING`에서만 바꿀 수 있음 |

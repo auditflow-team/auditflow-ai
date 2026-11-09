@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ScopeField } from "@/shared/contracts";
-import { addManualActionItem, confirmActionItem, listActionItems, updateActionItem, type ActionItemPatch } from "./api";
+import type { ReassignBody } from "@/mocks/server.mock";
+import { addManualActionItem, confirmActionItem, listActionItems, reassignActionItem, updateActionItem, type ActionItemPatch } from "./api";
 
 const KEY = ["action-items"];
 
@@ -30,4 +31,17 @@ export function useConfirmActionItem() {
 export function useAddManualActionItem() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (audit_request_id: string) => addManualActionItem(audit_request_id), onSuccess: invalidate });
+}
+
+/** 담당자 변경. 성공하면 목록과 🔔 알림(ASSIGNEE_CHANGED)을 다시 불러옴 */
+export function useReassignActionItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; body: ReassignBody }) => reassignActionItem(v.id, v.body),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      qc.invalidateQueries({ queryKey: ["notification-events"] });
+      qc.invalidateQueries({ queryKey: ["notification-items"] });
+    },
+  });
 }

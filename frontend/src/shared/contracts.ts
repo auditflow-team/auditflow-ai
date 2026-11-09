@@ -62,6 +62,26 @@ export interface ActionItem {
   product_code: string | null;
   lot_code: string | null;
   change_number: string | null;
+  /**
+   * 담당자·책임자 person_id와 재배정 필요 여부 (contracts §3.1, 2026-11-06 합의 — 서버는 항상 보냄).
+   * 배정 전(DRAFT·CONFIRMED)은 null. 선택 필드인 것은 기존 테스트 객체 호환용
+   */
+  assignee_id?: string | null;
+  reviewer_id?: string | null;
+  /** 담당자나 책임자가 비활성 → BACK_ROOM_LEAD 재배정 필요 */
+  needs_reassignment?: boolean;
+  /** 낙관적 잠금 (담당자 변경 요청의 expected_row_version) */
+  row_version?: number;
+}
+
+/** contracts §3 인원 조회 — GET /api/v1/people (읽기 전용, 2026-11-09 합의) */
+export interface Person {
+  person_id: string;
+  name: string;
+  department_code: string;
+  roles: string[];
+  reviewer_id: string | null;
+  active: boolean;
 }
 
 /** §3.1 감사관 명단 (세션마다, MVP는 시드 A·B) — GET /audit-sessions/{id}/auditors */

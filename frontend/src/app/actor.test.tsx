@@ -14,9 +14,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("demo actor options", () => {
-  it("are the 7 agreed choices with contract role values and no temporary user", () => {
+  it("are the 7 agreed choices + 2 assignees for reassignment (2026-11-09), with contract role values and no temporary user", () => {
     expect(DEMO_ACTORS.map((o) => o.key)).toEqual([
-      "scribe-1/SCRIBE", "val-1/ASSIGNEE", "qa-1/REVIEWER", "head-1/QA",
+      "scribe-1/SCRIBE", "val-1/ASSIGNEE", "val-2/ASSIGNEE", "qa-2/ASSIGNEE", "qa-1/REVIEWER", "head-1/QA",
       "lead-1/BACK_ROOM_LEAD", "lead-1/SCHEDULER", "head-1/QA_HEAD",
     ]);
     for (const { actor } of DEMO_ACTORS) {

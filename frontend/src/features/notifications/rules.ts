@@ -36,10 +36,12 @@ interface Ctx {
   event: AuditEvent;
   me: ActorContext;
   item: ItemPeople | null;
+  /** person_id → 이름 (인원 조회 API). 없으면 ID 그대로 */
+  names: ReadonlyMap<string, string>;
 }
 
 interface Rule {
-  /** 알림 번호 (2026-11-06 알림 목록 1~7) */
+  /** 알림 번호 (2026-11-06 알림 목록 1~7, 2026-11-09 8번 추가) */
   no: number;
   event_type: string;
   /** 이 사람이 받는지 */
@@ -53,6 +55,13 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 const label = (c: Ctx) => c.item?.display_no ?? c.item?.title ?? "Action Item";
 const isAssignee = (c: Ctx, id: string | null | undefined) => !!id && c.me.actor_id === id && c.me.role === "ASSIGNEE";
 const isReviewer = (c: Ctx, id: string | null | undefined) => !!id && c.me.actor_id === id && c.me.role === "REVIEWER";
+const nameOf = (c: Ctx, id: string | null) => (id ? c.names.get(id) ?? id : "없음");
+/** ASSIGNEE_CHANGED payload의 before/after (contracts §3.1 담당자 변경 API) */
+const side = (c: Ctx, key: "before" | "after", field: "assignee_id" | "reviewer_id") => {
+  const v = c.event.payload[key];
+  return v && typeof v === "object" ? str((v as Record<string, unknown>)[field]) : null;
+};
+const assigneeChanged = (c: Ctx) => side(c, "before", "assignee_id") !== side(c, "after", "assignee_id");
 
 export const NOTIFICATION_RULES: readonly Rule[] = [
   {
@@ -98,6 +107,21 @@ export const NOTIFICATION_RULES: readonly Rule[] = [
     title: (c) => `${str(c.event.payload.display_no) ?? label(c)} Front Room 일정이 확정됐습니다`,
   },
   {
+    // 8. 담당자 변경 → 새 담당자 + Back Room Lead (2026-11-09 결정, 최윤지 확인)
+    no: 8,
+    event_type: "ASSIGNEE_CHANGED",
+    to: (c) => (assigneeChanged(c) && isAssignee(c, side(c, "after", "assignee_id"))) || c.me.role === "BACK_ROOM_LEAD",
+    title: (c) => {
+      const why = str(c.event.payload.reason);
+      const reasonText = why ? ` (사유: ${why})` : "";
+      if (c.me.role === "ASSIGNEE") return `${label(c)} 담당으로 바뀌었습니다 — 문서를 준비해 주세요${reasonText}`;
+      if (!assigneeChanged(c)) {
+        return `${label(c)} 책임자가 ${nameOf(c, side(c, "before", "reviewer_id"))} → ${nameOf(c, side(c, "after", "reviewer_id"))}(으)로 다시 지정됐습니다${reasonText}`;
+      }
+      return `${label(c)} 담당자가 ${nameOf(c, side(c, "before", "assignee_id"))} → ${nameOf(c, side(c, "after", "assignee_id"))}(으)로 바뀌었습니다${reasonText}`;
+    },
+  },
+  {
     no: 7,
     event_type: "NOTIFICATION_SENT",
     to: (c) => Array.isArray(c.event.payload.recipients) && (c.event.payload.recipients as unknown[]).includes(c.me.actor_id),
@@ -118,12 +142,17 @@ function actionItemIdOf(e: AuditEvent): string | null {
 }
 
 /** 이벤트 목록 → 이 사람의 알림 (최신순). 본인이 한 행동은 알리지 않습니다. */
-export function notificationsFor(events: readonly AuditEvent[], me: ActorContext, items: readonly ItemPeople[]): Notification[] {
+export function notificationsFor(
+  events: readonly AuditEvent[],
+  me: ActorContext,
+  items: readonly ItemPeople[],
+  names: ReadonlyMap<string, string> = new Map(),
+): Notification[] {
   const byId = new Map(items.map((i) => [i.id, i]));
   const out: Notification[] = [];
   for (const event of events) {
     const action_item_id = actionItemIdOf(event);
-    const ctx: Ctx = { event, me, item: action_item_id ? byId.get(action_item_id) ?? null : null };
+    const ctx: Ctx = { event, me, item: action_item_id ? byId.get(action_item_id) ?? null : null, names };
     const self = event.actor.actor_id === me.actor_id;
     const rule = NOTIFICATION_RULES.find((r) => r.event_type === event.event_type && !(self && (r.skipSelf?.(ctx) ?? true)) && r.to(ctx));
     if (!rule) continue;
