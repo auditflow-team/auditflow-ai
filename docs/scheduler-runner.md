@@ -100,8 +100,9 @@ and "… 10분 전입니다"; head-1/QA and lead-1/SCHEDULER see none. Display n
   graceful shutdown.
 - APScheduler state is in memory; the DB is the only durable state. Run one runner process per environment; the
   lock makes extra runners skip, it is not leader election.
-- `SYSTEM`, `NOTIFICATION_SENT` payload and direct reads are documented as scheduler implementation / PROPOSED
-  in contracts §1 / §6 / §8. This records existing behavior; team-wide confirmation remains pending.
+- `SYSTEM` and `NOTIFICATION_SENT` are documented in contracts §1 / §6 by main PR #108 (PROPOSED,
+  신예림 proposal / 최윤지 agreement, 유수환 confirmation pending). This PR adds missing payload details and
+  registers direct reads in §8 as implementation / PROPOSED without changing that confirmation status.
 - Session closure leaves slot history unchanged. Both schedule write endpoints reuse `ensure_session_open`
   to reject changes to CLOSED sessions with 409; the runner excludes/rechecks closed sessions before recording.
 

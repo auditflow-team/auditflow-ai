@@ -119,7 +119,7 @@ def _ticket_out(t: ErrorTicket) -> dict:
         "severity": t.severity, "rule_id": t.rule_id, "status": t.status,
         "assigned_department": t.assigned_department, "row_version": t.row_version,
         # OTHER(사람이 만든 티켓)만 값이 있음, 나머지는 null (contracts §4.3)
-        "created_stage": t.created_stage, "created_by": t.created_by, "reason": t.reason,
+        "created_stage": t.created_stage, "created_by": t.created_by, "ticket_reason": t.ticket_reason,
     })  # fmt: skip
 
 

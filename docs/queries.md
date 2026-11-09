@@ -6,7 +6,7 @@ Error List, 증빙 패널, QA Review 화면에 필요한 데이터를 돌려주�
 
 | 함수 | 화면 | 돌려주는 것 |
 |---|---|---|
-| `list_error_tickets(s, audit_session_id=, action_item_id=, statuses=, severities=, assigned_department=, open_only=, limit=50, offset=0)` | Error List | `Page[TicketView]`: contracts §2 목록 형식 `{items, total, limit, offset}`. BLOCKING이 먼저, 같은 심각도 안에서는 오래된 것부터. 사람이 만든 `OTHER` 티켓은 `created_stage`·`created_by`·`reason`이 채워지고, 나머지 티켓은 null (contracts §4.3) |
+| `list_error_tickets(s, audit_session_id=, action_item_id=, statuses=, severities=, assigned_department=, open_only=, limit=50, offset=0)` | Error List | `Page[TicketView]`: contracts §2 목록 형식 `{items, total, limit, offset}`. BLOCKING이 먼저, 같은 심각도 안에서는 오래된 것부터. 사람이 만든 `OTHER` 티켓은 `created_stage`·`created_by`·`ticket_reason`이 채워지고, 나머지 티켓은 null (contracts §4.3) |
 | `evidence_status(s, action_item_id)` | 증빙 패널 | 선택한 증빙(제외 사유·문서 제목 `title` 포함), 열린 티켓, 최근 `VALIDATION_RUN` 요약 |
 | `qa_review_queue(s, audit_session_id, limit=, offset=)` | QA Review | `QA_REVIEW` 상태 Action Item, 제출된 DocRef, QA가 확인할 WARNING 티켓, **문서별** 공개 승인 상태(`ACTIVE`·`REVOKED`·`NONE`) |
 

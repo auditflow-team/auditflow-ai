@@ -1,6 +1,6 @@
 # DB 스키마 (초안)
 
-담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19` → 증빙 유형 코드 `d61b69ce8029` → … → 감사관·화면 번호 `b72d51ea415c` → 일정 칸 `0dfd5f8b58fd` → OTHER 티켓 `3e8a1f6c2b90`)
+담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19` → 증빙 유형 코드 `d61b69ce8029` → … → 감사관·화면 번호 `b72d51ea415c` → 일정 칸 `0dfd5f8b58fd` → OTHER 티켓 `3e8a1f6c2b90` → `ticket_reason` 이름 변경 `5c1d9e7a2f34`)
 
 DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5-담당자-자율-영역)).
 다른 모듈과 연결되는 엔티티·필드는 [contracts.md §8](contracts.md#8-db-연동-규칙)을 따르며, 이 문서는 그 구현을 설명합니다.
@@ -17,7 +17,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | `department_assignments` | DepartmentAssignment | Action Item × 부서. 적용 규칙 `rule_id` 기록 |
 | `documents` | Document | 문서 **버전** 1건 = 1행. `id`가 DocRef의 `document_id`. `evidence_type_code`(NULL 허용)는 마스터 데이터의 증빙 유형 코드 |
 | `evidence_selections` | EvidenceSelection | 선택 당시 `document_version`·`document_sha256`을 복사해 보관. `status`: `SELECTED`·`EXCLUDED`·`SUBMITTED` (PROPOSED) |
-| `error_tickets` | ErrorTicket | 오류 코드·심각도·상태는 contracts §4.2·§4.3 값만 허용. 사람이 만드는 `OTHER` 티켓용 `created_stage`(`ASSIGNEE`·`REVIEWER`)·`created_by`·`reason` — 아래 OTHER 티켓 참고 |
+| `error_tickets` | ErrorTicket | 오류 코드·심각도·상태는 contracts §4.2·§4.3 값만 허용. 사람이 만드는 `OTHER` 티켓용 `created_stage`(`ASSIGNEE`·`REVIEWER`)·`created_by`·`ticket_reason` — 아래 OTHER 티켓 참고 |
 | `schedule_slots` | ScheduleSlot (contracts §3.4, #90) | 감사관별 일정 칸. `kind`: `ACTION_ITEM`(리뷰 칸, `action_item_id` 필수)·`FIXED`·`BREAK`(Action Item 없음). `status`: `CONFIRMED`·`CANCELLED`(취소 사유 필수). 아래 일정 칸 참고 |
 | `release_approvals` | ReleaseApproval | DocRef 단위 공개 승인. `ACTIVE`·`REVOKED` |
 | `audit_events` | AuditEvent | contracts §6.2 공통 필드. append-only |
@@ -46,10 +46,11 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 - `ends_at > starts_at`, 리뷰 칸만 `action_item_id`를 가짐(CHECK).
 
 **OTHER 티켓** (마이그레이션 `3e8a1f6c2b90`, contracts §4.3)
-- `error_code = 'OTHER'`인 행만 `created_stage`를 가지며(`ck_error_tickets_created_stage_only_for_other`), OTHER면 `created_by`·`reason`(빈 문자열 불가)이 필수이고 심각도는 `BLOCKING`입니다(`ck_error_tickets_other_needs_origin`).
+- `error_code = 'OTHER'`인 행만 `created_stage`를 가지며(`ck_error_tickets_created_stage_only_for_other`), OTHER면 `created_by`·`ticket_reason`(빈 문자열 불가)이 필수이고 심각도는 `BLOCKING`입니다(`ck_error_tickets_other_needs_origin`).
 - `created_stage`는 `ASSIGNEE`·`REVIEWER`만 허용합니다(2026-11-09 유수환 합의로 QA 단계 없음).
 - OTHER 티켓의 `rule_id`·`rule_set_version`은 `HUMAN`입니다(규칙이 아니라 사람이 만든 티켓 표시).
 - 마이그레이션을 되돌리면 OTHER 티켓 행을 지웁니다(개발 DB용). 만든 기록은 Audit Trail에 남습니다.
+- 칸 이름 `reason` → `ticket_reason` (마이그레이션 `5c1d9e7a2f34`, 2026-11-09 최윤지 합의: 티켓을 만든 사유와 상태 변경 사유를 이름으로 구분).
 
 ## 2. 설계 규칙
 
