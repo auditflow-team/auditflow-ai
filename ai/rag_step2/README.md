@@ -3,9 +3,12 @@
 기준 커밋: `origin/main` `4948560` (PR #37 병합). STEP 1의 두 실험 DB를 **읽기 전용**으로 재사용합니다.
 DB 모델·마이그레이션·공통 contracts는 수정하지 않습니다.
 
-> **이 모듈은 검색 API가 아닙니다.** `POST /api/v1/search`는 구현하지 않았습니다.
-> 검색 ACL 허용 범위의 형식이 TBD(contracts §5-A, §9)라서 **ACL을 적용하지 않으며**, 모든 결과 파일에
-> `offline_no_acl: true`를 기록합니다. ACL이 확정되기 전에는 이 검색기를 사용자에게 공개하지 않습니다.
+> **현재 위치 (2026-11-09):** 이 모듈의 검색기(`corpus`·`tokenizer`·`ranking`·`scope`·`retriever`)는 검색 서비스
+> (`ai/rag_service`, `backend/app/search`)와 **Gold v2 E0 기준선**([rag_gold_v2](../rag_gold_v2/README.md))이 함께 쓰는 검색 엔진입니다.
+> 이 README의 E1/E2 실험은 **Gold Set v1** 시기 기록이며 v2 결과와 비교하지 않습니다.
+>
+> 오프라인 실험 경로(`experiments.py`·`__main__.py`)는 ACL을 적용하지 않고 결과 파일에 `offline_no_acl: true`를 기록합니다.
+> 사용자에게 보이는 검색은 `rag_service`가 검색 ACL 허용 문서로 후보를 먼저 거릅니다.
 
 ## 구성
 
@@ -16,8 +19,8 @@ DB 모델·마이그레이션·공통 contracts는 수정하지 않습니다.
 | `ranking.py` | Okapi BM25(k1=1.2, b=0.75, 비음수 idf) · Dense 내적(L2 정규화 → cosine) · RRF(k=60). 동점은 위치 순으로 결정적 |
 | `scope.py` | contracts §5-A 범위 규칙과 Gold `metadata_filters` → 범위 변환 |
 | `retriever.py` | 범위 필터를 먼저 적용 → 청크 순위 → 문서 버전별 1건(최상위 청크가 대표) → Top 5 |
-| `experiments.py` | E1(검색기 비교, 후보 깊이 민감도), E2(Scope OFF/ON). dev 이외 질의는 검색 전에 거부 |
-| `__main__.py` | 모델 1회 로드, dev 30개 질의 임베딩을 미리 계산, 코퍼스별 `e1-*.json`·`e2-*.json` 저장 |
+| `experiments.py` | (v1 시기) E1(검색기 비교, 후보 깊이 민감도), E2(Scope OFF/ON). dev 이외 질의는 검색 전에 거부. HTTP E2E의 `--offline-expected`(`e1-structure.json`) 형식이 이 출력이라 유지 |
+| `__main__.py` | (v1 시기) 모델 1회 로드, dev 30개 질의 임베딩을 미리 계산, 코퍼스별 `e1-*.json`·`e2-*.json` 저장 |
 
 `rag_step1/gold.py`에는 선택 열 `query_type`, `metadata_filters`를 dev 행에서만 읽도록 추가했습니다.
 holdout 행은 여전히 `split`과 `query_id`만 확인하고 다른 칸은 파싱하지 않습니다.
@@ -27,7 +30,7 @@ holdout 행은 여전히 `split`과 `query_id`만 확인하고 다른 칸은 파
 | # | 결정 |
 |---|---|
 | 1 | 오프라인 E1/E2에서만 ACL 미적용, `offline_no_acl=true` 기록. Release Gate의 `disclosure_class_acl`(외부 공개용)은 검색 ACL로 쓰지 않음 |
-| 2 | Gold `metadata_filters` 중 `product_id`·`lot_id`·`change_id`만 `product_code`·`lot_code`·`change_number` 범위로 적용. `approval_status`(§5-A 판단 경계상 금지)와 `document_role`(계약 범위 아님)은 적용하지 않고 결과 파일에 기록 |
+| 2 | Gold `metadata_filters` 중 `product_id`·`lot_id`·`change_id`만 `product_code`·`lot_code`·`change_number` 범위로 적용. `approval_status`(§5-A 판단 경계상 금지)와 `document_role`(계약 범위 아님)은 적용하지 않고 결과 파일에 기록 (Gold v1에 있던 키. v2 Dev30에는 이 세 키 외의 키가 없음) |
 | 3 | 범위: `ai/rag_step2/` 오프라인 검색기와 E1/E2까지 |
 | 4 | 한국어는 2-gram baseline |
 | 5 | BM25는 `index_text`(Dense와 같은 필드), snippet은 원문 `text` |
@@ -45,19 +48,19 @@ holdout 행은 여전히 `split`과 `query_id`만 확인하고 다른 칸은 파
   Dense 최상위 청크(#11·#0)가 달라 한 문서의 근거가 여러 청크로 나뉘었기 때문입니다. 이를 비교하려고 **dev 결과를 본 뒤
   추가한 변형**입니다.
 
-### 다음 실험의 잠정 기본값 (2026-11-06 결정)
-- **Structure-aware 코퍼스 + 문서 RRF(`hybrid_doc`)**, N=50, RRF k=60을 다음 실험(E3/E4)의 **잠정** 기본값으로 둡니다.
-- 청크 RRF(`hybrid`)는 비교군으로 계속 측정합니다.
-- dev 30건 결과로 정한 잠정값이며 확정 성능이 아닙니다. holdout 최종 평가 전에는 바뀔 수 있습니다.
+### 기본 검색 구성
+- **Structure-aware 코퍼스 + 문서 RRF(`hybrid_doc`)**, N=50, RRF k=60. 2026-11-06 Gold v1 dev 결과로 잠정 채택했고,
+  2026-11-09부터 Gold v2 Dev30 **E0 기준선**의 구성입니다 ([ADR-012](../../docs/architecture-decisions.md#adr-012-gold-set-v2-e0를-검색-평가-공통-기준선으로-사용)).
+- dev 결과로 정한 값이며 확정 성능이 아닙니다. holdout 최종 평가 전에는 바뀔 수 있습니다.
 
 ### 계약 상태 (origin/main `3cc8fb2` 기준, #47 반영)
 역할 값(§1)과 §5-A 검색 권한 원칙(담당 부서·부서 매핑이 아니라 사용자 권한과 문서 공개 등급으로 계산, 공개 등급만으로
 허용하지 않음)은 CONFIRMED입니다. **허용 범위의 형식은 아직 TBD(§9)**라서 이 모듈은 ACL을 적용하지 않습니다.
 부서·소유 부서로 결과를 거르지 않는 현재 동작은 이 원칙과 맞습니다.
 
-## 실행 (PowerShell, worktree 루트)
+## 실행 (PowerShell, worktree 루트) — v1 시기 E1/E2 러너
 
-STEP 1과 같은 venv·패키지를 사용합니다. 새 패키지는 없습니다.
+STEP 1과 같은 venv·패키지를 사용합니다. 새 패키지는 없습니다. 현재 기준선 평가는 `python -m rag_gold_v2`를 쓰세요.
 
 ```powershell
 $env:PYTHONPATH = 'ai;backend'
@@ -69,69 +72,13 @@ python -m rag_step2 --env-file .env.rag-local --gold $gold --device cuda --cache
 `.env.rag-local`에는 STEP 1 README의 `RAG_STRUCTURE_DATABASE_URL`, `RAG_FIXED_DATABASE_URL`이 필요합니다.
 모델 태그에 실행 장치가 들어가므로 STEP 1 적재와 같은 `--device cuda`로 실행해야 코퍼스를 찾습니다.
 
-## 실제 측정 결과 (2026-11-06)
+## Gold Set v1 시기 측정 기록 (2026-11-06, 비교 기준 아님)
 
-조건: Gold **dev 30건**만 사용(holdout 18건·E2E 시나리오 미사용), 모든 dev 질의에 정답이 있음(answerable 30).
-BGE-M3 `5617a9f6…b181`, 태그 `…:a294c9f1611c0820`, Structure 1,393청크 / Fixed 1,331청크, 문서 109건.
-Windows 11, RTX 4070 Laptop GPU, PostgreSQL 16/pgvector 0.8.7 (`auditflow-rag-step1` 컨테이너), git `4948560` + 이 변경.
-지연시간은 질의 임베딩을 미리 계산한 뒤의 **검색 단계만**(점수 계산·융합·문서 묶기) 측정한 Python 단일 프로세스 값입니다.
-질의 임베딩(GPU, 1건씩)은 p50 22.1ms / p95 40.2ms, 모델 로드 16.6초(캐시 사용)였습니다.
-
-### E1 — 검색기 비교 (Scope OFF, N=50)
-
-| 코퍼스 | 모드 | Recall@5 | MRR@5 | nDCG@5 | p50 / p95 (ms) |
-|---|---|---:|---:|---:|---:|
-| Structure | BM25 | 0.5250 | 0.5306 | 0.4693 | 1.49 / 3.22 |
-| Structure | Dense | 0.5556 | 0.4394 | 0.4284 | 0.96 / 1.50 |
-| Structure | Hybrid (청크 RRF) | 0.5083 | 0.4728 | 0.4381 | 2.50 / 4.01 |
-| Structure | Hybrid (문서 RRF) | **0.6111** | **0.5739** | **0.5224** | 2.68 / 4.30 |
-| Fixed | BM25 | 0.4806 | 0.4372 | 0.3863 | 1.27 / 2.34 |
-| Fixed | Dense | 0.4417 | 0.4189 | 0.3839 | 0.80 / 1.08 |
-| Fixed | Hybrid (청크 RRF) | **0.5500** | 0.4633 | **0.4317** | 2.05 / 3.90 |
-| Fixed | Hybrid (문서 RRF) | 0.4853 | **0.4972** | 0.4283 | 2.20 / 3.80 |
-
-### 후보 깊이 민감도 (Scope OFF, Recall@5 / MRR@5 / nDCG@5)
-
-| 코퍼스 | 모드 | N=20 | N=50 | N=100 |
-|---|---|---|---|---|
-| Structure | BM25 · Dense | N과 무관 (위 값과 동일) | | |
-| Structure | Hybrid (청크) | 0.5528 / 0.4850 / 0.4552 | 0.5083 / 0.4728 / 0.4381 | 0.5131 / 0.4856 / 0.4452 |
-| Structure | Hybrid (문서) | 0.5778 / 0.5311 / 0.4929 | 0.6111 / 0.5739 / 0.5224 | 0.6111 / 0.5739 / 0.5224 |
-| Fixed | BM25 · Dense | N과 무관 (위 값과 동일) | | |
-| Fixed | Hybrid (청크) | 0.5472 / 0.4650 / 0.4345 | 0.5500 / 0.4633 / 0.4317 | 0.5611 / 0.4744 / 0.4395 |
-| Fixed | Hybrid (문서) | 0.4853 / 0.5050 / 0.4313 | 0.4853 / 0.4972 / 0.4283 | 0.4853 / 0.4972 / 0.4283 |
-
-BM25·Dense 단독은 상위 20청크 안에서 이미 문서 Top 5가 정해져 N에 따라 변하지 않았습니다.
-
-### E2 — Scope OFF vs ON (N=50)
-
-| 코퍼스 | 모드 | OFF R / MRR / nDCG | ON R / MRR / nDCG |
-|---|---|---|---|
-| Structure | BM25 | 0.5250 / 0.5306 / 0.4693 | 0.5583 / 0.5372 / 0.4829 |
-| Structure | Dense | 0.5556 / 0.4394 / 0.4284 | 0.5556 / 0.4856 / 0.4590 |
-| Structure | Hybrid (청크) | 0.5083 / 0.4728 / 0.4381 | 0.4917 / 0.4828 / 0.4429 |
-| Structure | Hybrid (문서) | 0.6111 / 0.5739 / 0.5224 | 0.6278 / 0.5811 / 0.5355 |
-| Fixed | BM25 | 0.4806 / 0.4372 / 0.3863 | 0.4806 / 0.4372 / 0.3863 |
-| Fixed | Dense | 0.4417 / 0.4189 / 0.3839 | 0.4417 / 0.4272 / 0.3905 |
-| Fixed | Hybrid (청크) | 0.5500 / 0.4633 / 0.4317 | 0.5778 / 0.4756 / 0.4486 |
-| Fixed | Hybrid (문서) | 0.4853 / 0.4972 / 0.4283 | 0.5187 / 0.5039 / 0.4412 |
-
-- **범위 때문에 정답이 제외된 사례: 0건** (두 코퍼스·모든 모드). **Gold dev 30건 기준**이며, ACL을 적용하지 않은
-  범위 필터만의 결과입니다. **ACL 검증 결과가 아닙니다.** 질의별 제외 문서 수는 0 / 5 / 11건 중 하나입니다.
-- 범위 필터가 없는 질의 4건: `{}` 1건, 비계약 키만 있는 질의 3건(`document_role` 2, `approval_status` 1 — 적용하지 않음).
-- Structure Hybrid(청크)는 ON에서 Recall이 내려갔습니다. G001에서 정답이 제외되지 않았는데도 Top 5 밖으로 밀렸습니다.
-  범위가 청크 목록 구성을 바꾸면서 청크 RRF 순위가 흔들린 것으로 보이며, 문서 RRF에서는 같은 현상이 없었습니다.
-
-### 해석 한계
-- n=30이라 질의 몇 건의 차이로 순위가 바뀝니다. N=50 쌍 비교: Structure 문서 RRF vs 청크 RRF Recall 5승 1패 24무,
-  Fixed 3승 4패 23무. **어느 Hybrid 변형이 낫다고 결론 내리지 않습니다.** 통계적 유의성은 검정하지 않았습니다.
-- 두 코퍼스는 청크 수·경계가 달라 코퍼스 간 비교는 청커 영향과 검색기 영향이 섞여 있습니다.
-- 지연시간은 1.4천 청크 메모리 계산 기준이며 운영 API 응답 시간이 아닙니다.
-- Recall@5 = 0인 질의(N=50): Structure BM25 10 / Dense 9 / 청크 RRF 10 / 문서 RRF 6, Fixed 10 / 12 / 8 / 9.
-  Reranker·질의 확장·형태소 분석기는 다음 단계 후보입니다(미구현).
-
-원시 결과: `storage/rag/step2/e1-{structure,fixed}.json`, `e2-{structure,fixed}.json` (Git 제외).
-각 파일에 설정, 질의별 반환 문서·정답·지표, 범위·비적용 키·제외 문서, 실행 커밋이 들어 있습니다.
+2026-11-06에 **Gold Set v1** dev 30건으로 E1(검색기 비교·후보 깊이 민감도)과 E2(Scope OFF/ON)를 측정했습니다.
+그 결과로 Structure + `hybrid_doc`(N=50, RRF k=60)를 기본 구성으로 정했습니다(위 "Hybrid 두 가지").
+Gold v1 → v2(PR #99)에서 질문·정답이 모두 바뀌었으므로 당시 수치는 이 README에서 지웠습니다.
+원래 표는 Git 이력(커밋 `0329e32`의 이 파일)에서 볼 수 있습니다. **현재 비교 기준은 Gold v2 Dev30 E0입니다**
+([rag_gold_v2/README.md](../rag_gold_v2/README.md)).
 
 ## 테스트
 
@@ -146,8 +93,6 @@ python -m pytest tests/backend/rules/test_context_checker.py -q -p no:cacheprovi
 - `test_rag_step2_corpus.py` (test DB): 원문 `text`·`index_text`·범위 로드, 해시 변경·다른 모델 태그 거부,
   읽기 전용 세션의 쓰기 거부, 실험 DB가 아닌 URL은 접속 전 거부
 
-## 미구현 / 다음 단계
-- 검색 API(`POST /api/v1/search`), ACL, Action Item 상태(`ASSIGNED`·`COLLECTING`) 확인, `SEARCH_EXECUTED` 기록
-- `snippet`은 대표 청크 원문 앞 200자이며 `page`는 청크 시작 페이지입니다. §5-A의 "그 페이지 원문 일부"를 정확히
-  맞추려면 API 단계에서 `document_pages` 기준으로 다시 정해야 합니다.
-- Gold holdout 최종 평가, E2E dev 9건 보조 평가(라벨 확정 후)
+## 이후 구현된 것 / 남은 것
+- 검색 API와 ACL 적용은 `ai/rag_service`·`backend/app/search`에서 구현했습니다 (ai/README.md "검색 서비스" 참고).
+- Gold holdout 최종 평가는 아직 실행하지 않았습니다.
