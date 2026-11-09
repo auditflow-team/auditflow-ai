@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ScopeField } from "@/shared/contracts";
-import { addManualActionItem, confirmActionItem, listActionItems, listPeople, reassignActionItem, updateActionItem, type ActionItemPatch, type ReassignActionItemInput } from "./api";
+import { addManualActionItem, confirmActionItem, listActionItems, listPeople, reassignActionItem, updateActionItem, type ActionItemPatch } from "./api";
 
 const KEY = ["action-items"];
 
