@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Person
 from app.main import API_PREFIX, create_app
 from scripts.seed_people import seed_people
+from support_people import test_auditor
 
 SCOPE = {"product_code": "P-01", "lot_code": "L-2507", "change_number": "CHG-2507"}
 
@@ -32,7 +33,7 @@ def api(migrated_db):
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation Report")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="CHG-2507 Validation Report")
         s.add(req)
         s.flush()
         ids = {"session": sess.id, "request": req.id}
