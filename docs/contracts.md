@@ -139,6 +139,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `POST /api/v1/search` | 최윤지 | 검색 패널 | 최윤지 (ACL 범위는 신예림 제공, §5-A) |
 | 증빙 선택·제출·검증 결과 (`/api/v1/action-items/{id}/evidence...`) | 신예림 | 증빙 패널, Command Center | 신예림 |
 | Error Ticket 조회·상태 변경·재검증 (`/api/v1/error-tickets...`) | 신예림 | Error List, Command Center | 신예림 |
+| 담당자 문제 보고 (`POST /api/v1/action-items/{id}/error-tickets`) — PROPOSED (2026-11-09 유수환 제안·신예림 구현) | 신예림 | Back Room Error 탭 '문제 보고(사유 필수)' | 신예림 |
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
 | QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
 | **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G, `GET /api/v1/document-presentations/{document_id}/file`) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
@@ -307,7 +308,7 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 
 | 항목 | 내용 |
 |---|---|
-| 언제 만드나 | 검토 단계에서 반려할 때(사유 필수) 그 단계의 상태 전이와 같은 트랜잭션에서 1건 생성 |
+| 언제 만드나 | 검토 단계에서 반려할 때(사유 필수) 그 단계의 상태 전이와 같은 트랜잭션에서 1건 생성. 담당자 단계(`ASSIGNEE`)는 담당자가 '문제 보고'(`POST /api/v1/action-items/{id}/error-tickets`, 사유 필수)로 1건 생성 — PROPOSED (2026-11-09) |
 | `error_code` · `severity` | `OTHER` (§4.2) · `BLOCKING` |
 | 새 필드 | `created_stage`(`ASSIGNEE`/`REVIEWER`, 티켓을 만든 단계, `OTHER`면 필수. 2026-11-09 유수환 합의로 `QA` 단계 제외 — ADR-011), `created_by`(`actor_id`, 만든 사람, `OTHER`면 필수), `reason`(반려 사유 원문, `OTHER`면 필수), `document`(DocRef \| null, 특정 문서 지적이면) |
 | 닫는 규칙 (신예림) | Rule Engine이 판정할 수 없어 **재검증으로 자동 해결되지 않습니다.** 담당자가 고쳐 `RECHECK`로 옮기면, **만든 단계보다 앞 단계에서는 진행을 막지 않고**, 만든 단계에서 승인하면 자동 `RESOLVED`, 다시 반려하면 `FIX_IN_PROGRESS` |

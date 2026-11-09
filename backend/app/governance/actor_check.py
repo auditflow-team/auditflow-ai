@@ -22,7 +22,7 @@ from app.governance.audit_trail import ActorContext
 
 class ActorRejected(Exception):
     """403. reason: NOT_REGISTERED · INACTIVE · UNKNOWN_ROLE · ROLE_NOT_REGISTERED · NO_DOCUMENT_ACCESS ·
-    ROLE_NOT_ALLOWED · NOT_ITEM_REVIEWER"""
+    ROLE_NOT_ALLOWED · NOT_ITEM_REVIEWER · NOT_ITEM_ASSIGNEE · OUTSIDE_ACL_SCOPE"""
 
     def __init__(self, reason: str, message: str):
         super().__init__(message)
@@ -68,3 +68,9 @@ def ensure_item_reviewer(reviewer_id: str | None, actor: ActorContext) -> None:
     """책임자 검토(QA_REVIEW) 결정은 그 Action Item의 책임자(reviewer_id)만 (P6, 2026-11-09 확정)."""
     if not reviewer_id or actor.actor_id != reviewer_id:
         raise ActorRejected("NOT_ITEM_REVIEWER", "이 Action Item의 책임자만 검토 결정을 할 수 있습니다")
+
+
+def ensure_item_assignee(assignee_id: str | None, actor: ActorContext) -> None:
+    """담당자 단계 문제 보고(OTHER)는 그 Action Item의 담당자(assignee_id)만 (2026-11-09 유수환 제안)."""
+    if not assignee_id or actor.actor_id != assignee_id:
+        raise ActorRejected("NOT_ITEM_ASSIGNEE", "이 Action Item의 담당자만 문제를 보고할 수 있습니다")

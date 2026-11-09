@@ -9,6 +9,7 @@ import logging
 import uuid
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm.exc import StaleDataError
@@ -72,7 +73,10 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
-        return error_response(request, 422, VALIDATION_ERROR, "입력 값이 올바르지 않습니다", {"errors": exc.errors()})
+        # 직접 만든 검증(field_validator)이 실패하면 errors()의 ctx에 예외 객체가 들어 있어 그대로는 JSON이 안 됨 → 500.
+        # jsonable_encoder로 문자열로 바꿉니다.
+        errors = jsonable_encoder(exc.errors(), custom_encoder={Exception: str})
+        return error_response(request, 422, VALIDATION_ERROR, "입력 값이 올바르지 않습니다", {"errors": errors})
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException):

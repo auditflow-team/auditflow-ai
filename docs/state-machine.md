@@ -54,7 +54,7 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 | 단계 | 만드는 곳 | 닫는 곳 |
 |---|---|---|
 | `REVIEWER` (책임자 검토) | `decide_review` 반려 — 상태 전이와 **같은 트랜잭션**에서 반려 사유로 1건 | 담당자가 고쳐 `RECHECK`로 옮기면 다시 제출해도 QA_REVIEW 진입을 막지 않음. 책임자가 **승인하면 `RESOLVED`**, **다시 반려하면 `FIX_IN_PROGRESS`**(+ 이번 사유로 새 OTHER 1건) |
-| `ASSIGNEE` (담당자) | `create_other_ticket(stage="ASSIGNEE")` — 함수만 있음. 어느 화면·API에서 만들지는 유수환과 정할 예정 (**TBD**) | `RECHECK`인 것은 담당자 제출(`submit_evidence`)로 `RESOLVED` |
+| `ASSIGNEE` (담당자) | `report_assignee_problem` — Back Room Error 탭 '문제 보고' → `POST /api/v1/action-items/{id}/error-tickets` (2026-11-09 유수환 제안). 그 건의 담당자만(403 `NOT_ITEM_ASSIGNEE`), `ASSIGNED`·`COLLECTING`에서만(409), 사유 필수(공백만이면 422), 문서를 지정하면 검색 허용 범위 안의 등록 문서만(범위 밖·없는 문서 모두 403 `OUTSIDE_ACL_SCOPE`) | `RECHECK`인 것은 담당자 제출(`submit_evidence`)로 `RESOLVED` |
 
 - OTHER는 항상 `BLOCKING`이고 **재검증으로 자동 해결되지 않습니다**. `RECHECK` 전(OPEN·ASSIGNED·FIX_IN_PROGRESS)이면 제출·승인을 막습니다.
 - 책임자 승인 때는 `RECHECK`인 책임자 단계 OTHER를 먼저 닫고 나서 BLOCKING 검사를 하므로, 아직 고치지 않은 OTHER가 남아 있으면 승인이 거부됩니다.
@@ -76,4 +76,3 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 
 - 역할별 권한(누가 어떤 전이를 할 수 있는지): 역할 값 목록이 TBD라 아직 검사하지 않습니다. ACL 작업에서 추가합니다.
 - `StaleVersion`의 API 오류 코드
-- 담당자 단계 OTHER 티켓을 만드는 화면·API (유수환과 협의)

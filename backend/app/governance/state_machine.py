@@ -23,7 +23,8 @@ from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import RuleErrorCode, Severity, TicketCreatedStage
 from app.db.enums import ScheduleSlotStatus
 from app.db.models import ActionItem, ErrorTicket, ScheduleSlot
-from app.governance.actor_check import ensure_item_reviewer
+from app.governance.acl import AclDenied, search_allowed_document_ids
+from app.governance.actor_check import ActorRejected, ensure_document_access, ensure_item_assignee, ensure_item_reviewer
 from app.governance.audit_trail import ActorContext, EventType, record_event
 
 
@@ -373,6 +374,42 @@ def create_other_ticket(
                  **_origin(ticket)},
     )  # fmt: skip
     return ticket
+
+
+# 담당자가 문제를 보고할 수 있는 상태 = 제출 전 (contracts §4.3 담당자 단계)
+REPORTABLE_BY_ASSIGNEE = frozenset({AIS.ASSIGNED, AIS.COLLECTING})
+
+
+def report_assignee_problem(
+    session: Session,
+    action_item_id: uuid.UUID,
+    *,
+    reason: str,
+    actor: ActorContext,
+    document_id: uuid.UUID | None = None,
+) -> ErrorTicket:
+    """담당자 '문제 보고' → 담당자 단계 OTHER 티켓 (POST /action-items/{id}/error-tickets).
+
+    순서: Action Item 존재(404) → 그 건의 담당자인지(403 NOT_ITEM_ASSIGNEE) → 제출 전 상태인지(409)
+    → 사유(409) → 문서를 지정했으면 검색 허용 범위 안의 등록 문서인지(403 OUTSIDE_ACL_SCOPE, 없는 문서도 같은 403).
+    고쳐서 RECHECK로 옮긴 뒤 담당자가 다시 제출하면 RESOLVED (submit_evidence).
+    """
+    item = session.get(ActionItem, action_item_id)
+    if item is None:
+        raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ensure_item_assignee(item.assignee_id, actor)
+    if AIS(item.status) not in REPORTABLE_BY_ASSIGNEE:
+        raise InvalidTransition(f"Action Item이 {item.status} 상태라 문제를 보고할 수 없습니다 (ASSIGNED·COLLECTING만)")
+    if document_id is not None:
+        ensure_document_access(actor)
+        try:
+            allowed = search_allowed_document_ids(session, actor, item)
+        except AclDenied as exc:
+            raise ActorRejected("OUTSIDE_ACL_SCOPE", "검색 허용 범위 밖의 문서입니다") from exc
+        if document_id not in allowed:
+            raise ActorRejected("OUTSIDE_ACL_SCOPE", "검색 허용 범위 밖의 문서입니다")
+    return create_other_ticket(session, action_item_id=item.id, stage=TicketCreatedStage.ASSIGNEE, reason=reason,
+                               actor=actor, document_id=document_id)  # fmt: skip
 
 
 def transition_error_ticket(
