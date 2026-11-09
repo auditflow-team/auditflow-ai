@@ -28,8 +28,8 @@ DRAFT ─확인→ CONFIRMED ─부서 매핑→ ASSIGNED ─수집 시작→ CO
 | COLLECTING → SUBMITTED | | `EVIDENCE_SUBMITTED` |
 | SUBMITTED → QA_REVIEW | 해결되지 않은 **BLOCKING** Error Ticket이 없어야 함 | 없음 → 검증 모듈의 `VALIDATION_RUN` |
 | SUBMITTED → COLLECTING | | 없음 → `VALIDATION_RUN` |
-| QA_REVIEW → AUDIT_READY | BLOCKING 티켓 없음 | `QA_REVIEW_DECIDED` (decision=APPROVED) |
-| QA_REVIEW → COLLECTING | 사유 필수 | `QA_REVIEW_DECIDED` (decision=REJECTED) |
+| QA_REVIEW → AUDIT_READY | BLOCKING 티켓 없음. **책임자 검토**: API(`decide_review`)는 그 건의 책임자(`reviewer_id`)만 결정 (P6, ADR-011) | `QA_REVIEW_DECIDED` (decision=APPROVED) |
+| QA_REVIEW → COLLECTING | 사유 필수, 결정자는 위와 같음 | `QA_REVIEW_DECIDED` (decision=REJECTED) |
 | AUDIT_READY → COLLECTING | | 없음 (**TBD**) |
 
 - `AUDIT_READY`는 QA_REVIEW에서만 갈 수 있습니다 (테스트로 고정).

@@ -21,7 +21,8 @@ from app.governance.audit_trail import ActorContext
 
 
 class ActorRejected(Exception):
-    """403. reason: NOT_REGISTERED · INACTIVE · UNKNOWN_ROLE · ROLE_NOT_REGISTERED · NO_DOCUMENT_ACCESS"""
+    """403. reason: NOT_REGISTERED · INACTIVE · UNKNOWN_ROLE · ROLE_NOT_REGISTERED · NO_DOCUMENT_ACCESS ·
+    ROLE_NOT_ALLOWED · NOT_ITEM_REVIEWER"""
 
     def __init__(self, reason: str, message: str):
         super().__init__(message)
@@ -52,3 +53,18 @@ def ensure_document_access(actor: ActorContext) -> None:
     """문서 열람·제시·검색 전에 부릅니다. ADMIN은 문서 권한이 없습니다 (유수환 요청, contracts §1)."""
     if actor.role in NO_DOCUMENT_ACCESS_ROLES:
         raise ActorRejected("NO_DOCUMENT_ACCESS", f"{actor.role} 역할은 문서를 열람·제시·검색할 수 없습니다")
+
+
+# ---------- 업무별 최소 역할 검사 (2026-11-09 ADR-011 합의: MVP에 넣음) ----------
+
+
+def require_role(actor: ActorContext, role: Role) -> None:
+    """이 업무를 할 수 있는 역할인지 (예: 공개 승인·무효화는 QA만, contracts §5-G)."""
+    if actor.role != role:
+        raise ActorRejected("ROLE_NOT_ALLOWED", f"{role} 역할만 할 수 있습니다 (요청 역할: {actor.role})")
+
+
+def ensure_item_reviewer(reviewer_id: str | None, actor: ActorContext) -> None:
+    """책임자 검토(QA_REVIEW) 결정은 그 Action Item의 책임자(reviewer_id)만 (P6, 2026-11-09 확정)."""
+    if not reviewer_id or actor.actor_id != reviewer_id:
+        raise ActorRejected("NOT_ITEM_REVIEWER", "이 Action Item의 책임자만 검토 결정을 할 수 있습니다")

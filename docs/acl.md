@@ -82,6 +82,8 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 |---|---|---|
 | `verify_actor(session, actor) -> Person` | 역할이 contracts §1 값인지 → 인원 등록표(`people`)에 있는지 → 활성인지 → 요청 `role`이 그 사람의 등록 역할에 있는지 | `UNKNOWN_ROLE` · `NOT_REGISTERED` · `INACTIVE` · `ROLE_NOT_REGISTERED` |
 | `ensure_document_access(actor)` | 문서 열람·제시·검색 권한이 있는 역할인지. `ADMIN`은 없음 (MVP는 ADMIN 외 역할 제한 없음, 유수환 제안) | `NO_DOCUMENT_ACCESS` |
+| `require_role(actor, role)` | 업무별 최소 역할 검사. 공개 승인·무효화는 `QA`만 (`release_gate`) | `ROLE_NOT_ALLOWED` |
+| `ensure_item_reviewer(reviewer_id, actor)` | 책임자 검토(`QA_REVIEW`) 결정은 그 Action Item의 `reviewer_id`만 (`state_machine.decide_review`, P6) | `NOT_ITEM_REVIEWER` |
 
 - 부서는 요청 헤더가 아니라 등록표 값(`Person.department_code`)을 씁니다.
 - 검색 허용 범위(§1~§3)는 이 확인을 통과한 뒤 따로 계산합니다. 역할로 범위를 넓히지 않습니다.

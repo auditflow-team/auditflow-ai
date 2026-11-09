@@ -22,6 +22,7 @@ from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import RuleErrorCode, Severity
 from app.db.models import ActionItem, ErrorTicket
+from app.governance.actor_check import ensure_item_reviewer
 from app.governance.audit_trail import ActorContext, EventType, record_event
 
 
@@ -193,6 +194,29 @@ def transition_action_item(
         )
     session.flush()  # row_version 증가와 동시 수정 충돌을 여기서 확인
     return item
+
+
+def decide_review(
+    session: Session,
+    action_item_id: uuid.UUID,
+    *,
+    approve: bool,
+    actor: ActorContext,
+    expected_row_version: int | None = None,
+    reason: str | None = None,
+) -> ActionItem:
+    """책임자 검토(QA_REVIEW) 결정: 승인 → AUDIT_READY, 반려 → COLLECTING(사유 필수).
+
+    그 Action Item의 책임자(reviewer_id)만 결정할 수 있습니다 (P6, 2026-11-09 ADR-011 확정). 아니면 403.
+    AUDIT_READY는 외부 공개 승인이 아닙니다 (contracts §4.4).
+    """
+    item = session.get(ActionItem, action_item_id)
+    if item is None:
+        raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ensure_item_reviewer(item.reviewer_id, actor)
+    target = AIS.AUDIT_READY if approve else AIS.COLLECTING
+    return transition_action_item(session, action_item_id, target, actor=actor,
+                                  expected_row_version=expected_row_version, reason=reason)  # fmt: skip
 
 
 # ---------------------------------------------------------------------------

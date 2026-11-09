@@ -38,7 +38,7 @@ DUMMY_DIR = REPO_ROOT / "backend" / "dummy_data"
 METADATA_XLSX = next(DUMMY_DIR.glob("*.xlsx"), None)
 
 OWNER = ActorContext("dept-1", "DEPARTMENT_OWNER", "QA")
-QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
+QA = ActorContext("qa-1", "QA", "QA")  # 공개 승인·무효화는 QA 역할만 (contracts §5-G)
 EXPORTER = ActorContext("front-1", "FRONT_ROOM", None)
 
 

@@ -24,7 +24,7 @@ from app.governance.state_machine import NotFound
 from support_people import test_assignment
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
-QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
+QA = ActorContext("qa-1", "QA", "QA")  # 공개 승인·무효화는 QA 역할만 (contracts §5-G)
 REQUIRED = ("VALIDATION",)  # Action Item 요청 증빙 코드
 
 

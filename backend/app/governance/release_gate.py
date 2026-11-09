@@ -34,8 +34,9 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.enums import DisclosureClass, ReleaseApprovalStatus
+from app.db.enums import DisclosureClass, ReleaseApprovalStatus, Role
 from app.db.models import AuditSession, Document, ReleaseApproval
+from app.governance.actor_check import require_role
 from app.governance.audit_trail import ActorContext, EventType, record_event
 
 
@@ -253,8 +254,9 @@ def approve_release(
 ) -> ReleaseApproval:
     """DocRef 하나를 이 세션에서 외부 공개 승인합니다. RELEASE_APPROVED를 기록합니다.
 
-    QA 역할인지 확인하는 것은 역할 값이 TBD라 아직 하지 않습니다 (API 단계에서 추가).
+    QA 역할만 할 수 있습니다 (contracts §5-G, ADR-011). 아니면 ActorRejected(ROLE_NOT_ALLOWED) → 403.
     """
+    require_role(actor, Role.QA)
     if session.get(AuditSession, audit_session_id) is None:
         raise NotFound(f"감사 세션이 없습니다: {audit_session_id}")
     registered = session.get(Document, document.document_id)
@@ -311,8 +313,9 @@ def revoke_release_approval(
 ) -> ReleaseApproval:
     """공개 승인을 무효화합니다. 행은 지우지 않고 REVOKED로 바꿉니다 (삭제는 DB 트리거가 막음).
 
-    무효화 이후의 모든 Gate 판정에서 이 DocRef는 빠집니다 (contracts §7-6).
+    무효화 이후의 모든 Gate 판정에서 이 DocRef는 빠집니다 (contracts §7-6). QA 역할만 (contracts §5-G).
     """
+    require_role(actor, Role.QA)
     if not reason or not reason.strip():
         raise ReleaseError("무효화 사유가 필요합니다")
     approval = session.get(ReleaseApproval, approval_id, with_for_update=True)

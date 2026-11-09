@@ -14,6 +14,7 @@ from support_people import test_assignment
 
 OWNER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}
 QA = {"X-Actor-Id": "head-1", "X-Actor-Role": "QA"}  # QA 최종 검토자 (2026-11-06 합의)
+REVIEWER = {"X-Actor-Id": "t-reviewer", "X-Actor-Role": "REVIEWER"}  # 테스트 Action Item의 책임자 (support_people)
 MISSING_BODY_DOCS: set[str] = set()  # 이 문서 ID의 본문에는 누락 표현이 있다고 가정
 
 
@@ -90,7 +91,7 @@ def test_happy_path_select_submit_qa_and_release(api, migrated_db):
     queue = client.get(url(f"/audit-sessions/{sid}/qa-review")).json()
     assert queue["total"] == 1 and queue["items"][0]["release_status"] == {ref["document_id"]: "NONE"}
 
-    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "APPROVE"}, headers=QA)
+    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "APPROVE"}, headers=REVIEWER)
     assert r.json()["status"] == "AUDIT_READY"
 
     r = client.post(url("/release-approvals"), json={"audit_session_id": str(sid), "document": ref}, headers=QA)
@@ -163,7 +164,7 @@ def test_input_rules_and_errors(api, migrated_db):
     r = client.post(url(f"/action-items/{uuid.uuid4()}/evidence"), json={"document": ref}, headers=OWNER)
     assert (r.status_code, r.json()["error"]["code"]) == (404, "NOT_FOUND")
     # 상태상 불가: 선택 전 QA 승인
-    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "APPROVE"}, headers=QA)
+    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "APPROVE"}, headers=REVIEWER)
     assert (r.status_code, r.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")
     # 공개 승인: 등록 해시와 다른 해시
     bad = {**ref, "sha256": "f" * 64}
@@ -191,7 +192,32 @@ def test_qa_reject_needs_reason_and_returns_to_collecting(api, migrated_db):
     client.post(url(f"/action-items/{item}/evidence"), json={"document": _doc(migrated_db)}, headers=OWNER)
     client.post(url(f"/action-items/{item}/evidence/submit"), json={}, headers=OWNER)  # → QA_REVIEW
 
-    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "REJECT"}, headers=QA)
+    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "REJECT"}, headers=REVIEWER)
     assert (r.status_code, r.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")  # 사유 없음
-    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "REJECT", "reason": "원자료 보완"}, headers=QA)
+    r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "REJECT", "reason": "원자료 보완"}, headers=REVIEWER)
     assert r.status_code == 200 and r.json()["status"] == "COLLECTING"
+
+
+
+def test_only_the_items_reviewer_decides_and_only_qa_approves_release(api, migrated_db):
+    # ADR-011 (2026-11-09): 책임자 검토는 그 건의 reviewer_id만, 공개 승인·무효화는 QA 역할만
+    client, _ = api
+    sid, item = _setup(migrated_db)
+    ref = _doc(migrated_db)
+    client.post(url(f"/action-items/{item}/evidence"), json={"document": ref}, headers=OWNER)
+    assert client.post(url(f"/action-items/{item}/evidence/submit"), json={}, headers=OWNER).json()["action_item_status"] == "QA_REVIEW"
+
+    for headers in (QA, {"X-Actor-Id": "qa-1", "X-Actor-Role": "REVIEWER"}):  # QA, 다른 건의 책임자
+        r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "APPROVE"}, headers=headers)
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NOT_ITEM_REVIEWER"}
+    assert client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "APPROVE"}, headers=REVIEWER).status_code == 200
+
+    body = {"audit_session_id": str(sid), "document": ref}
+    r = client.post(url("/release-approvals"), json=body, headers=REVIEWER)  # 책임자는 공개 승인 못 함
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "ROLE_NOT_ALLOWED"}
+    r = client.post(url("/release-approvals"), json=body, headers=QA)
+    assert r.status_code == 201
+    revoke = url(f"/release-approvals/{r.json()['id']}/revoke")
+    r = client.post(revoke, json={"reason": "재검토"}, headers=REVIEWER)
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "ROLE_NOT_ALLOWED"}
+    assert client.post(revoke, json={"reason": "재검토"}, headers=QA).status_code == 200
