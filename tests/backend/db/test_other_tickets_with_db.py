@@ -102,12 +102,13 @@ def test_reject_creates_other_ticket_in_same_transaction(item):
     assert _submit(engine, item_id) == "QA_REVIEW"
     assert _decide(engine, item_id, False, "시험 조건 설명이 요청과 다름") == "COLLECTING"
     [t] = _others(engine, item_id)
-    assert (t.severity, t.status, t.created_stage, t.created_by, t.reason) == (
+    assert (t.severity, t.status, t.created_stage, t.created_by, t.ticket_reason) == (
         "BLOCKING", "OPEN", "REVIEWER", TEST_REVIEWER, "시험 조건 설명이 요청과 다름")
     with Session(engine) as s:
         [ev] = list_events(s, entity_type="error_ticket", entity_id=t.id, event_types=["ERROR_TICKET_CREATED"])
-    assert {k: ev.payload[k] for k in ("error_code", "created_stage", "created_by", "reason")} == {
-        "error_code": "OTHER", "created_stage": "REVIEWER", "created_by": TEST_REVIEWER, "reason": "시험 조건 설명이 요청과 다름"}
+    assert {k: ev.payload[k] for k in ("error_code", "created_stage", "created_by", "ticket_reason")} == {
+        "error_code": "OTHER", "created_stage": "REVIEWER", "created_by": TEST_REVIEWER, "ticket_reason": "시험 조건 설명이 요청과 다름"}
+    assert "reason" not in ev.payload  # 생성 사유는 ticket_reason 하나로만 (2026-11-09 최윤지 합의)
 
 
 @pytest.mark.parametrize("reason", [None, "", "   "])
@@ -146,8 +147,8 @@ def test_reject_again_sends_recheck_back_and_adds_new_ticket(item):
     _submit(engine, item_id)
     _decide(engine, item_id, False, "2차 반려")
     first, second = _others(engine, item_id)
-    assert (first.status, first.reason) == ("FIX_IN_PROGRESS", "1차 반려")
-    assert (second.status, second.reason) == ("OPEN", "2차 반려")
+    assert (first.status, first.ticket_reason) == ("FIX_IN_PROGRESS", "1차 반려")
+    assert (second.status, second.ticket_reason) == ("OPEN", "2차 반려")
 
 
 def test_unfixed_other_ticket_blocks_approval(item):
@@ -184,7 +185,7 @@ def test_rule_engine_path_cannot_create_other(item):
 def _raw_ticket(engine, item_id, **kw):
     values = dict(action_item_id=item_id, error_code="OTHER", severity="BLOCKING", rule_id="HUMAN",
                   rule_set_version="HUMAN", message="m", status="OPEN", created_stage="REVIEWER",
-                  created_by="qa-1", reason="사유")  # fmt: skip
+                  created_by="qa-1", ticket_reason="사유")  # fmt: skip
     values.update(kw)
     with Session(engine) as s, s.begin():
         s.add(ErrorTicket(**values))
@@ -192,7 +193,7 @@ def _raw_ticket(engine, item_id, **kw):
 
 @pytest.mark.parametrize(("overrides", "constraint"), [
     ({"created_by": None}, "ck_error_tickets_other_needs_origin"),
-    ({"reason": "  "}, "ck_error_tickets_other_needs_origin"),
+    ({"ticket_reason": "  "}, "ck_error_tickets_other_needs_origin"),
     ({"severity": "WARNING"}, "ck_error_tickets_other_needs_origin"),
     ({"created_stage": None}, "ck_error_tickets_created_stage_only_for_other"),
     ({"error_code": "UNAPPROVED"}, "ck_error_tickets_created_stage_only_for_other"),
@@ -207,4 +208,4 @@ def test_db_rules_for_other(item, overrides, constraint):
 def test_db_accepts_valid_other_and_plain_rule_ticket(item):
     engine, item_id = item
     _raw_ticket(engine, item_id)
-    _raw_ticket(engine, item_id, error_code="UNAPPROVED", created_stage=None, created_by=None, reason=None)
+    _raw_ticket(engine, item_id, error_code="UNAPPROVED", created_stage=None, created_by=None, ticket_reason=None)

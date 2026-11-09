@@ -63,7 +63,7 @@ class TicketView:
     # OTHER(사람이 만든 티켓)만 값이 있음 (contracts §4.3)
     created_stage: str | None = None
     created_by: str | None = None
-    reason: str | None = None
+    ticket_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -132,7 +132,7 @@ def _ticket_view(t: ErrorTicket) -> TicketView:
     return TicketView(
         t.id, t.action_item_id, t.document_id, t.error_code, t.severity, t.rule_id, t.rule_set_version,
         t.message, t.status, t.assigned_department, t.row_version, t.created_at,
-        t.created_stage, t.created_by, t.reason,
+        t.created_stage, t.created_by, t.ticket_reason,
     )  # fmt: skip
 
 

@@ -171,6 +171,17 @@ def test_actor_is_verified_against_people(client, migrated_db):
     assert {e.payload["path"] for e in denied} == {f"{API_PREFIX}/t/whoami"}
 
 
+def test_system_actor_cannot_call_api(client):
+    # 시스템 actor(system-scheduler / SYSTEM, contracts §1, 2026-11-09)는 Audit Trail 기록용이라 API 요청 주체가 될 수 없음
+    for headers, reason in [
+        ({"X-Actor-Id": "system-scheduler", "X-Actor-Role": "SYSTEM"}, "UNKNOWN_ROLE"),
+        ({"X-Actor-Id": "system-scheduler", "X-Actor-Role": "ASSIGNEE"}, "NOT_REGISTERED"),
+        ({"X-Actor-Id": "val-1", "X-Actor-Role": "SYSTEM"}, "UNKNOWN_ROLE"),
+    ]:
+        r = client.get(f"{API_PREFIX}/t/whoami", headers=headers)
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": reason}
+
+
 def test_rejection_is_recorded_even_with_long_path_or_headers(client, migrated_db):
     # 기록 칸(64자)보다 긴 경로·헤더여도 500이 아니라 403 + 기록
     long_id = "x" * 200
