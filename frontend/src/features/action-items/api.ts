@@ -1,6 +1,6 @@
 // Action Item API (제공: 유수환, contracts §3). 경로는 PROPOSED.
 import { apiFetch } from "@/shared/api/client";
-import type { ActionItem, ActorContext, ListResponse, ScopeField } from "@/shared/contracts";
+import type { ActionItem, ListResponse, ScopeField } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
 import { mockServer } from "@/mocks/server.mock";
 import { jsonActorHeaders } from "@/app/actor";
