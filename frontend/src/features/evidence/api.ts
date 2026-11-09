@@ -11,7 +11,7 @@ function actorHeaders(actor: ActorContext): HeadersInit {
   return { "X-Actor-Id": actor.actor_id, "X-Actor-Role": actor.role, ...(actor.department_code ? { "X-Actor-Department": actor.department_code } : {}) };
 }
 const post = <T,>(path: string, actor: ActorContext, body: unknown) =>
-  apiFetch<T>(path, { method: "POST", headers: actorHeaders(actor), body: JSON.stringify(body) });
+  apiFetch<T>(path, { method: "POST", headers: { "Content-Type": "application/json", ...actorHeaders(actor) }, body: JSON.stringify(body) });
 
 /**
  * [MOCK] 검색 패널(최윤지, features/search/SearchPanel.tsx)이 실제 검색 API 연결 전까지 쓰는 MOCK 검색 결과.

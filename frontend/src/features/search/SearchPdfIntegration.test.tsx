@@ -3,15 +3,17 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ActionItem, ActionItemStatus } from "@/shared/contracts";
 import { BackRoomFrame } from "@/features/back-room-frame/BackRoomFrame";
 import { useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
-import { listMockSearchResults, selectEvidence } from "@/features/evidence/api";
+import { searchDocuments } from "./searchApi";
+import { selectEvidence } from "@/features/evidence/api";
 import { createPdfFixture } from "@/features/pdf-viewer/__fixtures__/pdfFixture";
 import type { PdfAccessResult, ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
 import { SearchPanel } from "./SearchPanel";
 
-vi.mock("@/features/evidence/api", () => ({ listMockSearchResults: vi.fn(), selectEvidence: vi.fn() }));
-const searchMock = vi.mocked(listMockSearchResults);
+vi.mock("./searchApi", () => ({ searchDocuments: vi.fn() }));
+vi.mock("@/features/evidence/api", () => ({ selectEvidence: vi.fn() }));
+const searchMock = vi.mocked(searchDocuments);
 const hits = [1, 2].map((page) => ({
-  doc_key: `fixture-${page}`, title: `PDF fixture ${page}`, page, snippet: `Isolated fixture page ${page}`,
+  doc_key: `fixture-${page}`, title: `PDF fixture ${page}`, page, rank: page, snippet: `Isolated fixture page ${page}`,
   relevance_score: 1 - page / 10,
   document: { document_id: `fixture-${page}`, version: "test-v1", sha256: String(page).repeat(64) },
 }));
@@ -36,7 +38,7 @@ function Harness({ id = "A", actor = "viewer", status = "ASSIGNED", resolvePdf }
 }
 async function search() {
   fireEvent.change(screen.getByLabelText("검색어"), { target: { value: "fixture" } });
-  fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
   await screen.findByText("2건 · 문서 버전별 최대 5건");
 }
 async function selectAndOpen(index = 0) {
@@ -77,15 +79,15 @@ describe("Back Room search → PDF integration", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("has no live file resolver by default and keeps missing page/snippet honest", async () => {
-    searchMock.mockResolvedValue(hits.map(({ page: _page, snippet: _snippet, ...hit }) => hit));
+  it("has no file resolver by default and retains API page/snippet", async () => {
+    searchMock.mockResolvedValue(hits);
     render(<Harness />);
     await search();
     fireEvent.click(screen.getAllByRole("button", { name: "PDF 열람" })[0]);
     expect(screen.getByText(/파일 열람 API와 ACL 연결 전/)).toBeTruthy();
     expect((screen.getByText("PDF 열기") as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getAllByText(/페이지: Mock 미제공/)).toHaveLength(2);
-    expect(screen.getAllByText(/원문 snippet: Mock 미제공/)).toHaveLength(2);
+    expect(screen.getAllByText(/페이지: [12]/)).toHaveLength(2);
+    expect(screen.getAllByText(/원문 snippet: Isolated/)).toHaveLength(2);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -110,7 +112,7 @@ describe("Back Room search → PDF integration", () => {
     if (outcome === "pending") searchMock.mockReturnValueOnce(new Promise(() => {}));
     if (outcome === "empty") searchMock.mockResolvedValueOnce([]);
     if (outcome === "error") searchMock.mockRejectedValueOnce(new Error("fixture"));
-    fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
     expect(screen.queryByTitle(/PDF ·/)).toBeNull();
     expect(screen.getByText(/검색 결과에서 열람할 문서를 선택/)).toBeTruthy();
     expect(URL.revokeObjectURL).toHaveBeenCalled();
@@ -144,7 +146,7 @@ describe("Back Room search → PDF integration", () => {
     await selectAndOpen();
     rerender(<Harness actor="other" status="QA_REVIEW" resolvePdf={allowed} />);
     expect(screen.queryByTitle(/PDF ·/)).toBeNull();
-    expect((screen.getByRole("button", { name: "Mock 검색" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "검색" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("displays access denial without opening a fallback URL or registering evidence", async () => {
@@ -167,7 +169,7 @@ describe("Back Room search → PDF integration", () => {
     await search();
     fireEvent.click(screen.getAllByRole("button", { name: "PDF 열람" })[0]);
     fireEvent.click(screen.getByText("PDF 열기"));
-    fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
     expect(resolvePdf.mock.calls[0][1].aborted).toBe(true);
     await act(async () => { finish(await allowed(hits[0].document, new AbortController().signal)); });
     expect(URL.createObjectURL).not.toHaveBeenCalled();

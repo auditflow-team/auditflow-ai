@@ -1,0 +1,152 @@
+"""담당자 '문제 보고' API (POST /api/v1/action-items/{id}/error-tickets, contracts §4.3 담당자 단계) 테스트."""
+
+import uuid
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+from support_people import TEST_REVIEWER, test_assignment
+
+from app.api.page_source import get_page_source
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document, ErrorTicket
+from app.main import API_PREFIX, create_app
+
+ASSIGNEE = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}  # 시연 인원, 검색 허용 3종
+OTHER_ASSIGNEE = {"X-Actor-Id": "val-2", "X-Actor-Role": "ASSIGNEE"}
+REVIEWER = {"X-Actor-Id": TEST_REVIEWER, "X-Actor-Role": "REVIEWER"}
+
+
+class _Page:
+    def __init__(self, ref):
+        self.document, self.page, self.text, self.parser_version = ref, 1, "정상 본문", "parser-test-1"
+
+
+@pytest.fixture
+def api(migrated_db, api_people):
+    app = create_app()
+    app.dependency_overrides[get_page_source] = lambda: (lambda ref: [_Page(ref)])
+    return TestClient(app, raise_server_exceptions=False), migrated_db
+
+
+def _item(engine, status="COLLECTING") -> uuid.UUID:
+    with Session(engine) as s, s.begin():
+        sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
+        s.add(sess)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        s.add(req)
+        s.flush()
+        item = ActionItem(
+            audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status=status,
+            evidence_type_codes=["VALIDATION"], product_code="P-01", lot_code="L-2507", change_number="CHG-2507",
+            **{**test_assignment(s), "assignee_id": "val-1"},
+        )  # fmt: skip
+        s.add(item)
+        s.flush()
+        return item.id
+
+
+def _doc(engine, disclosure_class="AUDIT_DISCLOSABLE") -> dict:
+    doc_id = uuid.uuid4()
+    with Session(engine) as s, s.begin():
+        s.add(Document(
+            id=doc_id, doc_key=f"DOC-{doc_id.hex[:6]}", document_number=f"VR-{doc_id.hex[:6]}", version="v1.0",
+            sha256=doc_id.hex * 2, title="VR", document_type="Validation", evidence_type_code="VALIDATION",
+            approval_status="APPROVED", effective_from=date(2025, 8, 1), product_code="P-01", lot_code="L-2507",
+            change_number="CHG-2507", owner_department="VALIDATION", disclosure_class=disclosure_class, raw_metadata={},
+        ))  # fmt: skip
+    return {"document_id": str(doc_id), "version": "v1.0", "sha256": doc_id.hex * 2}
+
+
+def _report(client, item, headers=ASSIGNEE, **body):
+    return client.post(f"{API_PREFIX}/action-items/{item}/error-tickets", json={"reason": "원자료 확인 필요", **body},
+                       headers=headers)  # fmt: skip
+
+
+def _ticket_count(engine) -> int:
+    with Session(engine) as s:
+        return s.scalar(select(func.count()).select_from(ErrorTicket))
+
+
+def test_assignee_reports_problem_as_other_ticket(api):
+    client, engine = api
+    item, doc = _item(engine), _doc(engine)
+    r = _report(client, item, document_id=doc["document_id"])
+    assert r.status_code == 201, r.text
+    t = r.json()
+    assert {k: t[k] for k in ("error_code", "severity", "status", "created_stage", "created_by", "reason", "document_id")} == {
+        "error_code": "OTHER", "severity": "BLOCKING", "status": "OPEN", "created_stage": "ASSIGNEE",
+        "created_by": "val-1", "reason": "원자료 확인 필요", "document_id": doc["document_id"]}  # fmt: skip
+    with Session(engine) as s:
+        ev = s.scalars(select(AuditEvent).where(AuditEvent.entity_id == t["id"])).one()
+    assert (ev.event_type, ev.payload["created_stage"], ev.payload["reason"]) == (
+        "ERROR_TICKET_CREATED", "ASSIGNEE", "원자료 확인 필요")
+    listed = client.get(f"{API_PREFIX}/error-tickets", params={"action_item_id": str(item)}).json()["items"]
+    assert [x["id"] for x in listed] == [t["id"]]
+
+
+def test_report_blocks_submission_until_fixed(api):
+    client, engine = api
+    item, doc = _item(engine), _doc(engine)
+    client.post(f"{API_PREFIX}/action-items/{item}/evidence", json={"document": doc}, headers=ASSIGNEE)
+    ticket = _report(client, item).json()
+    submit = lambda: client.post(f"{API_PREFIX}/action-items/{item}/evidence/submit", json={}, headers=ASSIGNEE)  # noqa: E731
+    assert submit().json()["action_item_status"] == "COLLECTING"
+    for to in ("ASSIGNED", "FIX_IN_PROGRESS", "RECHECK"):
+        r = client.post(f"{API_PREFIX}/error-tickets/{ticket['id']}/status", headers=ASSIGNEE,
+                        json={"to_status": to, "assigned_department": "VALIDATION"})  # fmt: skip
+        assert r.status_code == 200, r.text
+    assert submit().json()["action_item_status"] == "QA_REVIEW"
+    with Session(engine) as s:
+        assert s.get(ErrorTicket, uuid.UUID(ticket["id"])).status == "RESOLVED"
+
+
+@pytest.mark.parametrize("headers", [OTHER_ASSIGNEE, REVIEWER])
+def test_only_the_items_assignee(api, headers):
+    client, engine = api
+    r = _report(client, _item(engine), headers=headers)
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NOT_ITEM_ASSIGNEE"}
+    assert _ticket_count(engine) == 0
+
+
+@pytest.mark.parametrize("status", ["DRAFT", "CONFIRMED", "SUBMITTED", "QA_REVIEW", "AUDIT_READY"])
+def test_only_before_submission(api, status):
+    client, engine = api
+    r = _report(client, _item(engine, status=status))
+    assert r.status_code == 409 and r.json()["error"]["code"] == "INVALID_STATE_TRANSITION"
+    assert _ticket_count(engine) == 0
+
+
+def test_assigned_status_is_allowed(api):
+    client, engine = api
+    assert _report(client, _item(engine, status="ASSIGNED")).status_code == 201
+
+
+@pytest.mark.parametrize("body", [{"reason": ""}, {"reason": "   "}, {"reason": None}, {"relevance_score": 0.9}])
+def test_bad_requests_are_422(api, body):
+    client, engine = api
+    r = _report(client, _item(engine), **body)
+    assert r.status_code == 422, r.text
+    assert _ticket_count(engine) == 0
+
+
+def test_document_outside_acl_or_unknown_is_same_403(api):
+    client, engine = api
+    item = _item(engine)
+    with Session(engine) as s, s.begin():  # 담당자를 검색 범위가 좁은 사용자로 (감사 공개 가능만)
+        s.get(ActionItem, item).assignee_id = "demo-limited"
+    limited = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}
+    for doc_id in (_doc(engine, "RESTRICTED")["document_id"], str(uuid.uuid4())):
+        r = _report(client, item, headers=limited, document_id=doc_id)
+        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+    assert _report(client, item, headers=limited, document_id=_doc(engine)["document_id"]).status_code == 201
+    assert _ticket_count(engine) == 1
+
+
+def test_unknown_item_is_404_and_unregistered_is_403_first(api):
+    client, _ = api
+    assert _report(client, uuid.uuid4()).status_code == 404
+    r = _report(client, uuid.uuid4(), headers={"X-Actor-Id": "stranger", "X-Actor-Role": "ASSIGNEE"})
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "NOT_REGISTERED"}
