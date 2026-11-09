@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from support_people import test_assignment
+from support_people import test_assignment, test_auditor
 
 from app.db.models import ActionItem, AuditRequest, AuditSession, Auditor, ScheduleSlot
 from app.governance.audit_trail import ActorContext
@@ -25,7 +25,7 @@ def world(migrated_db):
         s.flush()
         a, b = Auditor(audit_session_id=sess.id, code="A", name="감사관 A"), Auditor(audit_session_id=sess.id, code="B", name="감사관 B")
         s.add_all([a, b])
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="요청")
         s.add(req)
         s.flush()
         items = []

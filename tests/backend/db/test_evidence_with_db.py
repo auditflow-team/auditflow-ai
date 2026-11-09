@@ -13,7 +13,7 @@ from app.governance.audit_trail import ActorContext, list_events
 from app.governance.evidence import EvidenceError, exclude_evidence, select_evidence, submit_evidence
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import InvalidTransition, NotFound, StaleVersion, transition_error_ticket
-from support_people import test_assignment
+from support_people import test_assignment, test_auditor
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
 REQUIRED = ("VALIDATION",)  # Action Item 요청 증빙 코드 (Matrix v1: 자기 자신만 필수)
@@ -35,7 +35,7 @@ def _new_item(engine, status="ASSIGNED", **scope) -> uuid.UUID:
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation 자료")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="CHG-2507 Validation 자료")
         s.add(req)
         s.flush()
         values = dict(product_code="P-01", lot_code="L-2507", change_number="CHG-2507")
