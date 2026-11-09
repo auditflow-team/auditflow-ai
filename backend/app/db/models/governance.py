@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -13,6 +13,7 @@ from app.db.enums import (
     EvidenceSelectionStatus,
     ReleaseApprovalStatus,
     RuleErrorCode,
+    TicketCreatedStage,
     Severity,
 )
 from app.db.models._common import created_at, updated_at, uuid_pk
@@ -56,6 +57,14 @@ class ErrorTicket(Base):
         enum_check("error_code", RuleErrorCode),
         enum_check("severity", Severity),
         enum_check("status", ErrorTicketStatus),
+        enum_check("created_stage", TicketCreatedStage),
+        # OTHER(사람이 만든 티켓)만 만든 단계·사람·사유를 가지며, OTHER면 셋 다 필수이고 BLOCKING (contracts §4.3)
+        CheckConstraint("(error_code = 'OTHER') = (created_stage IS NOT NULL)", name="created_stage_only_for_other"),
+        CheckConstraint(
+            "error_code <> 'OTHER' OR (created_by IS NOT NULL AND btrim(created_by) <> '' AND reason IS NOT NULL"
+            " AND btrim(reason) <> '' AND severity = 'BLOCKING')",
+            name="other_needs_origin",
+        ),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -74,6 +83,9 @@ class ErrorTicket(Base):
         String(16), nullable=False, default=ErrorTicketStatus.OPEN.value
     )
     assigned_department: Mapped[str | None] = mapped_column(String(32))
+    created_stage: Mapped[str | None] = mapped_column(String(16))  # OTHER만: ASSIGNEE/REVIEWER
+    created_by: Mapped[str | None] = mapped_column(String(64))  # OTHER만: 만든 사람 actor_id
+    reason: Mapped[str | None] = mapped_column(Text)  # OTHER만: 반려·지적 사유 원문
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()

@@ -309,9 +309,9 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 |---|---|
 | 언제 만드나 | 검토 단계에서 반려할 때(사유 필수) 그 단계의 상태 전이와 같은 트랜잭션에서 1건 생성 |
 | `error_code` · `severity` | `OTHER` (§4.2) · `BLOCKING` |
-| 새 필드 | `created_stage`(`ASSIGNEE`/`REVIEWER`/`QA`, 티켓을 만든 단계, `OTHER`면 필수), `created_by`(`actor_id`, 만든 사람, `OTHER`면 필수), `reason`(반려 사유 원문, `OTHER`면 필수), `document`(DocRef \| null, 특정 문서 지적이면) |
+| 새 필드 | `created_stage`(`ASSIGNEE`/`REVIEWER`, 티켓을 만든 단계, `OTHER`면 필수. 2026-11-09 유수환 합의로 `QA` 단계 제외 — ADR-011), `created_by`(`actor_id`, 만든 사람, `OTHER`면 필수), `reason`(반려 사유 원문, `OTHER`면 필수), `document`(DocRef \| null, 특정 문서 지적이면) |
 | 닫는 규칙 (신예림) | Rule Engine이 판정할 수 없어 **재검증으로 자동 해결되지 않습니다.** 담당자가 고쳐 `RECHECK`로 옮기면, **만든 단계보다 앞 단계에서는 진행을 막지 않고**, 만든 단계에서 승인하면 자동 `RESOLVED`, 다시 반려하면 `FIX_IN_PROGRESS` |
-| 기록 | 기존 `ERROR_TICKET_CREATED`·`ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`reason` 포함 |
+| 기록 | 기존 `ERROR_TICKET_CREATED`·`ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`reason` 포함. 구현 (2026-11-09 신예림, 최윤지 확인 필요): `ERROR_TICKET_STATUS_CHANGED`의 `reason`은 원래 '이번 상태 변경 사유'라서, 티켓을 만든 사유는 `ticket_reason`에 넣음 |
 | 알림 (최윤지) | `OTHER` 티켓이 생기면 담당자에게 반려 사유와 함께 알림 |
 
 ### 4.4 AUDIT_READY ≠ APPROVED_FOR_RELEASE — 구분 CONFIRMED / 적용 단위 PROPOSED

@@ -26,15 +26,15 @@ DRAFT ─확인→ CONFIRMED ─부서 매핑→ ASSIGNED ─수집 시작→ CO
 | CONFIRMED → ASSIGNED | 담당자·책임자(`assignee_id`·`reviewer_id`)가 있고 서로 달라야 함 (contracts §3.1, DB CHECK와 같은 규칙) | 없음 → 부서 매핑 모듈의 `DEPARTMENT_ASSIGNED`로 남김 |
 | ASSIGNED → COLLECTING | | 없음 → 증빙 선택 시 `EVIDENCE_SELECTED` |
 | COLLECTING → SUBMITTED | | `EVIDENCE_SUBMITTED` |
-| SUBMITTED → QA_REVIEW | 해결되지 않은 **BLOCKING** Error Ticket이 없어야 함 | 없음 → 검증 모듈의 `VALIDATION_RUN` |
+| SUBMITTED → QA_REVIEW | 해결되지 않은 **BLOCKING** Error Ticket이 없어야 함. 단, 책임자가 만든 OTHER 티켓 중 `RECHECK`인 것은 막지 않음 (아래 §2) | 없음 → 검증 모듈의 `VALIDATION_RUN` |
 | SUBMITTED → COLLECTING | | 없음 → `VALIDATION_RUN` |
 | QA_REVIEW → AUDIT_READY | BLOCKING 티켓 없음. **책임자 검토**: API(`decide_review`)는 그 건의 책임자(`reviewer_id`)만 결정 (P6, ADR-011) | `QA_REVIEW_DECIDED` (decision=APPROVED) |
-| QA_REVIEW → COLLECTING | 사유 필수, 결정자는 위와 같음 | `QA_REVIEW_DECIDED` (decision=REJECTED) |
-| AUDIT_READY → COLLECTING | | 없음 (**TBD**) |
+| QA_REVIEW → COLLECTING | 사유 필수(공백만은 안 됨), 결정자는 위와 같음. 같은 트랜잭션에서 OTHER 티켓 1건 생성 (아래 §2) | `QA_REVIEW_DECIDED` (decision=REJECTED) + `ERROR_TICKET_CREATED` |
+| AUDIT_READY → COLLECTING | 그 건에 **확정(CONFIRMED) 일정 칸이 있으면 거부** — 일정을 먼저 취소 (contracts §3.4, #90). 상태 머신은 일정 테이블을 읽기만 함 | `ACTION_ITEM_STATUS_CHANGED`만 |
 
 - `AUDIT_READY`는 QA_REVIEW에서만 갈 수 있습니다 (테스트로 고정).
 - WARNING 티켓(`POTENTIAL_GAP`)은 진행을 막지 않습니다.
-- "없음"으로 표시한 전이는 contracts §6.1에 맞는 이벤트 이름이 없습니다. 특히 `AUDIT_READY → COLLECTING`(다시 열기)은 이 전이를 기록하는 이벤트가 아직 없어서, `ACTION_ITEM_STATUS_CHANGED` 같은 이벤트를 contracts에 추가할지 논의가 필요합니다.
+- "없음"으로 표시한 전이는 contracts §6.1에 맞는 이벤트 이름이 없습니다. 이 전이들도 `ACTION_ITEM_STATUS_CHANGED`(#90)로 모두 기록됩니다.
 
 ## 2. Error Ticket
 
@@ -48,6 +48,18 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 - `create_error_ticket()`이 `OPEN` 상태로 만들고 `ERROR_TICKET_CREATED`를 기록합니다.
 - 모든 상태 변경은 `ERROR_TICKET_STATUS_CHANGED`(before·after·사유·담당 부서)로 기록합니다.
 - `RESOLVED`·`REJECTED`는 종결 상태라 다시 움직일 수 없습니다.
+
+### 2-1. 사람이 만드는 OTHER 티켓 (contracts §4.3, #90)
+
+| 단계 | 만드는 곳 | 닫는 곳 |
+|---|---|---|
+| `REVIEWER` (책임자 검토) | `decide_review` 반려 — 상태 전이와 **같은 트랜잭션**에서 반려 사유로 1건 | 담당자가 고쳐 `RECHECK`로 옮기면 다시 제출해도 QA_REVIEW 진입을 막지 않음. 책임자가 **승인하면 `RESOLVED`**, **다시 반려하면 `FIX_IN_PROGRESS`**(+ 이번 사유로 새 OTHER 1건) |
+| `ASSIGNEE` (담당자) | `create_other_ticket(stage="ASSIGNEE")` — 함수만 있음. 어느 화면·API에서 만들지는 유수환과 정할 예정 (**TBD**) | `RECHECK`인 것은 담당자 제출(`submit_evidence`)로 `RESOLVED` |
+
+- OTHER는 항상 `BLOCKING`이고 **재검증으로 자동 해결되지 않습니다**. `RECHECK` 전(OPEN·ASSIGNED·FIX_IN_PROGRESS)이면 제출·승인을 막습니다.
+- 책임자 승인 때는 `RECHECK`인 책임자 단계 OTHER를 먼저 닫고 나서 BLOCKING 검사를 하므로, 아직 고치지 않은 OTHER가 남아 있으면 승인이 거부됩니다.
+- `create_error_ticket()`(Rule Engine 경로)은 `OTHER`를 받지 않습니다(`ValueError`).
+- 기록: `ERROR_TICKET_CREATED` payload에 `created_stage`·`created_by`·`reason`, `ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`ticket_reason`(이 이벤트의 `reason`은 이번 상태 변경 사유라서 이름을 나눔).
 
 ## 3. 동시 수정과 오류
 
@@ -64,4 +76,4 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 
 - 역할별 권한(누가 어떤 전이를 할 수 있는지): 역할 값 목록이 TBD라 아직 검사하지 않습니다. ACL 작업에서 추가합니다.
 - `StaleVersion`의 API 오류 코드
-- 다시 열기 등 이벤트 이름이 없는 전이의 기록 방식
+- 담당자 단계 OTHER 티켓을 만드는 화면·API (유수환과 협의)

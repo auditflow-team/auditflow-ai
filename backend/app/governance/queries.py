@@ -60,6 +60,10 @@ class TicketView:
     assigned_department: str | None
     row_version: int  # 상태 변경 요청 때 expected_row_version으로 다시 보냄
     created_at: datetime
+    # OTHER(사람이 만든 티켓)만 값이 있음 (contracts §4.3)
+    created_stage: str | None = None
+    created_by: str | None = None
+    reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -128,6 +132,7 @@ def _ticket_view(t: ErrorTicket) -> TicketView:
     return TicketView(
         t.id, t.action_item_id, t.document_id, t.error_code, t.severity, t.rule_id, t.rule_set_version,
         t.message, t.status, t.assigned_department, t.row_version, t.created_at,
+        t.created_stage, t.created_by, t.reason,
     )  # fmt: skip
 
 
