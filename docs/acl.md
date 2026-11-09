@@ -73,6 +73,17 @@ GET /api/v1/documents/{document_id}/file?action_item_id=<UUID>&version=<str>&sha
 
 테스트 12개. 뮤테이션 6개(ACL 범위 무시, 거부 기록 commit 안 함, 실제 파일 해시 확인 끔, 폴더 밖 경로 허용, 열람 기록 안 함, 요청 해시 확인 끔) 모두 잡힘. 실제 더미 DOC-041로 uvicorn 확인: 허용 200(받은 파일 해시 일치), 미등록 403, 헤더 없음 403, 옛 버전 409.
 
+### 5-1. 증빙 선택·제출도 같은 검색 ACL (2026-11-09)
+
+증빙을 제출하면 본문 검사(Context Checker) 결과 메시지에 **본문 일부(근거 문장)**가 들어가 응답과 `VALIDATION_RUN`에 남습니다. 그래서 볼 수 없는 문서의 본문이 증빙 경로로 새지 않도록, 미리 검사·파일 열람과 같은 규칙을 증빙에도 적용합니다 (`app.governance.evidence`).
+
+| 언제 | 확인 | 실패 시 |
+|---|---|---|
+| 선택(`select_evidence`, `POST /action-items/{id}/evidence`) | ① ADMIN이 아니고 검색 권한이 등록된 사용자 — Action Item 조회 **전에** ② 고른 문서가 그 사람의 검색 허용 범위 안. **없는 문서도 같은 403** | 403 `ACCESS_DENIED`, `reason: NO_DOCUMENT_ACCESS` / `OUTSIDE_ACL_SCOPE` |
+| 제출(`submit_evidence`) | 같은 ①, 그리고 선택된 증빙 **전부**가 제출하는 사람의 허용 범위 안 (선택 뒤 권한이 바뀌었거나 다른 사람이 제출하는 경우) | 같은 403, 아무것도 바뀌지 않음 |
+
+제외(`exclude_evidence`)는 본문을 보여 주지 않아 추가 확인을 하지 않습니다.
+
 ## 6. 공통 요청 주체 확인
 
 > 코드: `backend/app/governance/actor_check.py` · 테스트: `tests/backend/db/test_actor_check_with_db.py`
