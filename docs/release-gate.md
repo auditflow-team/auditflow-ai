@@ -50,8 +50,8 @@ with Session(engine) as s, s.begin():
 
 | 함수 | 하는 일 | 기록 이벤트 |
 |---|---|---|
-| `approve_release(s, audit_session_id=, document=DocRef, actor=, comment=)` | DocRef 하나를 이 세션에서 공개 승인합니다 | `RELEASE_APPROVED` |
-| `revoke_release_approval(s, approval_id, actor=, reason=)` | 승인을 무효화합니다. 행은 남기고 `REVOKED`로 바꿉니다 | `RELEASE_APPROVAL_REVOKED` |
+| `approve_release(s, audit_session_id=, document=DocRef, actor=, comment=)` | DocRef 하나를 이 세션에서 공개 승인합니다. **종료된 감사 세션이면 거부**(409, contracts §3.5) | `RELEASE_APPROVED` |
+| `revoke_release_approval(s, approval_id, actor=, reason=)` | 승인을 무효화합니다. 행은 남기고 `REVOKED`로 바꿉니다. 감사 종료 뒤에도 허용(안전을 높이는 동작) | `RELEASE_APPROVAL_REVOKED` |
 
 승인·무효화 요청이 아래에 해당하면 예외를 냅니다. API 단계에서는 각 예외를 HTTP 상태와 오류 코드로 바꿉니다.
 

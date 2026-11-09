@@ -147,7 +147,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 일정 배치·확정·취소 (`/api/v1/schedule-slots...`, §3.4, PROPOSED) | 유수환 (PROPOSED) | Ready & Schedule 화면, 알림(최윤지) | 유수환 |
 | 감사관 명단 조회 (`GET /api/v1/audit-sessions/{id}/auditors`, §3.1, PROPOSED) | 유수환 (PROPOSED) | Front Room, 일정 화면 | 유수환 |
 | 인원 관리·기본 담당자 표 (`/api/v1/people...`, `/api/v1/default-assignees...`, PROPOSED 경로) — [제안 문서](proposal-people-registry.md). **MVP 제외, 향후 고도화** ([ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지)) — MVP는 시드 스크립트로만 등록 | 유수환 | 관리자 도구 (고도화) | 유수환 (`ADMIN`만) + 공통 확인 함수(신예림) |
-| QA Head 감사 종료 | 신예림 (PROPOSED) | 종료 UI(유수환) | 신예림 |
+| QA Head 감사 종료 (`POST /api/v1/audit-sessions/{id}/close`, 경로 PROPOSED 2026-11-09, §3.5) | 신예림 | 종료 UI(유수환) | 신예림 |
 | ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
 | Audit Trail 조회 | 신예림 | Command Center 등 | 신예림 |
 
@@ -260,6 +260,7 @@ AUDIT_READY 목록 ──(일정 담당자 배치)──▶ 일정 칸 CONFIRMED
 | 종료 후 | 새 감사 요청·Action Item 생성·수정·배정, 상태 변경, 증빙 선택·제출, 공개 승인, 일정 변경, Front Room 결과 기록은 409 `INVALID_STATE_TRANSITION`. **조회·Audit Trail 조회·ZIP Export는 가능** (ZIP은 요청마다 Release Gate, §7). **예외: 공개 승인 무효화는 허용** — 종료 뒤 문제가 발견된 문서를 ZIP에서 빼는 것은 안전을 높이는 동작이라서입니다 |
 | 차단 구현 | 종료 API와 차단은 신예림(상태 머신·증빙·Release Gate). "세션이 종료됐는지" 확인 함수를 신예림이 하나 제공하고, 유수환 API(Action Item 수정·배정·일정)도 같은 함수를 씁니다 |
 | 바뀌지 않는 것 | 종료 ≠ 공개 승인 (§7-8). 종료해도 미승인 문서는 공개되지 않음 |
+| 구현 (2026-11-09 신예림) | 요청 `{acknowledge_incomplete: bool, reason: str \| null}` → 200 `{audit_session_id, status: "CLOSED", closed_by, closed_at}`. 미완료 409의 `details`: `{reason: "INCOMPLETE_ITEMS", incomplete[], open_error_ticket_ids[]}`. 종료 뒤 변경 요청 409의 `details`: `{reason: "AUDIT_SESSION_CLOSED"}`. 확인 함수: `app.governance.session_guard.ensure_session_open(session, audit_session_id)` — 종료면 `SessionClosed`(위 409로 매핑). QA_HEAD 아니면 403 `ROLE_NOT_ALLOWED` |
 
 ---
 

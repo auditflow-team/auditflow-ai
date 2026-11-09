@@ -26,6 +26,7 @@ from app.db.models import ActionItem, ErrorTicket, ScheduleSlot
 from app.governance.acl import AclDenied, search_allowed_document_ids
 from app.governance.actor_check import ActorRejected, ensure_document_access, ensure_item_assignee, ensure_item_reviewer
 from app.governance.audit_trail import ActorContext, EventType, record_event
+from app.governance.session_guard import ensure_session_open
 
 
 class StateMachineError(Exception):
@@ -166,6 +167,7 @@ def transition_action_item(
     item = session.get(ActionItem, action_item_id, with_for_update=True)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ensure_session_open(session, item.audit_session_id)  # 종료된 감사는 상태 변경 금지 (contracts §3.5)
     _check_version("Action Item", item.row_version, expected_row_version)
 
     current, target = AIS(item.status), AIS(to_status)
@@ -295,6 +297,7 @@ def create_error_ticket(
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ensure_session_open(session, item.audit_session_id)
     ticket = ErrorTicket(
         action_item_id=action_item_id,
         document_id=document_id,
@@ -359,6 +362,7 @@ def create_other_ticket(
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ensure_session_open(session, item.audit_session_id)
     ticket = ErrorTicket(
         action_item_id=action_item_id, document_id=document_id, error_code=RuleErrorCode.OTHER.value,
         severity=Severity.BLOCKING.value, rule_id=OTHER_RULE_ID, rule_set_version=OTHER_RULE_ID, message=reason,
@@ -398,6 +402,7 @@ def report_assignee_problem(
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
     ensure_item_assignee(item.assignee_id, actor)
+    ensure_session_open(session, item.audit_session_id)
     if AIS(item.status) not in REPORTABLE_BY_ASSIGNEE:
         raise InvalidTransition(f"Action Item이 {item.status} 상태라 문제를 보고할 수 없습니다 (ASSIGNED·COLLECTING만)")
     if document_id is not None:
@@ -428,6 +433,8 @@ def transition_error_ticket(
         raise NotFound(f"Error Ticket {ticket_id}이(가) 없습니다")
     _check_version("Error Ticket", ticket.row_version, expected_row_version)
 
+    item = session.get(ActionItem, ticket.action_item_id)
+    ensure_session_open(session, item.audit_session_id)  # 종료된 감사는 티켓 변경 금지 (contracts §3.5)
     current, target = ETS(ticket.status), ETS(to_status)
     if target not in ERROR_TICKET_TRANSITIONS[current]:
         raise InvalidTransition(f"Error Ticket을 {current}에서 {target}(으)로 바꿀 수 없습니다")
@@ -440,14 +447,13 @@ def transition_error_ticket(
         ticket.assigned_department = department
 
     ticket.status = target.value
-    item = session.get(ActionItem, ticket.action_item_id)
     record_event(
         session,
         event_type=EventType.ERROR_TICKET_STATUS_CHANGED,
         actor=actor,
         entity_type="error_ticket",
         entity_id=ticket.id,
-        audit_session_id=item.audit_session_id if item else None,
+        audit_session_id=item.audit_session_id,
         payload={"before": current, "after": target, "reason": reason, "assigned_department": ticket.assigned_department,
                  **_origin(ticket, "ticket_reason")},  # fmt: skip
     )
