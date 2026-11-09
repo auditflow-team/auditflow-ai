@@ -1,6 +1,6 @@
 // 🔔 화면 알림 목록 (담당: 유수환). 2026-11-06 결정: 상단 🔔 목록만 (팝업 없음). 15초마다 다시 읽습니다.
 // 읽음 표시는 이 브라우저의 편의 기능이라 localStorage에 둡니다 (사람마다 따로, 없어도 동작).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { MOCK_SESSION } from "@/mocks";
@@ -9,6 +9,7 @@ import { ROLE_LABEL } from "@/app/RoleSwitcher";
 import { cn } from "@/shared/lib/utils";
 import { listItemPeople, listNotificationEvents } from "./api";
 import { notificationsFor } from "./rules";
+import { usePeople } from "@/features/action-items/people";
 
 const SEEN_KEY = (actorKey: string) => `auditflow.seenNotifications.${actorKey}`;
 
@@ -43,7 +44,9 @@ export function NotificationBell() {
   const session = MOCK_SESSION.audit_session_id;
   const events = useQuery({ queryKey: ["notification-events", session], queryFn: () => listNotificationEvents(session), refetchInterval: 15_000 });
   const items = useQuery({ queryKey: ["notification-items", session], queryFn: () => listItemPeople(session), refetchInterval: 15_000 });
-  const list = notificationsFor(events.data ?? [], current.actor, items.data ?? []);
+  const people = usePeople();
+  const names = useMemo(() => new Map((people.data ?? []).map((p) => [p.person_id, p.name])), [people.data]);
+  const list = notificationsFor(events.data ?? [], current.actor, items.data ?? [], names);
 
   const seenKey = SEEN_KEY(current.key);
   const [seen, setSeen] = useState<string[]>(() => loadSeen(seenKey));

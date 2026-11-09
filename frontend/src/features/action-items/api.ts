@@ -2,7 +2,7 @@
 import { apiFetch } from "@/shared/api/client";
 import type { ActionItem, ListResponse, ScopeField } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
-import { mockServer } from "@/mocks/server.mock";
+import { mockServer, type ReassignBody } from "@/mocks/server.mock";
 import { jsonActorHeaders } from "@/app/actor";
 
 export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>;
@@ -31,4 +31,13 @@ export async function confirmActionItem(id: string, unrestricted_scope_fields: S
 export async function addManualActionItem(audit_request_id: string): Promise<ActionItem> {
   if (USE_MOCK) return mockServer.addManualActionItem(audit_request_id);
   return apiFetch(`/action-items`, { method: "POST", headers: jsonActorHeaders(), body: JSON.stringify({ audit_request_id, source: "MANUAL" }) });
+}
+
+/**
+ * 담당자 변경 (contracts §3.1 P5) — 담당자 본인, 또는 담당자·책임자가 비활성일 때 BACK_ROOM_LEAD.
+ * 책임자는 서버가 새 담당자의 등록 책임자로 정합니다. 서버가 ASSIGNEE_CHANGED를 기록합니다.
+ */
+export async function reassignActionItem(id: string, body: ReassignBody): Promise<ActionItem> {
+  if (USE_MOCK) return mockServer.reassignActionItem(id, body);
+  return apiFetch(`/action-items/${id}/reassign`, { method: "POST", headers: jsonActorHeaders(), body: JSON.stringify(body) });
 }

@@ -8,6 +8,8 @@
  */
 import { ApiError } from "@/shared/api/client";
 import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
+import { getCurrentActor } from "@/app/actor";
+import { MOCK_PEOPLE_REGISTRY } from "./people.mock";
 import { MOCK_ACTION_ITEMS, MOCK_AUDITORS, MOCK_MESSAGES, MOCK_REQUEST_ID, MOCK_SESSION, USE_MOCK, mockDelay, type MockMessage } from "./index";
 import { MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, departmentLabel, departmentsOf, evidenceLabel } from "./masterData.mock";
 
@@ -168,10 +170,43 @@ export const mockServer = {
     const missing = SCOPE_FIELDS.filter((f) => item[f] === null && !unrestricted.includes(f));
     if (missing.length) throw invalidState(`범위 칸이 비어 있습니다. 값을 넣거나 '제한 없음'을 명시하세요: ${missing}`);
     const department_codes = mapDepartments(item.evidence_type_codes);
-    db.actionItems[i] = { ...item, department_codes, status: "ASSIGNED" }; // 부서는 항상 1개
+    // 기본 담당자 → 그 사람의 등록 책임자 (backend demo_people.DEFAULT_ASSIGNEE_BY_DEPARTMENT)
+    const assignee_id = DEFAULT_ASSIGNEE[department_codes[0]] ?? null;
+    const reviewer_id = MOCK_PEOPLE_REGISTRY.find((p) => p.person_id === assignee_id)?.reviewer_id ?? null;
+    db.actionItems[i] = {
+      ...item, department_codes, status: "ASSIGNED", status_changed_at: new Date().toISOString(),
+      assignee_id, reviewer_id, needs_reassignment: false, row_version: (item.row_version ?? 1) + 1,
+    }; // 부서는 항상 1개
     return mockDelay(db.actionItems[i], 400);
   },
 
+  /** 담당자 변경 — backend reassign_action_item과 같은 규칙 (담당자 본인 / 비활성 인원은 BACK_ROOM_LEAD, ASSIGNED·COLLECTING만) */
+  reassignActionItem(id: string, body: ReassignBody) {
+    const me = getCurrentActor();
+    if (me.role !== "ASSIGNEE" && me.role !== "BACK_ROOM_LEAD") throw new ApiError(403, "ACCESS_DENIED", "담당자 본인 또는 Back Room Lead만 담당자를 바꿀 수 있습니다", null);
+    const i = db.actionItems.findIndex((x) => x.id === id);
+    if (i < 0) throw notFound();
+    const item = db.actionItems[i];
+    if (me.role === "ASSIGNEE" && item.assignee_id !== me.actor_id) throw new ApiError(403, "ACCESS_DENIED", "이 Action Item의 담당자 본인만 담당자를 바꿀 수 있습니다", null);
+    if (me.role === "BACK_ROOM_LEAD" && !item.needs_reassignment) throw invalidState("담당자와 책임자가 모두 활성이라 재배정할 필요가 없습니다. 담당자 본인이 바꿔야 합니다");
+    if (item.status !== "ASSIGNED" && item.status !== "COLLECTING") throw invalidState(`${item.status} 상태에서는 담당자를 바꿀 수 없습니다 (ASSIGNED·COLLECTING만)`);
+    if (body.expected_row_version !== undefined && body.expected_row_version !== item.row_version) throw new ApiError(409, "ROW_VERSION_CONFLICT", "다른 사람이 먼저 바꿨습니다. 새로 불러온 뒤 다시 시도하세요", null);
+    if (!body.reason.trim()) throw new ApiError(422, "VALIDATION_ERROR", "변경 사유를 적어 주세요", null);
+    const next = MOCK_PEOPLE_REGISTRY.find((p) => p.person_id === body.new_assignee_id);
+    if (!next || !next.active || !next.roles.includes("ASSIGNEE") || next.department_code !== item.department_codes[0] || next.person_id === item.assignee_id)
+      throw new ApiError(422, "VALIDATION_ERROR", "같은 부서의 활성 담당자만 고를 수 있습니다", null);
+    db.actionItems[i] = { ...item, assignee_id: next.person_id, reviewer_id: next.reviewer_id, needs_reassignment: false, row_version: (item.row_version ?? 1) + 1 };
+    return mockDelay(db.actionItems[i], 300);
+  },
+
 };
+
+const DEFAULT_ASSIGNEE: Record<string, string> = { QA: "qa-2", VALIDATION: "val-1", PRODUCTION: "prd-1" };
+
+export interface ReassignBody {
+  new_assignee_id: string | null;
+  reason: string;
+  expected_row_version?: number;
+}
 
 export { evidenceLabel };
