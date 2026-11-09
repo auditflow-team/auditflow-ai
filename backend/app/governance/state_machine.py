@@ -20,8 +20,9 @@ from sqlalchemy.orm import Session
 
 from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
-from app.db.enums import RuleErrorCode, Severity
-from app.db.models import ActionItem, ErrorTicket
+from app.db.enums import RuleErrorCode, Severity, TicketCreatedStage
+from app.db.enums import ScheduleSlotStatus
+from app.db.models import ActionItem, ErrorTicket, ScheduleSlot
 from app.governance.actor_check import ensure_item_reviewer
 from app.governance.audit_trail import ActorContext, EventType, record_event
 
@@ -118,13 +119,33 @@ def _check_version(entity: str, current: int, expected: int | None) -> None:
 # ---------------------------------------------------------------------------
 
 
-def open_blocking_tickets(session: Session, action_item_id: uuid.UUID) -> list[ErrorTicket]:
-    stmt = select(ErrorTicket).where(
+def open_blocking_tickets(session: Session, action_item_id: uuid.UUID, *, target: AIS | None = None) -> list[ErrorTicket]:
+    """Action Item을 막는 열린 BLOCKING 티켓.
+
+    target=QA_REVIEW이면, 책임자가 만든 OTHER 티켓 중 담당자가 고쳐 RECHECK로 옮긴 것은 빼줍니다.
+    만든 단계(책임자 검토)보다 앞 단계에서는 막지 않고, 그 단계에서 책임자가 결정합니다 (contracts §4.3).
+    """
+    tickets = list(session.scalars(select(ErrorTicket).where(
         ErrorTicket.action_item_id == action_item_id,
         ErrorTicket.severity == Severity.BLOCKING.value,
         ErrorTicket.status.in_([s.value for s in OPEN_TICKET_STATUSES]),
-    )
-    return list(session.scalars(stmt))
+    )))  # fmt: skip
+    if target == AIS.QA_REVIEW:
+        tickets = [t for t in tickets if not _awaiting_stage(t, TicketCreatedStage.REVIEWER)]
+    return tickets
+
+
+def _awaiting_stage(ticket: ErrorTicket, stage: TicketCreatedStage) -> bool:
+    """그 단계에서 만든 OTHER 티켓이 고쳐져 그 단계의 판단(RECHECK)을 기다리는지."""
+    return (ticket.error_code == RuleErrorCode.OTHER.value and ticket.created_stage == stage.value
+            and ticket.status == ETS.RECHECK.value)  # fmt: skip
+
+
+def other_tickets(session: Session, action_item_id: uuid.UUID, stage: TicketCreatedStage, status: ETS) -> list[ErrorTicket]:
+    return list(session.scalars(select(ErrorTicket).where(
+        ErrorTicket.action_item_id == action_item_id, ErrorTicket.error_code == RuleErrorCode.OTHER.value,
+        ErrorTicket.created_stage == stage.value, ErrorTicket.status == status.value,
+    ).order_by(ErrorTicket.created_at)))  # fmt: skip
 
 
 def transition_action_item(
@@ -151,7 +172,7 @@ def transition_action_item(
         raise InvalidTransition(f"Action Item을 {current}에서 {target}(으)로 바꿀 수 없습니다")
     # 막는 오류가 남아 있으면 QA 검토·대응 준비 완료로 넘어갈 수 없음
     if target in (AIS.QA_REVIEW, AIS.AUDIT_READY):
-        blocking = open_blocking_tickets(session, item.id)
+        blocking = open_blocking_tickets(session, item.id, target=target)
         if blocking:
             codes = sorted({t.error_code for t in blocking})
             raise InvalidTransition(f"해결되지 않은 BLOCKING 오류가 있어 {target}(으)로 갈 수 없습니다: {codes}")
@@ -161,6 +182,9 @@ def transition_action_item(
             raise InvalidTransition("담당자(assignee_id)와 책임자(reviewer_id)를 정해야 ASSIGNED로 바꿀 수 있습니다")
         if item.assignee_id == item.reviewer_id:
             raise InvalidTransition("담당자와 책임자는 같은 사람일 수 없습니다")
+    # 확정 일정이 있으면 다시 열기 금지 — 일정 담당자가 먼저 취소 (contracts §3.4). 일정 테이블은 읽기만 함
+    if (current, target) == (AIS.AUDIT_READY, AIS.COLLECTING) and _has_confirmed_schedule(session, item.id):
+        raise InvalidTransition("확정된 일정이 있어 다시 열 수 없습니다. 일정을 먼저 취소하세요")
     if (current, target) == (AIS.QA_REVIEW, AIS.COLLECTING) and not reason:
         raise InvalidTransition("QA 반려에는 사유가 필요합니다")
     unrestricted = frozenset(unrestricted_scope_fields)
@@ -196,6 +220,14 @@ def transition_action_item(
     return item
 
 
+def _has_confirmed_schedule(session: Session, action_item_id: uuid.UUID) -> bool:
+    return session.scalar(
+        select(ScheduleSlot.id).where(
+            ScheduleSlot.action_item_id == action_item_id, ScheduleSlot.status == ScheduleSlotStatus.CONFIRMED.value
+        ).limit(1)
+    ) is not None  # fmt: skip
+
+
 def decide_review(
     session: Session,
     action_item_id: uuid.UUID,
@@ -209,14 +241,30 @@ def decide_review(
 
     그 Action Item의 책임자(reviewer_id)만 결정할 수 있습니다 (P6, 2026-11-09 ADR-011 확정). 아니면 403.
     AUDIT_READY는 외부 공개 승인이 아닙니다 (contracts §4.4).
+
+    OTHER 티켓 (contracts §4.3) — 모두 같은 트랜잭션:
+    - 승인: 책임자 단계에서 만든 OTHER 중 RECHECK인 것을 RESOLVED. 아직 고치지 않은(RECHECK 전) OTHER는 그대로 막음
+    - 반려: RECHECK인 것을 FIX_IN_PROGRESS로 되돌리고, 이번 반려 사유로 OTHER 티켓 1건을 새로 만듦
     """
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
     ensure_item_reviewer(item.reviewer_id, actor)
+    _check_version("Action Item", item.row_version, expected_row_version)
+    if item.status != AIS.QA_REVIEW.value:
+        raise InvalidTransition(f"책임자 검토는 QA_REVIEW에서만 결정할 수 있습니다 (현재 {item.status})")
+    if not approve and not (reason and reason.strip()):
+        raise InvalidTransition("QA 반려에는 사유가 필요합니다")
+    waiting = other_tickets(session, item.id, TicketCreatedStage.REVIEWER, ETS.RECHECK)
+    for ticket in waiting:
+        transition_error_ticket(session, ticket.id, ETS.RESOLVED if approve else ETS.FIX_IN_PROGRESS, actor=actor,
+                                reason="책임자 승인" if approve else reason)  # fmt: skip
     target = AIS.AUDIT_READY if approve else AIS.COLLECTING
-    return transition_action_item(session, action_item_id, target, actor=actor,
+    item = transition_action_item(session, action_item_id, target, actor=actor,
                                   expected_row_version=expected_row_version, reason=reason)  # fmt: skip
+    if not approve:
+        create_other_ticket(session, action_item_id=item.id, stage=TicketCreatedStage.REVIEWER, reason=reason, actor=actor)
+    return item
 
 
 # ---------------------------------------------------------------------------
@@ -237,7 +285,12 @@ def create_error_ticket(
     document_id: uuid.UUID | None = None,
     assigned_department: str | None = None,
 ) -> ErrorTicket:
-    """Rule Engine finding 1건으로 Error Ticket을 만들고 ERROR_TICKET_CREATED를 기록합니다."""
+    """Rule Engine finding 1건으로 Error Ticket을 만들고 ERROR_TICKET_CREATED를 기록합니다.
+
+    OTHER는 사람이 만드는 티켓이라 여기서 받지 않습니다 → create_other_ticket.
+    """
+    if RuleErrorCode(error_code) == RuleErrorCode.OTHER:
+        raise ValueError("OTHER 티켓은 create_other_ticket으로만 만듭니다 (Rule Engine은 OTHER를 내지 않음)")
     item = session.get(ActionItem, action_item_id)
     if item is None:
         raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
@@ -270,6 +323,55 @@ def create_error_ticket(
             "document_id": document_id,
         },
     )
+    return ticket
+
+
+OTHER_RULE_ID = "HUMAN"  # 규칙이 아니라 사람이 만든 티켓 표시 (rule_id·rule_set_version은 NOT NULL)
+
+
+def _origin(ticket: ErrorTicket, reason_key: str = "reason") -> dict:
+    """OTHER 티켓의 만든 단계·사람·사유 (contracts §4.3 기록 항목). 다른 티켓은 빈 dict.
+
+    상태 변경 기록은 'reason'이 이미 이번 변경 사유라서, 티켓을 만든 사유는 'ticket_reason'에 넣습니다.
+    """
+    if ticket.error_code != RuleErrorCode.OTHER.value:
+        return {}
+    return {"created_stage": ticket.created_stage, "created_by": ticket.created_by, reason_key: ticket.reason}
+
+
+def create_other_ticket(
+    session: Session,
+    *,
+    action_item_id: uuid.UUID,
+    stage: TicketCreatedStage | str,
+    reason: str | None,
+    actor: ActorContext,
+    document_id: uuid.UUID | None = None,
+) -> ErrorTicket:
+    """사람이 지적한 문제로 OTHER 티켓(BLOCKING)을 만들고 ERROR_TICKET_CREATED를 기록합니다 (contracts §4.3).
+
+    재검증으로 자동 해결되지 않습니다. 담당자가 고쳐 RECHECK로 옮기면, 만든 단계의 결정으로 닫힙니다
+    (REVIEWER → decide_review, ASSIGNEE → 담당자 제출 submit_evidence).
+    """
+    if not (reason and reason.strip()):
+        raise InvalidTransition("OTHER 티켓에는 사유가 필요합니다")
+    item = session.get(ActionItem, action_item_id)
+    if item is None:
+        raise NotFound(f"Action Item {action_item_id}이(가) 없습니다")
+    ticket = ErrorTicket(
+        action_item_id=action_item_id, document_id=document_id, error_code=RuleErrorCode.OTHER.value,
+        severity=Severity.BLOCKING.value, rule_id=OTHER_RULE_ID, rule_set_version=OTHER_RULE_ID, message=reason,
+        status=ETS.OPEN.value, created_stage=TicketCreatedStage(stage).value, created_by=actor.actor_id, reason=reason,
+    )  # fmt: skip
+    session.add(ticket)
+    session.flush()
+    record_event(
+        session, event_type=EventType.ERROR_TICKET_CREATED, actor=actor, entity_type="error_ticket",
+        entity_id=ticket.id, audit_session_id=item.audit_session_id,
+        payload={"action_item_id": action_item_id, "error_code": ticket.error_code, "severity": ticket.severity,
+                 "rule_id": ticket.rule_id, "rule_set_version": ticket.rule_set_version, "document_id": document_id,
+                 **_origin(ticket)},
+    )  # fmt: skip
     return ticket
 
 
@@ -309,7 +411,8 @@ def transition_error_ticket(
         entity_type="error_ticket",
         entity_id=ticket.id,
         audit_session_id=item.audit_session_id if item else None,
-        payload={"before": current, "after": target, "reason": reason, "assigned_department": ticket.assigned_department},
+        payload={"before": current, "after": target, "reason": reason, "assigned_department": ticket.assigned_department,
+                 **_origin(ticket, "ticket_reason")},  # fmt: skip
     )
     session.flush()
     return ticket

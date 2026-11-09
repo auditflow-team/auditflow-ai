@@ -1,6 +1,6 @@
 # DB 스키마 (초안)
 
-담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19` → 증빙 유형 코드 `d61b69ce8029`)
+담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19` → 증빙 유형 코드 `d61b69ce8029` → … → 감사관·화면 번호 `b72d51ea415c` → 일정 칸 `0dfd5f8b58fd` → OTHER 티켓 `3e8a1f6c2b90`)
 
 DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5-담당자-자율-영역)).
 다른 모듈과 연결되는 엔티티·필드는 [contracts.md §8](contracts.md#8-db-연동-규칙)을 따르며, 이 문서는 그 구현을 설명합니다.
@@ -11,12 +11,14 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | 테이블 | contracts §8 엔티티 | 설명 |
 |---|---|---|
 | `audit_sessions` | AuditSession | 감사 1회. `status`: `ACTIVE`·`CLOSED` (PROPOSED, 시작 방식 TBD) |
-| `audit_requests` | AuditRequest | Front Room 요청 원문 |
-| `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금). 담당자 `assignee_id`·책임자 `reviewer_id` → `people`. `status_changed_at`(지금 상태로 바뀐 시각, 상태 머신만 갱신. 마이그레이션 `7c2d5e1f3a40`, 기존 행은 `updated_at`으로 채운 근사값) |
+| `audit_requests` | AuditRequest | Front Room 요청 원문. `auditor_id` → `auditors` (요청한 감사관, contracts §3.1·#90). **지금은 NULL 허용** — 기존 테스트·데이터를 고친 뒤 NOT NULL로 바꿉니다 (마이그레이션 `b72d51ea415c`) |
+| `auditors` | Auditor (#90) | 감사 세션별 감사관 명단. `code`는 대문자 한 글자(`A`~`Z`, CHECK·길이 1), 세션 안에서 UNIQUE(`uq_auditors_session_code`). `last_seq`는 화면 번호 다음 순번(0 이상) |
+| `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금). 담당자 `assignee_id`·책임자 `reviewer_id` → `people`. `status_changed_at`(지금 상태로 바뀐 시각, 상태 머신만 갱신. 마이그레이션 `7c2d5e1f3a40`, 기존 행은 `updated_at`으로 채운 근사값). `display_no`(화면 번호 `A-01`, 형식 CHECK `^[A-Z]-[0-9]{2,}$`, 세션 안 UNIQUE, NULL 허용) — 아래 화면 번호 참고 |
 | `department_assignments` | DepartmentAssignment | Action Item × 부서. 적용 규칙 `rule_id` 기록 |
 | `documents` | Document | 문서 **버전** 1건 = 1행. `id`가 DocRef의 `document_id`. `evidence_type_code`(NULL 허용)는 마스터 데이터의 증빙 유형 코드 |
 | `evidence_selections` | EvidenceSelection | 선택 당시 `document_version`·`document_sha256`을 복사해 보관. `status`: `SELECTED`·`EXCLUDED`·`SUBMITTED` (PROPOSED) |
-| `error_tickets` | ErrorTicket | 오류 코드·심각도·상태는 contracts §4.2·§4.3 값만 허용 |
+| `error_tickets` | ErrorTicket | 오류 코드·심각도·상태는 contracts §4.2·§4.3 값만 허용. 사람이 만드는 `OTHER` 티켓용 `created_stage`(`ASSIGNEE`·`REVIEWER`)·`created_by`·`reason` — 아래 OTHER 티켓 참고 |
+| `schedule_slots` | ScheduleSlot (contracts §3.4, #90) | 감사관별 일정 칸. `kind`: `ACTION_ITEM`(리뷰 칸, `action_item_id` 필수)·`FIXED`·`BREAK`(Action Item 없음). `status`: `CONFIRMED`·`CANCELLED`(취소 사유 필수). 아래 일정 칸 참고 |
 | `release_approvals` | ReleaseApproval | DocRef 단위 공개 승인. `ACTIVE`·`REVOKED` |
 | `audit_events` | AuditEvent | contracts §6.2 공통 필드. append-only |
 | `people` | Person | 인원 등록표. PK `person_id`(= `actor_id`). `roles`는 contracts §1 역할 값 배열(최소 1개, CHECK). `reviewer_id`·`backup_id` → `people`, 책임자 본인 불가(CHECK). 삭제 없이 `active`로 비활성화. `row_version` 낙관적 잠금 |
@@ -31,6 +33,23 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 - **임베딩 차원 1024**는 BAAI/bge-m3 dense 출력 차원입니다. 최윤지가 공식 모델 카드로 확인했습니다(2026-11-05). 실제 모델을 실행할 때의 차원 검증은 검색 코드에서 추가할 예정입니다. 바꾸려면 새 마이그레이션이 필요합니다.
 - alembic은 `vector` 타입을 알아보지 못합니다. 그래서 `alembic check`(테스트 `test_models_match_migration`)는 차원이 달라져도 감지하지 못하고 경고(`Did not recognize type 'vector'`)만 냅니다. 이 부분은 `tests/backend/db/test_search_tables.py`가 실제 컬럼 타입을 직접 확인합니다.
 - 벡터 검색 인덱스(HNSW 등)는 아직 만들지 않았습니다. 시연 데이터 규모에서는 전체 비교로 충분하다고 봅니다. 필요하면 최윤지 요청으로 추가합니다.
+
+**화면 번호 `display_no`** (마이그레이션 `b72d51ea415c`, contracts §3.1)
+- `app.db.display_no.next_display_no(session, auditor_id)`가 감사관 행을 `SELECT ... FOR UPDATE`로 잠그고 `last_seq`를 1 올려 `A-01`처럼 돌려줍니다. 동시에 번호를 받아도 겹치지 않고, 두 번째 요청은 첫 트랜잭션이 끝날 때까지 기다립니다.
+- 지운 Action Item의 번호는 다시 쓰지 않습니다. 100번째부터는 `A-100`입니다.
+- Action Item을 만들 때 이 함수로 번호를 받는 것은 Action Item 생성 담당(유수환)이 연결합니다.
+
+**일정 칸 `schedule_slots`** (마이그레이션 `0dfd5f8b58fd`, contracts §3.4)
+- **같은 감사관의 확정 칸끼리 시간이 겹치면 DB가 거부합니다**: 배제 제약 `ex_schedule_slots_auditor_no_overlap` — `EXCLUDE USING gist (auditor_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE status = 'CONFIRMED'`. 끝난 시각에 바로 시작하는 칸은 겹침이 아닙니다. 취소 칸은 검사하지 않습니다. 이 제약에 PostgreSQL 확장 `btree_gist`가 필요하며 마이그레이션이 만듭니다(되돌릴 때 확장은 남김).
+- API 검사를 동시에 통과한 두 요청도 DB가 하나만 받습니다(테스트로 확인). 일정 API(유수환)는 이 위반을 409 `SCHEDULE_CONFLICT`로 바꿔 응답합니다.
+- Action Item 1건당 확정 칸은 1개(부분 UNIQUE `uq_schedule_slots_one_confirmed_per_item`). 시간을 바꾸려면 취소(사유 필수) 후 새 칸을 만듭니다.
+- `ends_at > starts_at`, 리뷰 칸만 `action_item_id`를 가짐(CHECK).
+
+**OTHER 티켓** (마이그레이션 `3e8a1f6c2b90`, contracts §4.3)
+- `error_code = 'OTHER'`인 행만 `created_stage`를 가지며(`ck_error_tickets_created_stage_only_for_other`), OTHER면 `created_by`·`reason`(빈 문자열 불가)이 필수이고 심각도는 `BLOCKING`입니다(`ck_error_tickets_other_needs_origin`).
+- `created_stage`는 `ASSIGNEE`·`REVIEWER`만 허용합니다(2026-11-09 유수환 합의로 QA 단계 없음).
+- OTHER 티켓의 `rule_id`·`rule_set_version`은 `HUMAN`입니다(규칙이 아니라 사람이 만든 티켓 표시).
+- 마이그레이션을 되돌리면 OTHER 티켓 행을 지웁니다(개발 DB용). 만든 기록은 Audit Trail에 남습니다.
 
 ## 2. 설계 규칙
 

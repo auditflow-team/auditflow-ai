@@ -42,6 +42,21 @@ class FrontRoomResult(StrEnum):
     FAIL = "FAIL"
 
 
+class ScheduleSlotKind(StrEnum):
+    """contracts §3.4 일정 칸 종류 (#90 합의)"""
+
+    ACTION_ITEM = "ACTION_ITEM"  # Action Item 리뷰
+    FIXED = "FIXED"  # 감사관 고정 일정 (투어·인터뷰)
+    BREAK = "BREAK"
+
+
+class ScheduleSlotStatus(StrEnum):
+    """contracts §3.4 — 확정 후 변경은 취소(사유) 후 새로 배치"""
+
+    CONFIRMED = "CONFIRMED"
+    CANCELLED = "CANCELLED"
+
+
 class ActionItemSource(StrEnum):
     """contracts §3.1"""
 
@@ -58,6 +73,14 @@ class RuleErrorCode(StrEnum):
     UNAPPROVED = "UNAPPROVED"
     RESTRICTED = "RESTRICTED"
     POTENTIAL_GAP = "POTENTIAL_GAP"
+    OTHER = "OTHER"  # 사람이 만드는 티켓 (contracts §4.3). Rule Engine은 내지 않음
+
+
+class TicketCreatedStage(StrEnum):
+    """OTHER 티켓을 만든 단계 (contracts §4.3). 2026-11-09 유수환 합의로 ASSIGNEE·REVIEWER 두 단계"""
+
+    ASSIGNEE = "ASSIGNEE"  # 담당자 단계 (제출 전)
+    REVIEWER = "REVIEWER"  # 책임자 검토 단계 (QA_REVIEW)
 
 
 class Severity(StrEnum):

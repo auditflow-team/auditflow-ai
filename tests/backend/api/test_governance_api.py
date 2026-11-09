@@ -196,7 +196,13 @@ def test_qa_reject_needs_reason_and_returns_to_collecting(api, migrated_db):
     assert (r.status_code, r.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")  # 사유 없음
     r = client.post(url(f"/action-items/{item}/qa-decision"), json={"decision": "REJECT", "reason": "원자료 보완"}, headers=REVIEWER)
     assert r.status_code == 200 and r.json()["status"] == "COLLECTING"
-
+    # 반려 사유가 같은 요청에서 OTHER 티켓으로 남음 (contracts §4.3)
+    tickets = client.get(url("/error-tickets"), params={"action_item_id": str(item)}).json()["items"]
+    [t] = [x for x in tickets if x["error_code"] == "OTHER"]
+    assert all(x["created_stage"] is None for x in tickets if x["error_code"] != "OTHER")
+    assert {k: t[k] for k in ("error_code", "severity", "status", "created_stage", "created_by", "reason")} == {
+        "error_code": "OTHER", "severity": "BLOCKING", "status": "OPEN", "created_stage": "REVIEWER",
+        "created_by": REVIEWER["X-Actor-Id"], "reason": "원자료 보완"}  # fmt: skip
 
 
 def test_only_the_items_reviewer_decides_and_only_qa_approves_release(api, migrated_db):

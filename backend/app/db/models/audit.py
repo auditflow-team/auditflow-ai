@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,6 +40,8 @@ class AuditRequest(Base):
         UUID(as_uuid=True), ForeignKey("audit_sessions.id"), nullable=False, index=True
     )
     raw_text: Mapped[str] = mapped_column(Text, nullable=False)  # 감사관 요청 원문
+    # 요청한 감사관 (contracts §3.1). 지금은 NULL 허용 → API(유수환)가 필수 검사 → 기존 테스트 정리 후 NOT NULL (신예림)
+    auditor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("auditors.auditor_id"), index=True)
     received_by: Mapped[str | None] = mapped_column(String(64))
     received_at: Mapped[datetime] = created_at()
 
@@ -60,6 +62,9 @@ class ActionItem(Base):
             "status IN ('DRAFT', 'CONFIRMED') OR (assignee_id IS NOT NULL AND reviewer_id IS NOT NULL)",
             name="assignee_required_after_confirm",
         ),
+        # 화면 번호 A-01 (contracts §3.1): 세션 안에서 유일, 형식 '대문자-두 자리 이상 숫자'
+        UniqueConstraint("audit_session_id", "display_no", name="uq_action_items_session_display_no"),
+        CheckConstraint("display_no IS NULL OR display_no ~ '^[A-Z]-[0-9]{2,}$'", name="display_no_format"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -86,6 +91,8 @@ class ActionItem(Base):
     # 담당자·책임자 (contracts §3.1). 배정할 때 등록표 값을 그대로 저장 → 등록표가 바뀌어도 자동으로 바뀌지 않음
     assignee_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("people.person_id"), index=True)
     reviewer_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("people.person_id"), index=True)
+    # 서버가 만들 때 붙이는 번호 (app.db.display_no.next_display_no). 만든 뒤 바뀌지 않음. 기존 행은 NULL
+    display_no: Mapped[str | None] = mapped_column(String(16))
     # 낙관적 잠금: 동시에 두 사람이 고치면 나중 저장이 실패합니다 (StaleDataError)
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     # 지금 상태로 바뀐 시각 (contracts §3.1). 만들 때는 생성 시각, 이후에는 상태 머신만 갱신
@@ -107,3 +114,24 @@ class DepartmentAssignment(Base):
     department_code: Mapped[str] = mapped_column(String(32), primary_key=True)
     rule_id: Mapped[str | None] = mapped_column(String(64))  # 적용한 매핑 규칙 (QA fallback 포함)
     assigned_at: Mapped[datetime] = created_at()
+
+
+class Auditor(Base):
+    """감사관 명단 (contracts §3.1, #90 합의). 세션마다 등록하는 외부인이며 시스템 사용자(people)가 아닙니다."""
+
+    __tablename__ = "auditors"
+    __table_args__ = (
+        UniqueConstraint("audit_session_id", "code", name="uq_auditors_session_code"),  # code는 세션 안에서만 고유
+        CheckConstraint("code ~ '^[A-Z]$'", name="code_format"),
+        CheckConstraint("last_seq >= 0", name="last_seq_non_negative"),
+    )
+
+    auditor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)  # 전체에서 고유
+    audit_session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("audit_sessions.id"), nullable=False, index=True
+    )
+    code: Mapped[str] = mapped_column(String(1), nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)  # 가상 인물
+    # 이 감사관에게 마지막으로 준 Action Item 순번. 번호를 다시 쓰지 않으려고 저장 (지워진 Action Item 번호도 건너뜀)
+    last_seq: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    created_at: Mapped[datetime] = created_at()

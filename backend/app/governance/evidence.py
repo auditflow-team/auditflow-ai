@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
+from app.db.enums import RuleErrorCode, TicketCreatedStage
 from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.master_data import MATRIX_VERSION, required_codes_for
@@ -326,6 +327,13 @@ def submit_evidence(
     for key, ticket in open_by_key.items():
         if ticket.status != ETS.RECHECK.value:
             continue
+        if ticket.error_code == RuleErrorCode.OTHER.value:
+            # 사람이 만든 티켓은 재검증으로 닫지 않음 (contracts §4.3). 담당자 단계에서 만든 것만 이 제출로 닫고,
+            # 책임자 단계에서 만든 것은 RECHECK 그대로 두어 책임자가 결정 (decide_review)
+            if ticket.created_stage == TicketCreatedStage.ASSIGNEE.value:
+                transition_error_ticket(session, ticket.id, ETS.RESOLVED, actor=actor, reason="담당자 제출")
+                resolved.append(ticket.id)
+            continue
         if key in found_keys:
             transition_error_ticket(session, ticket.id, ETS.FIX_IN_PROGRESS, actor=actor)
             reopened.append(ticket.id)
@@ -333,7 +341,7 @@ def submit_evidence(
             transition_error_ticket(session, ticket.id, ETS.RESOLVED, actor=actor)
             resolved.append(ticket.id)
 
-    next_status = AIS.COLLECTING if open_blocking_tickets(session, item.id) else AIS.QA_REVIEW
+    next_status = AIS.COLLECTING if open_blocking_tickets(session, item.id, target=AIS.QA_REVIEW) else AIS.QA_REVIEW
     transition_action_item(session, item.id, next_status, actor=actor)
     return SubmissionResult(
         validation=result,
