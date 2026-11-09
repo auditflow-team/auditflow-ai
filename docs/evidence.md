@@ -74,7 +74,7 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 > 코드: `backend/app/governance/precheck.py`, 라우터 `backend/app/api/governance.py` · 테스트: `tests/backend/api/test_precheck_api.py`, `tests/backend/db/test_release_safety_e2e.py`
 > 상태: **PROPOSED** — 2026-11-06 최윤지·유수환·신예림 방향 합의. 계약 문서(contracts.md) 반영은 유수환, 최종 확인 후 확정. 사용처: 검색 패널 Top 5 카드 배지(최윤지)
 
-**최종 판정이 아닙니다.** Action Item 상태·증빙 선택·Error Ticket·공개 승인을 바꾸지 않고, Audit Trail에도 기록하지 않습니다 (MVP 합의). 최종 판정은 '제출하고 검증'에서만 하고 그때 기록합니다.
+**최종 판정이 아닙니다.** Action Item 상태·증빙 선택·Error Ticket·공개 승인을 바꾸지 않습니다. 최종 판정은 '제출하고 검증'에서만 하고 그때 `VALIDATION_RUN`으로 기록합니다. 미리 검사는 **실행했다는 사실만** `EVIDENCE_PRECHECKED` 1건(호출 1번에 1건, 판정 코드만, 본문 일부 없음)으로 남깁니다 (2026-11-09 최윤지 동의, contracts §6.1). 권한 거부·입력 오류는 기록하지 않습니다.
 
 ```
 POST /api/v1/action-items/{action_item_id}/evidence/precheck

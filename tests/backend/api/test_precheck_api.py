@@ -91,14 +91,31 @@ def test_verdict_per_document_in_request_order_and_not_final(api):
     assert body["results"][1]["findings"] == []
 
 
-def test_nothing_changes_and_nothing_is_recorded(api):
+def test_nothing_changes_and_only_the_run_is_recorded(api):
     client, _, engine = api
     item = _item(engine)
-    before = _counts(engine)
-    assert _post(client, item, [_doc(engine, approval_status="DRAFT")]).status_code == 200
-    assert _counts(engine) == before  # 기록·티켓·증빙 선택 그대로
+    MISSING_BODY.clear()
+    draft = _doc(engine, approval_status="DRAFT")
+    MISSING_BODY.add(draft["document_id"])  # 본문 일부가 결과 메시지에 들어가는 경우
+    events, tickets, selections = _counts(engine)
+    assert _post(client, item, [draft]).status_code == 200
+    assert _counts(engine) == (events + 1, tickets, selections)  # 티켓·증빙 선택 그대로, 기록은 실행 1건만
     with Session(engine) as s:
         assert (s.get(ActionItem, item).status, s.get(ActionItem, item).row_version) == ("COLLECTING", 1)
+        ev = s.scalars(select(AuditEvent).where(AuditEvent.event_type == "EVIDENCE_PRECHECKED")).one()
+    assert (ev.actor_id, ev.entity_type, ev.entity_id) == ("val-1", "action_item", str(item))
+    assert ev.payload["final"] is False and ev.payload["context_check_status"] == "RUN"
+    assert ev.payload["documents"] == [{"document": draft, "verdict": "BLOCKING", "error_codes": ["DOC_MISSING", "UNAPPROVED"]}]
+    assert "누락 1건" not in str(ev.payload)  # 본문 일부(finding 메시지)는 기록하지 않음
+
+
+def test_denied_precheck_records_no_run(api):
+    client, _, engine = api
+    item = _item(engine)
+    restricted = _doc(engine, disclosure_class="RESTRICTED")
+    assert _post(client, item, [restricted], headers=LIMITED).status_code == 403
+    with Session(engine) as s:
+        assert s.scalar(select(func.count()).select_from(AuditEvent).where(AuditEvent.event_type == "EVIDENCE_PRECHECKED")) == 0
 
 
 def test_required_evidence_is_not_checked_but_body_and_version_are(api):
