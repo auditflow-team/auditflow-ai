@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor, Person
 from app.main import API_PREFIX, create_app
 from scripts.seed_people import seed_people
+from support_people import test_auditor
 
 SCRIBE = {"X-Actor-Id": "scribe-1", "X-Actor-Role": "SCRIBE", "X-Actor-Department": "QA"}
 SCOPE = {"product_code": "P-01", "lot_code": "L-2507", "change_number": "CHG-2507"}
@@ -23,7 +24,8 @@ def api(migrated_db):
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation Report")  # 감사관 없는 예전 요청
+        # 감사 요청은 감사관 필수 (auditor_id NOT NULL, 신예림 8a3f2c6d1e57) → 테스트 감사관 Z의 요청
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="CHG-2507 Validation Report")
         auditor = Auditor(audit_session_id=sess.id, code="A", name="감사관 A")
         s.add_all([req, auditor])
         s.flush()
@@ -177,7 +179,7 @@ def test_manual_create(api):
     assert (item["status"], item["source"], item["audit_session_id"]) == ("DRAFT", "MANUAL", str(ids["session"]))
     [created] = _events(engine, "ACTION_ITEM_EDITED")
     assert created["change"] == "CREATED_MANUALLY"
-    assert item["display_no"] is None  # 감사관 없는 예전 요청은 번호 없음
+    assert item["display_no"] == "Z-01"  # 그 요청 감사관(Z)의 다음 번호 (NOT NULL 이후 감사관 없는 요청은 없음)
     missing = client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": str(uuid.uuid4())}, headers=SCRIBE)
     assert missing.status_code == 404
 

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession
+from support_people import test_auditor
 
 EXPECTED_TABLES = {
     "audit_sessions",
@@ -48,7 +49,7 @@ def _new_session_with_item(engine) -> tuple[uuid.UUID, uuid.UUID]:
         sess = AuditSession(code="AUD-TEST", title="테스트 감사", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 Validation 자료 주세요")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="CHG-2507 Validation 자료 주세요")
         s.add(req)
         s.flush()
         item = ActionItem(

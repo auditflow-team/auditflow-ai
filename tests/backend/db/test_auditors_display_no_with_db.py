@@ -4,11 +4,14 @@ import threading
 import uuid
 
 import pytest
+from alembic import command
+from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.display_no import UnknownAuditor, format_display_no, next_display_no
 from app.db.models import ActionItem, AuditRequest, AuditSession, Auditor
+from support_people import test_auditor
 
 
 def _session(engine) -> uuid.UUID:
@@ -109,7 +112,7 @@ def test_code_unique_within_session_only(migrated_db):
 
 def _item(engine, sid, display_no):
     with Session(engine) as s, s.begin():
-        req = AuditRequest(audit_session_id=sid, raw_text="요청")  # auditor_id는 아직 NULL 허용
+        req = AuditRequest(audit_session_id=sid, auditor_id=test_auditor(s, sid), raw_text="요청")
         s.add(req)
         s.flush()
         s.add(ActionItem(audit_session_id=sid, audit_request_id=req.id, title="t", source="LLM", display_no=display_no))
@@ -133,3 +136,25 @@ def test_audit_request_auditor_must_exist(migrated_db):
     with Session(migrated_db) as s, s.begin(), pytest.raises(IntegrityError, match="fk_audit_requests_auditor_id"):
         s.add(AuditRequest(audit_session_id=sid, raw_text="요청", auditor_id=uuid.uuid4()))
         s.flush()
+
+
+def test_audit_request_needs_auditor(migrated_db):
+    # contracts §3.1 순서 ③: 감사 요청은 요청한 감사관 필수 (마이그레이션 8a3f2c6d1e57)
+    sid = _session(migrated_db)
+    with Session(migrated_db) as s, s.begin(), pytest.raises(IntegrityError, match="auditor_id"):
+        s.add(AuditRequest(audit_session_id=sid, raw_text="감사관 없는 요청"))
+        s.flush()
+
+
+def test_not_null_migration_stops_when_rows_lack_auditor(migrated_db, alembic_config):
+    # 감사관이 빈 행이 있으면 추측해 채우지 않고 멈춤 (fail-closed)
+    command.downgrade(alembic_config, "5c1d9e7a2f34")
+    sid = _session(migrated_db)
+    with migrated_db.begin() as conn:
+        conn.execute(text("INSERT INTO audit_requests (id, audit_session_id, raw_text) VALUES (:id, :sid, '예전 요청')"),
+                     {"id": uuid.uuid4(), "sid": sid})  # fmt: skip
+    with pytest.raises(RuntimeError, match="감사관"):
+        command.upgrade(alembic_config, "head")
+    with migrated_db.begin() as conn:
+        conn.execute(text("DELETE FROM audit_requests WHERE auditor_id IS NULL"))
+    command.upgrade(alembic_config, "head")

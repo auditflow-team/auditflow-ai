@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from support_people import TEST_REVIEWER, test_assignment
+from support_people import TEST_REVIEWER, test_assignment, test_auditor
 
 from app.api.page_source import get_page_source
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document
@@ -50,7 +50,7 @@ def _session(engine) -> uuid.UUID:
 
 def _item(engine, sid, status="ASSIGNED", display_no=None) -> uuid.UUID:
     with Session(engine) as s, s.begin():
-        req = AuditRequest(audit_session_id=sid, raw_text="요청")
+        req = AuditRequest(audit_session_id=sid, auditor_id=test_auditor(s, sid), raw_text="요청")
         s.add(req)
         s.flush()
         item = ActionItem(

@@ -1,6 +1,6 @@
 # DB 스키마 (초안)
 
-담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19` → 증빙 유형 코드 `d61b69ce8029` → … → 감사관·화면 번호 `b72d51ea415c` → 일정 칸 `0dfd5f8b58fd` → OTHER 티켓 `3e8a1f6c2b90` → `ticket_reason` 이름 변경 `5c1d9e7a2f34`)
+담당: 신예림 · 상태: **초안** · 기준 마이그레이션: `backend/alembic/versions/` (초기 `26b6dfa3db3a` → 범위 칸 `d78f243e13c1` → 검색 테이블 `97a03e298c19` → 증빙 유형 코드 `d61b69ce8029` → … → 감사관·화면 번호 `b72d51ea415c` → 일정 칸 `0dfd5f8b58fd` → OTHER 티켓 `3e8a1f6c2b90` → `ticket_reason` 이름 변경 `5c1d9e7a2f34` → 감사 요청 감사관 필수 `8a3f2c6d1e57`)
 
 DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5-담당자-자율-영역)).
 다른 모듈과 연결되는 엔티티·필드는 [contracts.md §8](contracts.md#8-db-연동-규칙)을 따르며, 이 문서는 그 구현을 설명합니다.
@@ -11,7 +11,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | 테이블 | contracts §8 엔티티 | 설명 |
 |---|---|---|
 | `audit_sessions` | AuditSession | 감사 1회. `status`: `ACTIVE`·`CLOSED` (PROPOSED, 시작 방식 TBD) |
-| `audit_requests` | AuditRequest | Front Room 요청 원문. `auditor_id` → `auditors` (요청한 감사관, contracts §3.1·#90). **지금은 NULL 허용** — 기존 테스트·데이터를 고친 뒤 NOT NULL로 바꿉니다 (마이그레이션 `b72d51ea415c`) |
+| `audit_requests` | AuditRequest | Front Room 요청 원문. `auditor_id` → `auditors` (요청한 감사관, contracts §3.1·#90). **NOT NULL** (추가 `b72d51ea415c` → NOT NULL `8a3f2c6d1e57`, 감사관 없는 행이 있으면 마이그레이션이 멈추고 추측해 채우지 않음). 테스트에서 DB에 직접 만들 때는 `support_people.test_auditor(session, audit_session_id)` |
 | `auditors` | Auditor (#90) | 감사 세션별 감사관 명단. `code`는 대문자 한 글자(`A`~`Z`, CHECK·길이 1), 세션 안에서 UNIQUE(`uq_auditors_session_code`). `last_seq`는 화면 번호 다음 순번(0 이상) |
 | `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금). 담당자 `assignee_id`·책임자 `reviewer_id` → `people`. `status_changed_at`(지금 상태로 바뀐 시각, 상태 머신만 갱신. 마이그레이션 `7c2d5e1f3a40`, 기존 행은 `updated_at`으로 채운 근사값). `display_no`(화면 번호 `A-01`, 형식 CHECK `^[A-Z]-[0-9]{2,}$`, 세션 안 UNIQUE, NULL 허용) — 아래 화면 번호 참고 |
 | `department_assignments` | DepartmentAssignment | Action Item × 부서. 적용 규칙 `rule_id` 기록 |

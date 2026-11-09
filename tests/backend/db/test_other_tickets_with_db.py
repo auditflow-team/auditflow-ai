@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from support_people import TEST_REVIEWER, test_assignment
+from support_people import TEST_REVIEWER, test_assignment, test_auditor
 
 from app.db.models import ActionItem, AuditRequest, AuditSession, Document, ErrorTicket
 from app.governance.audit_trail import ActorContext, list_events
@@ -46,7 +46,7 @@ def item(migrated_db):
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="요청")
         s.add(req)
         s.flush()
         it = ActionItem(

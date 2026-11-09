@@ -24,3 +24,27 @@ def test_assignment(session) -> dict:
 
 
 test_assignment.__test__ = False  # pytest가 테스트 함수로 수집하지 않게
+
+
+TEST_AUDITOR_CODE = "Z"  # 시연 시드(A·B)와 겹치지 않게
+
+
+def test_auditor(session, audit_session_id):
+    """감사 요청은 요청한 감사관이 필수입니다 (contracts §3.1, audit_requests.auditor_id NOT NULL).
+    테스트에서 AuditRequest를 DB에 직접 만들 때 그 세션의 테스트 감사관 Z를 없을 때만 만들어 id를 돌려줍니다.
+        AuditRequest(audit_session_id=sid, auditor_id=test_auditor(session, sid), raw_text=...)
+    """
+    from sqlalchemy import select
+
+    from app.db.models import Auditor
+
+    found = session.scalar(select(Auditor).where(Auditor.audit_session_id == audit_session_id,
+                                                 Auditor.code == TEST_AUDITOR_CODE))  # fmt: skip
+    if found is None:
+        found = Auditor(audit_session_id=audit_session_id, code=TEST_AUDITOR_CODE, name="테스트 감사관")
+        session.add(found)
+        session.flush()
+    return found.auditor_id
+
+
+test_auditor.__test__ = False

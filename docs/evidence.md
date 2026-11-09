@@ -44,7 +44,7 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 | 탭 | 하는 일 | API |
 |---|---|---|
 | 증빙 | 후보(검색 패널이 보낸 것) → 선택·제외(사유) → 제출하고 검증 → 결과(차단·경고, 근거 문장) | `GET·POST /action-items/{id}/evidence`, `.../exclude`, `.../submit` |
-| 오류 목록 | Error Ticket 상태 변경 (부서 배정 → 수정 중 → 재검증 요청, 무효 종결은 사유 필요) | `GET /error-tickets`, `POST /error-tickets/{id}/status` |
+| 오류 목록 | Error Ticket 상태 변경 (부서 배정 → 수정 중 → 재검증 요청, 무효 종결은 사유 필요). **👤 문제 보고**: 고른 Action Item에 사유(필수)와 관련 문서(선택, 선택한 증빙 중)를 적어 OTHER 티켓을 만듦 — 제출 전(ASSIGNED·COLLECTING)에만 버튼이 켜지고, 그 건의 담당자인지·문서 권한은 서버가 판단. 사람이 만든 티켓은 만든 단계·사람과 사유를 보여 줌 | `GET /error-tickets`, `POST /error-tickets/{id}/status`, `POST /action-items/{id}/error-tickets` |
 | QA 검토 | QA 승인·반려(사유), 문서 버전별 공개 승인·무효화 | `GET /audit-sessions/{id}/qa-review`, `POST .../qa-decision`, `POST /release-approvals`, `.../revoke` |
 
 - **증빙 후보는 Back Room context의 `candidates`를 읽습니다** (contracts §5-E, 2026-11-06 세 명 합의). 검색 패널이 "후보로 보내기"로 `addCandidate`한 것만 후보가 됩니다.

@@ -15,6 +15,7 @@ from app.governance.audit_trail import (
     list_events,
     record_event,
 )
+from support_people import test_auditor
 
 ACTOR = ActorContext("demo-user", "FRONT_ROOM", None)
 
@@ -24,7 +25,7 @@ def _seed_item(engine) -> tuple[uuid.UUID, uuid.UUID]:
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="요청")
         s.add(req)
         s.flush()
         item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="i", source="LLM")
