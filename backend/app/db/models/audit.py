@@ -3,7 +3,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -88,6 +88,8 @@ class ActionItem(Base):
     reviewer_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("people.person_id"), index=True)
     # 낙관적 잠금: 동시에 두 사람이 고치면 나중 저장이 실패합니다 (StaleDataError)
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # 지금 상태로 바뀐 시각 (contracts §3.1). 만들 때는 생성 시각, 이후에는 상태 머신만 갱신
+    status_changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 

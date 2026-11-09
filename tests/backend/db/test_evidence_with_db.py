@@ -93,9 +93,17 @@ def _tickets(engine, item_id) -> list[ErrorTicket]:
 
 
 def _event_types(engine, item_id) -> list[str]:
+    """업무 이벤트 (상태 변경 이벤트 ACTION_ITEM_STATUS_CHANGED는 _status_changes로 따로 확인)."""
     with Session(engine) as s:
         sid = s.get(ActionItem, item_id).audit_session_id
-        return [e.event_type for e in list_events(s, audit_session_id=sid, limit=500)]
+        return [e.event_type for e in list_events(s, audit_session_id=sid, limit=500)
+                if e.event_type != "ACTION_ITEM_STATUS_CHANGED"]  # fmt: skip
+
+
+def _status_changes(engine, item_id) -> list[tuple[str, str]]:
+    with Session(engine) as s:
+        return [(e.payload["before"], e.payload["after"])
+                for e in list_events(s, entity_type="action_item", entity_id=item_id, event_types=["ACTION_ITEM_STATUS_CHANGED"])]  # fmt: skip
 
 
 def _move_ticket_to_recheck(engine, ticket_id):
@@ -117,6 +125,7 @@ def test_first_selection_starts_collecting_and_keeps_snapshot(migrated_db):
         assert (sel.document_version, sel.document_sha256, sel.status) == (ref.version, ref.sha256, "SELECTED")
         assert sel.selected_by == ACTOR.actor_id
     assert _event_types(migrated_db, item_id) == ["EVIDENCE_SELECTED"]
+    assert _status_changes(migrated_db, item_id) == [("ASSIGNED", "COLLECTING")]  # 첫 선택 → 수집 시작도 상태 변경 기록
 
 
 def test_manual_attachment_is_recorded_as_attached(migrated_db):
@@ -180,6 +189,7 @@ def test_valid_submission_goes_to_qa_review(migrated_db):
     assert result.validation.passed and result.created_tickets == ()
     assert _status(migrated_db, item_id) == "QA_REVIEW"
     assert _event_types(migrated_db, item_id)[-2:] == ["EVIDENCE_SUBMITTED", "VALIDATION_RUN"]
+    assert _status_changes(migrated_db, item_id)[-2:] == [("COLLECTING", "SUBMITTED"), ("SUBMITTED", "QA_REVIEW")]
     with Session(migrated_db) as s:
         assert {sel.status for sel in s.scalars(select(EvidenceSelection))} == {"SUBMITTED"}
 

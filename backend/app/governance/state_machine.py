@@ -15,7 +15,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable, Mapping
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.enums import ActionItemStatus as AIS
@@ -170,6 +170,13 @@ def transition_action_item(
         raise InvalidTransition("'제한 없음' 확정은 DRAFT → CONFIRMED에서만 할 수 있습니다")
 
     item.status = target.value
+    item.status_changed_at = func.now()  # 같은 트랜잭션 시각 (contracts §3.1)
+    # 모든 상태 변경마다 1건 (contracts §6.1, #90). 아래 업무 이벤트(확정·QA 결정 등)는 그대로 함께 남김
+    record_event(
+        session, event_type=EventType.ACTION_ITEM_STATUS_CHANGED, actor=actor, entity_type="action_item",
+        entity_id=item.id, audit_session_id=item.audit_session_id,
+        payload={"before": current, "after": target, "reason": reason},
+    )  # fmt: skip
     event = ACTION_ITEM_EVENTS[(current, target)]
     if event is not None:
         payload = {"before": current, "after": target, "reason": reason, **scope_payload}

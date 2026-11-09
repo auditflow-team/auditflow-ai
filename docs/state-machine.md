@@ -18,6 +18,8 @@ DRAFT ─확인→ CONFIRMED ─부서 매핑→ ASSIGNED ─수집 시작→ CO
                                                         └──── 다시 열기 ─────── AUDIT_READY
 ```
 
+**모든 전이**는 `ACTION_ITEM_STATUS_CHANGED`(before·after·사유) 1건을 남기고 `status_changed_at`을 같은 트랜잭션 시각으로 바꿉니다 (contracts §3.1·§6.1, #90 합의). 아래 표의 업무 이벤트는 그와 별도로 함께 남습니다.
+
 | 전이 | 조건 | Audit 이벤트 (contracts §6.1) |
 |---|---|---|
 | DRAFT → CONFIRMED | 빈 범위 칸(제품·Lot·변경)은 `unrestricted_scope_fields`로 '제한 없음'을 명시해야 함. 값이 있는 칸은 '제한 없음'으로 보낼 수 없음 (contracts §3.1) | `ACTION_ITEM_CONFIRMED` (payload에 `scope`, `unrestricted_scope_fields`) |
