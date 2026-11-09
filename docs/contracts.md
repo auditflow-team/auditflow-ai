@@ -443,6 +443,7 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 | `text` | PDF에서 추출한 원문 그대로. 표 안의 텍스트도 포함합니다. LLM 요약·가공이나 색인용 문맥은 넣지 않습니다 |
 | 오류 | 빈 리스트로 대신하지 않고 명시적 오류를 냅니다: `ref.sha256`이 실제 파일의 SHA-256과 다를 때, 아직 파싱되지 않은 문서일 때. 오류 이름·HTTP 코드는 파서 구현에서 정합니다 (받는 쪽은 종류와 상관없이 판정을 보류) |
 | 저장 | DB `document_pages`. `document_sha256`에 파싱한 파일의 해시를 저장합니다. `document_id`는 PDF가 바뀌어도 같을 수 있으므로, 해시가 바뀌면 다시 파싱하고 이전 해시의 결과는 현재 결과로 쓰지 않습니다. 필드는 최윤지가 정의하고 마이그레이션은 신예림이 만듭니다 (§8-5) |
+| DB 읽기 · 적재 — PROPOSED (2026-11-09 최윤지·신예림 합의) | **읽기(신예림)** `app.governance.document_pages`: `load_document_pages(session, ref)`(위 `get_document_pages`와 같은 모양) · `db_page_source(session)`(page_source로 넘김). `documents`의 현재 버전·해시와 DocRef를 대조하고 원본 파일은 읽지 않음. 버전·해시 불일치·페이지 없음·중간 페이지 빠짐·파서 버전 섞임은 오류. 권한은 호출자가 확인. 증빙 제출은 이것이 기본 출처. **적재(최윤지)** PDF → `document_pages`, 문서 버전 1건의 페이지 전체를 원자적으로 저장, `documents`의 버전·해시 검증, 실패 시 전체 rollback |
 
 ### G. Front Room 문서 제시 → Release Gate — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7)
 
