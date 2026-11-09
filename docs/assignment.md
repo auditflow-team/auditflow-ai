@@ -6,7 +6,7 @@
 | 코드 | [`backend/app/action_items/assignment.py`](../backend/app/action_items/assignment.py) |
 | 테스트 | [`tests/backend/action_items/test_assignment_with_db.py`](../tests/backend/action_items/test_assignment_with_db.py) |
 | 계약 | [contracts §3.1](contracts.md) "담당자·책임자 배정", [proposal-people-registry.md](proposal-people-registry.md) |
-| 상태 | 구현. API: `POST /api/v1/action-items/{id}/confirm`가 `confirm_and_assign`을 부름, 목록·단건 조회에 `needs_reassignment` ([api.md §4](api.md#4-등록된-라우터)) |
+| 상태 | 구현. API: `POST /api/v1/action-items/{id}/confirm`가 `confirm_and_assign`을 부름, 목록·단건 조회에 `needs_reassignment` ([api.md §4](api.md#4-등록된-라우터)). 담당자 변경 `POST /api/v1/action-items/{id}/reassign` (2026-11-09, 경로 PROPOSED) |
 
 ## 흐름
 
@@ -41,9 +41,34 @@ department_assignments 1행 + action_items.assignee_id·reviewer_id 저장 → �
 - 부서 매핑과 배정은 Python 표로 정합니다. LLM을 쓰지 않습니다 (contracts §0-4).
 - 상태 전이는 상태 머신(신예림)을 거칩니다. CONFIRMED→ASSIGNED는 상태 머신이 이벤트를 남기지 않아 여기서 `DEPARTMENT_ASSIGNED`를 기록합니다.
 
+## 담당자 변경 · 비활성 인원 재배정
+
+contracts §3.1 P5, [proposal-people-registry.md §4](proposal-people-registry.md) (2026-11-06 합의) 그대로입니다. 코드: `reassign_action_item()`, 테스트: [`tests/backend/api/test_reassign_api.py`](../tests/backend/api/test_reassign_api.py).
+
+```
+요청: POST /api/v1/action-items/{id}/reassign  {new_assignee_id, reason, expected_row_version?}
+   │ 역할이 ASSIGNEE·BACK_ROOM_LEAD가 아니면 → 403 ROLE_NOT_ALLOWED (대상 조회 전에)
+   ▼
+ASSIGNEE ── 그 건의 담당자 본인이 아니면 403 NOT_ITEM_ASSIGNEE
+   │         새 담당자: 같은 부서 · 활성 · ASSIGNEE 역할 · 지금 담당자와 다름
+BACK_ROOM_LEAD ── 담당자·책임자가 모두 활성이면 409 REASSIGNMENT_NOT_NEEDED
+   │               담당자 비활성 → 새 담당자를 고름 / 책임자만 비활성 → 담당자 그대로(new_assignee_id 없음)
+   ▼
+ASSIGNED·COLLECTING만 (아니면 409 STATUS_NOT_REASSIGNABLE) · row_version 확인
+   ▼
+책임자 = 새(또는 그대로인) 담당자의 등록 책임자 (쓸 수 없으면 422 REVIEWER_UNAVAILABLE, 자동으로 다른 사람을 고르지 않음)
+   ▼
+assignee_id·reviewer_id 저장 + ASSIGNEE_CHANGED(before·after·reason·trigger) — 상태·status_changed_at은 그대로
+```
+
+- **경과 시간은 재배정해도 다시 시작하지 않습니다.** 감사 대응의 기준은 감사관이 요청한 뒤 지난 시간이라 `status_changed_at`을 그대로 둡니다 (2026-11-09 유수환 결정).
+- 다른 부서 사람으로 바꾸는 경우는 TBD (contracts §9) → MVP는 같은 부서만 (422 `DEPARTMENT_MISMATCH`).
+- 화면에서 고를 사람 목록은 인원 조회 API(`GET /api/v1/people`, 읽기 전용)로 가져옵니다. 실제로 바꿀 수 있는지는 이 API가 다시 확인합니다.
+
 ## 다음 작업
 
 | 할 일 | 담당 |
 |---|---|
 | "ASSIGNED부터 assignee_id·reviewer_id 필수" DB CHECK 제약 | 신예림 (이 함수가 값을 채우므로 이제 추가 가능) |
-| 담당자 변경 / 비활성 인원 재배정(`BACK_ROOM_LEAD`, `ASSIGNEE_CHANGED`) | 유수환 (+ 서버 권한 확인 신예림) |
+| 담당자 변경 화면 (Back Room 카드 버튼 · 변경 창 · 🔔 알림 8번) | 유수환 (다음 PR) |
+| 검토 대기(`QA_REVIEW`) 중 책임자가 비활성이 된 경우의 재지정 | TBD — 지금은 `ASSIGNED`·`COLLECTING`에서만 바꿀 수 있음 |

@@ -37,7 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DUMMY_DIR = REPO_ROOT / "backend" / "dummy_data"
 METADATA_XLSX = next(DUMMY_DIR.glob("*.xlsx"), None)
 
-OWNER = ActorContext("dept-1", "DEPARTMENT_OWNER", "QA")
+OWNER = ActorContext("val-1", "ASSIGNEE", "VALIDATION")  # 검색 허용 범위가 등록된 시연 담당자 (증빙 선택은 검색 ACL 안에서만)
 QA = ActorContext("qa-1", "QA", "QA")  # 공개 승인·무효화는 QA 역할만 (contracts §5-G)
 EXPORTER = ActorContext("front-1", "FRONT_ROOM", None)
 

@@ -159,6 +159,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 일정 배치·확정·취소 (`/api/v1/schedule-slots...`, §3.4, PROPOSED) | 유수환 (PROPOSED) | Ready & Schedule 화면, 알림(최윤지) | 유수환 |
 | 감사관 명단 조회 (`GET /api/v1/audit-sessions/{id}/auditors`, §3.1, PROPOSED) | 유수환 (PROPOSED) | Front Room, 일정 화면 | 유수환 |
 | 인원 관리·기본 담당자 표 (`/api/v1/people...`, `/api/v1/default-assignees...`, PROPOSED 경로) — [제안 문서](proposal-people-registry.md). **MVP 제외, 향후 고도화** ([ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지)) — MVP는 시드 스크립트로만 등록 | 유수환 | 관리자 도구 (고도화) | 유수환 (`ADMIN`만) + 공통 확인 함수(신예림) |
+| **인원 조회 — 읽기 전용** (`GET /api/v1/people?department_code=&role=&active=`) — PROPOSED (2026-11-09 유수환 제안, ADR-011 보완). 응답 `{person_id, name, department_code, roles, reviewer_id, active}` 목록(§2). 등록·수정은 위 관리자 API(고도화) | 유수환 | 화면의 담당자·책임자 이름 표시, 담당자 변경 창 | 유수환 (공통 확인 함수만, 역할 제한 없음) |
 | QA Head 감사 종료 (`POST /api/v1/audit-sessions/{id}/close`, 경로 PROPOSED 2026-11-09, §3.5) | 신예림 | 종료 UI(유수환) | 신예림 |
 | ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
 | Audit Trail 조회 | 신예림 | Command Center 등 | 신예림 |
@@ -200,6 +201,8 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - 확정 → 부서 매핑 → 증빙 코드의 기본 담당자와 그 담당자의 등록 책임자를 배정 → `ASSIGNED`. 기본 담당자가 비활성이면 자동으로 다른 사람을 배정하지 않고 409 `DEFAULT_ASSIGNEE_UNAVAILABLE`. 배정할 때 **값을 Action Item에 그대로 저장**하므로, 나중에 등록표가 바뀌어도 이미 배정된 Action Item은 바뀌지 않습니다.
 - `ASSIGNED` 전이 시 담당자·책임자 필수와 자기 검토 금지(`assignee_id ≠ reviewer_id`)는 **서버 검사 + DB CHECK 제약**으로 겁니다 (신예림).
 - **담당자 변경**: 현재 담당자 본인(`actor_id == assignee_id`)만, `ASSIGNED`·`COLLECTING`에서만 할 수 있습니다. 책임자는 새 담당자의 등록 책임자로 자동으로 바뀝니다. `ASSIGNEE_CHANGED`를 기록합니다 (§6.1). 다른 부서 사람으로 바꾸는 경우는 TBD (§9).
+  - **API** — PROPOSED 경로 (2026-11-09 유수환): `POST /api/v1/action-items/{id}/reassign` `{new_assignee_id, reason(필수, 500자 이하), expected_row_version?}` → §3.1 Action Item. 책임자는 요청으로 받지 않고 서버가 정합니다. 상태와 `status_changed_at`은 바꾸지 않습니다. `ASSIGNEE_CHANGED` payload: `before`·`after`(`assignee_id`·`reviewer_id`), `reason`, `trigger`(`SELF` / `INACTIVE_REASSIGN`), `status`.
+  - 오류: 역할이 `ASSIGNEE`·`BACK_ROOM_LEAD`가 아님 403 `ROLE_NOT_ALLOWED` · 그 건의 담당자가 아님 403 `NOT_ITEM_ASSIGNEE` · `ASSIGNED`·`COLLECTING` 밖 409 `STATUS_NOT_REASSIGNABLE` · Lead인데 비활성 인원 없음 409 `REASSIGNMENT_NOT_NEEDED` · `row_version` 불일치 409 `ROW_VERSION_CONFLICT` · 422 `VALIDATION_ERROR` + `details.reason`: `REASON_REQUIRED`, `NEW_ASSIGNEE_REQUIRED`, `SAME_ASSIGNEE`, `ASSIGNEE_UNAVAILABLE`(미등록·비활성·ASSIGNEE 없음), `DEPARTMENT_MISMATCH`(같은 부서만, §9 TBD), `REVIEWER_UNAVAILABLE`(새 담당자의 등록 책임자를 쓸 수 없음), `ASSIGNEE_STILL_ACTIVE`(책임자만 비활성일 때 담당자를 바꾸려 함).
 - **비활성 인원 재배정** (2026-11-06 합의, [제안 문서](proposal-people-registry.md) §4): 담당자나 책임자가 비활성이면 그 사람은 행동할 수 없고, 이때만 `BACK_ROOM_LEAD`가 재배정합니다(서버가 비활성 여부 확인). 책임자만 비활성이면 담당자는 그대로 두고 책임자를 담당자의 현재 등록 책임자로 다시 지정합니다. 모두 `ASSIGNEE_CHANGED`(사유 포함).
 - 다른 사람의 `reviewer_id`·`backup_id`이거나 기본 담당자인 사람은 비활성화할 수 없습니다 (422 `PERSON_IN_USE`, 먼저 바꾼 뒤 비활성화). 관리자 API 수정은 `row_version`이 다르면 409 `ROW_VERSION_CONFLICT`.
 - **책임자 직접 제출** — PROPOSED (2026-11-06 신예림 제안·유수환 동의): 증빙 선택·제출은 담당자와 그 건의 책임자 모두 할 수 있습니다. 책임자가 직접 제출하면 다음 책임자 확인을 본인이 하게 되므로(자기 검토), **허용하되** 그 책임자 확인의 결정 기록 payload에 `submitter_is_decider: true`와 제출자 `actor_id`를 남깁니다. 마지막 방어선은 다른 사람이 하는 QA 최종 검토입니다. 화면 배지는 두지 않습니다.
@@ -444,6 +447,7 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 | `text` | PDF에서 추출한 원문 그대로. 표 안의 텍스트도 포함합니다. LLM 요약·가공이나 색인용 문맥은 넣지 않습니다 |
 | 오류 | 빈 리스트로 대신하지 않고 명시적 오류를 냅니다: `ref.sha256`이 실제 파일의 SHA-256과 다를 때, 아직 파싱되지 않은 문서일 때. 오류 이름·HTTP 코드는 파서 구현에서 정합니다 (받는 쪽은 종류와 상관없이 판정을 보류) |
 | 저장 | DB `document_pages`. `document_sha256`에 파싱한 파일의 해시를 저장합니다. `document_id`는 PDF가 바뀌어도 같을 수 있으므로, 해시가 바뀌면 다시 파싱하고 이전 해시의 결과는 현재 결과로 쓰지 않습니다. 필드는 최윤지가 정의하고 마이그레이션은 신예림이 만듭니다 (§8-5) |
+| DB 읽기 · 적재 — PROPOSED (2026-11-09 최윤지·신예림 합의) | **읽기(신예림)** `app.governance.document_pages`: `load_document_pages(session, ref)`(위 `get_document_pages`와 같은 모양) · `db_page_source(session)`(page_source로 넘김). `documents`의 현재 버전·해시와 DocRef를 대조하고 원본 파일은 읽지 않음. 버전·해시 불일치·페이지 없음·중간 페이지 빠짐·파서 버전 섞임은 오류. 권한은 호출자가 확인. 증빙 제출은 이것이 기본 출처. **적재(최윤지)** PDF → `document_pages`, 문서 버전 1건의 페이지 전체를 원자적으로 저장, `documents`의 버전·해시 검증, 실패 시 전체 rollback |
 
 ### G. Front Room 문서 제시 → Release Gate — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7)
 
@@ -484,6 +488,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
 | 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
 | 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
+| 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — PROPOSED (2026-11-09 최윤지 동의·신예림 구현) | 신예림 |
 | Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
 | QA | `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`, `RELEASE_APPROVAL_REVOKED` | 신예림 |
 | Release Gate | `RELEASE_GATE_EVALUATED`(allowed/excluded) | 신예림 |

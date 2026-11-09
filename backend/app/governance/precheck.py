@@ -1,8 +1,10 @@
 """증빙 미리 검사 (담당: 신예림). 검색 Top 5 카드의 규칙 결과 배지용 — PROPOSED (2026-11-06 최윤지·유수환·신예림 방향 합의).
 
 **최종 판정이 아닙니다.** 아무것도 바꾸지 않습니다 (Action Item 상태·증빙 선택·Error Ticket·공개 승인 모두 그대로).
-최종 판정은 지금처럼 '제출하고 검증'(evidence.submit_evidence)에서만 하고, 그때 기록합니다.
-그래서 결과에 항상 final=False를 넣고, Audit Trail 기록도 하지 않습니다 (MVP 합의).
+최종 판정은 지금처럼 '제출하고 검증'(evidence.submit_evidence)에서만 하고, 그때 기록합니다. 결과에는 항상 final=False.
+실행했다는 사실만 EVIDENCE_PRECHECKED 1건으로 남깁니다 (호출 1번에 1건, 2026-11-09 최윤지 동의).
+  payload: action_item_id, documents[{document, verdict, error_codes}], rule_set_version, context_check_status, final=false.
+  본문 일부가 들어가는 finding 메시지는 기록하지 않습니다. 이 기록은 다음 단계를 여는 근거가 아닙니다.
 
 검사 범위: 문서 하나씩 보는 규칙만 (승인·범위·버전·해시·공개 제한·효력일 + 본문 누락 검사).
     필수 증빙이 다 모였는지(REQ)는 묶음 전체를 봐야 해서 하지 않습니다.
@@ -30,7 +32,7 @@ from app.db.enums import ActionItemStatus, Severity
 from app.db.models import ActionItem
 from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
 from app.governance.actor_check import ensure_document_access
-from app.governance.audit_trail import ActorContext
+from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.governance.context_checker import PageSource, run_context_checks
 from app.governance.evidence import _registry_for, scope_for
 from app.governance.rule_engine import RULE_SET_VERSION, DocRef, Finding, run_document_rules
@@ -107,7 +109,7 @@ def precheck_documents(
         findings += [f for f in context.findings if f.document == ref]
         findings.sort(key=lambda f: f.rule_id)
         results.append(DocumentPrecheck(ref, _verdict(findings), tuple(findings)))
-    return PrecheckResult(
+    result = PrecheckResult(
         action_item_id=item.id,
         final=False,
         rule_set_version=RULE_SET_VERSION,
@@ -115,3 +117,15 @@ def precheck_documents(
         checked_at=now or datetime.now(UTC),
         results=tuple(results),
     )
+    record_event(
+        session, event_type=EventType.EVIDENCE_PRECHECKED, actor=actor, entity_type="action_item", entity_id=item.id,
+        audit_session_id=item.audit_session_id,
+        payload={
+            "action_item_id": item.id, "final": False, "rule_set_version": RULE_SET_VERSION,
+            "context_check_status": context.status,
+            # 판정 코드만. 본문 일부가 들어가는 finding 메시지는 남기지 않음
+            "documents": [{"document": r.document, "verdict": r.verdict,
+                           "error_codes": sorted({f.error_code for f in r.findings})} for r in results],
+        },
+    )  # fmt: skip
+    return result
