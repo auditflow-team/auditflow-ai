@@ -7,6 +7,8 @@
 - **추출이 실패해도 요청 원문은 저장합니다.** Scribe가 다시 입력하지 않고 Action Item을 직접 추가할 수 있게 하기 위함입니다.
   응답의 extraction.status = "FAILED"로 알리고, 실패도 ACTION_ITEMS_EXTRACTED(status=FAILED)로 남깁니다 (PROPOSED).
 - LLM은 get_llm 의존성으로 받습니다. 테스트·CI는 가짜 LLM으로 바꿉니다 (실제 API 호출 없음, docs/ci-design.md).
+- 요청한 감사관 `auditor_id`는 필수입니다 (contracts §3.1, DB는 아직 NULL 허용 — 적용 순서 ①). 만든 Action Item마다
+  그 감사관의 화면 번호(A-01)를 서버가 붙입니다. 감사관 명단 조회 `GET /audit-sessions/{id}/auditors`도 여기 있습니다.
 """
 
 from __future__ import annotations
@@ -18,12 +20,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.action_items.extraction import PROMPT_VERSION, ExtractionError, StructuredLLM, extract_action_items
-from app.api.action_items import items_out
+from sqlalchemy import select
+
+from app.api.action_items import add_with_display_no, items_out
 from app.api.deps import TransactionalRoute, get_actor, get_db
-from app.api.errors import NOT_FOUND, ApiError
+from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import AuditSessionStatus
-from app.db.models import ActionItem, AuditRequest, AuditSession
+from app.db.models import ActionItem, AuditRequest, AuditSession, Auditor
 from app.governance.audit_trail import ActorContext, EventType, record_event
 
 router = APIRouter(route_class=TransactionalRoute, tags=["audit-requests (유수환)"])
@@ -57,7 +61,21 @@ class AuditRequestIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     audit_session_id: uuid.UUID
+    auditor_id: uuid.UUID  # 요청한 감사관 (Front Room에서 고름, contracts §3.1)
     raw_text: str = Field(min_length=1, max_length=MAX_REQUEST_TEXT)
+
+
+def _auditor_out(a: Auditor) -> dict:
+    return {"auditor_id": str(a.auditor_id), "audit_session_id": str(a.audit_session_id), "code": a.code, "name": a.name}
+
+
+@router.get("/audit-sessions/{audit_session_id}/auditors")
+def list_auditors(audit_session_id: uuid.UUID, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
+    """감사관 명단 (contracts §3 "감사관 명단 조회", PROPOSED). code 순. MVP는 시드로만 등록합니다."""
+    if db.get(AuditSession, audit_session_id) is None:
+        raise ApiError(404, NOT_FOUND, f"감사 세션 {audit_session_id}이(가) 없습니다")
+    rows = db.scalars(select(Auditor).where(Auditor.audit_session_id == audit_session_id).order_by(Auditor.code))
+    return {"items": [_auditor_out(a) for a in rows]}
 
 
 @router.post("/audit-requests", status_code=201)
@@ -74,14 +92,17 @@ def create_audit_request(
         raise ApiError(409, "INVALID_STATE_TRANSITION", "종료된 감사 세션에는 요청을 등록할 수 없습니다")
     text = body.raw_text.strip()
     if not text:
-        raise ApiError(422, "VALIDATION_ERROR", "요청 원문이 비어 있습니다")
+        raise ApiError(422, VALIDATION_ERROR, "요청 원문이 비어 있습니다")
+    auditor = db.get(Auditor, body.auditor_id)
+    if auditor is None or auditor.audit_session_id != session.id:
+        raise ApiError(422, VALIDATION_ERROR, "이 감사 세션의 감사관이 아닙니다", {"reason": "UNKNOWN_AUDITOR"})
 
-    req = AuditRequest(audit_session_id=session.id, raw_text=text, received_by=actor.actor_id)
+    req = AuditRequest(audit_session_id=session.id, auditor_id=auditor.auditor_id, raw_text=text, received_by=actor.actor_id)
     db.add(req)
     db.flush()
     record_event(
         db, event_type=EventType.AUDIT_REQUEST_CREATED, actor=actor, entity_type="audit_request", entity_id=req.id,
-        audit_session_id=session.id, payload={"raw_text": text},
+        audit_session_id=session.id, payload={"raw_text": text, "auditor_id": auditor.auditor_id, "auditor_code": auditor.code},
     )  # fmt: skip
 
     model = getattr(llm, "model", "unknown")
@@ -108,8 +129,8 @@ def create_audit_request(
         )
         for x in result.items
     ]  # fmt: skip
-    db.add_all(items)
-    db.flush()
+    for item in items:  # 추출 순서대로 A-01, A-02 …
+        add_with_display_no(db, item, auditor.auditor_id)
     record_event(
         db, event_type=EventType.ACTION_ITEMS_EXTRACTED, actor=actor, entity_type="audit_request", entity_id=req.id,
         audit_session_id=session.id,

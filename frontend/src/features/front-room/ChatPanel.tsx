@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
 import type { MockMessage } from "@/mocks";
-import { useCreateAuditRequest, useMessages, useSendMessage } from "./hooks";
+import { useAuditors, useCreateAuditRequest, useMessages, useSendMessage } from "./hooks";
 
 const AUTHORS = ["Scribe", "Host"] as const;
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -15,8 +15,13 @@ export function ChatPanel() {
   const { data: messages = [] } = useMessages();
   const send = useSendMessage();
   const register = useCreateAuditRequest();
+  const { data: auditors = [] } = useAuditors();
   const [author, setAuthor] = useState<(typeof AUTHORS)[number]>("Scribe");
+  const [picked, setPicked] = useState<string | null>(null);
   const [text, setText] = useState("");
+  // 요청한 감사관 (contracts §3.1 필수). 고르지 않았으면 명단의 첫 감사관
+  const auditorId = picked ?? auditors[0]?.auditor_id ?? null;
+  const registerAs = (m: MockMessage) => auditorId && register.mutate({ message: m, auditor_id: auditorId });
 
   async function submit(asRequest: boolean) {
     const t = text.trim();
@@ -24,7 +29,7 @@ export function ChatPanel() {
     try {
       const m = await send.mutateAsync({ author, text: t });
       setText("");
-      if (asRequest) register.mutate(m);
+      if (asRequest) registerAs(m);
     } catch {
       // 전송 실패 시 입력값 유지
     }
@@ -42,7 +47,7 @@ export function ChatPanel() {
       <CardHeader title="Front Room 대화" extra={<span className="text-xs text-muted">Scribe가 기록 · 요청은 감사 요청으로 등록</span>} />
       <ul className="flex-1 space-y-2 overflow-auto p-4">
         {messages.map((m) => (
-          <MessageRow key={m.id} m={m} pending={register.isPending && register.variables?.id === m.id} onRegister={() => register.mutate(m)} />
+          <MessageRow key={m.id} m={m} pending={register.isPending && register.variables?.message.id === m.id} onRegister={() => registerAs(m)} />
         ))}
       </ul>
       {register.error && <p className="px-4 pb-2 text-xs text-bad">{(register.error as Error).message}</p>}
@@ -52,12 +57,27 @@ export function ChatPanel() {
         </p>
       )}
       <div className="space-y-2 border-t border-line p-3">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {AUTHORS.map((a) => (
             <button key={a} onClick={() => setAuthor(a)} className={cn("rounded-md px-2.5 py-1 text-xs", author === a ? "bg-navy text-white" : "bg-canvas text-muted")}>
               {a}
             </button>
           ))}
+          <span className="ml-auto text-xs text-muted" id="request-auditor">요청 감사관</span>
+          <div role="radiogroup" aria-labelledby="request-auditor" className="flex gap-1">
+            {auditors.map((a) => (
+              <button
+                key={a.auditor_id}
+                role="radio"
+                aria-checked={auditorId === a.auditor_id}
+                title={a.name}
+                onClick={() => setPicked(a.auditor_id)}
+                className={cn("rounded-md px-2.5 py-1 text-xs", auditorId === a.auditor_id ? "bg-front text-white" : "bg-canvas text-muted")}
+              >
+                감사관 {a.code}
+              </button>
+            ))}
+          </div>
         </div>
         <textarea
           value={text}
@@ -71,7 +91,7 @@ export function ChatPanel() {
           <Button variant="outline" size="sm" disabled={!text.trim() || send.isPending} onClick={() => submit(false)}>
             <Send className="size-4" /> 전송
           </Button>
-          <Button size="sm" disabled={!text.trim() || send.isPending} onClick={() => submit(true)}>
+          <Button size="sm" disabled={!text.trim() || send.isPending || !auditorId} onClick={() => submit(true)}>
             <FilePlus2 className="size-4" /> 전송 + 감사 요청 등록
           </Button>
         </div>

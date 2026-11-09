@@ -15,11 +15,13 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.action_items.assignment import AssignmentError, confirm_and_assign, needs_reassignment_map
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
+from app.db.display_no import next_display_no
 from app.db.enums import ActionItemStatus as AIS
 from app.db.models import ActionItem, AuditRequest, DepartmentAssignment
 from app.governance.audit_trail import ActorContext, EventType, record_event, to_json_value
@@ -74,6 +76,34 @@ def _check_codes(codes: list[str]) -> None:
         )  # fmt: skip
 
 
+_DISPLAY_NO_UNIQUE = "uq_action_items_session_display_no"
+_DISPLAY_NO_TRIES = 3
+
+
+def add_with_display_no(db: Session, item: ActionItem, auditor_id: uuid.UUID | None) -> None:
+    """Action Item을 저장하면서 화면 번호(A-01)를 붙입니다 (contracts §3.1 "감사관 명단과 번호").
+
+    - 번호는 next_display_no(신예림)가 감사관 행을 잠그고 매깁니다. 쓴 번호는 다시 쓰지 않습니다.
+    - UNIQUE 제약에 걸리면(누가 같은 번호를 직접 넣은 경우 등) 다음 번호로 다시 시도합니다.
+    - 감사관이 없는 예전 감사 요청(auditor_id NULL)의 Action Item은 번호 없이 저장합니다.
+    """
+    if auditor_id is None:
+        db.add(item)
+        db.flush()
+        return
+    for _ in range(_DISPLAY_NO_TRIES):
+        item.display_no = next_display_no(db, auditor_id)  # 감사관 행의 순번은 savepoint 밖에서 올라감
+        try:
+            with db.begin_nested():
+                db.add(item)
+                db.flush()
+            return
+        except IntegrityError as exc:
+            if _DISPLAY_NO_UNIQUE not in str(exc.orig):
+                raise
+    raise ApiError(409, "INVALID_STATE_TRANSITION", "화면 번호를 매기지 못했습니다. 다시 시도하세요", {"reason": "DISPLAY_NO_CONFLICT"})
+
+
 def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
     """contracts §3.1 응답 모양 (감사 요청 등록 API도 같이 씀).
 
@@ -88,7 +118,7 @@ def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
     needs = needs_reassignment_map(db, items)
     return [
         to_json_value({
-            "id": i.id, "audit_session_id": i.audit_session_id, "audit_request_id": i.audit_request_id,
+            "id": i.id, "audit_session_id": i.audit_session_id, "audit_request_id": i.audit_request_id, "display_no": i.display_no,
             "title": i.title, "description": i.description, "evidence_type_codes": list(i.evidence_type_codes),
             "status": i.status, "status_changed_at": i.status_changed_at, "department_codes": sorted(depts[i.id]),
             "assignee_id": i.assignee_id, "reviewer_id": i.reviewer_id, "needs_reassignment": needs[i.id],
@@ -183,7 +213,7 @@ def confirm_action_item(
 
 @router.post("/action-items", status_code=201)
 def create_manual_action_item(body: ManualCreateIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
-    """확인 화면에서 직접 추가 (source = MANUAL, DRAFT). 감사 요청에 속해야 합니다."""
+    """확인 화면에서 직접 추가 (source = MANUAL, DRAFT). 감사 요청에 속해야 하고, 그 요청 감사관의 다음 번호를 받습니다."""
     req = db.get(AuditRequest, body.audit_request_id)
     if req is None:
         raise ApiError(404, NOT_FOUND, f"감사 요청 {body.audit_request_id}이(가) 없습니다")
@@ -194,8 +224,7 @@ def create_manual_action_item(body: ManualCreateIn, db: Session = Depends(get_db
         audit_session_id=req.audit_session_id, audit_request_id=req.id, title=body.title, description=body.description,
         evidence_type_codes=codes, status=AIS.DRAFT.value, source="MANUAL",
     )  # fmt: skip
-    db.add(item)
-    db.flush()
+    add_with_display_no(db, item, req.auditor_id)  # 같은 요청의 감사관 번호를 이어서 받음
     record_event(
         db, event_type=EventType.ACTION_ITEM_EDITED, actor=actor, entity_type="action_item", entity_id=item.id,
         audit_session_id=item.audit_session_id,
