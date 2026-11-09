@@ -5,6 +5,7 @@
 # - Isolated Compose project "auditflow-dev": its own network, volume and container names. It does not use
 #   or modify any existing container, database or volume (e.g. the RAG experiment container auditflow-rag-step1).
 # - Order: db (healthy) -> migrate (alembic upgrade head, exits 0) -> backend (uvicorn) -> frontend (Vite dev).
+#   scheduler starts independently after migrate succeeds (same backend image and app DB).
 # - The search API router is NOT registered in backend/app/main.py yet, so /api/v1/search is not served.
 # - Search runtime: the backend image carries ai/ + CPU BGE-M3 packages; the encoder runs inside the backend process
 #   (ADR-011 draft, option A, temporary). The model cache is a read-only bind mount. No separate AI container yet.
@@ -46,6 +47,23 @@ services:
       db:
         condition: service_healthy
     restart: "no"
+
+  scheduler:
+    image: auditflow-dev-backend
+    environment: *backend-env
+    command: ["python", "-m", "app.scheduler.runner", "--mode", "db", "--interval-seconds", "60"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    # No published ports, search settings or model/storage mounts. Running != a successful DB tick.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   backend:
     image: auditflow-dev-backend

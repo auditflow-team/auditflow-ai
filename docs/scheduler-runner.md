@@ -11,7 +11,17 @@
 
 Both reuse `ReminderEngine` unchanged and share one APScheduler lifecycle
 (`_IntervalReminderRunner`: one job ID, `max_instances=1`, `coalesce=True`, one worker, per-instance tick lock).
-Neither is registered in `app.main` or Docker Compose; importing does not start threads.
+FastAPI `app.main` does not start a runner; importing does not start threads.
+Docker Compose now starts a separate `scheduler` service after `migrate` succeeds. It reuses the backend image
+and shared app DB configuration, runs DB mode at 60-second intervals, and has no search settings, cache mounts or ports.
+See [infra/README.md](../infra/README.md#scheduler-자동-실행) for startup, logs and isolated verification.
+
+The container uses `restart: unless-stopped`, `init: true`, and a 30-second stop grace period. SIGTERM invokes the
+existing CLI shutdown; a blocked DB operation can exceed that grace period and be killed. `DB tick`/error/lock-skip
+logs show activity; container Running and the API health endpoint do not certify scheduler health. A caught DB
+error leaves the process running and retries on a later tick. Log rotation is 10 MB per file, at most 3 files.
+Manual CLI execution below is an alternative; normally use one runner per environment, even though the lock
+and durable event checks suppress duplicates across cooperating runners. No exactly-once guarantee is added.
 
 ```powershell
 $env:PYTHONPATH = (Resolve-Path backend).Path
@@ -127,3 +137,9 @@ Also covers CLOSED-session placement/cancellation rejection and reminder suppres
 orders of the real close API versus a tick.
 Prerequisite AUDIT_READY items and people are test fixtures; schedule placement/cancellation use the API.
 Not covered: mail/chat delivery, browser E2E, full prerequisite Action Item workflow.
+
+`infra/e2e/scheduler_compose_e2e.py --image <private-current-backend-image> --regression` checks the real Compose
+service in a random disposable project: migration ordering/automatic first tick, real interval T-30/T-10 events,
+restart and unexpected-exit recovery with persistent duplicate suppression, SIGTERM exit 0, then the existing
+Scheduler and full Backend suites with the runner stopped. It uses no existing development/RAG DB or volume.
+See the infra README for the private image build and cleanup boundaries. Browser notification E2E remains separate.
