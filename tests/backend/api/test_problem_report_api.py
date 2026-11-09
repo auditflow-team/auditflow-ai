@@ -76,12 +76,12 @@ def test_assignee_reports_problem_as_other_ticket(api):
     r = _report(client, item, document_id=doc["document_id"])
     assert r.status_code == 201, r.text
     t = r.json()
-    assert {k: t[k] for k in ("error_code", "severity", "status", "created_stage", "created_by", "reason", "document_id")} == {
+    assert {k: t[k] for k in ("error_code", "severity", "status", "created_stage", "created_by", "ticket_reason", "document_id")} == {
         "error_code": "OTHER", "severity": "BLOCKING", "status": "OPEN", "created_stage": "ASSIGNEE",
-        "created_by": "val-1", "reason": "원자료 확인 필요", "document_id": doc["document_id"]}  # fmt: skip
+        "created_by": "val-1", "ticket_reason": "원자료 확인 필요", "document_id": doc["document_id"]}  # fmt: skip
     with Session(engine) as s:
         ev = s.scalars(select(AuditEvent).where(AuditEvent.entity_id == t["id"])).one()
-    assert (ev.event_type, ev.payload["created_stage"], ev.payload["reason"]) == (
+    assert (ev.event_type, ev.payload["created_stage"], ev.payload["ticket_reason"]) == (
         "ERROR_TICKET_CREATED", "ASSIGNEE", "원자료 확인 필요")
     listed = client.get(f"{API_PREFIX}/error-tickets", params={"action_item_id": str(item)}).json()["items"]
     assert [x["id"] for x in listed] == [t["id"]]

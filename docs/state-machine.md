@@ -59,7 +59,7 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 - OTHER는 항상 `BLOCKING`이고 **재검증으로 자동 해결되지 않습니다**. `RECHECK` 전(OPEN·ASSIGNED·FIX_IN_PROGRESS)이면 제출·승인을 막습니다.
 - 책임자 승인 때는 `RECHECK`인 책임자 단계 OTHER를 먼저 닫고 나서 BLOCKING 검사를 하므로, 아직 고치지 않은 OTHER가 남아 있으면 승인이 거부됩니다.
 - `create_error_ticket()`(Rule Engine 경로)은 `OTHER`를 받지 않습니다(`ValueError`).
-- 기록: `ERROR_TICKET_CREATED` payload에 `created_stage`·`created_by`·`reason`, `ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`ticket_reason`(이 이벤트의 `reason`은 이번 상태 변경 사유라서 이름을 나눔).
+- 기록: `ERROR_TICKET_CREATED`·`ERROR_TICKET_STATUS_CHANGED` payload 모두 `created_stage`·`created_by`·`ticket_reason`. **티켓을 만든 사유는 `ticket_reason`, 상태 변경 사유는 `reason`** (2026-11-09 최윤지 합의).
 
 ## 2-2. 감사 종료 뒤 변경 금지 (contracts §3.5)
 

@@ -333,14 +333,14 @@ def create_error_ticket(
 OTHER_RULE_ID = "HUMAN"  # 규칙이 아니라 사람이 만든 티켓 표시 (rule_id·rule_set_version은 NOT NULL)
 
 
-def _origin(ticket: ErrorTicket, reason_key: str = "reason") -> dict:
+def _origin(ticket: ErrorTicket) -> dict:
     """OTHER 티켓의 만든 단계·사람·사유 (contracts §4.3 기록 항목). 다른 티켓은 빈 dict.
 
-    상태 변경 기록은 'reason'이 이미 이번 변경 사유라서, 티켓을 만든 사유는 'ticket_reason'에 넣습니다.
+    티켓을 만든 사유는 'ticket_reason', 상태 변경 사유는 'reason'으로 나눕니다 (2026-11-09 최윤지 합의).
     """
     if ticket.error_code != RuleErrorCode.OTHER.value:
         return {}
-    return {"created_stage": ticket.created_stage, "created_by": ticket.created_by, reason_key: ticket.reason}
+    return {"created_stage": ticket.created_stage, "created_by": ticket.created_by, "ticket_reason": ticket.ticket_reason}
 
 
 def create_other_ticket(
@@ -366,7 +366,7 @@ def create_other_ticket(
     ticket = ErrorTicket(
         action_item_id=action_item_id, document_id=document_id, error_code=RuleErrorCode.OTHER.value,
         severity=Severity.BLOCKING.value, rule_id=OTHER_RULE_ID, rule_set_version=OTHER_RULE_ID, message=reason,
-        status=ETS.OPEN.value, created_stage=TicketCreatedStage(stage).value, created_by=actor.actor_id, reason=reason,
+        status=ETS.OPEN.value, created_stage=TicketCreatedStage(stage).value, created_by=actor.actor_id, ticket_reason=reason,
     )  # fmt: skip
     session.add(ticket)
     session.flush()
@@ -455,7 +455,7 @@ def transition_error_ticket(
         entity_id=ticket.id,
         audit_session_id=item.audit_session_id,
         payload={"before": current, "after": target, "reason": reason, "assigned_department": ticket.assigned_department,
-                 **_origin(ticket, "ticket_reason")},  # fmt: skip
+                 **_origin(ticket)},  # fmt: skip
     )
     session.flush()
     return ticket

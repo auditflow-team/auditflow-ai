@@ -88,6 +88,17 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 
 - 한 사람은 인원 등록표(§3.1 배정 규칙)에 여러 역할을 가질 수 있고, 요청의 `role`은 그중 **지금 행동하는 1개**입니다. 서버는 모든 API 앞의 공통 확인 함수에서 미등록·비활성이거나 요청의 `role`이 그 사람의 등록 역할에 없으면 403 `ACCESS_DENIED`로 거부합니다 (fail-closed, 신예림, 2026-11-06 합의 [제안 문서](proposal-people-registry.md)).
 - **역할 값은 업무 행동 권한에만 씁니다. 문서 검색 권한은 역할 값과 따로 정의**합니다 (§5-A 권한, 최윤지 조건).
+
+**시스템 actor** — PROPOSED (2026-11-09 신예림 제안·최윤지 동의, 유수환 확인 필요)
+
+사람이 아니라 서버 작업이 Audit Trail에 기록할 때 쓰는 ActorContext입니다. 위 역할 값 목록에 넣지 않습니다.
+
+| `actor_id` | `role` | `department_code` | 쓰는 곳 |
+|---|---|---|---|
+| `system-scheduler` | `SYSTEM` | null | Scheduler(최윤지) — `NOTIFICATION_SENT`·`ESCALATION_TRIGGERED` |
+
+- 시스템 actor는 **API 요청 주체가 될 수 없습니다.** `people` 표에 등록하지 않고, 역할 값에 `SYSTEM`이 없으므로 헤더로 보내면 공통 확인에서 403(`UNKNOWN_ROLE`·`NOT_REGISTERED`)입니다 (테스트로 고정).
+- 새 시스템 actor가 필요하면 이 표에 한 줄 추가합니다.
 **역할 전환 UI와 actor 전달 방식** — 합의 (2026-11-06 유수환 제안·신예림 확인, 역할 전환 UI #78, 공통 확인 연결 #88)
 
 | 항목 | 내용 |
@@ -311,9 +322,9 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 |---|---|
 | 언제 만드나 | 검토 단계에서 반려할 때(사유 필수) 그 단계의 상태 전이와 같은 트랜잭션에서 1건 생성. 담당자 단계(`ASSIGNEE`)는 담당자가 '문제 보고'(`POST /api/v1/action-items/{id}/error-tickets`, 사유 필수)로 1건 생성 — PROPOSED (2026-11-09) |
 | `error_code` · `severity` | `OTHER` (§4.2) · `BLOCKING` |
-| 새 필드 | `created_stage`(`ASSIGNEE`/`REVIEWER`, 티켓을 만든 단계, `OTHER`면 필수. 2026-11-09 유수환 합의로 `QA` 단계 제외 — ADR-011), `created_by`(`actor_id`, 만든 사람, `OTHER`면 필수), `reason`(반려 사유 원문, `OTHER`면 필수), `document`(DocRef \| null, 특정 문서 지적이면) |
+| 새 필드 | `created_stage`(`ASSIGNEE`/`REVIEWER`, 티켓을 만든 단계, `OTHER`면 필수. 2026-11-09 유수환 합의로 `QA` 단계 제외 — ADR-011), `created_by`(`actor_id`, 만든 사람, `OTHER`면 필수), `ticket_reason`(티켓을 만든 사유 — 반려·문제 보고 원문, `OTHER`면 필수. 2026-11-09 최윤지 합의로 `reason`에서 이름 변경), `document`(DocRef \| null, 특정 문서 지적이면) |
 | 닫는 규칙 (신예림) | Rule Engine이 판정할 수 없어 **재검증으로 자동 해결되지 않습니다.** 담당자가 고쳐 `RECHECK`로 옮기면, **만든 단계보다 앞 단계에서는 진행을 막지 않고**, 만든 단계에서 승인하면 자동 `RESOLVED`, 다시 반려하면 `FIX_IN_PROGRESS` |
-| 기록 | 기존 `ERROR_TICKET_CREATED`·`ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`reason` 포함. 구현 (2026-11-09 신예림, 최윤지 확인 필요): `ERROR_TICKET_STATUS_CHANGED`의 `reason`은 원래 '이번 상태 변경 사유'라서, 티켓을 만든 사유는 `ticket_reason`에 넣음 |
+| 기록 | 기존 `ERROR_TICKET_CREATED`·`ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`ticket_reason` 포함. **티켓을 만든 사유는 `ticket_reason`, 상태 변경 사유는 `reason`**으로 나눔 (2026-11-09 최윤지 합의). API 응답(`GET /error-tickets` 항목)과 DB 칸 이름도 `ticket_reason`. 문제 보고 요청 본문은 다른 API처럼 `reason` |
 | 알림 (최윤지) | `OTHER` 티켓이 생기면 담당자에게 반려 사유와 함께 알림 |
 
 ### 4.4 AUDIT_READY ≠ APPROVED_FOR_RELEASE — 구분 CONFIRMED / 적용 단위 PROPOSED
@@ -481,9 +492,21 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, 기록자, 메모) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
 | 인원 관리 | `PERSON_REGISTERED`, `PERSON_UPDATED`, `PERSON_DEACTIVATED`(변경 전·후 값), `DEFAULT_ASSIGNEE_CHANGED`(증빙 코드, 이전·새 담당자) — 2026-11-06 합의, [제안 문서](proposal-people-registry.md). 이름 코드 등록은 신예림. 관리자 API와 함께 **고도화** (ADR-011), MVP에서는 기록되지 않음 | 유수환 (관리자 API) |
 | 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED`(미완료 목록·사유 포함, §3.5) | TBD / 신예림 |
-| 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` | 최윤지 |
+| 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` — 형식은 아래 표 (2026-11-09 신예림 제안·최윤지 동의) | 최윤지 |
 | Action Item 상태 | `ACTION_ITEM_STATUS_CHANGED`(before·after·사유) — **모든 상태 변경마다** 상태 머신이 1건. 다른 업무 이벤트(`VALIDATION_RUN` 등)는 그대로 남기고 이 이벤트를 함께 남깁니다. 이벤트가 없던 다시 열기(`AUDIT_READY → COLLECTING`)도 이것으로 기록. `status_changed_at` 갱신과 같은 곳(상태 머신)에서 함께. 합의 (2026-11-06 유수환 제안·신예림 동의) | 신예림 |
 | 일정 | `SCHEDULE_CONFIRMED`, `SCHEDULE_CANCELLED` (§3.4) — 합의 (2026-11-06 유수환 제안·신예림 동의) | 유수환 |
+
+**스케줄러 알림 기록 `NOTIFICATION_SENT`** — PROPOSED (2026-11-09 신예림 제안·최윤지 동의·구현)
+
+| 항목 | 내용 |
+|---|---|
+| actor | 시스템 actor `system-scheduler` / `SYSTEM` (§1) |
+| 대상 | `entity_type`=`schedule_slot`, `entity_id`=일정 칸 id, `audit_session_id`=감사 세션 id |
+| payload | `schedule_slot_id`, `action_item_id`, `display_no`, `reminder`(`T-30`/`T-10`), `starts_at`, `recipients`(보낼 때 다시 읽은 담당자·책임자 `actor_id` 목록 중 실제로 보낸 사람), `skipped_recipients`(비활성 등으로 보내지 않은 사람), `channel` |
+| 받는 사람 | 보낼 때 Action Item의 현재 담당자·책임자를 다시 읽습니다. **비활성 사용자는 자동 대체하지 않고 제외하며 `skipped_recipients`에 남깁니다** (이번 범위, 최윤지) |
+| 중복 확인 | 같은 (`schedule_slot_id`, `reminder`)의 `NOTIFICATION_SENT`가 있으면 다시 보내지 않습니다. 시간 변경은 '취소 후 새 칸'이라 새 칸 id로 다시 예약되므로 `starts_at`은 키에 넣지 않습니다. `CANCELLED` 칸은 보내지 않습니다 |
+| 동시 실행 | Scheduler가 PostgreSQL Advisory Lock으로 한 번에 하나만 실행합니다. Audit Trail에는 UNIQUE 제약이 없으므로 **DB가 보장하는 정확히 1회(exactly-once)는 아닙니다.** 보낸 뒤 기록 저장이 실패하면 다음 실행에서 다시 보낼 수 있습니다(최소 1회) |
+| `ESCALATION_TRIGGERED` | 같은 actor·대상 형식. payload 세부는 최윤지 자율 |
 
 ### 6.2 이벤트 공통 필드 — PROPOSED
 
@@ -543,7 +566,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | DepartmentAssignment | `action_item_id`, `department_code` (Action Item당 1행, §3.1) |
 | Document | DocRef 3필드, `title`, 접근 등급 (값 형식 TBD) |
 | EvidenceSelection | `action_item_id`, `document`(DocRef), 선택 상태 |
-| ErrorTicket | `id`, `action_item_id`, `error_code`, `status` (PROPOSED 추가: `created_stage`, `created_by`, `reason` — `OTHER`면 필수, §4.3) |
+| ErrorTicket | `id`, `action_item_id`, `error_code`, `status` (PROPOSED 추가: `created_stage`, `created_by`, `ticket_reason` — `OTHER`면 필수, §4.3) |
 | ReleaseApproval | `document`(DocRef), `status`(`ACTIVE`/`REVOKED`) |
 | Person | `person_id`, `name`, `department_code`, `roles`, `reviewer_id`, `backup_id`, `active`, `row_version` (§3.1) |
 | DefaultAssignee | `evidence_type_code`, `person_id` (§3.1) |
