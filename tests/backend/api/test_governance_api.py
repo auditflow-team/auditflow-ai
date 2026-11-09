@@ -227,3 +227,23 @@ def test_only_the_items_reviewer_decides_and_only_qa_approves_release(api, migra
     r = client.post(revoke, json={"reason": "재검토"}, headers=REVIEWER)
     assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "ROLE_NOT_ALLOWED"}
     assert client.post(revoke, json={"reason": "재검토"}, headers=QA).status_code == 200
+
+
+def test_selecting_evidence_outside_search_acl_is_403_without_details(api, migrated_db):
+    # 증빙 선택도 미리 검사·PDF 열람과 같은 검색 ACL (범위 밖·없는 문서 구분 없이 같은 403)
+    client, _ = api
+    _, item = _setup(migrated_db)
+    with Session(migrated_db) as s, s.begin():
+        s.get(ActionItem, item).assignee_id = "demo-limited"
+    limited = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}
+    restricted = _doc(migrated_db)
+    with Session(migrated_db) as s, s.begin():
+        s.get(Document, uuid.UUID(restricted["document_id"])).disclosure_class = "RESTRICTED"
+    unknown = {"document_id": str(uuid.uuid4()), "version": "v1.0", "sha256": "a" * 64}
+    for doc in (restricted, unknown):
+        r = client.post(url(f"/action-items/{item}/evidence"), json={"document": doc}, headers=limited)
+        assert r.status_code == 403, r.text
+        assert r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+    r = client.post(url(f"/action-items/{uuid.uuid4()}/evidence"), json={"document": unknown},
+                    headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})  # fmt: skip
+    assert r.status_code == 403  # ADMIN은 Action Item 조회 전에 막힘
