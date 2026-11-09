@@ -10,6 +10,9 @@ import { ApiError } from "@/shared/api/client";
 import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
 import { MOCK_ACTION_ITEMS, MOCK_AUDITORS, MOCK_MESSAGES, MOCK_REQUEST_ID, MOCK_SESSION, USE_MOCK, mockDelay, type MockMessage } from "./index";
 import { MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, departmentLabel, departmentsOf, evidenceLabel } from "./masterData.mock";
+import { getCurrentActor } from "@/app/actor";
+import { MOCK_ASSIGNMENT_PEOPLE } from "@/features/action-items/mock";
+import { recordMockAssigneeChanged } from "@/features/notifications/mock";
 
 const db = {
   // 대화 메시지는 저장 API가 아직 없어(담당·경로 미정) 실제 API 모드에서도 이 브라우저 메모리를 씁니다.
@@ -120,6 +123,82 @@ export const mockServer = {
   },
 
   listActionItems: () => mockDelay([...db.actionItems]),
+
+  listPeople: () => mockDelay([...MOCK_ASSIGNMENT_PEOPLE]),
+
+  /** POST /action-items/{id}/reassign — [MOCK] API 권한·상태 조건을 간단히 재현 */
+  reassignActionItem(input: { id: string; new_assignee_id: string | null; reason: string; expected_row_version?: number }) {
+    const actor = getCurrentActor();
+    const item = db.actionItems.find((candidate) => candidate.id === input.id);
+    if (!item) throw notFound();
+    if (actor.role !== "ASSIGNEE" && actor.role !== "BACK_ROOM_LEAD") {
+      throw new ApiError(403, "ROLE_NOT_ALLOWED", "담당자 또는 Back Room Lead만 담당자를 변경할 수 있습니다", null);
+    }
+    if (actor.role === "ASSIGNEE" && actor.actor_id !== item.assignee_id) {
+      throw new ApiError(403, "NOT_ITEM_ASSIGNEE", "이 Action Item의 현재 담당자만 변경할 수 있습니다", null);
+    }
+    if (item.status !== "ASSIGNED" && item.status !== "COLLECTING") {
+      throw new ApiError(409, "STATUS_NOT_REASSIGNABLE", "ASSIGNED·COLLECTING 상태에서만 담당자를 변경할 수 있습니다", null);
+    }
+    if (input.expected_row_version !== undefined && input.expected_row_version !== item.row_version) {
+      throw new ApiError(409, "ROW_VERSION_CONFLICT", "최신 정보를 불러온 뒤 다시 시도해 주세요", null);
+    }
+    const reason = input.reason.trim();
+    if (!reason || reason.length > 500) throw new ApiError(422, "VALIDATION_ERROR", "변경 사유는 필수이며 500자 이하여야 합니다", null);
+
+    const currentAssignee = MOCK_ASSIGNMENT_PEOPLE.find((person) => person.person_id === item.assignee_id);
+    const currentReviewer = MOCK_ASSIGNMENT_PEOPLE.find((person) => person.person_id === item.reviewer_id);
+    let nextAssigneeId = input.new_assignee_id;
+
+    if (actor.role === "BACK_ROOM_LEAD") {
+      const assigneeInactive = !currentAssignee?.active;
+      const reviewerInactive = !currentReviewer?.active;
+      if (!assigneeInactive && !reviewerInactive) {
+        throw new ApiError(409, "REASSIGNMENT_NOT_NEEDED", "담당자와 책임자가 활성 상태입니다", null);
+      }
+      if (!assigneeInactive) {
+        if (nextAssigneeId && nextAssigneeId !== item.assignee_id) {
+          throw new ApiError(422, "VALIDATION_ERROR", "담당자는 유지하고 책임자만 다시 지정할 수 있습니다", null);
+        }
+        nextAssigneeId = item.assignee_id ?? null;
+      }
+    } else if (!nextAssigneeId) {
+      throw new ApiError(422, "VALIDATION_ERROR", "새 담당자를 선택해 주세요", null);
+    }
+
+    const nextAssignee = MOCK_ASSIGNMENT_PEOPLE.find((person) => person.person_id === nextAssigneeId);
+    if (!nextAssignee || !nextAssignee.active || !nextAssignee.roles.includes("ASSIGNEE")) {
+      throw new ApiError(422, "VALIDATION_ERROR", "활성 ASSIGNEE 인원을 선택해 주세요", null);
+    }
+    const reviewerOnlyRepair = actor.role === "BACK_ROOM_LEAD" && currentAssignee?.active === true && !currentReviewer?.active;
+    if (nextAssignee.person_id === item.assignee_id && !reviewerOnlyRepair) {
+      throw new ApiError(422, "VALIDATION_ERROR", "현재 담당자와 다른 인원을 선택해 주세요", null);
+    }
+    if (nextAssignee.department_code !== item.department_codes[0]) {
+      throw new ApiError(422, "VALIDATION_ERROR", "같은 부서 담당자만 선택할 수 있습니다", null);
+    }
+    const reviewer = MOCK_ASSIGNMENT_PEOPLE.find((person) => person.person_id === nextAssignee.reviewer_id);
+    if (!reviewer?.active || !reviewer.roles.includes("REVIEWER")) {
+      throw new ApiError(422, "REVIEWER_UNAVAILABLE", "새 담당자의 등록 책임자를 지정할 수 없습니다", null);
+    }
+
+    const before = { assignee_id: item.assignee_id ?? null, reviewer_id: item.reviewer_id ?? null };
+    item.assignee_id = nextAssignee.person_id;
+    item.reviewer_id = reviewer.person_id;
+    item.needs_reassignment = false;
+    item.row_version = (item.row_version ?? 0) + 1;
+    recordMockAssigneeChanged({
+      action_item_id: item.id,
+      audit_session_id: item.audit_session_id,
+      actor,
+      before,
+      after: { assignee_id: item.assignee_id, reviewer_id: item.reviewer_id },
+      reason,
+      trigger: actor.role === "ASSIGNEE" ? "SELF" : "INACTIVE_REASSIGN",
+      status: item.status,
+    });
+    return mockDelay(item, 400);
+  },
 
   addManualActionItem(audit_request_id: string) {
     const item: ActionItem = {

@@ -39,7 +39,7 @@ interface Ctx {
 }
 
 interface Rule {
-  /** 알림 번호 (2026-11-06 알림 목록 1~7) */
+  /** 알림 번호 (2026-11-06 알림 목록; #8 담당자 변경) */
   no: number;
   event_type: string;
   /** 이 사람이 받는지 */
@@ -106,6 +106,18 @@ export const NOTIFICATION_RULES: readonly Rule[] = [
       const m = c.event.payload.offset_minutes;
       return typeof m === "number" ? `${label(c)} Front Room 시작 ${m}분 전입니다` : `${label(c)} 일정 알림`;
     },
+  },
+  {
+    no: 8,
+    event_type: "ASSIGNEE_CHANGED",
+    to: (c) => {
+      const after = c.event.payload.after;
+      const assigneeId = after && typeof after === "object" ? str((after as Record<string, unknown>).assignee_id) : null;
+      return c.me.role === "BACK_ROOM_LEAD" || isAssignee(c, assigneeId);
+    },
+    // 재배정을 수행한 Lead에게도 Audit Trail 기반 알림창에서 확인할 수 있도록 표시
+    skipSelf: () => false,
+    title: (c) => `${label(c)} 담당자가 변경됐습니다 — 변경 내용을 확인해 주세요`,
   },
 ];
 

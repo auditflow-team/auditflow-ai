@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BackRoomFrame } from "@/features/back-room-frame/BackRoomFrame";
 import { ActionItemCard } from "@/features/action-items/ActionItemCard";
-import { useActionItems } from "@/features/action-items/hooks";
+import { useActionItems, usePeople } from "@/features/action-items/hooks";
 import { EvidencePanel } from "@/features/evidence/EvidencePanel";
 import { PrecheckedSearchPanel } from "@/features/search/PrecheckedSearchPanel";
 import { MOCK_SESSION } from "@/mocks";
@@ -11,6 +11,7 @@ import { useCurrentActorOption } from "@/app/actor";
 
 export function BackRoomPage() {
   const { data: items = [] } = useActionItems(MOCK_SESSION.audit_session_id);
+  const { data: people = [] } = usePeople();
   const [actionItemId, setActionItemId] = useState<string | null>(null);
   const selected = items.find((i) => i.id === actionItemId);
   // [MOCK] 상단 시연용 역할 전환에서 고른 사람·역할 (실제 로그인 아님)
@@ -27,7 +28,7 @@ export function BackRoomPage() {
       actionList={
         <div className="space-y-2 p-3">
           {items.map((i) => (
-            <ActionItemCard key={i.id} item={i} selected={i.id === actionItemId} onClick={() => setActionItemId(i.id)} />
+            <ActionItemCard key={i.id} item={i} selected={i.id === actionItemId} onClick={() => setActionItemId(i.id)} actor={actor} showSla people={people} />
           ))}
         </div>
       }

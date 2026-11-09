@@ -54,6 +54,11 @@ export interface ActionItem {
   evidence_type_codes: string[]; // 코드 목록은 마스터 데이터, 형식 TBD
   status: ActionItemStatus;
   department_codes: string[];
+  /** 배정 정보와 비활성 표시 (Action Item API, PR #109) */
+  assignee_id?: string | null;
+  reviewer_id?: string | null;
+  needs_reassignment?: boolean;
+  row_version?: number;
   source: "LLM" | "MANUAL";
   /**
    * 검증·검색 범위 (2026-11-05 세 명 합의, contracts §3.1)

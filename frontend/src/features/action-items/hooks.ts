@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ScopeField } from "@/shared/contracts";
-import { addManualActionItem, confirmActionItem, listActionItems, updateActionItem, type ActionItemPatch } from "./api";
+import { addManualActionItem, confirmActionItem, listActionItems, listPeople, reassignActionItem, updateActionItem, type ActionItemPatch, type ReassignActionItemInput } from "./api";
 
 const KEY = ["action-items"];
 
@@ -30,4 +30,23 @@ export function useConfirmActionItem() {
 export function useAddManualActionItem() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: (audit_request_id: string) => addManualActionItem(audit_request_id), onSuccess: invalidate });
+}
+
+
+export function usePeople() {
+  return useQuery({ queryKey: ["people"], queryFn: listPeople, staleTime: 60_000 });
+}
+
+export function useReassignActionItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: reassignActionItem,
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: KEY }),
+        qc.invalidateQueries({ queryKey: ["notification-events"] }),
+        qc.invalidateQueries({ queryKey: ["notification-items"] }),
+      ]);
+    },
+  });
 }

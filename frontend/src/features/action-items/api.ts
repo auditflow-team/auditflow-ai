@@ -1,11 +1,43 @@
 // Action Item API (제공: 유수환, contracts §3). 경로는 PROPOSED.
 import { apiFetch } from "@/shared/api/client";
-import type { ActionItem, ListResponse, ScopeField } from "@/shared/contracts";
+import type { ActionItem, ActorContext, ListResponse, ScopeField } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
 import { mockServer } from "@/mocks/server.mock";
 import { jsonActorHeaders } from "@/app/actor";
 
 export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>;
+
+export interface PersonSummary {
+  person_id: string;
+  name: string;
+  department_code: string;
+  roles: string[];
+  reviewer_id: string | null;
+  active: boolean;
+}
+
+export interface ReassignActionItemInput {
+  id: string;
+  new_assignee_id: string | null;
+  reason: string;
+  expected_row_version?: number;
+}
+
+export async function listPeople(): Promise<PersonSummary[]> {
+  if (USE_MOCK) return mockServer.listPeople();
+  const response = await apiFetch<ListResponse<PersonSummary>>("/people?limit=200&offset=0", { headers: jsonActorHeaders() });
+  return response.items;
+}
+
+export async function reassignActionItem(input: ReassignActionItemInput): Promise<ActionItem> {
+  if (USE_MOCK) return mockServer.reassignActionItem(input);
+  const { id, ...body } = input;
+  return apiFetch<ActionItem>(`/action-items/${id}/reassign`, {
+    method: "POST",
+    headers: jsonActorHeaders(),
+    body: JSON.stringify(body),
+  });
+}
 
 export async function listActionItems(audit_session_id: string): Promise<ActionItem[]> {
   if (USE_MOCK) return mockServer.listActionItems();

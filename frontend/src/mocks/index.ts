@@ -44,10 +44,11 @@ export const MOCK_REQUEST_ID = "00000000-0000-4000-8000-0000000000a1";
 const base = { audit_session_id: MOCK_SESSION.audit_session_id, audit_request_id: MOCK_REQUEST_ID };
 
 /** 초기 상태 — 화면마다 여러 상태가 보이도록 섞어 둠 */
+const mockMinutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 export const MOCK_ACTION_ITEMS: ActionItem[] = [
-  { ...base, id: "00000000-0000-4000-8000-0000000000b1", display_no: "A-01", title: "Validation Report", description: "CHG-2507 원자재 변경 관련 Validation Report", evidence_type_codes: ["VALIDATION"], status: "COLLECTING", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
-  { ...base, id: "00000000-0000-4000-8000-0000000000b2", display_no: "A-02", title: "Stability Test", description: "변경 원자재 안정성 시험 자료", evidence_type_codes: ["STABILITY"], status: "ASSIGNED", department_codes: ["VALIDATION"], source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
-  { ...base, id: "00000000-0000-4000-8000-0000000000b3", display_no: "A-03", title: "Deviation 기록", description: "해당 변경 관련 일탈 여부", evidence_type_codes: ["DEVIATION"], status: "DRAFT", department_codes: [], source: "LLM", product_code: null, lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b1", display_no: "A-01", title: "Validation Report", description: "CHG-2507 원자재 변경 관련 Validation Report", evidence_type_codes: ["VALIDATION"], status: "COLLECTING", status_changed_at: mockMinutesAgo(82), department_codes: ["VALIDATION"], assignee_id: "val-1", reviewer_id: "qa-1", needs_reassignment: false, row_version: 1, source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b2", display_no: "A-02", title: "Stability Test", description: "변경 원자재 안정성 시험 자료", evidence_type_codes: ["STABILITY"], status: "ASSIGNED", status_changed_at: mockMinutesAgo(24), department_codes: ["VALIDATION"], assignee_id: "val-2", reviewer_id: "qa-1", needs_reassignment: true, row_version: 1, source: "LLM", product_code: "P-01", lot_code: null, change_number: "CHG-2507" },
+  { ...base, id: "00000000-0000-4000-8000-0000000000b3", display_no: "A-03", title: "Deviation 기록", description: "해당 변경 관련 일탈 여부", evidence_type_codes: ["DEVIATION"], status: "DRAFT", status_changed_at: mockMinutesAgo(4), department_codes: [], source: "LLM", product_code: null, lot_code: null, change_number: "CHG-2507" },
 ];
 
 /** Front Room 대화 — 계약에 없는 유수환 화면 전용 데이터 */
