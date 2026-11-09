@@ -5,18 +5,18 @@ import type { ActionItem, ActionItemStatus, EvidenceCandidate } from "@/shared/c
 import { BackRoomFrame } from "@/features/back-room-frame/BackRoomFrame";
 import { useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { SearchPanel } from "./SearchPanel";
-import { listMockSearchResults } from "@/features/evidence/api";
+import { searchDocuments } from "./searchApi";
 
-vi.mock("@/features/evidence/api", () => ({ listMockSearchResults: vi.fn() }));
-const load = vi.mocked(listMockSearchResults);
+vi.mock("./searchApi", () => ({ searchDocuments: vi.fn() }));
+const load = vi.mocked(searchDocuments);
 const item = (id: string, status: ActionItemStatus = "ASSIGNED"): ActionItem => ({
   id, status, audit_session_id: "session", audit_request_id: "request", title: id,
   description: "", department_codes: ["QA"], evidence_type_codes: [], source: "MANUAL",
   product_code: null, lot_code: null, change_number: null,
 });
 const fixtures = Array.from({ length: 7 }, (_, i) => ({
-  doc_key: `mock-${i}`, title: `Mock document ${i}`, relevance_score: (i + 1) / 10,
-  document: { document_id: `doc-${i}`, version: "v1", sha256: `hash-${i}` },
+  doc_key: `mock-${i}`, title: `Mock document ${i}`, relevance_score: (i + 1) / 10, page: i + 1, snippet: `source ${i}`, rank: i + 1,
+  document: { document_id: `doc-${i}`, version: "v1", sha256: String(i).repeat(64) },
 }));
 
 function Probe() {
@@ -40,19 +40,19 @@ function Harness({ initial = item("A") }: { initial?: ActionItem | null }) {
 
 async function search() {
   fireEvent.change(screen.getByLabelText("검색어"), { target: { value: "Mock" } });
-  fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
   await screen.findByText("5건 · 문서 버전별 최대 5건");
 }
 
 beforeEach(() => {
   load.mockReset();
-  load.mockResolvedValue(fixtures);
+  load.mockResolvedValue(fixtures.slice(0, 5));
   vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Network calls forbidden"); }));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-describe("Mock search panel with real BackRoom Context", () => {
-  it("uses the existing Mock loader without a real API request", async () => {
+describe("Search adapter with real BackRoom Context", () => {
+  it("retains the legacy Mock loader for its existing consumers", async () => {
     const actual = await vi.importActual<typeof import("@/features/evidence/api")>("@/features/evidence/api");
     const results = await actual.listMockSearchResults("00000000-0000-4000-8000-0000000000b1");
     expect(results.length).toBeGreaterThan(0);
@@ -68,7 +68,7 @@ describe("Mock search panel with real BackRoom Context", () => {
     fireEvent.click(send);
     fireEvent.click(send);
     expect(screen.getByLabelText("candidate count").textContent).toBe("1");
-    const expected: EvidenceCandidate = { document: fixtures[6].document, title: fixtures[6].title, relevance_score: fixtures[6].relevance_score };
+    const expected: EvidenceCandidate = { document: fixtures[0].document, title: fixtures[0].title, relevance_score: fixtures[0].relevance_score };
     expect(JSON.parse(screen.getByLabelText("candidate payload").textContent!)).toEqual([expected]);
     expect((screen.getByRole("button", { name: "보냄" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByText("Remove candidate"));
@@ -94,26 +94,26 @@ describe("Mock search panel with real BackRoom Context", () => {
   it.each(["DRAFT", "CONFIRMED", "SUBMITTED", "QA_REVIEW", "AUDIT_READY"] as const)("disables search in %s", (status) => {
     render(<Harness initial={item("A", status)} />);
     expect((screen.getByLabelText("검색어") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Mock 검색" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "검색" }) as HTMLButtonElement).disabled).toBe(true);
     expect(load).not.toHaveBeenCalled();
   });
 
   it("disables search without an Action Item", () => {
     render(<Harness initial={null} />);
-    expect((screen.getByRole("button", { name: "Mock 검색" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "검색" }) as HTMLButtonElement).disabled).toBe(true);
     expect(load).not.toHaveBeenCalled();
   });
 
-  it.each(["ASSIGNED", "COLLECTING"] as const)("allows search in %s, shows unique Top 5 and missing source fields honestly", async (status) => {
-    load.mockResolvedValue([fixtures[6], fixtures[6], ...fixtures]);
+  it.each(["ASSIGNED", "COLLECTING"] as const)("allows search in %s and preserves API Top 5 order and source fields", async (status) => {
+    load.mockResolvedValue(fixtures.slice(0, 5));
     render(<Harness initial={item("A", status)} />);
     await search();
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(5);
-    expect(within(rows[0]).getByText("Mock document 6")).toBeTruthy();
-    expect(screen.getAllByText(/페이지: Mock 미제공/)).toHaveLength(5);
-    expect(screen.getAllByText(/원문 snippet: Mock 미제공/)).toHaveLength(5);
-    expect(load).toHaveBeenCalledWith("A");
+    expect(within(rows[0]).getByText("Mock document 0")).toBeTruthy();
+    expect(screen.getAllByText(/페이지: [1-5]/)).toHaveLength(5);
+    expect(screen.getAllByText(/원문 snippet: source/)).toHaveLength(5);
+    expect(load).toHaveBeenCalledWith(expect.objectContaining({ action_item_id: "A", audit_session_id: "session", top_k: 5 }), expect.objectContaining({ actor_id: "tester" }), expect.any(AbortSignal));
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -130,8 +130,9 @@ describe("Mock search panel with real BackRoom Context", () => {
     load.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
     render(<Harness />);
     fireEvent.change(screen.getByLabelText("검색어"), { target: { value: "Mock" } });
-    fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
     fireEvent.click(screen.getByText("Select B"));
+    expect(load.mock.calls[0][2].aborted).toBe(true);
     await act(async () => { resolve(fixtures); });
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(screen.getByLabelText("candidate count").textContent).toBe("0");

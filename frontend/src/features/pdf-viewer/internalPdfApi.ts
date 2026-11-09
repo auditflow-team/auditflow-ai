@@ -21,6 +21,7 @@ export function createInternalPdfResolver(actionItemId: string | null, actor: Ac
       method: "GET", headers, signal, cache: "no-store", redirect: "error",
     });
     // Do not decode or display backend error bodies (filenames/paths/reasons may be sensitive).
+    if (response.status === 401) return { status: "unauthorized" };
     if (response.status === 403) return { status: "forbidden" };
     if (response.status === 404) return { status: "not-found" };
     if (response.status === 409) return { status: "conflict" };
