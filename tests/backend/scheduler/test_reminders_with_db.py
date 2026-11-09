@@ -45,8 +45,10 @@ def world(migrated_db):
         s.add(sess)
         s.flush()
         auditors = [Auditor(audit_session_id=sess.id, code=c, name=f"감사관 {c}") for c in "AB"]
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
-        s.add_all([*auditors, req])
+        s.add_all(auditors)
+        s.flush()
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=auditors[0].auditor_id, raw_text="요청")
+        s.add(req)
         s.flush()
         items = []
         for n in range(1, 4):
