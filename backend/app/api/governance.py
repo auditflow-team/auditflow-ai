@@ -137,8 +137,9 @@ def _approval_out(a: ReleaseApproval) -> dict:
 
 
 @router.get("/action-items/{action_item_id}/evidence")
-def get_evidence(action_item_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
-    return to_json_value(queries.evidence_status(db, action_item_id))
+def get_evidence(action_item_id: uuid.UUID, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)) -> dict:
+    """조회도 요청 주체 확인. 열린 티켓의 근거 문장은 검색 허용 범위 밖 문서면 가립니다 (queries.redact_tickets)."""
+    return to_json_value(queries.redact_evidence_status(db, actor, queries.evidence_status(db, action_item_id)))
 
 
 @router.post("/action-items/{action_item_id}/evidence", status_code=201)
@@ -218,6 +219,7 @@ def precheck_evidence(
 @router.get("/error-tickets")
 def list_error_tickets(
     db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
     audit_session_id: uuid.UUID | None = None,
     action_item_id: uuid.UUID | None = None,
     status: list[str] | None = Query(default=None),
@@ -232,7 +234,7 @@ def list_error_tickets(
         severities=severity, assigned_department=assigned_department, open_only=open_only,
         limit=limit, offset=offset,
     )  # fmt: skip
-    return to_json_value(page)
+    return to_json_value(queries.redact_ticket_page(db, actor, page))  # 검색 허용 범위 밖 문서의 근거 문장은 가림
 
 
 @router.post("/action-items/{action_item_id}/error-tickets", status_code=201)
@@ -267,8 +269,12 @@ def change_ticket_status(
 
 
 @router.get("/audit-sessions/{audit_session_id}/qa-review")
-def qa_review_queue(audit_session_id: uuid.UUID, limit: int = 50, offset: int = 0, db: Session = Depends(get_db)) -> dict:
-    return to_json_value(queries.qa_review_queue(db, audit_session_id, limit=limit, offset=offset))
+def qa_review_queue(
+    audit_session_id: uuid.UUID, limit: int = 50, offset: int = 0, db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    page = queries.qa_review_queue(db, audit_session_id, limit=limit, offset=offset)
+    return to_json_value(queries.redact_qa_page(db, actor, page))  # 경고 티켓 근거 문장도 같은 규칙
 
 
 @router.post("/action-items/{action_item_id}/qa-decision")
@@ -414,6 +420,7 @@ def present_document(
 @router.get("/audit-events")
 def get_audit_events(
     db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),  # 조회도 요청 주체 확인 (#88에서 빠졌던 조회 경로)
     audit_session_id: uuid.UUID | None = None,
     entity_type: str | None = None,
     entity_id: str | None = None,

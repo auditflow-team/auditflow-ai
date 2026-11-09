@@ -83,3 +83,27 @@ def search_allowed_document_ids(
         return frozenset()
     rows = session.scalars(select(Document.id).where(Document.disclosure_class.in_(sorted(classes))))
     return frozenset(rows)
+
+
+def readable_document_ids(
+    session: Session,
+    actor: ActorContext,
+    document_ids,
+    *,
+    grants: Mapping[str, frozenset[str]] = MOCK_SEARCH_GRANTS,
+) -> frozenset[uuid.UUID]:
+    """주어진 문서 중 이 사람이 검색 허용 범위 안에서 볼 수 있는 것. 검색 권한이 없으면 빈 집합 (조회 응답 가리기용).
+
+    본문 일부가 들어간 티켓 메시지 같은 값을 응답에 넣기 전에 씁니다. 거부(예외)가 아니라 '가릴 대상'을 고르는 용도.
+    """
+    ids = {d for d in document_ids if d is not None}
+    if not ids:
+        return frozenset()
+    try:
+        classes = _classes_for(actor, grants)
+    except AclDenied:
+        return frozenset()
+    if not classes:
+        return frozenset()
+    rows = session.scalars(select(Document.id).where(Document.id.in_(ids), Document.disclosure_class.in_(sorted(classes))))
+    return frozenset(rows)

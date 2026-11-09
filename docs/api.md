@@ -83,4 +83,5 @@ def create_thing(db: Session = Depends(get_db), actor: ActorContext = Depends(ge
 받은 값은 **인원 등록표(`people`)로 확인합니다** (2026-11-06 합의, [acl.md §6](acl.md#6-공통-요청-주체-확인)).
 - 미등록·비활성·계약에 없는 역할·그 사람에게 등록되지 않은 역할 → 403 `ACCESS_DENIED` + `details.reason`(`NO_ACTOR`·`NOT_REGISTERED`·`INACTIVE`·`UNKNOWN_ROLE`·`ROLE_NOT_REGISTERED`). 거부는 `ACCESS_DENIED`(entity_type `api_request`, entity_id = 라우트 이름, payload에 method·path·reason)로 기록하고 저장한 뒤 응답합니다.
 - `X-Actor-Department`는 무시하고 등록표의 부서를 씁니다.
+- **조회 API도 같습니다** (2026-11-09): 신예림 담당 조회 `GET /action-items/{id}/evidence`, `GET /error-tickets`, `GET /audit-sessions/{id}/qa-review`, `GET /audit-events`도 요청 주체 확인을 거칩니다 (#88 때 바꾸는 API에만 붙어 빠져 있었음). 헤더 없이 부르면 403.
 - 테스트: `tests/backend/conftest.py`의 `api_people` fixture가 시연 인원 시드 + 테스트 전용 3명(`demo-user`, `demo-limited`, `admin-1`)을 넣습니다. DB 없이 라우터만 시험할 때는 `app.dependency_overrides[get_actor]`로 바꿔 끼웁니다.

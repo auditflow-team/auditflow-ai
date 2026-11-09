@@ -161,9 +161,9 @@ def test_after_close_changes_are_409_but_reads_and_revoke_work(api):
         assert r.status_code == 409, r.text
         assert (r.json()["error"]["code"], r.json()["error"]["details"]) == ("INVALID_STATE_TRANSITION", closed)
 
-    assert client.get(u(f"/action-items/{item}/evidence")).status_code == 200
-    assert client.get(u("/error-tickets"), params={"action_item_id": str(item)}).status_code == 200
-    assert client.get(u("/audit-events"), params={"audit_session_id": str(sid)}).status_code == 200
+    assert client.get(u(f"/action-items/{item}/evidence"), headers=OWNER).status_code == 200
+    assert client.get(u("/error-tickets"), params={"action_item_id": str(item)}, headers=OWNER).status_code == 200
+    assert client.get(u("/audit-events"), params={"audit_session_id": str(sid)}, headers=OWNER).status_code == 200
     r = client.post(u(f"/release-approvals/{approval.json()['id']}/revoke"), json={"reason": "종료 뒤 문제 발견"}, headers=QA)
     assert r.status_code == 200 and r.json()["status"] == "REVOKED"  # 무효화는 안전을 높이므로 허용
 

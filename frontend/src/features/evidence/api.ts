@@ -1,6 +1,7 @@
 // 증빙·검증·Error Ticket·QA·공개 승인 API (제공: 신예림, backend/app/api/governance.py). 경로는 contracts §3 PROPOSED.
 // USE_MOCK(유수환 mocks)이 켜져 있으면 이 폴더의 MOCK(evidence mock.ts)을 씁니다.
-import { apiFetch, apiList } from "@/shared/api/client";
+import { apiFetch } from "@/shared/api/client";
+import { jsonActorHeaders } from "@/app/actor";
 import type { ActorContext, DocRef, ErrorTicketStatus } from "@/shared/contracts";
 import { USE_MOCK } from "@/mocks";
 import { evidenceMock } from "./mock";
@@ -23,7 +24,7 @@ export async function listMockSearchResults(actionItemId: string): Promise<MockS
 
 export async function getEvidence(actionItemId: string): Promise<EvidenceStatus> {
   if (USE_MOCK) return evidenceMock.status(actionItemId);
-  return apiFetch(`/action-items/${actionItemId}/evidence`);
+  return apiFetch(`/action-items/${actionItemId}/evidence`, { headers: jsonActorHeaders() }); // 조회도 요청 주체 확인
 }
 
 export async function selectEvidence(actionItemId: string, document: DocRef, actor: ActorContext): Promise<unknown> {
@@ -44,7 +45,8 @@ export async function submitEvidence(actionItemId: string, expected_row_version:
 
 export async function listTickets(auditSessionId: string, openOnly: boolean): Promise<TicketPage> {
   if (USE_MOCK) return evidenceMock.listTickets(auditSessionId, openOnly);
-  return apiList<Ticket>(`/error-tickets?audit_session_id=${auditSessionId}&open_only=${openOnly}`);
+  // 공용 apiList는 헤더를 받지 않아 apiFetch로 같은 목록 형식(limit·offset)을 직접 요청
+  return apiFetch<TicketPage>(`/error-tickets?audit_session_id=${auditSessionId}&open_only=${openOnly}&limit=50&offset=0`, { headers: jsonActorHeaders() });
 }
 
 export async function changeTicketStatus(
@@ -62,7 +64,7 @@ export async function reportProblem(actionItemId: string, reason: string, actor:
 
 export async function getQaQueue(auditSessionId: string): Promise<QaPage> {
   if (USE_MOCK) return evidenceMock.qaQueue(auditSessionId);
-  return apiFetch(`/audit-sessions/${auditSessionId}/qa-review`);
+  return apiFetch(`/audit-sessions/${auditSessionId}/qa-review`, { headers: jsonActorHeaders() });
 }
 
 export async function qaDecision(actionItemId: string, decision: "APPROVE" | "REJECT", actor: ActorContext, reason?: string): Promise<unknown> {

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Generic, TypeVar
 
@@ -24,6 +24,7 @@ from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
 from app.db.enums import ReleaseApprovalStatus, Severity
 from app.db.models import ActionItem, AuditEvent, Document, ErrorTicket, EvidenceSelection, ReleaseApproval
+from app.governance.acl import readable_document_ids
 from app.governance.audit_trail import EventType
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import OPEN_TICKET_STATUSES, NotFound
@@ -328,3 +329,34 @@ def qa_review_queue(
         limit,
         offset,
     )
+
+
+# ---------------------------------------------------------------------------
+# 응답 가리기: 볼 수 없는 문서의 근거 문장
+# ---------------------------------------------------------------------------
+
+REDACTED_MESSAGE = "검색 허용 범위 밖 문서라 근거 문장을 표시하지 않습니다"
+
+
+def redact_tickets(session: Session, actor, tickets) -> tuple[TicketView, ...]:
+    """티켓 메시지에는 본문 일부(근거 문장)가 들어갈 수 있으므로, 요청한 사람의 검색 허용 범위 밖 문서에 걸린 티켓은
+    message만 가립니다. 오류 코드·상태 등 나머지는 그대로 둡니다 (화면 흐름 유지). 문서 없는 티켓은 그대로.
+    """
+    tickets = tuple(tickets)
+    readable = readable_document_ids(session, actor, {t.document_id for t in tickets})
+    return tuple(
+        t if t.document_id is None or t.document_id in readable else replace(t, message=REDACTED_MESSAGE)
+        for t in tickets
+    )
+
+
+def redact_evidence_status(session: Session, actor, view: "EvidenceStatusView") -> "EvidenceStatusView":
+    return replace(view, open_tickets=redact_tickets(session, actor, view.open_tickets))
+
+
+def redact_qa_page(session: Session, actor, page: "Page") -> "Page":
+    return replace(page, items=tuple(replace(i, warnings=redact_tickets(session, actor, i.warnings)) for i in page.items))
+
+
+def redact_ticket_page(session: Session, actor, page: "Page") -> "Page":
+    return replace(page, items=redact_tickets(session, actor, page.items))
