@@ -20,12 +20,12 @@ const opt = (person: string, name: string, role: string, dept: string, does: str
   actor: { actor_id: person, role, department_code: dept },
 });
 
-/** 2026-11-06 합의 선택지. QA 최종 검토는 책임자(qa-1)와 다른 사람(head-1), 배정·일정은 승인 권한 없는 lead-1 */
+/** 2026-11-06 합의 선택지. 책임자 검토(QA_REVIEW 결정)는 그 건의 reviewer_id(qa-1), 공개 승인·무효화는 QA 역할(head-1, #98), 배정·일정은 승인 권한 없는 lead-1 */
 export const DEMO_ACTORS: readonly DemoActorOption[] = [
   opt("scribe-1", "윤재민", "SCRIBE", "QA", "Front Room 감사 요청 접수"),
   opt("val-1", "김도윤", "ASSIGNEE", "VALIDATION", "증빙 선택·제출, 문서 제시"),
   opt("qa-1", "이서연", "REVIEWER", "QA", "책임자 확인 (승인·반려)"),
-  opt("head-1", "최현우", "QA", "QA", "QA 최종 검토, 공개 승인·무효화"),
+  opt("head-1", "최현우", "QA", "QA", "공개 승인·무효화"),
   opt("lead-1", "서지우", "BACK_ROOM_LEAD", "QA", "재배정"),
   opt("lead-1", "서지우", "SCHEDULER", "QA", "일정 배치"),
   opt("head-1", "최현우", "QA_HEAD", "QA", "감사 종료"),

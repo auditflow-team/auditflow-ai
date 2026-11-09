@@ -39,7 +39,7 @@ const REASON_TEXT: Record<string, string> = {
   HASH_MISMATCH: "파일이 등록된 해시와 다릅니다. 제시하지 말고 QA에 알리세요.",
   ACL_DENIED: "이 문서를 제시할 권한이 없습니다.",
   NOT_SUBMITTED_EVIDENCE: "이 Action Item에 제출된 증빙이 아닙니다. 다른 문서는 새 감사 요청으로 처리하세요.",
-  INVALID_STATE_TRANSITION: "아직 감사 준비 완료(AUDIT_READY) 전인 Action Item입니다.",
+  INVALID_STATE_TRANSITION: "아직 감사 대기(AUDIT_READY) 전인 Action Item입니다.",
   ACCESS_DENIED: "제시 권한이 없습니다. 요청 주체(역할)를 확인하세요.",
   FILE_UNAVAILABLE: "파일 저장소에 연결되지 않았습니다.",
   FILE_STORE_NOT_CONFIGURED: "서버에 파일 저장 위치가 설정되지 않았습니다 (DOCUMENT_STORAGE_PATH).",

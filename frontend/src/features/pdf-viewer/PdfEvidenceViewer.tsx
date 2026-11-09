@@ -15,7 +15,7 @@ export interface PdfEvidence {
  * This is a local UI interface, not a proposed backend response contract. */
 export type PdfAccessResult =
   | { status: "allowed"; document: DocRef; source: { kind: "blob"; blob: Blob } | { kind: "url"; url: string } }
-  | { status: "forbidden" | "not-found" | "unavailable" | "conflict" | "invalid-request" | "error" };
+  | { status: "unauthorized" | "forbidden" | "not-found" | "unavailable" | "conflict" | "invalid-request" | "error" };
 
 export type ResolvePdf = (document: DocRef, signal: AbortSignal) => Promise<PdfAccessResult>;
 
@@ -48,7 +48,7 @@ export function PdfEvidenceViewer({ evidence, scopeKey, resolvePdf }: Props) {
 }
 
 type ViewerState =
-  | { status: "closed" | "loading" | "forbidden" | "not-found" | "unavailable" | "conflict" | "invalid-request" | "error" }
+  | { status: "closed" | "loading" | "unauthorized" | "forbidden" | "not-found" | "unavailable" | "conflict" | "invalid-request" | "error" }
   | { status: "frame-loading" | "ready"; url: string };
 
 function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
@@ -74,7 +74,7 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
         const result = await resolvePdf({ ...evidence.document }, controller.signal);
         if (controller.signal.aborted) return;
         if (result.status !== "allowed") {
-          if (result.status === "forbidden") setRedacted(true);
+          if (result.status === "forbidden" || result.status === "unauthorized") setRedacted(true);
           setState({ status: result.status });
           return;
         }
@@ -172,6 +172,7 @@ function Viewer({ evidence, resolvePdf }: Omit<Props, "scopeKey">) {
           }}>다시 시도</Button>}
         </div>
         {loading && <p role="status" className="text-sm text-muted">PDF를 불러오는 중…</p>}
+        {state.status === "unauthorized" && <p role="alert">PDF 열람에 인증이 필요합니다. 사용자 설정을 확인하세요.</p>}
         {state.status === "forbidden" && <p role="alert">이 문서를 열람할 권한이 없습니다. 담당자에게 접근 권한을 확인하세요.</p>}
         {state.status === "not-found" && <p role="alert">문서를 찾을 수 없습니다. 문서 버전과 등록 상태를 확인하세요.</p>}
         {state.status === "conflict" && <p role="alert">문서 버전 또는 해시가 일치하지 않습니다. 최신 문서 정보를 확인하고 다시 열어 주세요.</p>}

@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { BackRoomFrame } from "@/features/back-room-frame/BackRoomFrame";
 import { useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
-import { listMockSearchResults } from "@/features/evidence/api";
+import { searchDocuments } from "./searchApi";
 import type { ActionItem, ActionItemStatus, DocRef } from "@/shared/contracts";
 import type { PrecheckResponse } from "./precheckApi";
 import { PrecheckedSearchPanel } from "./PrecheckedSearchPanel";
 
-vi.mock("@/features/evidence/api", () => ({ listMockSearchResults: vi.fn() }));
+vi.mock("./searchApi", () => ({ searchDocuments: vi.fn() }));
 const hits = Array.from({ length: 7 }, (_, index) => ({
   document: { document_id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`, version: "v1", sha256: String(index + 1).repeat(64) },
-  title: `Search fixture ${index}`, relevance_score: 1 - index / 10, doc_key: `fixture-${index}`,
+  page: index + 1, rank: index + 1, snippet: `source ${index}`, title: `Search fixture ${index}`, relevance_score: 1 - index / 10, doc_key: `fixture-${index}`,
 }));
 function result(documents: DocRef[], id = "A", verdict?: "CLEAR" | "BLOCKING"): PrecheckResponse {
   return { action_item_id: id, final: false, rule_set_version: "rules-fixture", context_check_status: "RUN", checked_at: "2026-11-06T00:00:00Z",
@@ -33,11 +33,11 @@ function Harness({ id = "A", actor = "demo-user", role = "ASSIGNEE", status = "A
 const fetchMock = vi.fn();
 async function search() {
   fireEvent.change(screen.getByLabelText("검색어"), { target: { value: "fixture" } });
-  fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
   await screen.findAllByRole("listitem");
 }
 beforeEach(() => {
-  vi.mocked(listMockSearchResults).mockReset().mockResolvedValue(hits);
+  vi.mocked(searchDocuments).mockReset().mockResolvedValue(hits.slice(0, 5));
   fetchMock.mockReset().mockImplementation(async (_url, init) => reply(result(JSON.parse(init.body).documents)));
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -126,7 +126,7 @@ describe("Top 5 advisory batch precheck", () => {
     await screen.findByText(/BLOCKING · 미리 검사:/);
     let finish!: (value: ReturnType<typeof reply>) => void;
     fetchMock.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
-    fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(screen.queryByText(/BLOCKING · 미리 검사:/)).toBeNull();
     expect(screen.getByText("Top 5 미리 검사 중…")).toBeTruthy();
@@ -141,9 +141,9 @@ describe("Top 5 advisory batch precheck", () => {
     await search();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const oldSignal = fetchMock.mock.calls[0][1].signal;
-    vi.mocked(listMockSearchResults).mockResolvedValue(hits.slice(5));
+    vi.mocked(searchDocuments).mockResolvedValue(hits.slice(5));
     fetchMock.mockImplementation(async (_url, init) => reply(result(JSON.parse(init.body).documents, "A", "CLEAR")));
-    fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
     await screen.findAllByText(/CLEAR ·/);
     expect(oldSignal.aborted).toBe(true);
     await act(async () => { finish(reply(result(hits.slice(0, 5).map((hit) => hit.document), "A", "BLOCKING"))); });
@@ -180,14 +180,14 @@ describe("Top 5 advisory batch precheck", () => {
   });
 
   it("does not call precheck for empty results or unsearchable status", async () => {
-    vi.mocked(listMockSearchResults).mockResolvedValue([]);
+    vi.mocked(searchDocuments).mockResolvedValue([]);
     const { rerender } = render(<Harness />);
     fireEvent.change(screen.getByLabelText("검색어"), { target: { value: "fixture" } });
-    fireEvent.click(screen.getByRole("button", { name: "Mock 검색" }));
+    fireEvent.click(screen.getByRole("button", { name: "검색" }));
     await screen.findByText("검색 결과가 없습니다.");
     expect(fetchMock).not.toHaveBeenCalled();
     rerender(<Harness status="QA_REVIEW" />);
-    expect((screen.getByRole("button", { name: "Mock 검색" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "검색" }) as HTMLButtonElement).disabled).toBe(true);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

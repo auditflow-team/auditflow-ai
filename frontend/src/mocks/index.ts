@@ -59,14 +59,14 @@ export const MOCK_MESSAGES: MockMessage[] = [
   { id: "m3", author: "Scribe", created_at: "2026-11-05T02:05:00Z", text: "감사관 요청 — L-2507 Lot의 MBR과 관련 CAPA 기록도 보여주세요" },
 ];
 
-/** Room 현황 — 계약에 없는 유수환 화면 전용 데이터 */
+/** Room 현황 — 계약에 없는 유수환 화면 전용 데이터. 시연 인원(demo_people.py) 이름 사용 */
 export type RoomLocation = "BACK_ROOM" | "HALLWAY" | "FRONT_ROOM";
 export const MOCK_PEOPLE: { id: string; name: string; location: RoomLocation; activity: string }[] = [
-  { id: "A", name: "담당 A", location: "FRONT_ROOM", activity: "대응 중 · VR-0412" },
-  { id: "B", name: "담당 B", location: "BACK_ROOM", activity: "대기" },
-  { id: "C", name: "담당 C", location: "BACK_ROOM", activity: "문서 작업" },
-  { id: "D", name: "담당 D", location: "HALLWAY", activity: "T-10" },
-  { id: "Q", name: "QA 책임자 Q", location: "BACK_ROOM", activity: "검토" },
+  { id: "val-1", name: "김도윤", location: "FRONT_ROOM", activity: "감사 중 · A-01 VR-0412" },
+  { id: "val-2", name: "정하은", location: "BACK_ROOM", activity: "검토 대기 · A-02" },
+  { id: "prd-1", name: "한지호", location: "BACK_ROOM", activity: "수집 중 · B-02" },
+  { id: "qa-2", name: "박민준", location: "HALLWAY", activity: "T-9 · B-07" },
+  { id: "qa-1", name: "이서연", location: "BACK_ROOM", activity: "검토" },
 ];
 
 /** Ready & Schedule — API TBD (contracts §3.3) */
