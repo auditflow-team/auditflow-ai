@@ -33,13 +33,13 @@ DB 모델·마이그레이션·공통 contracts를 수정하지 않습니다. �
 
 ## Gold 평가와 누출 방지
 
-- 현재 시트: dev 30건, holdout 18건. 로더는 분할 개수와 전역 query_id 중복을 확인하고 **dev 30건만 반환**합니다. holdout 질의·정답은 반환/평가하지 않습니다.
+- 현재 시트: **Gold Set v2** (PR #99, 감사관 문서 요청형 48문항) — dev 30건, holdout 18건. 로더는 분할 개수와 전역 query_id 중복을 확인하고 **dev 30건만 반환**합니다. holdout 질의·정답은 반환/평가하지 않습니다. 워크북의 `RAG검증연결` 시트는 평가에 쓰지 않습니다.
 - 문서 정답은 `relevant_doc_ids`의 `DOC-xxx | DOC-yyy` 목록으로 읽으며 binary relevance로 취급합니다. 적격성·공개 승인 판단으로 사용하지 않습니다.
 - 정답 문서가 빈 질의는 Recall/MRR/nDCG의 평균에서 제외하고 개수·빈 결과 비율·오답 반환 수를 별도로 집계합니다. 현재 dev에는 빈 정답 질의가 0건이며 단위 테스트가 해당 경로를 검증합니다.
 - 순위는 문서 단위입니다. 중복 문서(여러 청크)는 처음 등장한 한 번만 계산한 뒤 상위 5문서를 사용합니다. Recall의 분모는 전체 정답 문서 수입니다. MRR은 최초 정답 순위의 역수, nDCG는 `1/log2(rank+1)`의 DCG를 상위 `min(5, 정답 수)`개의 이상 순위 DCG로 나눕니다.
 - dev의 모든 query_id가 예측 JSON에 있어야 합니다. 결과 없음은 `[]`로 명시합니다. 누락·알 수 없는 질의·holdout 평가는 거부합니다.
 - 색인 경로는 `gold.py`를 import하지 않고 XLSX를 열지 않습니다. 입력은 DB 문서 식별 정보와 PDF, 모델에는 오직 `Chunk.index_text`만 전달됩니다. 질문·정답·hard negative·기대 응답 경로·평가 라벨을 색인하지 않습니다. 테스트가 workbook 접근을 차단한 상태에서 실제 DB 적재를 검증합니다.
-- 실제 검색 성능은 아직 평가하지 않았습니다. holdout은 이번 단계에서 평가하지 않았습니다. 다음 E1에서 검색 결과를 문서 순위로 집계하여 **dev 30건의 Recall@5, MRR@5, nDCG@5**를 비교합니다. BM25·RRF·Reranker 및 검색 API는 이번 구현 범위에 없습니다.
+- 이 모듈은 검색 성능을 재지 않습니다. 검색 평가 기준선은 Gold v2 Dev30 **E0**([rag_gold_v2/README.md](../rag_gold_v2/README.md))이며, 이 로더·지표를 그대로 씁니다. holdout은 평가하지 않습니다.
 
 ## 모델과 실행 설정
 
@@ -152,9 +152,10 @@ DB 테스트는 실제 PostgreSQL에서 왕복·중복·동시 쓰기·해시 �
 테스트 전후 test DB의 `documents`·`document_chunks` 행 수는 같았습니다 (109 / 0).
 테스트 더블 임베딩은 단위/장애 테스트에만 쓰며 위 2,724개 벡터는 실제 BGE-M3 출력입니다.
 
-## E1 준비 상태와 한계
+## 현재 상태와 한계
 
-dev 로더·지표·분리된 두 임베딩 코퍼스·실행 설정/성능 증빙이 준비됐습니다.
-다음 단계는 동일한 검색 조건에서 dense retrieval과 문서 단위 집계를 연결한 뒤 dev 30건을 비교하는 것입니다.
-ACL·Action Item 범위 필터를 적용하는 운영 검색 API, BM25·RRF·Reranker, holdout 평가는 구현/실행하지 않았습니다.
-운영 DB 이관이나 한 DB 안에서 실험을 동시에 관리하는 영구 스키마가 필요하면 DB 담당자와 별도 합의해야 합니다.
+- 이 모듈이 만든 structure 코퍼스(`auditflow_rag_structure`, 태그 `…:a294c9f1611c0820`)가 Gold v2 E0 기준선의 코퍼스입니다.
+  E0는 이 DB를 읽기만 하며 재색인하지 않습니다. 팀원이 같은 코퍼스를 쓰는 방법과 제약은
+  [rag_gold_v2/README.md](../rag_gold_v2/README.md#3-재현-제약)를 참고하세요.
+- 검색 엔진은 `rag_step2`, 검색 API는 `rag_service`·`backend/app/search`에 있습니다. holdout 평가는 실행하지 않았습니다.
+- 운영 DB 이관이나 한 DB 안에서 실험을 동시에 관리하는 영구 스키마가 필요하면 DB 담당자와 별도 합의해야 합니다.
