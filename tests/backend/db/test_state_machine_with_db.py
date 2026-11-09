@@ -57,9 +57,20 @@ def _tmove(engine, ticket_id, to, **kw):
         return transition_error_ticket(s, ticket_id, to, actor=USER, **kw).status
 
 
+STATUS = "ACTION_ITEM_STATUS_CHANGED"
+
+
 def _events(engine, entity_type, entity_id):
+    """업무 이벤트 (모든 전이마다 남는 ACTION_ITEM_STATUS_CHANGED는 _status_events로 따로 확인)."""
     with Session(engine) as s:
-        return [(e.event_type, e.payload.get("after")) for e in list_events(s, entity_type=entity_type, entity_id=entity_id)]
+        return [(e.event_type, e.payload.get("after"))
+                for e in list_events(s, entity_type=entity_type, entity_id=entity_id) if e.event_type != STATUS]  # fmt: skip
+
+
+def _status_events(engine, entity_id):
+    with Session(engine) as s:
+        return [(e.payload["before"], e.payload["after"], e.payload["reason"], e.actor_id)
+                for e in list_events(s, entity_type="action_item", entity_id=entity_id, event_types=[STATUS])]  # fmt: skip
 
 
 # ---------- Action Item ----------
@@ -77,13 +88,37 @@ def test_happy_path_to_audit_ready_records_events(migrated_db):
     ]
 
 
+def test_every_transition_records_one_status_event_and_updates_status_changed_at(migrated_db):
+    # contracts §3.1·§6.1 (#90): 모든 상태 변경마다 ACTION_ITEM_STATUS_CHANGED 1건 + status_changed_at 갱신
+    item_id = _item(migrated_db)
+    with Session(migrated_db) as s:
+        created = s.get(ActionItem, item_id).status_changed_at
+    path = ["CONFIRMED", "ASSIGNED", "COLLECTING", "SUBMITTED", "QA_REVIEW", "AUDIT_READY", "COLLECTING"]
+    stamps, prev = [], "DRAFT"
+    for to in path:
+        reason = "다시 열기" if (prev, to) == ("AUDIT_READY", "COLLECTING") else None
+        _move(migrated_db, item_id, to, actor=QA if to == "AUDIT_READY" else USER, reason=reason)
+        with Session(migrated_db) as s:
+            stamps.append(s.get(ActionItem, item_id).status_changed_at)
+        prev = to
+    befores = ["DRAFT"] + path[:-1]
+    assert [(b, a) for b, a, _, _ in _status_events(migrated_db, item_id)] == list(zip(befores, path))
+    assert _status_events(migrated_db, item_id)[-1][2] == "다시 열기"  # 다시 열기(AUDIT_READY→COLLECTING)도 기록
+    assert created <= stamps[0] and all(a <= b for a, b in zip(stamps, stamps[1:]))
+    assert len(set(stamps)) == len(stamps)  # 전이마다 새 시각 (트랜잭션마다 now())
+
+
 def test_invalid_transition_changes_nothing(migrated_db):
     item_id = _item(migrated_db)
+    with Session(migrated_db) as s:
+        before = s.get(ActionItem, item_id).status_changed_at
     with pytest.raises(InvalidTransition):
         _move(migrated_db, item_id, "AUDIT_READY")
     with Session(migrated_db) as s:
         assert s.get(ActionItem, item_id).status == "DRAFT"
+        assert s.get(ActionItem, item_id).status_changed_at == before
     assert _events(migrated_db, "action_item", item_id) == []
+    assert _status_events(migrated_db, item_id) == []
 
 
 def test_open_blocking_ticket_blocks_qa_review(migrated_db):
@@ -169,7 +204,7 @@ def test_confirm_requires_explicit_unrestricted_for_empty_scope(migrated_db):
         _move(migrated_db, item_id, "CONFIRMED")
     assert _move(migrated_db, item_id, "CONFIRMED", unrestricted_scope_fields=["lot_code"]) == "CONFIRMED"
     with Session(migrated_db) as s:
-        [event] = list_events(s, entity_type="action_item", entity_id=item_id)
+        [event] = list_events(s, entity_type="action_item", entity_id=item_id, event_types=["ACTION_ITEM_CONFIRMED"])
     assert event.payload["unrestricted_scope_fields"] == ["lot_code"]  # '제한 없음 확정' 기록
     assert event.payload["scope"] == {"product_code": "P-01", "lot_code": None, "change_number": "CHG-2507"}
 

@@ -117,7 +117,8 @@ def test_confirm_and_assign_from_draft(db):
     with Session(db) as s:
         # 같은 트랜잭션은 시각이 같아서 id 순서로 봄
         types = [e.event_type for e in s.scalars(select(AuditEvent).order_by(AuditEvent.id))]
-        assert types == ["ACTION_ITEM_CONFIRMED", "DEPARTMENT_ASSIGNED"]
+        # 상태가 바뀔 때마다 ACTION_ITEM_STATUS_CHANGED도 함께 남음 (contracts §6.1 #90, 신예림)
+        assert types == ["ACTION_ITEM_STATUS_CHANGED", "ACTION_ITEM_CONFIRMED", "ACTION_ITEM_STATUS_CHANGED", "DEPARTMENT_ASSIGNED"]
 
 
 def test_registry_change_does_not_touch_already_assigned_items(db):

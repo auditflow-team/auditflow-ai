@@ -12,7 +12,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 |---|---|---|
 | `audit_sessions` | AuditSession | 감사 1회. `status`: `ACTIVE`·`CLOSED` (PROPOSED, 시작 방식 TBD) |
 | `audit_requests` | AuditRequest | Front Room 요청 원문 |
-| `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금). 담당자 `assignee_id`·책임자 `reviewer_id` → `people` |
+| `action_items` | ActionItem | contracts §3.1 필드 + `row_version`(낙관적 잠금). 담당자 `assignee_id`·책임자 `reviewer_id` → `people`. `status_changed_at`(지금 상태로 바뀐 시각, 상태 머신만 갱신. 마이그레이션 `7c2d5e1f3a40`, 기존 행은 `updated_at`으로 채운 근사값) |
 | `department_assignments` | DepartmentAssignment | Action Item × 부서. 적용 규칙 `rule_id` 기록 |
 | `documents` | Document | 문서 **버전** 1건 = 1행. `id`가 DocRef의 `document_id`. `evidence_type_code`(NULL 허용)는 마스터 데이터의 증빙 유형 코드 |
 | `evidence_selections` | EvidenceSelection | 선택 당시 `document_version`·`document_sha256`을 복사해 보관. `status`: `SELECTED`·`EXCLUDED`·`SUBMITTED` (PROPOSED) |
