@@ -22,7 +22,7 @@ from app.main import create_app
 from app.search.service import SearchRuntime, SearchService
 from rag_service.hits import AclRetriever
 from rag_step2.corpus import Corpus, CorpusChunk, CorpusDocument, DocRef
-from support_people import test_assignment  # ASSIGNED부터 담당자·책임자 필수 (신예림, contracts §3.1)
+from support_people import test_assignment, test_auditor  # ASSIGNED부터 담당자·책임자 필수, 감사 요청은 감사관 필수 (신예림, contracts §3.1)
 
 CLASSES = ("AUDIT_DISCLOSABLE", "RESTRICTED", "INTERNAL_ONLY")
 TEXT = {c: f"밸리데이션 보고서 {c} 원문\n" for c in CLASSES}
@@ -36,7 +36,7 @@ def world(api_people):
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-06")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="요청")
         s.add(req)
         s.flush()
         item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status="ASSIGNED",

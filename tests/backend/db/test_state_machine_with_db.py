@@ -15,7 +15,7 @@ from app.governance.state_machine import (
     transition_action_item,
     transition_error_ticket,
 )
-from support_people import test_assignment
+from support_people import test_assignment, test_auditor
 
 USER = ActorContext("dept-user", "DEPARTMENT", "QA")
 QA = ActorContext("qa-1", "QA_REVIEWER", "QA")
@@ -26,7 +26,7 @@ def _item(engine, status="DRAFT", **scope) -> uuid.UUID:
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="요청")
         s.add(req)
         s.flush()
         item = ActionItem(

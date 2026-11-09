@@ -29,7 +29,7 @@ from app.governance.release_gate import (
 )
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import transition_action_item
-from support_people import test_assignment
+from support_people import test_assignment, test_auditor
 from scripts import seed_documents as seed
 from scripts.evaluate_rules import INTENDED_ERROR_TO_CODE, NOT_DETECTABLE_BY_METADATA, SCENARIO_SCOPE
 
@@ -80,7 +80,7 @@ def _run_pipeline(engine, page_source=None) -> dict:
         sess = AuditSession(code="AUD-2026-01", title="E2E", audit_date=SCENARIO_SCOPE.reference_date)
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="CHG-2507 관련 증빙 요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="CHG-2507 관련 증빙 요청")
         s.add(req)
         s.flush()
         session_id = sess.id
@@ -194,7 +194,7 @@ def test_with_real_parser_precheck_blocks_exactly_the_fail_documents(migrated_db
         sess = AuditSession(code="AUD-PRE", title="precheck", audit_date=SCENARIO_SCOPE.reference_date)
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="미리 검사")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="미리 검사")
         s.add(req)
         s.flush()
         item = ActionItem(

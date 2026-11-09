@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document
 from app.governance.file_access import FILES_DIR_ENV
 from app.main import API_PREFIX, create_app
-from support_people import test_assignment
+from support_people import test_assignment, test_auditor
 
 FULL = {"X-Actor-Id": "demo-user", "X-Actor-Role": "ASSIGNEE", "X-Actor-Department": "VALIDATION"}
 LIMITED = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}
@@ -29,7 +29,7 @@ def world(migrated_db, api_people, tmp_path, monkeypatch):
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="요청")
         s.add(req)
         s.flush()
         item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="VR", source="LLM", status="ASSIGNED", **test_assignment(s))

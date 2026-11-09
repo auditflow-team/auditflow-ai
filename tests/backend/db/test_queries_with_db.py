@@ -21,7 +21,7 @@ from app.governance.release_gate import DocRef as GateRef
 from app.governance.release_gate import approve_release, revoke_release_approval
 from app.governance.rule_engine import DocRef
 from app.governance.state_machine import NotFound
-from support_people import test_assignment
+from support_people import test_assignment, test_auditor
 
 ACTOR = ActorContext("val-1", "DEPARTMENT_OWNER", "VALIDATION")
 QA = ActorContext("qa-1", "QA", "QA")  # 공개 승인·무효화는 QA 역할만 (contracts §5-G)
@@ -49,7 +49,7 @@ def _session(engine) -> uuid.UUID:
 
 def _item(engine, session_id, title="VR") -> uuid.UUID:
     with Session(engine) as s, s.begin():
-        req = AuditRequest(audit_session_id=session_id, raw_text="요청")
+        req = AuditRequest(audit_session_id=session_id, auditor_id=test_auditor(s, session_id), raw_text="요청")
         s.add(req)
         s.flush()
         item = ActionItem(

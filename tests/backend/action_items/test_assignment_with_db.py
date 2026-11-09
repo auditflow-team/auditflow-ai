@@ -19,7 +19,7 @@ from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, De
 from app.governance.audit_trail import ActorContext
 from app.governance.state_machine import InvalidTransition, transition_action_item
 from scripts.seed_people import seed_people
-from support_people import test_assignment  # ASSIGNED부터 담당자·책임자 필수 (신예림, contracts §3.1)
+from support_people import test_assignment, test_auditor  # ASSIGNED부터 담당자·책임자 필수, 감사 요청은 감사관 필수 (신예림, contracts §3.1)
 
 SCRIBE = ActorContext("scribe-1", "SCRIBE", "QA")
 
@@ -36,7 +36,7 @@ def _item(engine, codes, status="CONFIRMED", **kw) -> uuid.UUID:
         sess = AuditSession(code=f"AUD-{uuid.uuid4().hex[:6]}", title="t", audit_date="2026-11-05")
         s.add(sess)
         s.flush()
-        req = AuditRequest(audit_session_id=sess.id, raw_text="요청")
+        req = AuditRequest(audit_session_id=sess.id, auditor_id=test_auditor(s, sess.id), raw_text="요청")
         s.add(req)
         s.flush()
         item = ActionItem(audit_session_id=sess.id, audit_request_id=req.id, title="t", source="LLM",

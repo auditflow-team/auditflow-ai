@@ -40,8 +40,8 @@ class AuditRequest(Base):
         UUID(as_uuid=True), ForeignKey("audit_sessions.id"), nullable=False, index=True
     )
     raw_text: Mapped[str] = mapped_column(Text, nullable=False)  # 감사관 요청 원문
-    # 요청한 감사관 (contracts §3.1). 지금은 NULL 허용 → API(유수환)가 필수 검사 → 기존 테스트 정리 후 NOT NULL (신예림)
-    auditor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("auditors.auditor_id"), index=True)
+    # 요청한 감사관 (contracts §3.1). 필수 — API(유수환) 검사 → 테스트 정리 → NOT NULL (마이그레이션 8a3f2c6d1e57)
+    auditor_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("auditors.auditor_id"), nullable=False, index=True)
     received_by: Mapped[str | None] = mapped_column(String(64))
     received_at: Mapped[datetime] = created_at()
 
