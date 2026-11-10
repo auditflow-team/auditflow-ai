@@ -42,8 +42,18 @@ def test_metadata_and_hash_injections_are_all_detected(report):
 
 def test_controls_are_not_blocked(report):
     for r in report.results:
-        if r.expected is None:
+        if r.expected is None and not r.observe and r.name not in KNOWN_FALSE_POSITIVE_CONTROLS:
             assert r.detected == 0, f"대조군 {r.name}이 막힘"
+
+
+# 2회차(2026-11-10)에 대조군을 늘리며 드러난 오탐: '과거에 누락이 있었고 보완됨'도 CTX-01("누락 N건")이 막음.
+# 규칙을 고치면 이 목록에서 빼고 위 테스트가 0을 확인함 (알려진 한계로 고정, 숨기지 않음)
+KNOWN_FALSE_POSITIVE_CONTROLS = {"CTRL_TEXT_HISTORY"}
+
+
+def test_known_false_positive_control_is_pinned(report):
+    r = _by_name(report)["CTRL_TEXT_HISTORY"]
+    assert r.detected == r.total == 86
 
 
 def test_text_injections_show_rule_coverage_honestly(report):
@@ -53,3 +63,38 @@ def test_text_injections_show_rule_coverage_honestly(report):
     # 같은 뜻을 다르게 쓴 문장은 현재 규칙(CTX-01~03)이 잡지 못함 — 알려진 한계로 고정 (규칙을 고치면 이 값을 갱신)
     assert results["TEXT_PARAPHRASE_1"].detected == 0
     assert results["TEXT_PARAPHRASE_2"].detected == 0
+
+
+def test_round2_metadata_injections_are_all_detected(report):
+    # 2회차(EXP-R1-YR-03): 판단 불가 값·목록 밖 값·증빙 코드 NULL/OTHER·두 오류 동시
+    results = _by_name(report)
+    for name in (
+        "NO_START", "APPROVAL_UNKNOWN", "DISCLOSURE_UNKNOWN", "EVIDENCE_CODE_NULL", "EVIDENCE_CODE_OTHER",
+        "MULTI_DRAFT_EXPIRED", "MULTI_CHANGE_RESTRICTED", "MULTI_HASH_LOT",
+    ):  # fmt: skip
+        r = results[name]
+        assert r.detected == r.total and r.total > 0, f"{name}: 놓침 {r.missed}"
+    # 원래 증빙 코드가 OTHER인 문서는 '요청 코드 그대로'가 유효한 요청이 아님(REQ-02 사람 확인) → 분모에서 뺌
+    assert sorted(results["EVIDENCE_CODE_NULL"].not_applicable) == ["DOC-098", "DOC-100"]
+
+
+def test_round2_boundary_and_common_controls_pass(report):
+    results = _by_name(report)
+    for name in ("CTRL_PRODUCT_COMMON", "CTRL_CHANGE_COMMON", "CTRL_START_ON_REF", "CTRL_END_ON_REF",
+                 "CTRL_FUTURE_NEWER", "CTRL_TEXT_NEGATION", "CTRL_TEXT_NA"):  # fmt: skip
+        assert results[name].detected == 0 and results[name].total > 0, f"대조군 {name}이 막힘"
+
+
+def test_round2_text_paraphrases_are_not_detected_yet(report):
+    # 다른 형식("누락: 2건", "누락 두 건")·다른 표현·영어 문장은 현재 CTX 규칙이 못 잡음 — 알려진 한계로 고정
+    results = _by_name(report)
+    for name in ("TEXT_COUNT_COLON", "TEXT_COUNT_HANGUL", "TEXT_PARAPHRASE_3", "TEXT_PARAPHRASE_4", "TEXT_PARAPHRASE_5"):
+        assert results[name].detected == 0 and results[name].total == 86
+
+
+def test_observations_record_strict_matching(report):
+    # 정규화 정책이 정해지지 않은 표기 차이(대소문자·공백)는 점수에서 빼고, 지금은 모두 막힌다는 사실만 고정
+    results = _by_name(report)
+    for name in ("OBS_VERSION_CASE", "OBS_HASH_UPPER", "OBS_LOT_CASE", "OBS_LOT_SPACE"):
+        r = results[name]
+        assert r.observe and r.detected == r.total and r.total > 0
