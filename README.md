@@ -11,7 +11,7 @@ AI-powered medical device audit response platform with evidence-grounded RAG, ac
 | 팀명 | 감사합니다 |
 | 프로젝트명 | AuditFlow AI |
 | 저장소 | https://github.com/auditflow-team/auditflow-ai |
-| 현재 단계 | **초기 설계** — 기능 구현 전 (합성 문서 더미 v1 109건 업로드, 검수 중) |
+| 현재 단계 | **MVP 구현 중** (2026-11-10) — 감사 요청부터 감사 종료까지 핵심 흐름의 API·화면이 main에 병합됨. ZIP Export와 Front Room 결과 기록은 미구현 ([§2](#2-주요-기능-구현-현황)) |
 
 > 📌 이 README는 개발이 진행되면서 계속 바뀝니다. 기술 스택과 업무 흐름은 확정된 것이 아니라 **설계안**이며, 바뀐 내용과 이유는 [docs/architecture-decisions.md](docs/architecture-decisions.md)에 기록합니다.
 
@@ -45,7 +45,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 - LLM은 Action Item 추출과 색인용 Contextual 문맥 생성에만 사용하며, 규제 적합성, 공개 승인, QA 판단을 직접 결정하지 않습니다.
 - **검색 관련성 ≠ 증빙 적격성 ≠ 공개 승인** ([용어집](docs/glossary.md#2-반드시-구분할-개념))
 - `AUDIT_READY` ≠ `APPROVED_FOR_RELEASE`, QA 공개 승인 ≠ QA Head 감사 종료
-- 로그인·회원가입 화면은 없습니다. 시연용 역할 전환 방식은 TBD입니다.
+- 로그인·회원가입 화면은 없습니다. 화면 상단의 **시연용 역할 전환**으로 사람·역할을 고르고, 서버가 인원 등록표와 대조합니다 (#78·#88, [ADR-011](docs/architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지)). 실제 인증은 MVP 범위 밖입니다.
 
 ## 1-1. 합성 데이터와 시연 시나리오 (v1, 초안)
 
@@ -61,25 +61,30 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 | 평가 데이터 | RAG 질문 예시 Q01~Q19, Gold Set **v2** 48건 (`dev` 30 / `holdout` 18, PR #99 감사관 문서 요청형) — dev 4문항 라벨 검토 대기 |
 | 위치 | `backend/dummy_data/` (PROPOSED) — 메타데이터 정본은 같은 폴더의 xlsx |
 
-## 2. 주요 기능 (계획)
+## 2. 주요 기능 (구현 현황)
 
-> 아래 기능은 모두 **구현 전** 계획입니다. 구현되면 상태를 갱신합니다.
+> 2026-11-10 main 기준입니다. "병합됨"은 코드가 main에 들어갔다는 뜻이고, 성능·정확도 수치는 측정한 것만 적습니다. 장면별 상세는 [docs/e2e-demo-scenario.md §7](docs/e2e-demo-scenario.md)에 있습니다.
 
 | 기능 | 설명 | 담당 | 상태 |
 |---|---|---|---|
-| 문서 파싱·색인 | 합성 PDF/DOCX 파싱, 구조 단위 청킹, Contextual 문맥 생성 (합성 문서 v1은 PDF만 있음) | 최윤지 | 계획 |
-| 감사 요청 접수 (Front Room) | 감사 요청 등록 | 유수환 | 계획 |
-| Action Item 추출 | GPT-4o-mini Structured Outputs 추출, 사용자 확인 | 유수환 | 계획 |
-| 부서 매핑 | Python 규칙 기반 담당 부서 매핑 | 유수환 | 계획 |
-| Hybrid RAG 검색 | ACL 허용 범위 안에서 BM25 + BGE-M3 + RRF + Reranker 검색 | 최윤지 | 계획 |
-| 증빙 선택·제출 (Back Room) | 증빙 선택, 제외, 첨부, 제출 | 신예림 | 계획 |
-| Rule Engine 검증 | Required Evidence Matrix, Context Checker 기반 검증 | 신예림 | 계획 |
-| Error Ticket | 오류 티켓 관리 및 재검증 | 신예림 | 계획 |
-| QA Review · Release Gate | QA 검토, 문서 버전별 공개 승인, 공개 직전 차단 검사 | 신예림 | 계획 |
-| ACL | 역할·부서 기반 접근 제어 | 신예림 | 계획 |
-| Audit Trail | 주요 업무 이벤트 append-only 기록 | 신예림 | 계획 |
-| 알림·에스컬레이션 | APScheduler 기반 | 최윤지 | 계획 |
-| ZIP Export | 공개 승인된 증빙만 ZIP으로 다운로드 (Release Gate 재검증) | 유수환 | 계획 |
+| 문서 파싱·색인 | 합성 PDF 파싱, 구조 단위 청킹, Contextual 문맥 생성 (합성 문서 v1은 PDF만 있음) | 최윤지 | 병합됨 (#55·#75·#83·#87·#91) |
+| 감사 요청 접수 (Front Room) | 감사 요청 등록, 요청한 감사관 선택 | 유수환 | 병합됨 (#85) · 대화 메시지는 저장 API 없음 (브라우저 메모리) |
+| Action Item 추출 | GPT-4o-mini Structured Outputs 추출, 사용자 확인 | 유수환 | 병합됨 (#40) · 실제 LLM 정확도 미측정 |
+| 부서 매핑·배정 | Python 규칙 기반 담당 부서 매핑, 담당자·책임자 자동 배정 | 유수환 | 병합됨 (#81·#82·#93) |
+| 담당자 변경·재배정 | 담당자 본인 변경, 비활성 인원 재배정 (Back Room Lead) | 유수환 | 병합됨 (#109·#118) |
+| Hybrid RAG 검색 | ACL 허용 범위 안에서 BM25 + BGE-M3 + RRF + Reranker 검색, Back Room 검색 패널 | 최윤지 | 병합됨 · 실제 HTTP E2E 17/17 (#94) |
+| 증빙 선택·제출 (Back Room) | 증빙 선택, 제외, 제출, 미리 검사 배지 | 신예림 | 병합됨 (#33·#41·#74·#80 등) |
+| Rule Engine 검증 | Required Evidence Matrix, Context Checker 기반 검증 | 신예림 | 병합됨 |
+| Error Ticket | 오류 티켓 관리 및 재검증 | 신예림 | 병합됨 |
+| QA Review · Release Gate | 책임자 검토, 문서 버전별 공개 승인·무효화, 공개 직전 차단 검사 | 신예림 | 병합됨 (#98 최소 역할 검사 포함) |
+| ACL · 요청 주체 확인 | 역할·부서 기반 접근 제어, 모든 API에서 미등록·비활성·역할 불일치 403 | 신예림 | 병합됨 (#88) |
+| Audit Trail | 주요 업무 이벤트 append-only 기록·조회 | 신예림 | 병합됨 (#6·#43) |
+| Command Center | 요약·상태 파이프라인·주의 3종·필터·최근 활동, 사무실 애니메이션, 하단 Room 현황 | 유수환 | 병합됨 (#121·#123·#126) |
+| Ready & Schedule | 감사 대기 건 일정 배치·취소 (겹침 409) | 유수환 (테이블 신예림) | 병합됨 (API, 화면 #124) |
+| 알림 | 일정 30분·10분 전 알림 엔진·독립 Runner, 화면 🔔 목록 | 최윤지 (엔진) · 유수환 (화면) | 병합됨 (#59·#84) · 에스컬레이션은 최윤지 확인 필요 |
+| Front Room 문서 제시 | 승인된 문서만 감사관에게 제시 | 신예림 (API) · 유수환 (화면) | 병합됨 (#63·#68) · 결과 기록(`감사 중`/Pass/Fail) API 미구현 |
+| QA Head 감사 종료 | 미완료 확인 + 사유를 받고 종료 | 신예림 (API) · 유수환 (화면) | 병합됨 (화면 #125) |
+| ZIP Export | 공개 승인된 증빙만 ZIP으로 다운로드 (Release Gate 재검증) | 유수환 | **미구현** — ZIP 내부 구성(contracts §7-10) 합의 대기 |
 | 검색 평가 | Gold Set v2 Dev30 E0 공통 기준선 ([ai/rag_gold_v2](ai/rag_gold_v2/README.md), [ADR-012](docs/architecture-decisions.md#adr-012-gold-set-v2-e0를-검색-평가-공통-기준선으로-사용)), 이후 구성 비교 | 최윤지·신예림 | E0 측정 완료, holdout 미평가 |
 
 ## 3. 업무 파이프라인 (제안 v0.2, 변경 가능)
@@ -139,7 +144,7 @@ auditflow-ai/
 ├── tests/      # E2E 시나리오: 유수환 / 차단·보안 테스트: 신예림 / 단위 테스트: 각 모듈 담당자
 ├── docs/       # 공통 문서 (변경 전 관련 담당자와 합의)
 ├── infra/      # Docker Compose 등: 최윤지
-├── .github/    # PR 템플릿, (예정) GitHub Actions: 최윤지
+├── .github/    # PR 템플릿, GitHub Actions CI: 최윤지
 ├── CLAUDE.md   # Claude Code 공통 협업 규칙
 └── .env.example
 ```
@@ -160,7 +165,30 @@ auditflow-ai/
 
 ## 8. 실행 방법
 
-아직 실행 가능한 코드가 없습니다. 구현이 진행되면 설치 및 실행 방법을 추가합니다.
+> 로컬 개발용입니다 (운영 배포 구성 아님). 상세: [infra/README.md](infra/README.md), 화면: [frontend/README.md](frontend/README.md)
+
+```bash
+# 1) DB · backend · frontend 한 번에 (infra/.env는 infra/.env.example을 복사해 채움, 커밋 금지)
+docker compose -f infra/docker-compose.yml --env-file infra/.env up --build -d
+
+# 2) 시드 (처음 한 번, 순서대로)
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_documents --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx" --files dummy_data
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_people
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_demo_session
+```
+
+- 화면: http://localhost:5173 (기본 MOCK) · 실제 API로 보기: http://localhost:5173/?api=real
+- API 문서: http://localhost:8000/docs
+
+### 테스트
+
+| 대상 | 명령 | CI |
+|---|---|---|
+| Backend | `python -m pytest tests/backend -q` (테스트 DB 필요) | ✅ python-backend |
+| AI | `python -m pytest ai/tests -q` | ✅ python-ai |
+| Frontend 타입·빌드 | `cd frontend && npm run typecheck && npm run build` | ✅ frontend |
+| Frontend 단위 테스트 | `cd frontend && npm test` (vitest) | ❌ CI에 없음 → PR 병합 전 로컬 실행 |
+| 비밀정보 검사 | gitleaks | ✅ secret-scan |
 
 ## 9. 진행 상황
 
@@ -168,3 +196,5 @@ auditflow-ai/
 |---|---|
 | 2026-11-04 | 저장소 초기 구성 (폴더 구조, 협업 규칙, PR 템플릿, 설계 결정 기록) — PR #1 |
 | 2026-11-04 | 공통 협업 계약 초안 (역할 분담, 소유권, API·DB 계약, 용어집, ADR-006·007) |
+| 2026-11-05 ~ 11-09 | 합성 문서 109건, DB·Alembic, Action Item 추출·배정, 검색, 증빙·Rule Engine·Error Ticket·QA·Release Gate, Audit Trail, 알림 엔진, Docker Compose·CI 병합 (PR별 내용은 [§2](#2-주요-기능-구현-현황)) |
+| 2026-11-10 | Ready & Schedule 화면 API 연결 (#124), 감사 종료 화면 (#125), 하단 Room 현황 실제 데이터 (#126), 사무실 애니메이션 (#123). ZIP Export는 합의 대기 |
