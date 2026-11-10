@@ -7,8 +7,8 @@ import { byZone } from "./logic";
 const NOW = Date.parse("2026-11-10T02:20:00Z");
 const at = (m: number) => new Date(NOW + m * 60_000).toISOString();
 const AUD: Auditor[] = [{ auditor_id: "aud-a", audit_session_id: "s", code: "A", name: "감사관 A" }];
-const item = (id: string, assignee_id: string, status: ActionItem["status"]) =>
-  ({ id, display_no: id, title: id, status, assignee_id, reviewer_id: "qa-1", department_codes: ["VALIDATION"], evidence_type_codes: [] }) as ActionItem;
+const item = (id: string, assignee_id: string, status: ActionItem["status"]): ActionItem =>
+  ({ id, display_no: id, title: id, status, assignee_id, reviewer_id: "qa-1", department_codes: ["VALIDATION"], evidence_type_codes: [] }) as Partial<ActionItem> as ActionItem;
 const slot = (action_item_id: string, start: number): ScheduleSlotLite => ({
   id: `s-${action_item_id}`, auditor_id: "aud-a", kind: "ACTION_ITEM", action_item_id, starts_at: at(start), ends_at: at(start + 10), status: "CONFIRMED",
 });
