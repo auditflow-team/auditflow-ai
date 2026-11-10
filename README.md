@@ -11,7 +11,7 @@ AI-powered medical device audit response platform with evidence-grounded RAG, ac
 | 팀명 | 감사합니다 |
 | 프로젝트명 | AuditFlow AI |
 | 저장소 | https://github.com/auditflow-team/auditflow-ai |
-| 현재 단계 | **MVP 구현 중** (2026-11-10) — 감사 요청부터 감사 종료까지 핵심 흐름의 API·화면이 main에 병합됨. ZIP Export와 Front Room 결과 기록은 미구현 ([§2](#2-주요-기능-구현-현황)) |
+| 현재 단계 | **MVP 구현 중** (2026-11-10) — 감사 요청부터 감사 종료·ZIP Export까지 핵심 흐름의 API·화면이 main에 병합됨. Front Room 결과 기록은 미구현 ([§2](#2-주요-기능-구현-현황)) |
 
 > 📌 이 README는 개발이 진행되면서 계속 바뀝니다. 기술 스택과 업무 흐름은 확정된 것이 아니라 **설계안**이며, 바뀐 내용과 이유는 [docs/architecture-decisions.md](docs/architecture-decisions.md)에 기록합니다.
 
@@ -84,7 +84,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 | 알림 | 일정 30분·10분 전 알림 엔진·독립 Runner, 화면 🔔 목록 | 최윤지 (엔진) · 유수환 (화면) | 병합됨 (#59·#84) · 에스컬레이션은 최윤지 확인 필요 |
 | Front Room 문서 제시 | 승인된 문서만 감사관에게 제시 | 신예림 (API) · 유수환 (화면) | 병합됨 (#63·#68) · 결과 기록(`감사 중`/Pass/Fail) API 미구현 |
 | QA Head 감사 종료 | 미완료 확인 + 사유를 받고 종료 | 신예림 (API) · 유수환 (화면) | 병합됨 (화면 #125) |
-| ZIP Export | 공개 승인된 증빙만 ZIP으로 다운로드 (Release Gate 재검증) | 유수환 | **미구현** — ZIP 내부 구성(contracts §7-10) 합의 대기 |
+| ZIP Export | 공개 승인된 증빙만 ZIP으로 다운로드 (요청마다 Release Gate 재검증, Action Item별 폴더·manifest) | 유수환 | 서버·화면 (이 PR, ZIP 구성 contracts §7-10 합의) |
 | 검색 평가 | Gold Set v2 Dev30 E0 공통 기준선 ([ai/rag_gold_v2](ai/rag_gold_v2/README.md), [ADR-012](docs/architecture-decisions.md#adr-012-gold-set-v2-e0를-검색-평가-공통-기준선으로-사용)), 이후 구성 비교 | 최윤지·신예림 | E0 측정 완료, holdout 미평가 |
 
 ## 3. 업무 파이프라인 (제안 v0.2, 변경 가능)

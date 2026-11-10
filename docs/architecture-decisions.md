@@ -191,11 +191,13 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 
 **검토 중 (PROPOSED)** — 상세는 [contracts.md §5-C, §7](contracts.md#7-release-gate--zip-export-연동-조건)
 - Release Gate 입력·출력 데이터와 제외 사유 코드
-- export 시점의 파일 해시 확인을 Release Gate와 ZIP Export 중 어디서 할지
-- 승인된 문서가 없을 때의 응답
+
+**확정 (2026-11-10 유수환·신예림 합의, contracts §7-5·9·10)**
+- export 시점의 파일 해시 확인은 Release Gate가 하고, ZIP은 확인된 바이트만 씀
+- 승인된 문서가 없으면 409 `NOTHING_TO_EXPORT`
+- ZIP 내부 구성: README.txt + manifest.csv + 제출된 Action Item별 폴더 + `기타/`
 
 **미결정 (TBD)**
-- ZIP 내부의 폴더와 파일 구성
 - 승인 무효화 전에 이미 내려받은 ZIP의 처리
 
 **담당자 자율**

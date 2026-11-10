@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionItem } from "@/shared/contracts";
-import { closeBody, closedInfoOf, hasIncomplete, incompletePreview } from "./logic";
+import { closeBody, closedInfoOf, exportLineOf, fileNameFromDisposition, hasIncomplete, incompletePreview } from "./logic";
 
 const item = (id: string, display_no: string | null, status: ActionItem["status"]) => ({ id, display_no, status, title: id }) as ActionItem;
 
@@ -30,5 +30,22 @@ describe("감사 종료 — 미완료 미리 보기 (판단은 서버)", () => {
     expect(
       closedInfoOf({ actor: { actor_id: "head-1" }, occurred_at: "2026-11-10T08:00:00Z", payload: { incomplete: [{}, {}], reason: "일정 종료" } }),
     ).toEqual({ closed_by: "head-1", closed_at: "2026-11-10T08:00:00Z", reason: "일정 종료", incomplete_count: 2 });
+  });
+});
+
+describe("ZIP Export — 파일 이름·기록 한 줄", () => {
+  it("Content-Disposition에서 파일 이름 (filename* 우선)", () => {
+    expect(fileNameFromDisposition(`attachment; filename="AuditFlow_A.zip"; filename*=UTF-8''AuditFlow_%EA%B0%90.zip`)).toBe("AuditFlow_감.zip");
+    expect(fileNameFromDisposition(`attachment; filename="AuditFlow_A.zip"`)).toBe("AuditFlow_A.zip");
+    expect(fileNameFromDisposition(null)).toBe("AuditFlow_export.zip");
+  });
+
+  it("완료는 문서·파일 수, 막힘은 사유", () => {
+    const base = { actor: { actor_id: "head-1" }, occurred_at: "2026-11-10T06:30:00Z" };
+    expect(exportLineOf({ ...base, event_type: "EXPORT_COMPLETED", payload: { included: [{}, {}], placements: [{}, {}, {}] } })).toEqual({
+      ok: true, at: base.occurred_at, who: "head-1", text: "문서 2건 (파일 3개)",
+    });
+    expect(exportLineOf({ ...base, event_type: "EXPORT_BLOCKED", payload: { reason: "NOTHING_TO_EXPORT" } }).text).toBe("막힘 — Release Gate를 통과한 문서 없음");
+    expect(exportLineOf({ ...base, event_type: "EXPORT_BLOCKED", payload: {} }).ok).toBe(false);
   });
 });
