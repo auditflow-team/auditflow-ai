@@ -78,6 +78,7 @@
 | `frontend/src/app/`, `frontend/src/pages/`, `frontend/src/mocks/` | 유수환 | 2026-11-04 |
 | `frontend/src/features/{front-room,action-items,back-room-frame,room-status,schedule}/` | 유수환 | 2026-11-04 |
 | `frontend/src/features/command-center/`, `docs/command-center.md` | 유수환 | 2026-11-09 |
+| `frontend/src/features/post-audit/` (감사 종료 화면, 종료 API는 신예림) | 유수환 | 2026-11-10 |
 | `backend/dummy_data/` | 유수환 (합성 문서 최종 검수. 문서 작성은 세 명 공동) | 2026-11-05 |
 | 모듈 설명 문서: `docs/e2e-demo-scenario.md` (E2E 시연·평가 시나리오), `tests/e2e/` | 유수환 | 2026-11-05 |
 | `backend/app/db/` (모델·enum·세션), `backend/alembic/`, `backend/alembic.ini` | 신예림 | 2026-11-05 |
