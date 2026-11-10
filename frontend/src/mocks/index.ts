@@ -79,14 +79,15 @@ export const MOCK_PEOPLE: { id: string; name: string; location: RoomLocation; ac
   { id: "qa-1", name: "이서연", location: "BACK_ROOM", activity: "검토" },
 ];
 
-/** Ready & Schedule — API TBD (contracts §3.3) */
-export interface MockSlot { id: string; auditor: "감사관 1" | "감사관 2"; start: string; minutes: number; label: string; kind: "FIXED" | "NEW" | "BREAK" }
+/**
+ * Ready & Schedule MOCK 칸 — 감사관 code · KST 시각. 고정 일정·휴식(FIXED·BREAK)은
+ * backend/scripts/seed_demo_session.py DEMO_FIXED_SLOTS와 같은 시간입니다. 날짜는 MOCK에서 '오늘'로 둡니다.
+ */
+export interface MockSlot { id: string; auditor_code: "A" | "B"; start: string; minutes: number; label: string; kind: "ACTION_ITEM" | "FIXED" | "BREAK" }
 export const MOCK_SCHEDULE: MockSlot[] = [
-  { id: "s1", auditor: "감사관 1", start: "10:30", minutes: 30, label: "교육훈련 기록 리뷰", kind: "FIXED" },
-  { id: "s2", auditor: "감사관 2", start: "10:30", minutes: 60, label: "생산 현장 투어", kind: "FIXED" },
-  { id: "s3", auditor: "감사관 1", start: "11:30", minutes: 30, label: "VR-0412 리뷰 · 담당 A", kind: "NEW" },
-  { id: "s5", auditor: "감사관 1", start: "12:00", minutes: 60, label: "점심", kind: "BREAK" },
-  { id: "s6", auditor: "감사관 2", start: "12:00", minutes: 60, label: "점심", kind: "BREAK" },
-  { id: "s7", auditor: "감사관 1", start: "13:00", minutes: 30, label: "STB-0107 리뷰 · 담당 B", kind: "NEW" },
-  { id: "s8", auditor: "감사관 2", start: "13:00", minutes: 30, label: "생산 책임자 인터뷰", kind: "FIXED" },
+  { id: "00000000-0000-4000-8000-0000000000d1", auditor_code: "A", start: "10:30", minutes: 30, label: "교육훈련 기록 리뷰", kind: "FIXED" },
+  { id: "00000000-0000-4000-8000-0000000000d2", auditor_code: "B", start: "10:30", minutes: 60, label: "생산 현장 투어", kind: "FIXED" },
+  { id: "00000000-0000-4000-8000-0000000000d3", auditor_code: "A", start: "12:00", minutes: 60, label: "점심", kind: "BREAK" },
+  { id: "00000000-0000-4000-8000-0000000000d4", auditor_code: "B", start: "12:00", minutes: 60, label: "점심", kind: "BREAK" },
+  { id: "00000000-0000-4000-8000-0000000000d5", auditor_code: "B", start: "13:00", minutes: 30, label: "생산 책임자 인터뷰", kind: "FIXED" },
 ];
