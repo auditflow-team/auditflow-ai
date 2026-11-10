@@ -2,14 +2,32 @@
 
 React · TypeScript · Vite · Tailwind CSS · shadcn/ui · React Router · TanStack Query ([ADR-001](../docs/architecture-decisions.md))
 
-> ⚠️ 현재 화면 데이터는 모두 **MOCK**(`src/mocks/`)입니다. 백엔드 API 연결 전 단계입니다.
+> 기본값은 **MOCK**(`src/mocks/`)이고, 주소에 `?api=real`을 붙이면 **실제 API**를 씁니다 (아래 [실제 API로 화면 보기](#실제-api로-화면-보기-mock-끄기)). 화면별 연결 현황은 아래 표를 보세요.
 
-## 실행
+## 화면별 구현 현황 (2026-11-10, main 기준)
+
+| 화면 | 실제 API 연결 | 아직 MOCK·미구현 |
+|---|---|---|
+| Front Room | 감사 요청 등록 → Action Item 추출·확인·확정, 감사관 선택, 문서 제시 | 대화 메시지(저장 API 없음, 브라우저 메모리), 결과 기록(`감사 중`/Pass/Fail) API 미구현 |
+| Command Center | 요약·파이프라인·주의 3종·필터·최근 활동(15초 갱신), 하단 사무실 애니메이션 | 서버 푸시(SSE) 없음. "시연 재생"은 MOCK 모드 전용 |
+| Back Room | Action Item 카드(1시간 초과 주황, 내 담당 먼저), 담당자 변경·재배정, 검색 패널(최윤지), 증빙·검증·QA 패널(신예림) | — |
+| Ready & Schedule | 일정 조회·배치·취소 (SCHEDULER만, KST 표시) | 끌어다 놓기 배치 없음 |
+| Post-Audit | QA Head 감사 종료 (미완료 확인 + 사유) | **ZIP Export 미구현** (ZIP 내부 구성 합의 대기, contracts §7-10) |
+| 모든 화면 하단 | Room 현황 한 줄 (사무실 애니메이션과 같은 규칙) | — |
+| 상단 🔔 알림 | Audit Trail 기록으로 계산 (15초 갱신, 읽음 여부만 브라우저에 저장) | — |
+
+- 사이드바 아래 `Day 1 · 11:31`은 아직 MOCK 고정 문구입니다.
+- 로그인은 없습니다. 상단의 **시연용 역할 전환**으로 사람·역할을 고릅니다 (실제 인증 아님, ADR-011).
+
+## 실행과 테스트
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev        # http://localhost:5173
+npm test           # vitest (CI에는 없음 → PR 병합 전 로컬에서 실행)
+npm run typecheck  # CI frontend job과 같은 검사
+npm run build      # CI frontend job과 같은 검사
 ```
 
 - 환경변수는 **저장소 루트 `.env`**를 읽습니다 (`envDir: ".."`). 변수 목록은 루트 `.env.example` 참고.
@@ -35,10 +53,14 @@ frontend/
    │  ├─ front-room/                 유수환
    │  ├─ action-items/               유수환
    │  ├─ back-room-frame/            유수환 — Back Room 틀 + 패널 Context (contracts §5-E)
-   │  ├─ room-status/                유수환
+   │  ├─ command-center/             유수환 — 요약·필터·최근 활동
+   │  ├─ office-floor/               유수환 — 사무실 애니메이션 (scene.ts 규칙)
+   │  ├─ room-status/                유수환 — 하단 한 줄 현황 (office-floor 규칙 재사용)
    │  ├─ schedule/                   유수환
-   │  ├─ (search/)                   최윤지 — 검색·열람 패널 자리 (제안, 본인이 등록)
-   │  └─ (evidence/)                 신예림 — 증빙·검증·QA 패널 자리 (제안, 본인이 등록)
+   │  ├─ post-audit/                 유수환 — 감사 종료 (API는 신예림)
+   │  ├─ notifications/              유수환 — 🔔 알림
+   │  ├─ search/, pdf-viewer/        최윤지 — 검색·열람 패널
+   │  └─ evidence/                   신예림 — 증빙·검증·QA 패널
    └─ mocks/                         유수환 — MOCK 데이터
 ```
 
@@ -89,11 +111,11 @@ removeCandidate(candidate.document); // 등록된 증빙은 증빙 제외 API로
    상단 바 오른쪽에 `실제 API`가 보이면 전환된 것입니다. 되돌리기: `?api=mock` (또는 상단 바의 "바꾸기")
    - 빌드 시 고정하려면 `VITE_USE_MOCK=false`
 
-**실제 API 모드에서 아직 MOCK인 것 / 안 되는 것 (2026-11-06)**
+**실제 API 모드에서 아직 MOCK인 것 / 안 되는 것 (2026-11-10)**
 
 | 항목 | 상태 |
 |---|---|
 | Front Room 대화 메시지 | 저장 API가 없어 브라우저 메모리. 새로고침하면 사라짐 (등록한 감사 요청·Action Item은 DB에 남음) |
 | LLM 추출 | 컨테이너에 `OPENAI_API_KEY`가 없으면 `FAILED` → 원문은 저장되고 Action Item을 직접 추가해서 진행 |
-| Back Room 검색 | 검색 API가 `main.py`에 아직 등록되지 않아 결과 없음 (최윤지) |
-| 증빙 선택·제출 등 POST | 공용 `apiFetch`가 `init.headers`를 주면 `Content-Type`이 빠지는 문제로 422 가능 (공용 파일, 수정 합의 대기) |
+| ZIP Export | 서버·화면 모두 미구현 |
+| 공용 `apiFetch` 헤더 | `init.headers`를 주면 기본 `Content-Type`이 빠지는 동작은 그대로입니다(공용 파일). 지금 있는 POST·PATCH 호출은 모두 `Content-Type`을 직접 넣고 있습니다 (2026-11-10 확인) |
