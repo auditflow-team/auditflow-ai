@@ -5,7 +5,7 @@ import { Card, CardHeader } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
-import type { MockMessage } from "@/mocks";
+import { USE_MOCK, type MockMessage } from "@/mocks";
 import { useAuditors, useCreateAuditRequest, useMessages, useSendMessage } from "./hooks";
 
 const AUTHORS = ["Scribe", "Host"] as const;
@@ -57,6 +57,9 @@ export function ChatPanel() {
         </p>
       )}
       <div className="space-y-2 border-t border-line p-3">
+        {!USE_MOCK && (
+          <p className="text-xs text-muted">감사 요청으로 등록한 내용은 서버에 저장됩니다. 등록하지 않은 메모는 이 브라우저에만 있습니다.</p>
+        )}
         <div className="flex flex-wrap items-center gap-1">
           {AUTHORS.map((a) => (
             <button key={a} onClick={() => setAuthor(a)} className={cn("rounded-md px-2.5 py-1 text-xs", author === a ? "bg-navy text-white" : "bg-canvas text-muted")}>

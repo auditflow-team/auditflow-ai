@@ -146,7 +146,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 
 | API (PROPOSED 경로) | 제공 | 주요 사용처 | 권한 검사 책임 |
 |---|---|---|---|
-| `POST /api/v1/audit-requests` | 유수환 | Front Room | 유수환 |
+| `POST /api/v1/audit-requests`, `GET /api/v1/audit-requests?audit_session_id=` (등록한 요청 목록, 2026-11-10) | 유수환 | Front Room | 유수환 |
 | Action Item 조회·수정·확인·담당자 변경 (`/api/v1/action-items/...`) | 유수환 | Command Center, Back Room 패널(최윤지·신예림) | 유수환 |
 | `POST /api/v1/search` | 최윤지 | 검색 패널 | 최윤지 (ACL 범위는 신예림 제공, §5-A) |
 | 증빙 선택·제출·검증 결과 (`/api/v1/action-items/{id}/evidence...`) | 신예림 | 증빙 패널, Command Center | 신예림 |
