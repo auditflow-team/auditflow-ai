@@ -162,11 +162,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--files", type=Path, help="PDF 폴더 (주면 4개 문서의 document_pages를 넣음, 권장)")
     args = parser.parse_args(argv)
     with Session(get_engine()) as session:
-        if already_prepared(session):
-            print(f"[시연 준비] 이미 준비돼 있습니다 ({MARK} 요청이 있음). 아무것도 바꾸지 않았습니다.")
-            return 0
         try:
-            with session.begin():
+            with session.begin():  # 확인부터 진행까지 한 트랜잭션 — 실패하면 전부 되돌림
+                if already_prepared(session):
+                    print(f"[시연 준비] 이미 준비돼 있습니다 ({MARK} 요청이 있음). 아무것도 바꾸지 않았습니다.")
+                    return 0
                 items = prepare(session)
                 progress(session, items, args.files)
         except (PrepError, state_machine.StateMachineError, release_gate.ReleaseError, ActorRejected) as exc:
