@@ -6,16 +6,19 @@
 정답 라벨은 테스트가 엑셀에서 직접 읽습니다. 업무 코드(Rule Engine·Gate)에는 전달하지 않습니다.
 """
 
+import csv
+import io
 import shutil
 import sys
 import uuid
+import zipfile
 from pathlib import Path
 
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import ActionItem, AuditRequest, AuditSession, Document, ErrorTicket
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document, ErrorTicket, ReleaseApproval
 from app.governance.audit_trail import ActorContext
 from app.governance.evidence import select_evidence, submit_evidence
 from app.governance.precheck import precheck_documents
@@ -285,3 +288,82 @@ def test_unknown_session_approval_does_not_leak(migrated_db):
         other_id = other.id
     result = _gate(migrated_db, other_id, list(_all_refs(run).values()))
     assert result.allowed == ()
+
+
+def test_with_real_parser_after_close_zip_has_only_pass_documents_and_changes_are_blocked(
+    api_people, real_page_source, monkeypatch
+):
+    # 감사 종료(contracts §3.5) 뒤: 변경은 모두 409, 무효화·ZIP은 가능. ZIP에는 PASS 문서만 (WBS 8.2)
+    from fastapi.testclient import TestClient
+
+    from app.api.page_source import get_page_source
+    from app.governance.file_access import FILES_DIR_ENV
+    from app.governance.session_guard import SessionClosed
+    from app.main import API_PREFIX, create_app
+
+    engine = api_people
+    run = _run_pipeline(engine, page_source=real_page_source)
+    labels = _labels()
+    refs = _all_refs(run)
+    sid = run["session_id"]
+    pass_docs = {k for k, v in labels.items() if v["expected"] == "PASS"}
+    fail_docs = {k for k, v in labels.items() if v["expected"] == "FAIL"}
+    assert set(run["approved"]) == pass_docs  # 승인은 절차대로 QA_REVIEW에 온 것만
+
+    monkeypatch.setenv(FILES_DIR_ENV, str(DUMMY_DIR))
+    app = create_app()
+    app.dependency_overrides[get_page_source] = lambda: real_page_source
+    client = TestClient(app, raise_server_exceptions=False)
+    head = {"X-Actor-Id": "head-1", "X-Actor-Role": "QA_HEAD"}
+
+    def export():
+        r = client.post(f"{API_PREFIX}/audit-sessions/{sid}/export", headers=head)
+        assert r.status_code == 200, r.text
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        manifest = list(csv.DictReader(io.StringIO(z.read("manifest.csv").decode("utf-8-sig"))))
+        return {row["doc_key"] for row in manifest}, z
+
+    # 1) 미완료(보완 단계) 건이 있으면 확인·사유 없이 종료 안 됨 → 확인·사유와 함께 종료
+    r = client.post(f"{API_PREFIX}/audit-sessions/{sid}/close", json={}, headers=head)
+    assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "INCOMPLETE_ITEMS"
+    incomplete = {row["action_item_id"] for row in r.json()["error"]["details"]["incomplete"]}
+    assert incomplete == {str(run["items"][k]) for k in fail_docs}  # FAIL 문서 건만 AUDIT_READY에 못 옴
+    r = client.post(f"{API_PREFIX}/audit-sessions/{sid}/close",
+                    json={"acknowledge_incomplete": True, "reason": "E2E 감사 종료"}, headers=head)  # fmt: skip
+    assert r.status_code == 200 and r.json()["status"] == "CLOSED", r.text
+
+    # 2) 종료 뒤 변경은 모두 막힘: 공개 승인, 증빙 선택·제출, 상태 전이
+    fail_key, pass_key = min(fail_docs), min(pass_docs)
+    blocked = [
+        lambda s: approve_release(s, audit_session_id=sid, document=refs[fail_key], actor=QA),
+        lambda s: select_evidence(s, run["items"][fail_key], DocRef(*run["docs"][pass_key]), actor=OWNER),
+        lambda s: submit_evidence(s, run["items"][fail_key], actor=OWNER, page_source=real_page_source),
+        lambda s: transition_action_item(s, run["items"][pass_key], "IN_FRONT_ROOM", actor=EXPORTER),
+    ]
+    for change in blocked:
+        with pytest.raises(SessionClosed), Session(engine) as s, s.begin():
+            change(s)
+    with Session(engine) as s:
+        assert s.scalar(select(func.count()).select_from(ReleaseApproval)) == len(pass_docs)
+
+    # 3) ZIP은 종료 뒤에도 가능하고, Release Gate를 통과한 PASS 문서만 들어감
+    included, z = export()
+    assert included & fail_docs == set(), f"FAIL 문서가 ZIP에 들어감: {sorted(included & fail_docs)}"
+    assert included == pass_docs
+    assert "SIMULATION / NOT FOR REGULATORY USE" in z.read("README.txt").decode()
+
+    # 4) 종료 뒤 무효화는 허용(안전을 높이는 쪽), 다음 ZIP에서 바로 빠짐 (판정 재사용 없음)
+    revoked = min(pass_docs)
+    with Session(engine) as s, s.begin():
+        revoke_release_approval(s, run["approved"][revoked], actor=QA, reason="종료 뒤 문제 발견")
+    included_after, _ = export()
+    assert included_after == pass_docs - {revoked}
+
+    with Session(engine) as s:
+        where = (AuditEvent.audit_session_id == sid,)
+        count = {
+            t: s.scalar(select(func.count()).select_from(AuditEvent).where(AuditEvent.event_type == t, *where))
+            for t in ("AUDIT_SESSION_CLOSED", "RELEASE_GATE_EVALUATED", "EXPORT_COMPLETED", "RELEASE_APPROVAL_REVOKED")
+        }
+    assert count == {"AUDIT_SESSION_CLOSED": 1, "RELEASE_GATE_EVALUATED": 2, "EXPORT_COMPLETED": 2,
+                     "RELEASE_APPROVAL_REVOKED": 1}  # fmt: skip
