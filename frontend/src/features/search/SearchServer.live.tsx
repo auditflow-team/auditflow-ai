@@ -32,7 +32,21 @@ beforeAll(async () => {
   expect(USE_MOCK, "Set VITE_USE_MOCK=false for live evidence APIs").toBe(false);
   // Node's real fetch requires Node's AbortSignal rather than jsdom's implementation.
   vi.stubGlobal("AbortController", transferableAbortController().constructor);
-  const request = await call("/audit-requests", "POST", { audit_session_id: session, raw_text: "Search frontend HTTP E2E validation report" });
+  // Use an existing auditor from this seeded session, never an invented ID.
+  const auditors = await call(`/audit-sessions/${session}/auditors`);
+  if (!auditors || !Array.isArray(auditors.items) || auditors.items.length === 0) {
+    throw new Error(`Live setup: no auditors returned for session ${session}; seed the isolated test DB first`);
+  }
+  const auditor = auditors.items[0];
+  if (!auditor || auditor.audit_session_id !== session) {
+    throw new Error(`Live setup: auditor does not belong to session ${session}`);
+  }
+  if (typeof auditor.auditor_id !== "string"
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(auditor.auditor_id)) {
+    throw new Error("Live setup: auditor_id is missing or is not a UUID");
+  }
+  const request = await call("/audit-requests", "POST", { audit_session_id: session,
+    auditor_id: auditor.auditor_id, raw_text: "Search frontend HTTP E2E validation report" });
   const created = await call("/action-items", "POST", { audit_request_id: request.audit_request_id,
     title: "Search frontend HTTP E2E", evidence_type_codes: ["VALIDATION"] });
   await call(`/action-items/${created.id}`, "PATCH", { product_code: "P-01", lot_code: "L-2507" });
