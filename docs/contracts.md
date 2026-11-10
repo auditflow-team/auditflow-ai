@@ -155,7 +155,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
 | QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
 | **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G, `GET /api/v1/document-presentations/{document_id}/file`) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
-| Front Room 결과 기록·조회 (§5-H) | 유수환 (PROPOSED) | Front Room, Command Center | 유수환 |
+| Front Room 결과 기록·조회 (§5-H, `POST /api/v1/action-items/{id}/front-room-results` · `GET /api/v1/front-room-results?audit_session_id=`, 경로 PROPOSED 2026-11-10) | 유수환 | Front Room, Command Center | 유수환 |
 | 일정 배치·확정·취소 (`/api/v1/schedule-slots...`, §3.4, PROPOSED) | 유수환 (PROPOSED) | Ready & Schedule 화면, 알림(최윤지) | 유수환 |
 | 감사관 명단 조회 (`GET /api/v1/audit-sessions/{id}/auditors`, §3.1, PROPOSED) | 유수환 (PROPOSED) | Front Room, 일정 화면 | 유수환 |
 | 인원 관리·기본 담당자 표 (`/api/v1/people...`, `/api/v1/default-assignees...`, PROPOSED 경로) — [제안 문서](proposal-people-registry.md). **MVP 제외, 향후 고도화** ([ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지)) — MVP는 시드 스크립트로만 등록 | 유수환 | 관리자 도구 (고도화) | 유수환 (`ADMIN`만) + 공통 확인 함수(신예림) |
@@ -473,6 +473,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 기록 | `FRONT_ROOM_RESULT_RECORDED` (§6.1) — payload: 결과, 기록자, 메모 |
 | 추가 자료 요청 | 결과 값이 아닙니다. Front Room에서 **새 감사 요청 → 새 Action Item**으로 처리합니다 (원 요청과 연결할지는 TBD, §9) |
 | 범위 밖 | `FAIL` 이후 Quality Issue · Major/Minor Impact 분류 |
+| 구현 (2026-11-10 유수환) | 요청 `{result, memo?}`(메모 1000자) → 201 `{id, audit_session_id, action_item_id, result, memo, recorded_by, recorded_at}`. 기록하는 사람: `SCRIBE`, 또는 그 건의 담당자 본인(`ASSIGNEE`) — 아니면 403 `ROLE_NOT_ALLOWED`/`NOT_ITEM_ASSIGNEE`. `AUDIT_READY`가 아니면 409 (`details.reason`: `NOT_AUDIT_READY`), 감사 종료 뒤 409 (§3.5). 조회는 이력 전체 최근 순, 현재 결과 = 건별 가장 최근 행 |
 
 ---
 

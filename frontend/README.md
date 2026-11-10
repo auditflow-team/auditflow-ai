@@ -8,7 +8,7 @@ React · TypeScript · Vite · Tailwind CSS · shadcn/ui · React Router · TanS
 
 | 화면 | 실제 API 연결 | 아직 MOCK·미구현 |
 |---|---|---|
-| Front Room | 감사 요청 등록 → Action Item 추출·확인·확정, 감사관 선택, 문서 제시 | 대화 메시지(저장 API 없음, 브라우저 메모리), 결과 기록(`감사 중`/Pass/Fail) API 미구현 |
+| Front Room | 감사 요청 등록 → Action Item 추출·확인·확정, 감사관 선택, 문서 제시, 결과 기록(대응 중/Pass/Fail, Command Center에도 표시) | 대화 메시지(저장 API 없음, 브라우저 메모리) |
 | Command Center | 요약·파이프라인·주의 3종·필터·최근 활동(15초 갱신), 하단 사무실 애니메이션 | 서버 푸시(SSE) 없음. "시연 재생"은 MOCK 모드 전용 |
 | Back Room | Action Item 카드(1시간 초과 주황, 내 담당 먼저), 담당자 변경·재배정, 검색 패널(최윤지), 증빙·검증·QA 패널(신예림) | — |
 | Ready & Schedule | 일정 조회·배치·취소 (SCHEDULER만, KST 표시) | 끌어다 놓기 배치 없음 |

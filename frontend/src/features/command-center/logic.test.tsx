@@ -133,3 +133,19 @@ group("최근 활동 문구", () => {
     expect(FEED_EVENT_TYPES).not.toContain("SEARCH_EXECUTED");
   });
 });
+
+group("최근 활동 — Front Room 결과·감사 종료·ZIP", () => {
+  const ev = (event_type: string, payload: Record<string, unknown>, entity_type = "action_item"): AuditEvent => ({
+    id: `e-${event_type}`, event_type, actor: { actor_id: "scribe-1", role: "SCRIBE", department_code: null },
+    audit_session_id: "s", entity_type, entity_id: "item-1", payload, occurred_at: "2026-11-10T02:42:00Z",
+  });
+  const text = (e: AuditEvent) => describeEvent(e, new Map([["item-1", "A-01"]]), new Map(), "Asia/Seoul").text;
+
+  it("피드에 넣고 문구로 보여 줌", () => {
+    expect(FEED_EVENT_TYPES).toContain("FRONT_ROOM_RESULT_RECORDED");
+    expect(text(ev("FRONT_ROOM_RESULT_RECORDED", { result: "PASS" }))).toBe("A-01 Front Room 결과 Pass");
+    expect(text(ev("FRONT_ROOM_RESULT_RECORDED", { result: "IN_FRONT_ROOM" }))).toBe("A-01 Front Room 결과 대응 중");
+    expect(text(ev("AUDIT_SESSION_CLOSED", {}, "audit_session"))).toBe("QA Head 감사 종료");
+    expect(text(ev("EXPORT_COMPLETED", { included: [{}, {}] }, "audit_session"))).toBe("ZIP Export (문서 2건)");
+  });
+});
