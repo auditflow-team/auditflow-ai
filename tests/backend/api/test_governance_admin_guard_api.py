@@ -75,6 +75,17 @@ def _event_count(engine) -> int:
         return s.scalar(select(func.count()).select_from(AuditEvent))
 
 
+def _business_snapshot(engine):
+    """Persisted business rows and Audit Trail must survive rejected requests unchanged."""
+    with Session(engine) as session:
+        return {
+            model.__tablename__: [dict(row) for row in session.execute(
+                select(model.__table__).order_by(*model.__table__.primary_key.columns)
+            ).mappings()]
+            for model in (ActionItem, EvidenceSelection, ErrorTicket, AuditEvent)
+        }
+
+
 def _assert_admin_403(r) -> None:
     assert r.status_code == 403, r.text
     assert (r.json()["error"]["code"], r.json()["error"]["details"]["reason"]) == ("ACCESS_DENIED", "ROLE_NOT_ALLOWED")
@@ -86,18 +97,20 @@ def test_admin_cannot_exclude_evidence_but_assignee_can(client, migrated_db):
     assert client.post(_url(f"/action-items/{item}/evidence"), json={"document": ref}, headers=OWNER).status_code == 201
     exclude = _url(f"/action-items/{item}/evidence/{ref['document_id']}/exclude")
     events = _event_count(migrated_db)
+    before = _business_snapshot(migrated_db)
 
     _assert_admin_403(client.post(exclude, json={"reason": "관리자가 뺌"}, headers=ADMIN))
     with Session(migrated_db) as s:
         [sel] = s.scalars(select(EvidenceSelection).where(EvidenceSelection.action_item_id == item)).all()
         assert sel.status == "SELECTED"  # 그대로
+    assert _business_snapshot(migrated_db) == before
     assert _event_count(migrated_db) == events  # Audit Trail에 아무것도 안 남음
 
     ok = client.post(exclude, json={"reason": "잘못 고름"}, headers=OWNER)  # 정상 사용자는 그대로 됨
     assert ok.status_code == 200, ok.text
     with Session(migrated_db) as s:
         assert s.scalars(select(EvidenceSelection.status).where(EvidenceSelection.action_item_id == item)).one() == "EXCLUDED"
-    assert _event_count(migrated_db) > events
+    assert _event_count(migrated_db) == events + 1
 
 
 def test_admin_cannot_change_error_ticket_status_but_assignee_can(client, migrated_db):
@@ -110,19 +123,59 @@ def test_admin_cannot_change_error_ticket_status_but_assignee_can(client, migrat
     status_url = _url(f"/error-tickets/{ticket['id']}/status")
     body = {"to_status": "ASSIGNED", "assigned_department": "VALIDATION", "expected_row_version": ticket["row_version"]}
     events = _event_count(migrated_db)
+    before = _business_snapshot(migrated_db)
 
     _assert_admin_403(client.post(status_url, json=body, headers=ADMIN))
     with Session(migrated_db) as s:
         row = s.get(ErrorTicket, uuid.UUID(ticket["id"]))
         assert (row.status, row.row_version) == (ticket["status"], ticket["row_version"])  # 그대로
+    assert _business_snapshot(migrated_db) == before
     assert _event_count(migrated_db) == events
 
     ok = client.post(status_url, json=body, headers=OWNER)  # 정상 사용자는 그대로 됨
     assert ok.status_code == 200 and ok.json()["status"] == "ASSIGNED", ok.text
+    with Session(migrated_db) as s:
+        row = s.get(ErrorTicket, uuid.UUID(ticket["id"]))
+        assert (row.status, row.row_version, row.assigned_department) == (
+            "ASSIGNED", ticket["row_version"] + 1, "VALIDATION"
+        )
+    assert _event_count(migrated_db) == events + 1
 
 
-def test_admin_is_rejected_before_existence_check(client):
+def test_admin_is_rejected_before_existence_check(client, migrated_db):
     """없는 티켓·건이어도 404가 아니라 403 — 역할 검사가 먼저 (존재 여부를 알려 주지 않음)."""
+    before = _business_snapshot(migrated_db)
     _assert_admin_403(client.post(_url(f"/error-tickets/{uuid.uuid4()}/status"), json={"to_status": "ASSIGNED"}, headers=ADMIN))
+    assert _business_snapshot(migrated_db) == before
     _assert_admin_403(client.post(_url(f"/action-items/{uuid.uuid4()}/evidence/{uuid.uuid4()}/exclude"),
                                   json={"reason": "x"}, headers=ADMIN))  # fmt: skip
+
+    assert _business_snapshot(migrated_db) == before
+
+
+@pytest.mark.parametrize("operation", ["exclude", "ticket"])
+def test_closed_session_rejection_preserves_business_rows_and_audit_trail(client, migrated_db, operation):
+    sid, item = _item(migrated_db)
+    ref = _doc(migrated_db)
+    selected = client.post(_url(f"/action-items/{item}/evidence"), json={"document": ref}, headers=OWNER)
+    assert selected.status_code == 201
+    ticket = client.post(_url(f"/action-items/{item}/error-tickets"),
+                         json={"reason": "Closed-session regression"},
+                         headers={"X-Actor-Id": "t-assignee", "X-Actor-Role": "ASSIGNEE"})
+    assert ticket.status_code == 201, ticket.text
+    closed = client.post(_url(f"/audit-sessions/{sid}/close"),
+                         json={"acknowledge_incomplete": True, "reason": "Closed-session regression"},
+                         headers={"X-Actor-Id": "head-1", "X-Actor-Role": "QA_HEAD"})
+    assert closed.status_code == 200, closed.text
+    before = _business_snapshot(migrated_db)
+    if operation == "exclude":
+        response = client.post(_url(f"/action-items/{item}/evidence/{ref['document_id']}/exclude"),
+                               json={"reason": "Must not change"}, headers=OWNER)
+    else:
+        response = client.post(_url(f"/error-tickets/{ticket.json()['id']}/status"),
+                               json={"to_status": "REJECTED", "reason": "Must not change",
+                                     "expected_row_version": ticket.json()["row_version"]}, headers=OWNER)
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "INVALID_STATE_TRANSITION"
+    assert response.json()["error"]["details"] == {"reason": "AUDIT_SESSION_CLOSED"}
+    assert _business_snapshot(migrated_db) == before
