@@ -29,6 +29,9 @@ from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.db.display_no import next_display_no
 from app.db.enums import ActionItemStatus as AIS
+from app.db.enums import Role
+from app.governance.actor_check import ActorRejected
+from app.governance.session_guard import ensure_session_open
 from app.db.models import ActionItem, AuditRequest, DepartmentAssignment
 from app.governance.audit_trail import ActorContext, EventType, record_event, to_json_value
 from app.governance.state_machine import SCOPE_FIELDS
@@ -77,6 +80,19 @@ class ManualCreateIn(_In):
     title: str = Field(default="새 Action Item", min_length=1, max_length=255)
     description: str = ""
     evidence_type_codes: list[str] = []
+
+
+# 업무 행동을 할 수 없는 역할 (contracts §1: ADMIN은 인원 관리만, 문서 열람·검색·업무 행동 권한 없음)
+NO_BUSINESS_ACTION_ROLES = frozenset({Role.ADMIN.value})
+
+
+def ensure_business_actor(actor: ActorContext) -> None:
+    """감사 요청 등록·Action Item 수정·확정·직접 추가·담당자 변경 전에 부릅니다. ADMIN이면 403 ROLE_NOT_ALLOWED.
+
+    건 존재 여부(404)보다 먼저 확인합니다 (다른 역할 검사와 같은 순서).
+    """
+    if actor.role in NO_BUSINESS_ACTION_ROLES:
+        raise ActorRejected("ROLE_NOT_ALLOWED", f"{actor.role} 역할은 업무 행동을 할 수 없습니다 (인원 관리 전용, contracts §1)")
 
 
 def _check_codes(codes: list[str]) -> None:
@@ -173,7 +189,9 @@ def update_action_item(
     action_item_id: uuid.UUID, body: ActionItemPatchIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)
 ):
     """DRAFT만 수정합니다. 바뀐 칸의 전·후 값을 ACTION_ITEM_EDITED로 남깁니다."""
+    ensure_business_actor(actor)
     item = _get(db, action_item_id, lock=True)
+    ensure_session_open(db, item.audit_session_id)  # 종료 뒤 변경 금지 (contracts §3.5) → 409 AUDIT_SESSION_CLOSED
     if item.status != AIS.DRAFT.value:
         raise ApiError(409, "INVALID_STATE_TRANSITION", f"{item.status} 상태의 Action Item은 수정할 수 없습니다 (DRAFT만)")
     if body.expected_row_version is not None and body.expected_row_version != item.row_version:
@@ -208,6 +226,7 @@ def confirm_action_item(
 
     한 트랜잭션입니다. 배정을 못 하면(기본 담당자 비활성 등) 확정도 저장되지 않습니다.
     """
+    ensure_business_actor(actor)
     item = _get(db, action_item_id)
     _check_codes(list(item.evidence_type_codes))  # 부서 섞임은 확정 전에 422로 (DRAFT에서 나누기)
     try:
@@ -226,6 +245,8 @@ def reassign(action_item_id: uuid.UUID, body: ReassignIn, db: Session = Depends(
 
     ASSIGNED·COLLECTING에서만 (아니면 409). 상태는 바꾸지 않고 ASSIGNEE_CHANGED(이전·새 담당자·책임자, 사유)를 남깁니다.
     """
+    ensure_business_actor(actor)
+    ensure_session_open(db, _get(db, action_item_id).audit_session_id)  # 종료 뒤 변경 금지 (contracts §3.5)
     try:
         item = reassign_action_item(
             db, action_item_id, actor=actor, new_assignee_id=body.new_assignee_id, reason=body.reason,
@@ -239,9 +260,11 @@ def reassign(action_item_id: uuid.UUID, body: ReassignIn, db: Session = Depends(
 @router.post("/action-items", status_code=201)
 def create_manual_action_item(body: ManualCreateIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
     """확인 화면에서 직접 추가 (source = MANUAL, DRAFT). 감사 요청에 속해야 하고, 그 요청 감사관의 다음 번호를 받습니다."""
+    ensure_business_actor(actor)
     req = db.get(AuditRequest, body.audit_request_id)
     if req is None:
         raise ApiError(404, NOT_FOUND, f"감사 요청 {body.audit_request_id}이(가) 없습니다")
+    ensure_session_open(db, req.audit_session_id)  # 종료 뒤 변경 금지 (contracts §3.5)
     codes = list(dict.fromkeys(body.evidence_type_codes))
     if codes:
         _check_codes(codes)
