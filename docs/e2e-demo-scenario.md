@@ -84,6 +84,8 @@
 
 **Audit Trail**: `AUDIT_REQUEST_CREATED`, `ACTION_ITEMS_EXTRACTED`, `ACTION_ITEM_CONFIRMED`(범위 포함), `DEPARTMENT_ASSIGNED`, `ASSIGNEE_CHANGED`
 
+> **검색이 없는 PC에서 시연할 때 (2026-11-10)**: 검색 모델·색인이 없으면 장면 2의 증빙 후보를 받을 수 없습니다. 시드 뒤 `python -m scripts.seed_demo_progress --files dummy_data`를 한 번 돌리면 A-01(Validation Report)은 **감사 대기 + 공개 승인**, A-02(Stability Test)는 **책임자 검토 대기**까지 같은 서버 함수로 미리 진행됩니다. 그러면 장면 4(책임자 승인·공개 승인, A-02)부터 장면 7까지는 화면에서 그대로 시연할 수 있습니다. 증빙은 S1 정답 증빙(DOC-036·037·056·058)이고 '직접 첨부'로 표시되며, 검색 기록은 남지 않습니다.
+
 ### 장면 2. Back Room — 검색과 증빙 선택 (단계 5~6) · 최윤지 · 신예림
 
 1. Back Room에서 A-01을 선택합니다. 검색 패널(최윤지)이 후보를 최대 5건 보여줍니다.
