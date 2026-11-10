@@ -1,13 +1,51 @@
 // Front Room API (제공: 유수환). 경로·필드는 PROPOSED (contracts §3).
 import { apiFetch } from "@/shared/api/client";
 import type { ActionItem, Auditor } from "@/shared/contracts";
-import { MOCK_SESSION, USE_MOCK, type MockMessage } from "@/mocks";
+import { MOCK_MESSAGES, MOCK_SESSION, USE_MOCK, type MockMessage } from "@/mocks";
 import { mockServer } from "@/mocks/server.mock";
 import { actorHeaders, jsonActorHeaders } from "@/app/actor";
 
-/** 대화 메시지 — 저장 API 담당·경로 미정 (MOCK만 존재) */
+/** GET /api/v1/audit-requests 한 행 — 서버에 저장된 '감사 요청으로 등록한' 원문 */
+export interface AuditRequestRow {
+  audit_request_id: string;
+  audit_session_id: string;
+  auditor_id: string;
+  auditor_code: string;
+  raw_text: string;
+  received_by: string | null;
+  received_at: string; // UTC
+  action_item_count: number;
+}
+
+export async function listAuditRequests(): Promise<AuditRequestRow[]> {
+  const res = await apiFetch<{ items: AuditRequestRow[] }>(`/audit-requests?audit_session_id=${MOCK_SESSION.audit_session_id}`, {
+    headers: actorHeaders(),
+  });
+  return res.items;
+}
+
+const DEMO_MESSAGE_IDS = new Set(MOCK_MESSAGES.map((m) => m.id));
+
+/**
+ * 대화 메시지. 메시지 저장 API는 없습니다 (contracts §9).
+ * - MOCK: 브라우저 안 시연 대화 그대로
+ * - 실제 API: **등록한 감사 요청은 서버에서** 다시 읽어 새로고침해도 남고, 등록하지 않은 메모만 이 브라우저에 있습니다.
+ *   시연용 예시 대화(MOCK_MESSAGES)는 실제 세션 내용이 아니므로 보여 주지 않습니다.
+ */
 export async function listMessages(): Promise<MockMessage[]> {
-  return mockServer.listMessages();
+  const local = await mockServer.listMessages();
+  if (USE_MOCK) return local;
+  const saved = await listAuditRequests();
+  const fromServer: MockMessage[] = saved.map((r) => ({
+    id: `request-${r.audit_request_id}`,
+    author: `Scribe · 감사관 ${r.auditor_code}`,
+    created_at: r.received_at,
+    text: r.raw_text,
+    audit_request_id: r.audit_request_id,
+  }));
+  const savedIds = new Set(saved.map((r) => r.audit_request_id));
+  const localOnly = local.filter((m) => !DEMO_MESSAGE_IDS.has(m.id) && !(m.audit_request_id && savedIds.has(m.audit_request_id)));
+  return [...fromServer, ...localOnly].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
 export async function sendMessage(author: string, text: string): Promise<MockMessage> {
   return mockServer.sendMessage(author, text);

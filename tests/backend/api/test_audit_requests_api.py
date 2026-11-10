@@ -213,3 +213,31 @@ def test_closed_session_and_missing_actor(setup):
     no_actor = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT})
     assert no_actor.status_code == 403
     assert llm.calls == 0
+
+
+def test_list_registered_requests_in_received_order(setup):
+    """등록한 요청은 서버에 남아 새로고침해도 Front Room 대화에 다시 보임. 다른 세션 요청은 안 나옴."""
+    app, engine, ids = setup
+    llm = FakeLLM(LlmExtraction(items=[_llm_item("Validation Report", ["VALIDATION"]), _llm_item("Deviation 기록", ["DEVIATION"])]))
+    client = _client(app, llm)
+    post = lambda auditor, text: client.post(f"{API_PREFIX}/audit-requests", headers=SCRIBE,
+                                             json={"audit_session_id": ids["session"], "auditor_id": ids[auditor], "raw_text": text})  # fmt: skip
+    first, second = post("auditor", "첫 요청 " + TEXT).json(), post("auditor_b", "두 번째 요청").json()
+    r = client.get(f"{API_PREFIX}/audit-requests", params={"audit_session_id": ids["session"]}, headers=SCRIBE)
+    assert r.status_code == 200, r.text
+    got = r.json()["items"]
+    assert [(x["audit_request_id"], x["auditor_code"], x["raw_text"], x["action_item_count"], x["received_by"]) for x in got] == [
+        (first["audit_request_id"], "A", "첫 요청 " + TEXT, 2, "scribe-1"), (second["audit_request_id"], "B", "두 번째 요청", 2, "scribe-1")]
+    assert got[0]["received_at"].endswith("+00:00")
+    other = client.get(f"{API_PREFIX}/audit-requests", params={"audit_session_id": ids["closed"]}, headers=SCRIBE)
+    assert other.json()["items"] == []
+    assert client.get(f"{API_PREFIX}/audit-requests", params={"audit_session_id": str(uuid.uuid4())}, headers=SCRIBE).status_code == 404
+
+
+def test_list_counts_zero_when_extraction_failed(setup):
+    app, _, ids = setup
+    client = _client(app, FakeLLM(error=ExtractionError("x")))
+    client.post(f"{API_PREFIX}/audit-requests", headers=SCRIBE,
+                json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT})  # fmt: skip
+    [row] = client.get(f"{API_PREFIX}/audit-requests", params={"audit_session_id": ids["session"]}, headers=SCRIBE).json()["items"]
+    assert row["action_item_count"] == 0

@@ -14,13 +14,14 @@
 from __future__ import annotations
 
 import uuid
+from datetime import timezone
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.action_items.extraction import PROMPT_VERSION, ExtractionError, StructuredLLM, extract_action_items
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.action_items import add_with_display_no, items_out
 from app.api.deps import TransactionalRoute, get_actor, get_db
@@ -76,6 +77,35 @@ def list_auditors(audit_session_id: uuid.UUID, db: Session = Depends(get_db), ac
         raise ApiError(404, NOT_FOUND, f"감사 세션 {audit_session_id}이(가) 없습니다")
     rows = db.scalars(select(Auditor).where(Auditor.audit_session_id == audit_session_id).order_by(Auditor.code))
     return {"items": [_auditor_out(a) for a in rows]}
+
+
+@router.get("/audit-requests")
+def list_audit_requests(audit_session_id: uuid.UUID, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor)):
+    """등록한 감사 요청 목록 (받은 순). Front Room 대화에 등록한 요청을 다시 보여 줄 때 씁니다.
+
+    대화 메시지 자체를 저장하는 API는 없습니다 (contracts §9). 서버에 남는 것은 '감사 요청으로 등록한' 원문입니다.
+    """
+    if db.get(AuditSession, audit_session_id) is None:
+        raise ApiError(404, NOT_FOUND, f"감사 세션 {audit_session_id}이(가) 없습니다")
+    counts = (
+        select(ActionItem.audit_request_id, func.count().label("n"))
+        .where(ActionItem.audit_session_id == audit_session_id)
+        .group_by(ActionItem.audit_request_id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(AuditRequest, Auditor.code, func.coalesce(counts.c.n, 0))
+        .join(Auditor, Auditor.auditor_id == AuditRequest.auditor_id)
+        .outerjoin(counts, counts.c.audit_request_id == AuditRequest.id)
+        .where(AuditRequest.audit_session_id == audit_session_id)
+        .order_by(AuditRequest.received_at, AuditRequest.id)
+    ).all()
+    return {"items": [
+        {"audit_request_id": str(r.id), "audit_session_id": str(r.audit_session_id), "auditor_id": str(r.auditor_id),
+         "auditor_code": code, "raw_text": r.raw_text, "received_by": r.received_by,
+         "received_at": r.received_at.astimezone(timezone.utc).isoformat(), "action_item_count": n}
+        for r, code, n in rows
+    ]}  # fmt: skip
 
 
 @router.post("/audit-requests", status_code=201)
