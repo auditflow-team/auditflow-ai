@@ -175,7 +175,12 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up --build -d
 docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_documents --metadata "dummy_data/AuditFlow_AI_문서더미_109건.xlsx" --files dummy_data
 docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_people
 docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_demo_session
+
+# 3) (검색 모델·색인이 없는 PC) 시연 준비 — A-01은 감사 대기+공개 승인, A-02는 책임자 검토 대기까지 미리 진행
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrate python -m scripts.seed_demo_progress --files dummy_data
 ```
+
+> 시연 준비 스크립트는 검색·증빙 후보 구간만 화면 대신 **같은 서버 함수**(증빙 선택·제출·Rule Engine·책임자 검토·공개 승인)로 진행합니다. 이후 일정·제시·결과·종료·ZIP은 화면으로 진행한 것과 똑같이 동작합니다. 검색 기록은 남지 않고, 증빙은 '직접 첨부'로 표시됩니다.
 
 - 화면: http://localhost:5173 (기본 MOCK) · 실제 API로 보기: http://localhost:5173/?api=real
 - API 문서: http://localhost:8000/docs
