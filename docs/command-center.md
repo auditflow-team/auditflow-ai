@@ -47,3 +47,12 @@ BACK ROOM (러그 · 1인 1책상)      복도 (입장 대기)        FRONT ROOM
 
 - 캐릭터는 팀 PPT 디자인을 SVG로 그렸고, 외부 그림 파일은 쓰지 않습니다.
 - 고정 일정(투어·인터뷰)과 휴식은 담당자 이동에 쓰지 않습니다 (`ACTION_ITEM` 칸만).
+
+### 모든 화면 하단의 한 줄 현황 (2026-11-10)
+
+화면 맨 아래 "BACK ROOM · 복도 · FRONT ROOM" 줄(`features/room-status/RoomStatusBar.tsx`)도 **위와 같은 `scene.ts` 결과**를 씁니다. 그래서 애니메이션과 한 줄 현황이 같은 위치·같은 문구를 보여 줍니다.
+
+- 우리 쪽 사람(담당자·책임자)만 보이고, 감사관은 넣지 않습니다 (늘 Front Room)
+- 복도는 주황 테두리(`… 입장 대기 T-n`), Front Room은 초록 테두리(`… 제시 중`)
+- Command Center와 같은 조회(queryKey)라 그 화면에서는 요청이 늘지 않고, 다른 화면에서도 15초마다 다시 읽습니다
+- 예전 MOCK 고정 목록(`MOCK_PEOPLE`)은 지웠습니다. MOCK 모드에서는 애니메이션과 같은 MOCK 일정(`office-floor/data.ts`)을 씁니다

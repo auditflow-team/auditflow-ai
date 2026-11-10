@@ -69,16 +69,6 @@ export const MOCK_MESSAGES: MockMessage[] = [
   { id: "m3", author: "Scribe", created_at: "2026-11-05T02:05:00Z", text: "감사관 요청 — L-2507 Lot의 MBR과 관련 CAPA 기록도 보여주세요" },
 ];
 
-/** Room 현황 — 계약에 없는 유수환 화면 전용 데이터. 시연 인원(demo_people.py) 이름 사용 */
-export type RoomLocation = "BACK_ROOM" | "HALLWAY" | "FRONT_ROOM";
-export const MOCK_PEOPLE: { id: string; name: string; location: RoomLocation; activity: string }[] = [
-  { id: "val-1", name: "김도윤", location: "FRONT_ROOM", activity: "감사 중 · A-01 VR-0412" },
-  { id: "val-2", name: "정하은", location: "BACK_ROOM", activity: "검토 대기 · A-02" },
-  { id: "prd-1", name: "한지호", location: "BACK_ROOM", activity: "수집 중 · B-02" },
-  { id: "qa-2", name: "박민준", location: "HALLWAY", activity: "T-9 · B-07" },
-  { id: "qa-1", name: "이서연", location: "BACK_ROOM", activity: "검토" },
-];
-
 /**
  * Ready & Schedule MOCK 칸 — 감사관 code · KST 시각. 고정 일정·휴식(FIXED·BREAK)은
  * backend/scripts/seed_demo_session.py DEMO_FIXED_SLOTS와 같은 시간입니다. 날짜는 MOCK에서 '오늘'로 둡니다.
