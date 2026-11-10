@@ -47,3 +47,43 @@ export function closedInfoOf(e: { actor: { actor_id: string }; occurred_at: stri
   const incomplete = Array.isArray(e.payload.incomplete) ? e.payload.incomplete.length : 0;
   return { closed_by: e.actor.actor_id, closed_at: e.occurred_at, reason: typeof e.payload.reason === "string" ? e.payload.reason : null, incomplete_count: incomplete };
 }
+
+// ---------- ZIP Export (contracts §7, 판단은 서버 Release Gate) ----------
+
+/** Content-Disposition에서 파일 이름 (filename* 우선). 없으면 기본 이름 */
+export function fileNameFromDisposition(header: string | null, fallback = "AuditFlow_export.zip"): string {
+  if (!header) return fallback;
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (star) {
+    try {
+      return decodeURIComponent(star[1].trim());
+    } catch {
+      // 잘못된 인코딩 → 아래 filename=
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain ? plain[1].trim() : fallback;
+}
+
+export interface ExportLine {
+  ok: boolean;
+  at: string;
+  who: string;
+  text: string;
+}
+
+const BLOCK_TEXT: Record<string, string> = {
+  NOTHING_TO_EXPORT: "막힘 — Release Gate를 통과한 문서 없음",
+  FILE_CHANGED_AFTER_GATE: "막힘 — 만드는 중 문서 파일이 바뀜 (다시 시도)",
+};
+
+/** EXPORT_COMPLETED / EXPORT_BLOCKED 기록 → 화면 한 줄 */
+export function exportLineOf(e: { event_type: string; actor: { actor_id: string }; occurred_at: string; payload: Record<string, unknown> }): ExportLine {
+  if (e.event_type === "EXPORT_COMPLETED") {
+    const docs = Array.isArray(e.payload.included) ? e.payload.included.length : 0;
+    const files = Array.isArray(e.payload.placements) ? e.payload.placements.length : 0;
+    return { ok: true, at: e.occurred_at, who: e.actor.actor_id, text: `문서 ${docs}건 (파일 ${files}개)` };
+  }
+  const reason = typeof e.payload.reason === "string" ? e.payload.reason : "";
+  return { ok: false, at: e.occurred_at, who: e.actor.actor_id, text: BLOCK_TEXT[reason] ?? `막힘 — ${reason || "사유 없음"}` };
+}

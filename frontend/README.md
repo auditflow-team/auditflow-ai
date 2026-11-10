@@ -12,7 +12,7 @@ React · TypeScript · Vite · Tailwind CSS · shadcn/ui · React Router · TanS
 | Command Center | 요약·파이프라인·주의 3종·필터·최근 활동(15초 갱신), 하단 사무실 애니메이션 | 서버 푸시(SSE) 없음. "시연 재생"은 MOCK 모드 전용 |
 | Back Room | Action Item 카드(1시간 초과 주황, 내 담당 먼저), 담당자 변경·재배정, 검색 패널(최윤지), 증빙·검증·QA 패널(신예림) | — |
 | Ready & Schedule | 일정 조회·배치·취소 (SCHEDULER만, KST 표시) | 끌어다 놓기 배치 없음 |
-| Post-Audit | QA Head 감사 종료 (미완료 확인 + 사유) | **ZIP Export 미구현** (ZIP 내부 구성 합의 대기, contracts §7-10) |
+| Post-Audit | QA Head 감사 종료 (미완료 확인 + 사유), ZIP Export 다운로드 (QA_HEAD만, 최근 기록 5건) | MOCK 모드에서는 ZIP을 만들지 않음 (실제 API에서만) |
 | 모든 화면 하단 | Room 현황 한 줄 (사무실 애니메이션과 같은 규칙) | — |
 | 상단 🔔 알림 | Audit Trail 기록으로 계산 (15초 갱신, 읽음 여부만 브라우저에 저장) | — |
 
@@ -117,5 +117,4 @@ removeCandidate(candidate.document); // 등록된 증빙은 증빙 제외 API로
 |---|---|
 | Front Room 대화 메시지 | 저장 API가 없어 브라우저 메모리. 새로고침하면 사라짐 (등록한 감사 요청·Action Item은 DB에 남음) |
 | LLM 추출 | 컨테이너에 `OPENAI_API_KEY`가 없으면 `FAILED` → 원문은 저장되고 Action Item을 직접 추가해서 진행 |
-| ZIP Export | 서버·화면 모두 미구현 |
 | 공용 `apiFetch` 헤더 | `init.headers`를 주면 기본 `Content-Type`이 빠지는 동작은 그대로입니다(공용 파일). 지금 있는 POST·PATCH 호출은 모두 `Content-Type`을 직접 넣고 있습니다 (2026-11-10 확인) |

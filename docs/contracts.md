@@ -161,7 +161,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 인원 관리·기본 담당자 표 (`/api/v1/people...`, `/api/v1/default-assignees...`, PROPOSED 경로) — [제안 문서](proposal-people-registry.md). **MVP 제외, 향후 고도화** ([ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지)) — MVP는 시드 스크립트로만 등록 | 유수환 | 관리자 도구 (고도화) | 유수환 (`ADMIN`만) + 공통 확인 함수(신예림) |
 | **인원 조회 — 읽기 전용** (`GET /api/v1/people?department_code=&role=&active=`) — PROPOSED (2026-11-09 유수환 제안, ADR-011 보완). 응답 `{person_id, name, department_code, roles, reviewer_id, active}` 목록(§2). 등록·수정은 위 관리자 API(고도화) | 유수환 | 화면의 담당자·책임자 이름 표시, 담당자 변경 창 | 유수환 (공통 확인 함수만, 역할 제한 없음) |
 | QA Head 감사 종료 (`POST /api/v1/audit-sessions/{id}/close`, 경로 PROPOSED 2026-11-09, §3.5) | 신예림 | 종료 UI(유수환) | 신예림 |
-| ZIP Export 다운로드 | 유수환 | ZIP 다운로드 UI | 유수환 + Release Gate(§5-C) |
+| ZIP Export 다운로드 (`POST /api/v1/audit-sessions/{id}/export` → `application/zip`, 2026-11-10 유수환·신예림 합의, §7) | 유수환 | ZIP 다운로드 UI | 유수환 (`QA_HEAD`만) + Release Gate(§5-C) |
 | Audit Trail 조회 | 신예림 | Command Center 등 | 신예림 |
 
 ### 3.1 Action Item 공통 표현
@@ -346,11 +346,11 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 | `ACCESS_DENIED` | 모든 API의 권한 거부 |
 | `INVALID_STATE_TRANSITION` | 상태상 허용되지 않는 요청 |
 | `SEARCH_UNAVAILABLE` | 검색 서비스 장애 (§5-A). `details.reason`: `SEARCH_NOT_CONFIGURED`, `ACL_NOT_CONFIGURED`, `SEARCH_FAILED` |
-| `FILE_UNAVAILABLE` | 문서 파일 저장소를 쓸 수 없음 (파일 열람·문서 제시). `details.reason`: `FILE_STORE_NOT_CONFIGURED` |
+| `FILE_UNAVAILABLE` | 문서 파일 저장소를 쓸 수 없음 (파일 열람·문서 제시·ZIP Export). `details.reason`: `FILE_STORE_NOT_CONFIGURED` |
 | `ROW_VERSION_CONFLICT` | 동시 수정 충돌 (모든 API 공통, §2) |
 | `HASH_MISMATCH` | 해시 불일치 (§3.2, §5-C) |
 | `NOT_APPROVED`, `APPROVAL_REVOKED`, `VERSION_MISMATCH`, `ACL_DENIED` | Release Gate 제외 사유 (§5-C) |
-| `NOTHING_TO_EXPORT` | 공개 가능한 문서가 없음 (§7) |
+| `NOTHING_TO_EXPORT` | 공개 가능한 문서가 없음, 409 (§7-9) — 확정 (2026-11-10 유수환·신예림 합의) |
 | `PERSON_IN_USE`, `DEFAULT_ASSIGNEE_UNAVAILABLE` | 인원 관리·배정 (§3.1, [제안 문서](proposal-people-registry.md)) |
 | `SCHEDULE_CONFLICT` | 같은 감사관 일정이 겹침, 409 (§3.4) — 합의 (2026-11-06 유수환 제안·신예림 동의) |
 
@@ -411,6 +411,7 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 | 조건 | 다운로드 **요청마다** 다시 호출하며, 이전 판정을 재사용하지 않음 — CONFIRMED. ZIP에는 `allowed`만 포함 — CONFIRMED. 공개 판단 로직을 ZIP Export 쪽에 다시 구현하지 않음 — CONFIRMED |
 | 권한 | **신예림**: 문서별 공개 승인과 ACL 판정. **유수환**: 다운로드 요청자의 역할 확인 |
 | 자율 | 판정 구현 (신예림), ZIP 생성 구현 (유수환) |
+| 구현 (2026-11-10 유수환) | 후보 = 세션의 `ACTIVE` 공개 승인 DocRef 전체. `evaluate_release_gate(..., files_dir=require_files_dir(configured_files_dir()))`로 호출(파일 위치 미설정이면 503, 해시 확인 없이 내보내지 않음). 넣는 바이트는 `file_access.read_verified_bytes`가 해시를 확인한 그 바이트 — 판정 뒤 파일이 바뀌면 ZIP 전체를 멈춤(409 `HASH_MISMATCH`, `details.reason`: `FILE_CHANGED_AFTER_GATE`). 감사 종료 여부는 보지 않음(§3.5) |
 
 ### D. 모든 모듈 → Audit Trail
 
@@ -492,7 +493,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
 | QA | `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`, `RELEASE_APPROVAL_REVOKED` | 신예림 |
 | Release Gate | `RELEASE_GATE_EVALUATED`(allowed/excluded) | 신예림 |
-| ZIP Export | `EXPORT_REQUESTED`, `EXPORT_COMPLETED`(포함 DocRef), `EXPORT_BLOCKED` | 유수환 |
+| ZIP Export | `EXPORT_COMPLETED`(`file_name`, `zip_sha256`, `included`[DocRef], `placements`[`path`, `document_id`, `action_item_id`], `gate_evaluated_at`), `EXPORT_BLOCKED`(`reason`: `NOTHING_TO_EXPORT`/`FILE_CHANGED_AFTER_GATE`). 허용·제외 목록과 사유는 Release Gate의 `RELEASE_GATE_EVALUATED`에 있으므로 다시 남기지 않음. `EXPORT_REQUESTED`는 쓰지 않음 (2026-11-10 유수환·신예림 합의) | 유수환 |
 | 파일 열람 | `DOCUMENT_VIEWED`, `ACCESS_DENIED` | 신예림 |
 | Front Room 제시 | `DOCUMENT_PRESENTED`(DocRef, Action Item, 보여준 사람) — '문서 제시' API가 기록, 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7 | 신예림 |
 | Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, 기록자, 메모) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
@@ -538,12 +539,12 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 2 | Release Gate는 문서마다 **ACL**을 검사합니다. | CONFIRMED |
 | 3 | ZIP Export는 **다운로드 직전에** Release Gate를 다시 실행합니다. | CONFIRMED |
 | 4 | **승인되지 않은 문서는 ZIP에 넣지 않습니다.** 본문, 미리보기, 파일명 모두 포함하지 않습니다. 빠진 문서와 사유는 Audit Trail에 기록합니다. | CONFIRMED |
-| 5 | ZIP에 넣는 파일이 승인된 해시와 일치하는지 export 시점에 확인합니다. 확인을 Release Gate와 ZIP Export 중 어디서 할지는 PROPOSED입니다. (제안: Release Gate) | 요구 CONFIRMED / 위치 PROPOSED |
+| 5 | ZIP에 넣는 파일이 승인된 해시와 일치하는지 export 시점에 확인합니다. **Release Gate**가 확인하고(`files_dir`), ZIP은 확인된 바이트(`read_verified_bytes`)만 씁니다. | CONFIRMED (2026-11-10 유수환·신예림 합의) |
 | 6 | 공개 승인이 무효화되면, 그 이후의 모든 Export에서 해당 문서가 빠집니다. | CONFIRMED |
 | 7 | 무효화 전에 이미 내려받은 ZIP의 처리 | TBD |
 | 8 | **QA Head 감사 종료와 공개 승인은 별개입니다.** 종료해도 미승인 문서는 공개되지 않고, 공개 승인을 해도 감사는 종료되지 않습니다. | CONFIRMED |
-| 9 | 공개 가능한 문서가 없으면 409 `NOTHING_TO_EXPORT`를 반환합니다. | PROPOSED |
-| 10 | ZIP 내부 폴더와 파일 구성 | TBD |
+| 9 | 공개 가능한 문서가 없으면 409 `NOTHING_TO_EXPORT`를 반환합니다 (`EXPORT_BLOCKED` 기록). | CONFIRMED (2026-11-10 유수환·신예림 합의) |
+| 10 | ZIP 내부 구성: `README.txt`(`SIMULATION / NOT FOR REGULATORY USE`, 세션, 생성 시각, 생성자) + `manifest.csv`(파일마다 경로·Action Item·문서·버전·해시) + Action Item 폴더 `A-01_<제목>/<파일>` + `기타/`. 폴더 연결은 `evidence_selections`에서 `SUBMITTED`이고 DocRef 세 값이 공개 승인 DocRef와 모두 같은 행만(제외·다른 버전 행은 연결 아님). 여러 건에 제출된 문서는 각 폴더에 모두 넣고 manifest에도 행을 따로 남김. 어느 건에도 연결되지 않은 승인 문서는 `기타/`에 넣음 — Gate가 허용한 문서를 폴더 문제로 빼지 않음. 번호가 없는 행은 `ITEM-<id 앞 8자리>`. 경로 칸은 `/` `\` `..` 제어문자를 지우고 길이를 자름. Release Gate에서 빠진 문서는 이름도 넣지 않음 | CONFIRMED (2026-11-10 유수환·신예림 합의) |
 
 ---
 
@@ -585,6 +586,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 최윤지 (검색 범위 필터) | `action_items`: `id`, `status`, `product_code`, `lot_code`, `change_number` | 2026-11-05 |
 | 신예림 (Rule Engine 검증 범위) | `action_items`: `product_code`, `lot_code`, `change_number` / `audit_sessions`: `audit_date` | 2026-11-05 |
 | 신예림 (상태 머신 다시 열기 차단, §3.4) | `schedule_slots`: `action_item_id`, `status` | 2026-11-06 |
+| 유수환 (ZIP Export, §7-10) | `evidence_selections`: `action_item_id`, `document_id`, `document_version`, `document_sha256`, `status` / `release_approvals`: `audit_session_id`, `document_id`, `document_version`, `document_sha256`, `status` / `documents`: `id`, `doc_key`, `document_number`, `title`, `file_name` / `action_items`: `id`, `audit_session_id`, `display_no`, `title` / `audit_sessions`: `id`, `code`, `title`. 조회 전용. 판정은 `evaluate_release_gate`, 파일은 `read_verified_bytes`, 기록은 `record_event` | 2026-11-10 |
 | 최윤지 (Scheduler, 구현 현황 / PROPOSED, PR #106) | `schedule_slots`: `id`, `audit_session_id`, `auditor_id`, `kind`, `action_item_id`, `status`, `starts_at` / `action_items`: `id`, `display_no`, `assignee_id`, `reviewer_id` / `people`: `person_id`, `active` / `audit_sessions`: `id`, `status`. 조회 전용이며 슬롯은 발송 전 `FOR SHARE`로 재확인. 세션 종료는 §3.5의 `ensure_session_open` 재사용. Audit Trail 조회·기록은 `list_events`·`record_event` 사용 | 2026-11-09 |
 
 ---
@@ -597,7 +599,8 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 |---|---|
 | 감사 세션 시작 방식 | 전원 |
 | ~~미완료 요청이 있을 때 감사 종료 허용 여부~~ → §3.5 해결안 (PROPOSED, 2026-11-06) | 유수환, 신예림 |
-| ZIP 내부 폴더 및 파일 구성 | 유수환, 신예림 |
+| ~~ZIP 내부 폴더 및 파일 구성~~ → §7-10 확정 (2026-11-10) | 유수환, 신예림 |
+| 공개 승인 무효화 전에 이미 내려받은 ZIP의 처리 (§7-7) | 유수환, 신예림 |
 | 담당자를 다른 부서 사람으로 바꾸는 방식 (같은 부서 안 변경은 §3.1에서 합의) | 유수환, 신예림 |
 | ~~역할 전환 UI와 서버 측 actor 전달 방식~~ → §1 해결 (2026-11-06, UI #78, 공통 확인 #88) | 전원 |
 | `QA_REVIEW` 결정자(책임자)와 용어 "QA Review" → "책임자 검토" ([제안 문서](proposal-assignment-front-room.md) P6, 최윤지 확인 대기) | 전원 |
