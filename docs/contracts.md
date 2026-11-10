@@ -153,7 +153,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | Error Ticket 조회·상태 변경·재검증 (`/api/v1/error-tickets...`) | 신예림 | Error List, Command Center | 신예림 |
 | 담당자 문제 보고 (`POST /api/v1/action-items/{id}/error-tickets`) — PROPOSED (2026-11-09 유수환 제안·신예림 구현) | 신예림 | Back Room Error 탭 '문제 보고(사유 필수)' | 신예림 |
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
-| QA Review·공개 승인·승인 무효화 | 신예림 | QA Review 화면 | 신예림 |
+| 책임자 검토(`QA_REVIEW` 결정)·공개 승인·승인 무효화 | 신예림 | 책임자 검토 화면 | 신예림 |
 | **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G, `GET /api/v1/document-presentations/{document_id}/file`) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
 | Front Room 결과 기록·조회 (§5-H, `POST /api/v1/action-items/{id}/front-room-results` · `GET /api/v1/front-room-results?audit_session_id=`, 경로 PROPOSED 2026-11-10) | 유수환 | Front Room, Command Center | 유수환 |
 | 일정 배치·확정·취소 (`/api/v1/schedule-slots...`, §3.4, PROPOSED) | 유수환 (PROPOSED) | Ready & Schedule 화면, 알림(최윤지) | 유수환 |
@@ -293,7 +293,7 @@ AUDIT_READY 목록 ──(일정 담당자 배치)──▶ 일정 칸 CONFIRMED
 | `COLLECTING` | 증빙 수집 중 | 신예림 |
 | `SUBMITTED` | 증빙 제출, 검증 대상 | 신예림 |
 | `QA_REVIEW` | 검증 통과, QA 검토 중 | 신예림 |
-| `AUDIT_READY` | QA Review 통과 | 신예림 |
+| `AUDIT_READY` | 책임자 검토 통과 | 신예림 |
 
 - 다른 담당자 모듈의 상태를 바꿀 때는 그 모듈이 제공하는 API나 인터페이스를 거칩니다. 상태 값을 직접 쓰지 않습니다.
 
@@ -604,7 +604,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 공개 승인 무효화 전에 이미 내려받은 ZIP의 처리 (§7-7) | 유수환, 신예림 |
 | 담당자를 다른 부서 사람으로 바꾸는 방식 (같은 부서 안 변경은 §3.1에서 합의) | 유수환, 신예림 |
 | ~~역할 전환 UI와 서버 측 actor 전달 방식~~ → §1 해결 (2026-11-06, UI #78, 공통 확인 #88) | 전원 |
-| `QA_REVIEW` 결정자(책임자)와 용어 "QA Review" → "책임자 검토" ([제안 문서](proposal-assignment-front-room.md) P6, 최윤지 확인 대기) | 전원 |
+| ~~`QA_REVIEW` 결정자(책임자)와 용어 "QA Review" → "책임자 검토"~~ → 확정 (2026-11-10, [ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지)): 결정자는 그 건의 `reviewer_id`(아니면 403 `NOT_ITEM_REVIEWER`), `reviewer_id`가 없으면 임의 배정·검토 완료 처리 안 함 | 전원 |
 | 추가 자료 요청으로 만든 Action Item을 원 요청과 연결할지 (§5-H) | 유수환 |
 | 책임자 부재 시 `backup_id`로 자동 위임할지 (§3.1) | 유수환 |
 | 이 문서의 PROPOSED 필드명·경로 확정 | 각 연결 지점의 제공자·사용자 |
