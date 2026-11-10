@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
-from app.db.enums import RuleErrorCode, TicketCreatedStage
+from app.db.enums import Role, RuleErrorCode, TicketCreatedStage
 from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
 from app.governance.actor_check import ActorRejected, ensure_document_access
@@ -178,6 +178,8 @@ def exclude_evidence(
     reason: str,
 ) -> EvidenceSelection:
     """고른 증빙을 뺍니다. 행은 지우지 않고 EXCLUDED로 남깁니다."""
+    if actor.role == Role.ADMIN.value:  # ADMIN은 업무 행동 금지 (contracts §1) — 2026-11-10 최윤지 통합 검증, 유수환 최소 수정
+        raise ActorRejected("ROLE_NOT_ALLOWED", f"{actor.role} 역할은 업무 행동을 할 수 없습니다 (인원 관리 전용, contracts §1)")
     if not reason or not reason.strip():
         raise EvidenceError("증빙을 제외하려면 사유가 필요합니다")
     item = _item_for_update(session, action_item_id)
