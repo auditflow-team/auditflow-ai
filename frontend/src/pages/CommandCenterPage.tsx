@@ -16,6 +16,7 @@ import { departmentLabel } from "@/mocks/masterData.mock";
 import { describe } from "@/features/command-center/activity";
 import type { AuditEvent } from "@/features/notifications/rules";
 import { useActivity, useLiveActionItems, useOpenTickets } from "@/features/command-center/hooks";
+import { RESULT_LABEL, RESULT_TONE, latestByItem, useFrontRoomResults, type FrontRoomResult } from "@/features/front-room/results";
 import {
   EMPTY_FILTERS,
   attentionTotals,
@@ -43,6 +44,8 @@ export function CommandCenterPage() {
   const { data: tickets = [] } = useOpenTickets(session);
   const { data: people = [] } = usePeople();
   const { data: events = [] } = useActivity(session);
+  const { data: results = [] } = useFrontRoomResults(session);
+  const latest = useMemo(() => latestByItem(results), [results]);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const navigate = useNavigate();
   const now = useNow();
@@ -65,7 +68,7 @@ export function CommandCenterPage() {
         <Card className="min-w-0">
           <CardHeader title={`Action Item ${visible.length}건 / 전체 ${rows.length}건`} extra={<span className="text-xs text-muted">15초마다 갱신 · 행을 누르면 Back Room</span>} />
           <FilterBar rows={rows} people={people} filters={filters} onChange={setFilters} />
-          <ItemTable rows={visible} people={people} now={now} onOpen={open} />
+          <ItemTable rows={visible} people={people} now={now} results={latest} onOpen={open} />
         </Card>
         <Card className="min-w-0">
           <CardHeader title="최근 활동" extra={<span className="text-xs text-muted">최근 20건</span>} />
@@ -172,7 +175,7 @@ function FilterBar({ rows, people, filters, onChange }: { rows: Row[]; people: r
   );
 }
 
-function ItemTable({ rows, people, now, onOpen }: { rows: Row[]; people: readonly Person[]; now: number; onOpen: (id: string) => void }) {
+function ItemTable({ rows, people, now, results, onOpen }: { rows: Row[]; people: readonly Person[]; now: number; results: ReadonlyMap<string, FrontRoomResult>; onOpen: (id: string) => void }) {
   if (!rows.length) return <p className="p-6 text-center text-sm text-muted">조건에 맞는 Action Item이 없습니다.</p>;
   return (
     <div className="overflow-x-auto">
@@ -217,7 +220,12 @@ function ItemTable({ rows, people, now, onOpen }: { rows: Row[]; people: readonl
                     <span className="text-muted">—</span>
                   )}
                 </td>
-                <td className="px-2 py-2"><ActionStatusBadge status={item.status} /></td>
+                <td className="px-2 py-2">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <ActionStatusBadge status={item.status} />
+                    {results.get(item.id) && <Badge tone={RESULT_TONE[results.get(item.id)!.result]}>FR {RESULT_LABEL[results.get(item.id)!.result]}</Badge>}
+                  </div>
+                </td>
                 <td className={cn("px-2 py-2 text-xs tabular-nums", attention.delayed ? "font-semibold text-amber" : "text-muted")}>
                   {minutes === null ? "—" : formatElapsed(minutes)}
                 </td>

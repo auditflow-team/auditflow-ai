@@ -16,6 +16,7 @@ import { sameDocRef } from "@/features/back-room-frame/BackRoomContext";
 import { PdfEvidenceViewer, type PdfEvidence } from "@/features/pdf-viewer/PdfEvidenceViewer";
 import { useCurrentActorOption } from "@/app/actor";
 import { blockMessage, createPresentationResolver, type PresentationBlock } from "./presentation";
+import { ResultRecorder } from "./ResultRecorder";
 
 const shortRef = (ref: DocRef) => `${ref.version} · ${ref.sha256.slice(0, 8)}`;
 
@@ -115,6 +116,7 @@ export function PresentationPanel() {
               )}
             </section>
           )}
+          {item && ready && <ResultRecorder sessionId={sessionId} actionItemId={item.id} />}
         </div>
       </Card>
 

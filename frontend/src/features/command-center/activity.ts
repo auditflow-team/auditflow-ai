@@ -12,6 +12,9 @@ export const FEED_EVENT_TYPES = [
   "RELEASE_APPROVED",
   "SCHEDULE_CONFIRMED",
   "DOCUMENT_PRESENTED",
+  "FRONT_ROOM_RESULT_RECORDED",
+  "AUDIT_SESSION_CLOSED",
+  "EXPORT_COMPLETED",
 ] as const;
 
 export const FEED_LIMIT = 20;
@@ -83,6 +86,17 @@ export function describe(
     }
     case "DOCUMENT_PRESENTED":
       text = `${label} Front Room 문서 제시`;
+      break;
+    case "FRONT_ROOM_RESULT_RECORDED": {
+      const r = str(e.payload.result);
+      text = `${label} Front Room 결과 ${r === "PASS" ? "Pass" : r === "FAIL" ? "Fail" : "대응 중"}`;
+      break;
+    }
+    case "AUDIT_SESSION_CLOSED":
+      text = "QA Head 감사 종료";
+      break;
+    case "EXPORT_COMPLETED":
+      text = `ZIP Export (문서 ${Array.isArray(e.payload.included) ? e.payload.included.length : 0}건)`;
       break;
     default:
       text = e.event_type;

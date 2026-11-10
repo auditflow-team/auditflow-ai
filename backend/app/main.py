@@ -8,7 +8,7 @@
 
 from fastapi import FastAPI
 
-from app.api import action_items, audit_requests, errors, export, governance, health, people, schedule, search
+from app.api import action_items, audit_requests, errors, export, front_room, governance, health, people, schedule, search
 
 API_PREFIX = "/api/v1"  # contracts §2
 
@@ -20,6 +20,7 @@ ROUTERS = [
     audit_requests.router,  # 유수환: 감사 요청 등록 + Action Item 추출(DRAFT)
     schedule.router,  # 유수환: 일정 배치(=확정)·취소·조회 (contracts §3.4)
     people.router,  # 유수환: 인원 조회 (읽기 전용, ADR-011 보완)
+    front_room.router,  # 유수환: Front Room 결과 기록·조회 (contracts §5-H)
     export.router,  # 유수환: ZIP Export (요청마다 Release Gate 재판정, contracts §7)
 ]
 
