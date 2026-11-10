@@ -25,26 +25,28 @@ function Slot({ title, owner, children }: { title: string; owner: string; childr
 }
 
 export function BackRoomFrame({ context, actionList, searchPanel, evidencePanel }: Props) {
-  // 후보는 지금 Action Item의 것만 보관 (합의 ④: Action Item이 바뀌면 목록을 비움)
-  const [store, setStore] = useState<{ actionItemId: string | null; list: EvidenceCandidate[] }>({ actionItemId: null, list: [] });
+  // 후보는 지금 Action Item·지금 요청 주체의 것만 보관 (합의 ④: Action Item이 바뀌면 목록을 비움).
+  // 세션·역할이 바뀌어도 비웁니다 — 이전 사람이 고른 후보가 다음 사람 화면에 남지 않게.
+  const [store, setStore] = useState<{ scope: string | null; list: EvidenceCandidate[] }>({ scope: null, list: [] });
   const current = context.action_item_id;
+  const scope = current ? [context.audit_session_id, context.actor.actor_id, context.actor.role, current].join("|") : null;
 
-  // Action Item이 바뀌면 그 자리에서 목록을 **지움** (숨기기만 하면 돌아왔을 때 예전 후보가 다시 보임).
+  // 범위가 바뀌면 그 자리에서 목록을 **지움** (숨기기만 하면 돌아왔을 때 예전 후보가 다시 보임).
   // 렌더 중 상태 조정 — React 권장 패턴 (prop이 바뀔 때 state 초기화)
-  if (store.actionItemId !== current) {
-    setStore({ actionItemId: current, list: [] });
+  if (store.scope !== scope) {
+    setStore({ scope, list: [] });
   }
-  const candidates = store.actionItemId === current ? store.list : [];
+  const candidates = store.scope === scope ? store.list : [];
 
   const addCandidate = useCallback(
     (c: EvidenceCandidate) => {
       if (!current) return false;
       const next = withCandidate(store.list, c);
       if (next === store.list) return false; // 같은 DocRef (합의 ②)
-      setStore({ actionItemId: current, list: next });
+      setStore({ scope, list: next });
       return true;
     },
-    [current, store.list],
+    [current, scope, store.list],
   );
 
   const removeCandidate = useCallback(

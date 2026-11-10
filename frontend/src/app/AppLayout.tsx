@@ -1,11 +1,15 @@
 // 공통 레이아웃 (담당: 유수환). 로그인 화면 없음 (contracts §0-2)
+import { useEffect, useRef } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Archive, CalendarClock, ClipboardList, LayoutDashboard, MessagesSquare } from "lucide-react";
-import { MOCK_SESSION } from "@/mocks";
+import { MOCK_SESSION, USE_MOCK } from "@/mocks";
+import { useNow } from "@/features/action-items/useNow";
 import { RoomStatusBar } from "@/features/room-status/RoomStatusBar";
 import { cn } from "@/shared/lib/utils";
 import { SimulationBanner } from "./SimulationBanner";
 import { RoleSwitcher } from "./RoleSwitcher";
+import { useCurrentActorOption } from "./actor";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 
 const NAV = [
@@ -16,7 +20,40 @@ const NAV = [
   { to: "/post-audit", label: "Post-Audit", icon: Archive },
 ];
 
+/**
+ * 시연용 역할 전환 = 다른 사람이 로그인한 것과 같게 다룹니다.
+ * 이전 사람으로 받은 조회 결과(캐시)를 버리고 새 요청 주체로 다시 받고, 화면의 선택·후보·입력 상태도 처음부터 그립니다.
+ */
+function useResetOnActorChange(): string {
+  const { key } = useCurrentActorOption();
+  const queryClient = useQueryClient();
+  const prev = useRef(key);
+  useEffect(() => {
+    if (prev.current === key) return;
+    prev.current = key;
+    void queryClient.cancelQueries();
+    void queryClient.resetQueries(); // 보이는 화면의 조회는 새 헤더로 다시 받음
+  }, [key, queryClient]);
+  return key;
+}
+
+const KST_TIME = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** 좌측 아래 세션 표시. MOCK은 시연 대본 시각, 실제 API는 지금 한국 시각 (고정 값을 실제처럼 보이지 않게) */
+function SessionInfo() {
+  const now = useNow();
+  return (
+    <>
+      <div className="font-semibold">
+        {MOCK_SESSION.name} <span className={USE_MOCK ? "text-amber" : "text-ok"}>{USE_MOCK ? "MOCK" : "실제 API"}</span>
+      </div>
+      <div className="text-muted">{USE_MOCK ? `Day ${MOCK_SESSION.day} · ${MOCK_SESSION.now} (시연 시각)` : `지금 ${KST_TIME.format(now)} (한국 시각)`}</div>
+    </>
+  );
+}
+
 export function AppLayout() {
+  const actorKey = useResetOnActorChange();
   return (
     <div className="flex h-screen flex-col">
       <SimulationBanner />
@@ -41,8 +78,7 @@ export function AppLayout() {
             ))}
           </nav>
           <div className="mt-auto border-t border-line px-5 py-4 text-xs">
-            <div className="font-semibold">{MOCK_SESSION.name} <span className="text-amber">MOCK</span></div>
-            <div className="text-muted">Day {MOCK_SESSION.day} · {MOCK_SESSION.now}</div>
+            <SessionInfo />
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -50,7 +86,8 @@ export function AppLayout() {
             <NotificationBell />
             <RoleSwitcher />
           </header>
-          <main className="min-h-0 flex-1 overflow-auto p-6">
+          {/* key: 역할을 바꾸면 페이지를 새로 그려 이전 사람의 선택·후보·증빙 상태가 남지 않게 */}
+          <main key={actorKey} className="min-h-0 flex-1 overflow-auto p-6">
             <Outlet />
           </main>
           <RoomStatusBar />
