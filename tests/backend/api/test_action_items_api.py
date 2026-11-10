@@ -5,7 +5,7 @@ from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor, Person
@@ -210,3 +210,73 @@ def test_list_shows_needs_reassignment_and_filters_status(api):
     one = client.get(f"{API_PREFIX}/action-items/{a}", headers=SCRIBE).json()
     assert one["needs_reassignment"] is True
     assert client.get(f"{API_PREFIX}/action-items/{uuid.uuid4()}", headers=SCRIBE).status_code == 404
+
+
+ADMIN = {"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"}
+
+
+def _register_admin(engine) -> None:
+    """등록된 활성 ADMIN이어야 '역할 때문에' 막히는지 확인할 수 있음 (미등록이면 NOT_REGISTERED로 막혀 버림)."""
+    with Session(engine) as s, s.begin():
+        if s.get(Person, "admin-1") is None:
+            s.add(Person(person_id="admin-1", name="테스트 관리자", department_code="QA", roles=["ADMIN"]))
+
+
+@pytest.mark.parametrize("call", ["patch", "confirm", "reassign", "create"])
+def test_admin_cannot_change_action_items(api, call):
+    """contracts §1: ADMIN은 인원 관리만 — 수정·확정·담당자 변경·직접 추가 모두 403, 아무것도 바뀌지 않음 (2026-11-10 최윤지 통합 검증 결함)."""
+    client, engine, ids = api
+    _register_admin(engine)
+    item_id = _draft(engine, ids)
+    url = f"{API_PREFIX}/action-items/{item_id}"
+    with Session(engine) as s:
+        before = s.get(ActionItem, uuid.UUID(item_id))
+        snapshot = (before.title, before.status, before.row_version)
+        items_before = s.scalar(select(func.count()).select_from(ActionItem))
+        events_before = s.scalar(select(func.count()).select_from(AuditEvent))
+    r = {
+        "patch": lambda: client.patch(url, json={"title": "관리자가 바꾼 제목"}, headers=ADMIN),
+        "confirm": lambda: client.post(f"{url}/confirm", json={"unrestricted_scope_fields": []}, headers=ADMIN),
+        "reassign": lambda: client.post(f"{url}/reassign", json={"new_assignee_id": "val-2", "reason": "x"}, headers=ADMIN),
+        "create": lambda: client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": str(ids["request_a"])}, headers=ADMIN),
+    }[call]()
+    assert r.status_code == 403, r.text
+    assert (r.json()["error"]["code"], r.json()["error"]["details"]["reason"]) == ("ACCESS_DENIED", "ROLE_NOT_ALLOWED")
+    with Session(engine) as s:
+        after = s.get(ActionItem, uuid.UUID(item_id))
+        assert (after.title, after.status, after.row_version) == snapshot
+        assert s.scalar(select(func.count()).select_from(ActionItem)) == items_before
+        assert s.scalar(select(func.count()).select_from(AuditEvent)) == events_before
+
+
+def test_admin_is_rejected_before_existence_check(api):
+    """없는 건이어도 404가 아니라 403 — 역할 검사가 먼저 (존재 여부를 알려 주지 않음)."""
+    client, engine, _ = api
+    _register_admin(engine)
+    r = client.patch(f"{API_PREFIX}/action-items/{uuid.uuid4()}", json={"title": "x"}, headers=ADMIN)
+    assert (r.status_code, r.json()["error"]["details"]["reason"]) == (403, "ROLE_NOT_ALLOWED")
+
+
+@pytest.mark.parametrize("call", ["patch", "create", "reassign"])
+def test_closed_session_blocks_action_item_changes(api, call):
+    """contracts §3.5: 감사 종료 뒤 변경 금지 → 409 AUDIT_SESSION_CLOSED, 아무것도 바뀌지 않음 (2026-11-10 신예림 시연 점검)."""
+    client, engine, ids = api
+    item_id = _draft(engine, ids)
+    with Session(engine) as s, s.begin():
+        s.get(AuditSession, ids["session"]).status = "CLOSED"
+        before = s.get(ActionItem, uuid.UUID(item_id))
+        snapshot = (before.title, before.assignee_id, before.row_version)
+        items_before = s.scalar(select(func.count()).select_from(ActionItem))
+    url = f"{API_PREFIX}/action-items/{item_id}"
+    r = {
+        "patch": lambda: client.patch(url, json={"title": "종료 뒤 수정"}, headers=SCRIBE),
+        "create": lambda: client.post(f"{API_PREFIX}/action-items", json={"audit_request_id": str(ids["request_a"])}, headers=SCRIBE),
+        "reassign": lambda: client.post(f"{url}/reassign", json={"new_assignee_id": "val-2", "reason": "x"}, headers=SCRIBE),
+    }[call]()
+    assert r.status_code == 409, r.text
+    assert (r.json()["error"]["code"], r.json()["error"]["details"]["reason"]) == ("INVALID_STATE_TRANSITION", "AUDIT_SESSION_CLOSED")
+    with Session(engine) as s:
+        after = s.get(ActionItem, uuid.UUID(item_id))
+        assert (after.title, after.assignee_id, after.row_version) == snapshot
+        assert s.scalar(select(func.count()).select_from(ActionItem)) == items_before
+    assert client.get(url, headers=SCRIBE).status_code == 200  # 조회는 종료 뒤에도 됨

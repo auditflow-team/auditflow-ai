@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.action_items.extraction import PROMPT_VERSION, ExtractionError, LlmActionItem, LlmExtraction
 from app.api.audit_requests import _Unavailable, get_llm
-from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor, Person
 from app.main import API_PREFIX, create_app
 from scripts.seed_people import seed_people
 
@@ -213,3 +213,19 @@ def test_closed_session_and_missing_actor(setup):
     no_actor = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT})
     assert no_actor.status_code == 403
     assert llm.calls == 0
+
+
+def test_admin_cannot_register_audit_request(setup):
+    """contracts §1: ADMIN은 업무 행동 금지 → 403, LLM을 부르지 않고 아무것도 저장하지 않음 (2026-11-10 최윤지 통합 검증 결함)."""
+    app, engine, ids = setup
+    with Session(engine) as s, s.begin():  # 등록된 활성 ADMIN (미등록이면 NOT_REGISTERED로 막혀 역할 검사를 확인 못 함)
+        s.add(Person(person_id="admin-1", name="테스트 관리자", department_code="QA", roles=["ADMIN"]))
+    llm = FakeLLM(LlmExtraction(items=[_llm_item("Validation Report", ["VALIDATION"])]))
+    r = _client(app, llm).post(f"{API_PREFIX}/audit-requests", headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"},
+                               json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT})  # fmt: skip
+    assert r.status_code == 403, r.text
+    assert r.json()["error"]["details"]["reason"] == "ROLE_NOT_ALLOWED"
+    assert llm.calls == 0
+    with Session(engine) as s:
+        assert s.scalar(select(AuditRequest)) is None
+        assert s.scalar(select(ActionItem)) is None

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from app.action_items.extraction import PROMPT_VERSION, ExtractionError, StructuredLLM, extract_action_items
 from sqlalchemy import select
 
-from app.api.action_items import add_with_display_no, items_out
+from app.api.action_items import add_with_display_no, ensure_business_actor, items_out
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.db.enums import ActionItemStatus as AIS
@@ -85,6 +85,7 @@ def create_audit_request(
     actor: ActorContext = Depends(get_actor),
     llm: StructuredLLM = Depends(get_llm),
 ):
+    ensure_business_actor(actor)  # ADMIN은 업무 행동 금지 (contracts §1) — LLM·DB 전에
     session = db.get(AuditSession, body.audit_session_id)
     if session is None:
         raise ApiError(404, NOT_FOUND, f"감사 세션 {body.audit_session_id}이(가) 없습니다")
