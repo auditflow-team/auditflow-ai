@@ -1,5 +1,6 @@
 // Command Center — 전체 Action Item 관제 (담당: 유수환, 2026-11-09 개편)
-// ① 상태 파이프라인 + 주의 요약 ② 필터(감사관 → 담당자 → status → 응답 지연) + 표 ③ 최근 활동. 모두 읽기 전용, 15초마다 갱신.
+// ① 상태 파이프라인 + 주의 요약 ② 필터(감사관 → 담당자 → status → 응답 지연) + 표 ③ 최근 활동 ④ 사무실 현황 애니메이션.
+// 모두 읽기 전용, 15초마다 갱신.
 import { useMemo, useState } from "react";
 import { useNow } from "@/features/action-items/useNow";
 import { useNavigate } from "react-router-dom";
@@ -28,6 +29,7 @@ import {
   type Row,
 } from "@/features/command-center/logic";
 import { MOCK_SESSION } from "@/mocks";
+import { OfficeFloorCard } from "@/features/office-floor/OfficeFloorCard";
 
 const ATTENTION_META: { key: keyof Attention; label: string; icon: typeof Clock; tone: string }[] = [
   { key: "delayed", label: "응답 지연 (1시간 초과)", icon: Clock, tone: "text-amber" },
@@ -70,6 +72,7 @@ export function CommandCenterPage() {
           <ActivityFeed events={events} rows={rows} people={people} onOpen={open} />
         </Card>
       </div>
+      <OfficeFloorCard sessionId={session} items={items} people={people} />
     </div>
   );
 }
