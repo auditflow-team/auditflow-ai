@@ -25,8 +25,8 @@
 | **Context Checker** | 요구 내용과 제출된 증빙 사이의 **잠재적 공백**을 찾아 `POTENTIAL_GAP`으로 알리는 검사입니다. 최종 판단은 사람이 합니다. 구현 방식은 신예림 자율입니다. | |
 | **Error Ticket** | Rule Engine이 찾은 문제를 담당 부서가 해결하도록 추적하는 티켓입니다. | [contracts §4.3](contracts.md#43-error-ticket-상태--목록-confirmed) |
 | **ACL** | 역할과 부서에 따라 어떤 문서를 검색, 열람, 제출, 공개할 수 있는지 정한 접근 제어입니다. 검사는 서버에서 합니다. | [contracts §1](contracts.md#actorcontext--요청-주체) |
-| **QA Review** | QA 담당자가 Action Item의 검증 결과와 증빙을 검토해 승인하거나 반려하는 절차입니다. 승인하면 `AUDIT_READY`가 됩니다. | |
-| **AUDIT_READY** | Action Item의 대응이 검증과 QA Review를 통과해 **감사 대응 준비가 끝난** 상태입니다. **외부 공개 허가가 아닙니다.** | [contracts §4.4](contracts.md#44-audit_ready--approved_for_release--구분-confirmed--적용-단위-proposed) |
+| **책임자 검토** (구 "QA Review") | 그 Action Item의 **책임자(`reviewer_id`)** 가 검증 결과와 증빙을 검토해 승인하거나 반려하는 절차입니다. 상태 값은 `QA_REVIEW`이고, 승인하면 `AUDIT_READY`가 됩니다. 책임자가 없으면 임의 배정하거나 검토 완료로 처리하지 않습니다. **QA 공개 승인과 다릅니다.** (P6, 2026-11-10 확정) | [ADR-011](architecture-decisions.md#adr-011-mvp-개발-범위--인증권한-관리-고도화-제외-핵심-업무-흐름-유지) |
+| **AUDIT_READY** | Action Item의 대응이 검증과 책임자 검토를 통과해 **감사 대응 준비가 끝난** 상태입니다. **외부 공개 허가가 아닙니다.** | [contracts §4.4](contracts.md#44-audit_ready--approved_for_release--구분-confirmed--적용-단위-proposed) |
 | **APPROVED_FOR_RELEASE** | 특정 문서 버전(DocRef)을 **외부에 공개해도 된다**는 QA의 공개 승인 상태입니다. 무효화될 수 있습니다. | [contracts §4.4](contracts.md#44-audit_ready--approved_for_release--구분-confirmed--적용-단위-proposed) |
 | **Release Gate** | 문서가 외부로 나가기 직전에 공개 승인(DocRef 일치), 승인 무효화 여부, ACL을 확인하는 **공통 차단 지점**입니다. 모든 외부 공개 경로가 이곳을 거칩니다. | [contracts §7](contracts.md#7-release-gate--zip-export-연동-조건), [ADR-006](architecture-decisions.md#adr-006-release-gate를-외부-공개의-단일-차단-지점으로-사용) |
 | **QA Head 감사 종료** | QA Head가 Audit Session을 종료하는 행위입니다. **문서 공개 승인과는 별개**입니다. | |
