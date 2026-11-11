@@ -1,6 +1,6 @@
 # Rule Engine (초안)
 
-담당: 신예림 · 상태: **초안** · 코드: `backend/app/governance/rule_engine.py` · 규칙 세트 버전: `2026.11.05-matrix-v1`
+담당: 신예림 · 상태: **초안** · 코드: `backend/app/governance/rule_engine.py` · 규칙 세트 버전: `2026.11.11-matrix-v1-req2`
 
 입력·출력 계약은 [contracts.md §5-B](contracts.md#b-검색-결과--rule-engine)를 따릅니다. 규칙 표현과 실행 순서는 담당자 자율입니다.
 
@@ -26,11 +26,13 @@
 | RST-01 | RESTRICTED | 공개 등급이 `AUDIT_DISCLOSABLE`이 아님 |
 | REQ-00 | DOC_MISSING | 제출한 증빙이 없음 |
 | REQ-01 | DOC_MISSING | Required Evidence Matrix가 요구하는 증빙 코드가 제출 문서들의 `evidence_type_code`에 없음. 코드가 NULL이거나 `OTHER`인 문서는 필수를 채운 것으로 보지 않음 |
-| REQ-02 | POTENTIAL_GAP (WARNING) | 필수 기준을 판단할 수 없음(Action Item 요청 코드가 없거나 Matrix에 없는 코드, `required_codes_for`가 `None`) → 사람 확인. Matrix가 `()`(필수 없음)를 주면 통과 |
+| REQ-02 | POTENTIAL_GAP (WARNING) | 필수 기준을 판단할 수 없는 부분 → 사람 확인. Action Item 요청 코드가 없거나(`required_codes_for`가 `None`), 판단할 수 없는 요청 코드(`OTHER` 등, `undetermined`)가 있을 때. **판단할 수 없는 코드가 섞여도 나머지 코드는 REQ-01로 정상 검사**합니다. 판단할 것도 필수도 없으면 통과 |
 
 - **심각도:** `POTENTIAL_GAP`만 WARNING이고 나머지는 BLOCKING입니다 (contracts §4.2 PROPOSED).
+- **POTENTIAL_GAP이 나오는 곳 (2026-11-11 안건 5 기준 정리):** ① REQ-02 요청 코드 없음 ② REQ-02 판단할 수 없는 요청 코드(`OTHER` 등)가 있는 부분 ③ Context Checker `CTX-00` 본문을 받지 못함·다른 버전 페이지 ④ `CTX-NA` 본문 검사 미연결 ⑤ `CTX-04` 과거 누락이 보완됐다고 적힌 문장. 목록 밖 요청 코드는 입력에서 422로 막히고, 제출 문서가 `OTHER`뿐이면 필수를 채우지 못해 REQ-01 BLOCKING입니다.
 - **필수 증빙 기준:** `ValidationScope.required_evidence_codes`(증빙 코드)로 받습니다. 증빙 제출이 Action Item의 `evidence_type_codes`를 `master_data.required_codes_for`(유수환)에 넣어 만듭니다. 원문 문서유형(`document_type`)이 아니라 저장된 `documents.evidence_type_code`와 비교합니다 (contracts §5-B·§9, 2026-11-05 확정). Matrix 버전(`MATRIX_VERSION`)은 `VALIDATION_RUN`에 남습니다.
 - 2026-11-05에 필드 이름을 `required_document_types`에서 `required_evidence_codes`로 바꾸고, 규칙 세트 버전을 `2026.11.05-matrix-v1`로 올렸습니다(의미가 문서유형 이름 → 증빙 코드로 바뀜).
+- 2026-11-11(안건 5, 유수환 발견): 요청 코드에 `OTHER`가 섞이면 필수 판단 전체를 건너뛰어 `[CAPA, OTHER]` 요청에서 CAPA 누락이 경고로만 남던 빈틈을 고쳤습니다. `ValidationScope.undetermined_evidence_codes`를 추가해 판단할 수 없는 코드만 REQ-02로 두고, 나머지는 REQ-01로 검사합니다. 규칙 세트 버전 `2026.11.11-matrix-v1-req2`(Matrix 표 내용은 그대로라 `MATRIX_VERSION`은 유지).
 - **이번 버전에 없는 것:** 문서 본문을 봐야 하는 누락 판정(첨부·원자료 일부 누락 → `DOC_MISSING`, 더미 README §5 제안 수용)은 Context Checker가 맡습니다 ([context-checker.md](context-checker.md)).
 
 ## 3. 더미 데이터 평가
@@ -150,6 +152,20 @@ python -m scripts.inject_errors --metadata "dummy_data/AuditFlow_AI_문서더미
 - 남은 1건은 **새로 찾은 오탐**입니다: 조건문 "누락 1건 이상이면 재검토를 요청한다"를 CTX-01이 막습니다(개정 전에도 막힘). 이번 개정 범위 밖이라 고치지 않고 단위 테스트에 알려진 한계로 고정했습니다. 이 문장을 보고 고치면 다음 측정에는 다시 새 문장이 필요합니다.
 - 10개는 적고 제가 직접 쓴 문장이라, 이 비율을 일반 성능으로 보면 안 됩니다. 다른 표현(뜻은 같고 단어가 다름)은 여전히 0건입니다.
 - 회귀 테스트(`test_error_injection.py`, `test_context_checker.py`)의 고정값을 개정 후 값으로 바꿨습니다.
+
+### 4-4. 요청 코드에 OTHER가 섞인 경우 (3회차, 2026-11-11, 안건 5)
+
+유수환님이 찾은 빈틈을 오류 주입으로 직접 확인했습니다. 요청이 `[다른 코드, OTHER]`인데 다른 코드의 증빙이 없는 경우(주입)와, 요청이 `[문서 자신의 코드, OTHER]`라 필수를 채운 경우(대조군)입니다.
+
+**측정 조건:** 2026-11-11, 클라우드 컨테이너 CPU, 브랜치 `feature/required-evidence-undetermined`(#146), 더미 PASS 86건, 본문 `pdftotext -layout`. "예전 방식"은 같은 코드에서 `OTHER`가 섞이면 필수 기준을 `None`으로 바꿔(예전 `required_codes_for` 동작) 다시 돌린 값입니다.
+
+| 항목 | 예전 방식 | 개선 후 |
+|---|---|---|
+| 요청 [다른 코드, OTHER] — 다른 코드 증빙 누락 (`REQ_MIXED_OTHER`) | **0/84** | **84/84** |
+| 대조군: 요청 [자신의 코드, OTHER] (`CTRL_REQ_MIXED_OTHER`) | 막힘 0/84 | 막힘 0/84 (OTHER 부분 경고만) |
+| 1·2회차 항목 | 1,373/1,545 · 856/1,114, 오탐 0 | 같음 |
+
+DOC-098·100은 문서 자신의 코드가 `OTHER`라 이 요청을 만들 수 없어 분모에서 뺐습니다. 회귀 테스트(`test_round3_mixed_other_request_still_checks_known_codes`)에 고정했습니다.
 
 ## 5. E2E 평가 시나리오 대조
 
