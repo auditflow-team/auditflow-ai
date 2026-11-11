@@ -53,7 +53,7 @@ export function CommandCenterPage() {
               <li key={status} className={cn("flex flex-col rounded-lg border border-line px-3 py-2", count === 0 && "opacity-55")}>
                 <span className="text-sm font-semibold">{STATUS_LABEL[status]}</span>
                 <span className="text-[10px] tracking-wide text-muted">{status}</span>
-                <span className="my-auto text-5xl font-bold tabular-nums leading-none">{count}</span>
+                <span className="my-auto text-7xl font-bold tabular-nums leading-none">{count}</span>
                 <span className="mt-2 h-1.5 w-full overflow-hidden rounded bg-canvas" aria-hidden>
                   <span className="block h-full rounded bg-navy" style={{ width: `${items.length ? (count / items.length) * 100 : 0}%` }} />
                 </span>
@@ -72,12 +72,9 @@ export function CommandCenterPage() {
             }
           />
           <div className="flex items-end gap-4 rounded-lg border border-line px-4 py-2">
-            <div>
-              <div className="text-sm font-medium">Error item</div>
-              <div className={cn("text-5xl font-bold tabular-nums leading-none", errors.items ? "text-bad" : "text-muted")}>
-                {errors.items}
-                <span className="ml-1 text-base font-normal text-muted">건</span>
-              </div>
+            <div className={cn("text-6xl font-bold tabular-nums leading-none", errors.items ? "text-bad" : "text-muted")}>
+              {errors.items}
+              <span className="ml-1 text-base font-normal text-muted">건</span>
             </div>
             <div className="pb-1 text-xs text-muted">열린 Error {errors.openTickets}개 (한 건에 여러 개일 수 있음)</div>
           </div>
@@ -85,13 +82,13 @@ export function CommandCenterPage() {
             <div className="mb-2 text-sm font-medium">사유별 건수</div>
             <ul className="flex flex-1 flex-col justify-around gap-1">
               {errors.reasons.map(({ code, label, help, count }) => (
-                <li key={code} className={cn("grid grid-cols-[76px_minmax(0,1fr)_64px_24px] items-center gap-2", count === 0 && "opacity-55")}>
+                <li key={code} className={cn("grid grid-cols-[76px_minmax(0,1fr)_56px_32px] items-center gap-2", count === 0 && "opacity-55")}>
                   <span className="text-sm font-medium">{label}</span>
                   <span className="truncate text-[11px] text-muted" title={help}>{help}</span>
                   <span className="h-2 overflow-hidden rounded bg-canvas" aria-hidden>
                     <span className="block h-full rounded bg-bad" style={{ width: `${(count / maxReason) * 100}%` }} />
                   </span>
-                  <span className="text-right text-base font-semibold tabular-nums">{count}</span>
+                  <span className="text-right text-xl font-bold tabular-nums">{count}</span>
                 </li>
               ))}
             </ul>
@@ -120,7 +117,7 @@ function Hero(props: { label: string; value: number; tone: string; icon?: React.
         {icon}
         {label}
       </span>
-      <span className={cn("text-6xl font-bold tabular-nums leading-none", tone)}>
+      <span className={cn("text-8xl font-bold tabular-nums leading-none", tone)}>
         {value}
         <span className="ml-1 text-base font-normal text-muted">건</span>
       </span>
