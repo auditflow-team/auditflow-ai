@@ -545,7 +545,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 7 | 무효화 전에 이미 내려받은 ZIP의 처리 | TBD |
 | 8 | **QA Head 감사 종료와 공개 승인은 별개입니다.** 종료해도 미승인 문서는 공개되지 않고, 공개 승인을 해도 감사는 종료되지 않습니다. | CONFIRMED |
 | 9 | 공개 가능한 문서가 없으면 409 `NOTHING_TO_EXPORT`를 반환합니다 (`EXPORT_BLOCKED` 기록). | CONFIRMED (2026-11-10 유수환·신예림 합의) |
-| 10 | ZIP 내부 구성: `README.txt`(`SIMULATION / NOT FOR REGULATORY USE`, 세션, 생성 시각, 생성자) + `manifest.csv`(파일마다 경로·Action Item·문서·버전·해시) + Action Item 폴더 `A-01_<제목>/<파일>` + `기타/`. 폴더 연결은 `evidence_selections`에서 `SUBMITTED`이고 DocRef 세 값이 공개 승인 DocRef와 모두 같은 행만(제외·다른 버전 행은 연결 아님). 여러 건에 제출된 문서는 각 폴더에 모두 넣고 manifest에도 행을 따로 남김. 어느 건에도 연결되지 않은 승인 문서는 `기타/`에 넣음 — Gate가 허용한 문서를 폴더 문제로 빼지 않음. 번호가 없는 행은 `ITEM-<id 앞 8자리>`. 경로 칸은 `/` `\` `..` 제어문자를 지우고 길이를 자름. Release Gate에서 빠진 문서는 이름도 넣지 않음 | CONFIRMED (2026-11-10 유수환·신예림 합의) |
+| 10 | ZIP 내부 구성: `README.txt`(`SIMULATION / NOT FOR REGULATORY USE`, 세션, 생성 시각, 생성자) + `manifest.csv`(파일마다 경로·Action Item·문서·버전·해시) + Action Item 폴더 `A-01_<제목>/<파일>` + `기타/`. 폴더 연결은 `evidence_selections`에서 `SUBMITTED`이고 DocRef 세 값이 공개 승인 DocRef와 모두 같으며 **그 Action Item이 `AUDIT_READY`인** 행만(제외·다른 버전 행, 보완·검토 중인 건은 연결 아님 → `기타/`. 2026-11-11 신예림 제안·유수환 결정: 보완 중인 건의 폴더에 함정 문서가 들어가 그 건의 답처럼 보인 문제). 여러 건에 제출된 문서는 각 폴더에 모두 넣고 manifest에도 행을 따로 남김. 어느 건에도 연결되지 않은 승인 문서는 `기타/`에 넣음 — Gate가 허용한 문서를 폴더 문제로 빼지 않음. 번호가 없는 행은 `ITEM-<id 앞 8자리>`. 경로 칸은 `/` `\` `..` 제어문자를 지우고 길이를 자름. Release Gate에서 빠진 문서는 이름도 넣지 않음 | CONFIRMED (2026-11-10 유수환·신예림 합의) |
 
 ---
 
@@ -587,7 +587,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 최윤지 (검색 범위 필터) | `action_items`: `id`, `status`, `product_code`, `lot_code`, `change_number` | 2026-11-05 |
 | 신예림 (Rule Engine 검증 범위) | `action_items`: `product_code`, `lot_code`, `change_number` / `audit_sessions`: `audit_date` | 2026-11-05 |
 | 신예림 (상태 머신 다시 열기 차단, §3.4) | `schedule_slots`: `action_item_id`, `status` | 2026-11-06 |
-| 유수환 (ZIP Export, §7-10) | `evidence_selections`: `action_item_id`, `document_id`, `document_version`, `document_sha256`, `status` / `release_approvals`: `audit_session_id`, `document_id`, `document_version`, `document_sha256`, `status` / `documents`: `id`, `doc_key`, `document_number`, `title`, `file_name` / `action_items`: `id`, `audit_session_id`, `display_no`, `title` / `audit_sessions`: `id`, `code`, `title`. 조회 전용. 판정은 `evaluate_release_gate`, 파일은 `read_verified_bytes`, 기록은 `record_event` | 2026-11-10 |
+| 유수환 (ZIP Export, §7-10) | `evidence_selections`: `action_item_id`, `document_id`, `document_version`, `document_sha256`, `status` / `release_approvals`: `audit_session_id`, `document_id`, `document_version`, `document_sha256`, `status` / `documents`: `id`, `doc_key`, `document_number`, `title`, `file_name` / `action_items`: `id`, `audit_session_id`, `display_no`, `title`, `status`(2026-11-11 추가, §7-10) / `audit_sessions`: `id`, `code`, `title`. 조회 전용. 판정은 `evaluate_release_gate`, 파일은 `read_verified_bytes`, 기록은 `record_event` | 2026-11-10 |
 | 최윤지 (Scheduler, 구현 현황 / PROPOSED, PR #106) | `schedule_slots`: `id`, `audit_session_id`, `auditor_id`, `kind`, `action_item_id`, `status`, `starts_at` / `action_items`: `id`, `display_no`, `assignee_id`, `reviewer_id` / `people`: `person_id`, `active` / `audit_sessions`: `id`, `status`. 조회 전용이며 슬롯은 발송 전 `FOR SHARE`로 재확인. 세션 종료는 §3.5의 `ensure_session_open` 재사용. Audit Trail 조회·기록은 `list_events`·`record_event` 사용 | 2026-11-09 |
 
 ---
