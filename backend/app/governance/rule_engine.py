@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime
 
 from app.db.enums import DisclosureClass, DocumentApprovalStatus, RuleErrorCode, Severity
 
-RULE_SET_VERSION = "2026.11.05-matrix-v1"  # REQ-01을 Required Evidence Matrix(증빙 코드) 기준으로 전환
+RULE_SET_VERSION = "2026.11.11-matrix-v1-req2"  # REQ-01을 Required Evidence Matrix(증빙 코드) 기준으로 전환
 
 # 오류 코드별 심각도 (contracts §4.2, PROPOSED)
 SEVERITY: dict[RuleErrorCode, Severity] = {
@@ -100,6 +100,8 @@ class ValidationScope:
     lot_code: str | None = None
     change_number: str | None = None
     required_evidence_codes: tuple[str, ...] | None = None
+    # 필수를 판단할 수 없는 요청 코드(OTHER 등). 있으면 그 부분만 REQ-02 WARNING, 나머지는 정상 검사 (2026-11-11 안건 5)
+    undetermined_evidence_codes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -244,18 +246,25 @@ def check_required_evidence(
     if scope.required_evidence_codes is None:
         return [_finding(
             RuleErrorCode.POTENTIAL_GAP, "REQ-02", None,
-            "요청 증빙 코드가 없거나 Required Evidence Matrix에 없는 코드라 필수 증빙을 판단할 수 없습니다. "
-            "사람이 확인해야 합니다",
+            "Action Item에 요청 증빙 코드가 없어 필수 증빙을 판단할 수 없습니다. 사람이 확인해야 합니다",
         )]  # fmt: skip
     present = {
         d.evidence_type_code for d in selected
         if d.evidence_type_code and d.evidence_type_code not in NOT_SATISFYING_CODES
     }  # fmt: skip
-    return [
+    findings = [
         _finding(RuleErrorCode.DOC_MISSING, "REQ-01", None, f"필수 증빙 '{code}'이(가) 제출되지 않았습니다")
         for code in scope.required_evidence_codes
         if code not in present
     ]
+    if scope.undetermined_evidence_codes:
+        # 판단할 수 없는 코드가 섞여도 나머지 필수 검사는 그대로 함 (예전에는 전체를 건너뜀 — 유수환 발견)
+        codes = ", ".join(scope.undetermined_evidence_codes)
+        findings.append(_finding(
+            RuleErrorCode.POTENTIAL_GAP, "REQ-02", None,
+            f"요청 증빙 코드 {codes}은(는) Required Evidence Matrix로 필수 증빙을 판단할 수 없습니다. 사람이 확인해야 합니다",
+        ))  # fmt: skip
+    return findings
 
 
 # ---------------------------------------------------------------------------
