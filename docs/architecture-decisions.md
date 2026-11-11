@@ -395,7 +395,7 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
   - 검색: `hybrid_doc`, BM25·Dense 청크 상위 50, 문서 RRF k=60. Scope ON을 기본 비교, OFF는 보조.
   - 지표: Hit·Recall·MRR @5·@10, Hard Negative는 전체와 Scope 통과분을 구분.
   - 설정은 `freeze`로 고정합니다(sha256 `fb94c546…f7de`). 질문별 기준 Top 10·지표는 `ai/rag_gold_v2/reference/e0-dev30.json`, 재현 확인은 `python -m rag_gold_v2 verify`.
-- 라벨 검토 대기 문항(G004·G016·G018·G026)은 제외하지 않고 표시만 합니다. 검색 결과가 좋다는 이유로 Gold 정답을 바꾸지 않습니다.
+- 라벨 검토 대기 문항(G004·G016·G018·G026)은 제외하지 않고 표시만 합니다. → **2026-11-11 갱신:** Gold v2 검수가 완료됐습니다(최윤지 확인). 정답 라벨·E0 결과는 그대로이며, `LABEL_REVIEW_PENDING`과 기준 결과의 `label_review_pending`은 E0 고정 당시 기록으로 유지합니다(`frozen_config()`에 포함되어 바꾸면 config sha256이 달라짐, 11/12 안건 8 최윤지·신예림 합의). 검색 결과가 좋다는 이유로 Gold 정답을 바꾸지 않습니다.
 - Gold v1 시기 실험 수치(STEP 2 E1/E2, E3, E4, X 시리즈)는 v2와 직접 비교하지 않습니다. main에서 v1 전용 실험 코드 `ai/rag_e3`, `ai/rag_e4`(+`ai/tests/test_rag_e4.py`)를 지웠습니다. Git 이력과 `backup/rag-work-20261108`에 남아 있습니다.
 - 유지: `ai/rag_cpu_compat`(임베딩 호환성 근거, PR #73), `ai/rag_step2/experiments.py`(HTTP E2E `--offline-expected` 형식 의존).
 - 기준선 측정값(2026-11-09, RTX 4070 Laptop, torch 2.11.0+cu128): Scope ON·OFF 모두 Hit@5 1.000, Recall@5 0.983, MRR@5 0.933, Recall@10 1.000. 실측 1회이며 측정 조건은 `ai/rag_gold_v2/README.md`에 있습니다.

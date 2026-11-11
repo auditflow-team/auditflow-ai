@@ -5,6 +5,7 @@
 
 - **평가 범위:** Gold Set v2 (PR #99) `split=dev` 30문항만. Holdout 18문항은 파싱하지 않고(`rag_step1.gold`), 워크북의
   `RAG검증연결` 시트는 읽지 않습니다. 라벨 검토 대기 G004·G016·G018·G026은 제외하지 않고 `label_review_pending`으로만 표시합니다.
+  - **Gold v2 검수 완료 (2026-11-11 최윤지 확인):** 위 4문항을 포함한 Gold v2 48문항 검수가 끝났습니다. 정답 라벨과 E0 기준 결과는 바뀌지 않았습니다. `LABEL_REVIEW_PENDING` 상수와 기준 결과의 `label_review_pending` 값은 **E0를 고정할 당시의 기록**으로 그대로 둡니다. 이 상수가 `frozen_config()`에 들어 있어, 바꾸면 config sha256(`fb94c546…`)이 달라져 E0 재현 확인(`verify`)이 어긋나기 때문입니다 (11/12 안건 8, 최윤지·신예림 합의).
 - **ACL:** 검색 ACL 형식이 TBD라 오프라인 평가에는 적용하지 않습니다(`offline_no_acl`). 검색 결과는 증빙 적격성·공개 승인이 아닙니다.
 
 ## 고정 설정 (config sha256 `fb94c546f64ea07c71b67ccaa0489e93614af14aac2ab4580cf7a30717a8f7de`)
