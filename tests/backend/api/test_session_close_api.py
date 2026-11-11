@@ -212,3 +212,69 @@ def test_change_racing_with_close_waits_and_is_then_rejected(api):
     assert outcome == ["rejected"]
     with Session(engine) as s:
         assert s.get(ActionItem, item).status == "ASSIGNED"
+
+
+SCRIBE = {"X-Actor-Id": "scribe-1", "X-Actor-Role": "SCRIBE"}
+SCHEDULER = {"X-Actor-Id": "lead-1", "X-Actor-Role": "SCHEDULER"}
+
+
+def _slot_body(item, auditor, hour):
+    return {"action_item_id": str(item), "auditor_id": str(auditor),
+            "starts_at": f"2026-11-05T{hour:02d}:00:00+09:00", "ends_at": f"2026-11-05T{hour:02d}:20:00+09:00"}
+
+
+def test_every_change_api_in_contract_list_is_blocked_after_close(api):
+    """contracts §3.5 '종료 후' 표를 API 목록으로 고정: 변경은 모두 409, 조회는 가능.
+
+    변경 API를 새로 만들 때 이 표에 한 줄 추가합니다. 종료 확인(ensure_session_open)을 빠뜨리면 여기서 잡힙니다.
+    """
+    client, engine = api
+    sid = _session(engine)
+    draft = _item(engine, sid, status="DRAFT")
+    assigned = _item(engine, sid, status="ASSIGNED", display_no="A-01")
+    ready = _item(engine, sid, status="AUDIT_READY", display_no="A-02")
+    with Session(engine) as s, s.begin():
+        req_id = s.get(ActionItem, assigned).audit_request_id
+        auditor = s.get(AuditRequest, req_id).auditor_id
+    doc = _doc(engine)
+    slot = client.post(u("/schedule-slots"), json=_slot_body(ready, auditor, 10), headers=SCHEDULER)
+    assert slot.status_code == 201, slot.text
+    assert _close(client, sid, acknowledge_incomplete=True, reason="종료").status_code == 200
+
+    blocked = {
+        "감사 요청 등록": client.post(u("/audit-requests"),
+                                json={"audit_session_id": str(sid), "auditor_id": str(auditor), "raw_text": "추가 요청"},
+                                headers=SCRIBE),  # fmt: skip
+        "Action Item 수동 추가": client.post(u("/action-items"),
+                                       json={"audit_request_id": str(req_id), "title": "늦은 추가"}, headers=SCRIBE),
+        "Action Item 수정": client.patch(u(f"/action-items/{draft}"), json={"title": "종료 뒤 수정"}, headers=SCRIBE),
+        "Action Item 확정(상태 변경)": client.post(u(f"/action-items/{draft}/confirm"),
+                                            json={"unrestricted_scope_fields": ["product_code", "lot_code", "change_number"]},
+                                            headers=SCRIBE),  # fmt: skip
+        "담당자 변경(배정)": client.post(u(f"/action-items/{assigned}/reassign"),
+                                  json={"new_assignee_id": "val-2", "reason": "x"}, headers=SCRIBE),
+        "증빙 선택": client.post(u(f"/action-items/{assigned}/evidence"), json={"document": doc}, headers=OWNER),
+        "증빙 제출": client.post(u(f"/action-items/{assigned}/evidence/submit"), json={}, headers=OWNER),
+        "문제 보고(티켓)": client.post(u(f"/action-items/{assigned}/error-tickets"), json={"reason": "x"}, headers=OWNER),
+        "공개 승인": client.post(u("/release-approvals"), json={"audit_session_id": str(sid), "document": doc}, headers=QA),
+        "일정 배치": client.post(u("/schedule-slots"), json=_slot_body(ready, auditor, 11), headers=SCHEDULER),
+        "일정 취소": client.post(u(f"/schedule-slots/{slot.json()['id']}/cancel"), json={"cancel_reason": "x"},
+                             headers=SCHEDULER),
+        "Front Room 결과 기록": client.post(u(f"/action-items/{ready}/front-room-results"), json={"result": "PASS"},
+                                       headers=SCRIBE),
+    }
+    for name, r in blocked.items():
+        assert r.status_code == 409, f"{name}: {r.status_code} {r.text}"
+        assert r.json()["error"]["code"] == "INVALID_STATE_TRANSITION", name
+        # 감사 요청 등록도 공통 함수(ensure_session_open)로 바뀌어 같은 details를 냄 (#140, 2026-11-11)
+        assert r.json()["error"]["details"] == {"reason": "AUDIT_SESSION_CLOSED"}, f"{name}: {r.text}"
+
+    with Session(engine) as s:  # 아무것도 바뀌지 않음
+        items = s.scalars(select(ActionItem).where(ActionItem.audit_session_id == sid)).all()
+        assert sorted(i.status for i in items) == ["ASSIGNED", "AUDIT_READY", "DRAFT"]
+        assert s.get(ActionItem, assigned).assignee_id == "val-1"
+        assert len(s.scalars(select(AuditRequest).where(AuditRequest.audit_session_id == sid)).all()) == 3
+
+    for path in (f"/action-items?audit_session_id={sid}", f"/schedule-slots?audit_session_id={sid}",
+                 f"/front-room-results?audit_session_id={sid}", f"/audit-events?audit_session_id={sid}"):  # fmt: skip
+        assert client.get(u(path), headers=HEAD).status_code == 200, path

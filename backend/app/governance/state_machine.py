@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
-from app.db.enums import RuleErrorCode, Severity, TicketCreatedStage
+from app.db.enums import Role, RuleErrorCode, Severity, TicketCreatedStage
 from app.db.enums import ScheduleSlotStatus
 from app.db.models import ActionItem, ErrorTicket, ScheduleSlot
 from app.governance.acl import AclDenied, search_allowed_document_ids
@@ -428,6 +428,8 @@ def transition_error_ticket(
     assigned_department: str | None = None,
 ) -> ErrorTicket:
     """Error Ticket 상태를 바꾸고 ERROR_TICKET_STATUS_CHANGED를 기록합니다."""
+    if actor.role == Role.ADMIN.value:  # ADMIN은 업무 행동 금지 (contracts §1) — 2026-11-10 최윤지 통합 검증, 유수환 최소 수정
+        raise ActorRejected("ROLE_NOT_ALLOWED", f"{actor.role} 역할은 업무 행동을 할 수 없습니다 (인원 관리 전용, contracts §1)")
     ticket = session.get(ErrorTicket, ticket_id, with_for_update=True)
     if ticket is None:
         raise NotFound(f"Error Ticket {ticket_id}이(가) 없습니다")
