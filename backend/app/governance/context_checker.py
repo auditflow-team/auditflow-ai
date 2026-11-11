@@ -27,7 +27,7 @@ from typing import Protocol
 from app.db.enums import RuleErrorCode
 from app.governance.rule_engine import DocRef, Finding, _finding
 
-CONTEXT_RULE_SET_VERSION = "2026.11.05-context-draft"
+CONTEXT_RULE_SET_VERSION = "2026.11.11-context-draft2"
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,8 @@ CONTEXT_RULES: tuple[ContextRule, ...] = (
     ContextRule(
         "CTX-01",
         "누락 건수가 1건 이상으로 적혀 있음 (0건은 누락 없음)",
-        re.compile(r"누락\s*[1-9]\d*\s*건"),
+        # 쌍점("누락: 2건")·한글 수사("누락 두 건")도 같은 뜻 — 2026-11-11 추가 (오류 주입 2회차 결과)
+        re.compile(r"누락\s*[:：]?\s*(?:[1-9]\d*|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*건"),
     ),
     ContextRule(
         "CTX-02",
@@ -72,6 +73,49 @@ def _evidence(rule: ContextRule, body: str, m: re.Match, where: str) -> str:
     return f"본문에 누락 상태가 적혀 있습니다 ({rule.description}, {where}): …{body[start:end]}…"
 
 
+# 과거에 있던 누락이 보완됐다고 적은 문장("이전 개정본에서는 누락 1건이 있었으나 보완되었다")은 현재 상태가 아닙니다.
+# 다만 "1건만 보완", "아직 보완되지 않았다"처럼 남은 누락이 있으면 그대로 막습니다.
+# 문장만 보고 '보완 완료'를 확정할 수는 없으므로 통과가 아니라 POTENTIAL_GAP(WARNING, CTX-04)으로 사람 확인에 넘깁니다.
+_RESOLVED = re.compile(r"보완\s*(?:되었|됐|됨|완료|하였|했)")
+_REMAINING = re.compile(r"일부만|건만|아직|미보완|남아|않았|않음|않은")
+_SENTENCE_END = re.compile(r"[.!?。]\s")
+_SENTENCE_MAX = 80  # 문장 끝 표시가 없는 표·목록에서 다른 문장까지 보지 않도록 앞뒤 최대 글자 수
+
+
+def _sentence(body: str, m: re.Match) -> str:
+    lo = max(0, m.start() - _SENTENCE_MAX)
+    before = [e.end() for e in _SENTENCE_END.finditer(body, lo, m.start())]
+    start = before[-1] if before else lo
+    after = _SENTENCE_END.search(body, m.end(), min(len(body), m.end() + _SENTENCE_MAX))
+    end = after.start() + 1 if after else min(len(body), m.end() + _SENTENCE_MAX)
+    return body[start:end]
+
+
+def _is_resolved_history(body: str, m: re.Match) -> bool:
+    sentence = _sentence(body, m)
+    return bool(_RESOLVED.search(sentence)) and not _REMAINING.search(sentence)
+
+
+def _judge(rule: ContextRule, body: str) -> tuple[bool, re.Match] | None:
+    """(현재 누락인가, 근거) — 걸린 곳마다 보고, 현재 누락이 하나라도 있으면 그것을 근거로 씁니다."""
+    history = None
+    for m in rule.pattern.finditer(body):
+        if not _is_resolved_history(body, m):
+            return True, m
+        history = history or m
+    return (False, history) if history is not None else None
+
+
+def _rule_finding(rule: ContextRule, ref: DocRef, body: str, current: bool, m: re.Match, where: str) -> Finding:
+    if current:
+        return _finding(RuleErrorCode.DOC_MISSING, rule.rule_id, ref, _evidence(rule, body, m, where))
+    start, end = max(0, m.start() - _SNIPPET), min(len(body), m.end() + _SNIPPET)
+    return _finding(
+        RuleErrorCode.POTENTIAL_GAP, "CTX-04", ref,
+        f"본문에 과거 누락이 보완됐다고 적혀 있습니다 ({rule.rule_id}, {where}). 지금 빠진 것이 없는지 사람이 확인해야 합니다: …{body[start:end]}…",
+    )  # fmt: skip
+
+
 def check_document_text(ref: DocRef, text: str) -> list[Finding]:
     """문서 1건의 본문을 검사합니다. 규칙마다 처음 걸린 곳 하나만 finding으로 냅니다.
 
@@ -82,9 +126,8 @@ def check_document_text(ref: DocRef, text: str) -> list[Finding]:
         return [_missing_text(ref, "본문 텍스트가 없어")]
     findings = []
     for rule in CONTEXT_RULES:
-        m = rule.pattern.search(body)
-        if m is not None:
-            findings.append(_finding(RuleErrorCode.DOC_MISSING, rule.rule_id, ref, _evidence(rule, body, m, "본문")))
+        if (hit := _judge(rule, body)) is not None:
+            findings.append(_rule_finding(rule, ref, body, *hit, "본문"))
     return findings
 
 
@@ -130,15 +173,15 @@ def check_pages(ref: DocRef, pages: Sequence[ParsedPageLike]) -> list[Finding]:
         return [_missing_text(ref, "본문 텍스트가 없어")]
     findings = []
     for rule in CONTEXT_RULES:
-        hit = next(((no, body, m) for no, body in bodies if (m := rule.pattern.search(body))), None)
-        if hit is None:
-            joined = " ".join(body for _, body in bodies)
-            if (m := rule.pattern.search(joined)) is not None:
-                hit = (None, joined, m)
+        hits = [(no, body, j) for no, body in bodies if (j := _judge(rule, body)) is not None]
+        joined = " ".join(body for _, body in bodies)
+        if not any(j[0] for _, _, j in hits) and (j := _judge(rule, joined)) is not None and (j[0] or not hits):
+            hits.insert(0, (None, joined, j))  # 페이지 경계에서 잘린 문장
+        hit = next((h for h in hits if h[2][0]), hits[0] if hits else None)  # 현재 누락을 먼저
         if hit is not None:
-            no, body, m = hit
+            no, body, (current, m) = hit
             where = f"p.{no}" if no is not None else "페이지 경계"
-            findings.append(_finding(RuleErrorCode.DOC_MISSING, rule.rule_id, ref, _evidence(rule, body, m, where)))
+            findings.append(_rule_finding(rule, ref, body, current, m, where))
     return findings
 
 

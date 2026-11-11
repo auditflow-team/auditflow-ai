@@ -47,13 +47,14 @@ def test_controls_are_not_blocked(report):
 
 
 # 2회차(2026-11-10)에 대조군을 늘리며 드러난 오탐: '과거에 누락이 있었고 보완됨'도 CTX-01("누락 N건")이 막음.
-# 규칙을 고치면 이 목록에서 빼고 위 테스트가 0을 확인함 (알려진 한계로 고정, 숨기지 않음)
-KNOWN_FALSE_POSITIVE_CONTROLS = {"CTRL_TEXT_HISTORY"}
+# 알려진 오탐 대조군 (없으면 빈 집합). 2026-11-11 CTX 개정으로 CTRL_TEXT_HISTORY는 막히지 않게 됨 → 위 테스트가 0을 확인
+KNOWN_FALSE_POSITIVE_CONTROLS: set[str] = set()
 
 
-def test_known_false_positive_control_is_pinned(report):
+def test_resolved_history_control_is_no_longer_blocked(report):
+    # 2회차 오탐("이전 개정본에서는 누락 1건이 있었으나 … 보완되었다") → 막지 않고 CTX-04 WARNING으로 사람 확인 (context_checker)
     r = _by_name(report)["CTRL_TEXT_HISTORY"]
-    assert r.detected == r.total == 86
+    assert r.detected == 0 and r.total == 86
 
 
 def test_text_injections_show_rule_coverage_honestly(report):
@@ -85,10 +86,17 @@ def test_round2_boundary_and_common_controls_pass(report):
         assert results[name].detected == 0 and results[name].total > 0, f"대조군 {name}이 막힘"
 
 
-def test_round2_text_paraphrases_are_not_detected_yet(report):
-    # 다른 형식("누락: 2건", "누락 두 건")·다른 표현·영어 문장은 현재 CTX 규칙이 못 잡음 — 알려진 한계로 고정
+def test_round2_count_formats_are_detected(report):
+    # 2026-11-11 CTX-01 개정: 쌍점("누락: 2건")·한글 수사("누락 두 건")
     results = _by_name(report)
-    for name in ("TEXT_COUNT_COLON", "TEXT_COUNT_HANGUL", "TEXT_PARAPHRASE_3", "TEXT_PARAPHRASE_4", "TEXT_PARAPHRASE_5"):
+    for name in ("TEXT_COUNT_COLON", "TEXT_COUNT_HANGUL"):
+        assert results[name].detected == results[name].total == 86
+
+
+def test_round2_text_paraphrases_are_not_detected_yet(report):
+    # 다른 표현·영어 문장은 현재 CTX 규칙이 못 잡음 — 알려진 한계로 고정 (규칙을 고치면 이 값을 갱신)
+    results = _by_name(report)
+    for name in ("TEXT_PARAPHRASE_3", "TEXT_PARAPHRASE_4", "TEXT_PARAPHRASE_5"):
         assert results[name].detected == 0 and results[name].total == 86
 
 
