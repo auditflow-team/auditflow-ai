@@ -27,6 +27,16 @@ export async function confirmActionItem(id: string, unrestricted_scope_fields: S
   return apiFetch(`/action-items/${id}/confirm`, { method: "POST", headers: jsonActorHeaders(), body: JSON.stringify({ unrestricted_scope_fields }) });
 }
 
+/**
+ * [MOCK 전용] 확인 대기 Action Item 삭제. 실제 서버 기능이 아직 없어 실제 API 모드에서는 부르지 않습니다
+ * (화면에서 버튼을 끔). 서버 구현은 신예림 합의 후 — contracts §3.1 PROPOSED
+ */
+export const DISCARD_SUPPORTED = USE_MOCK;
+export async function discardActionItem(id: string): Promise<void> {
+  if (USE_MOCK) return mockServer.discardActionItem(id);
+  throw new Error("Action Item 삭제는 아직 서버 기능이 없습니다 (MOCK에서만 동작)");
+}
+
 /** 수동 추가 (source: MANUAL) */
 export async function addManualActionItem(audit_request_id: string): Promise<ActionItem> {
   if (USE_MOCK) return mockServer.addManualActionItem(audit_request_id);

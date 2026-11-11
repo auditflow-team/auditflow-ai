@@ -155,6 +155,18 @@ export const mockServer = {
     return mockDelay(db.actionItems[i]);
   },
 
+  /**
+   * [MOCK 전용] 확인 대기(DRAFT) Action Item 삭제 (2026-11-11 유수환). 서버에는 아직 없음 —
+   * 실제로는 DISCARDED 상태·마이그레이션·상태 전이·Audit Trail 이벤트가 필요해 신예림 합의 후 구현 (contracts §3.1 PROPOSED)
+   */
+  discardActionItem(id: string) {
+    const i = db.actionItems.findIndex((x) => x.id === id);
+    if (i < 0) throw notFound();
+    if (db.actionItems[i].status !== "DRAFT") throw invalidState("확인 대기(DRAFT) 상태에서만 삭제할 수 있습니다");
+    db.actionItems.splice(i, 1);
+    return mockDelay(undefined);
+  },
+
   /** 확인 → CONFIRMED → 부서 매핑(1개) → ASSIGNED */
   confirmActionItem(id: string, unrestricted: ScopeField[]) {
     const i = db.actionItems.findIndex((x) => x.id === id);
