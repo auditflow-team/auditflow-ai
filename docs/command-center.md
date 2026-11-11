@@ -3,8 +3,10 @@
 전체 Action Item을 한눈에 보는 관제 화면입니다. **읽기 전용**이며 화면에서 아무것도 바꾸지 않습니다. 결정: 2026-11-09 유수환.
 
 ```
-┌ ① 상태 파이프라인: 확인 대기 → 확정 → 배정 완료 → 수집 중 → 검증 중 → 검토 대기 → 감사 대기 (누르면 그 상태만)
-│   주의: 응답 지연(1시간 초과) · 막힌 Error · 재배정 필요 (누르면 그 건만)
+┌ ① 대시보드 (2026-11-11 개편)
+│   Action Item: 전체 접수 · 1시간 넘게 경과(응답 지연) · 막힌 Error · 재배정 필요 (누르면 그 건만)
+│                + 상태 7칸: 건수 · 전체 대비 막대 · 한 줄 설명 (누르면 그 상태만)
+│   Fail item:   Fail item 건수 (열린 Error가 있거나 마지막 Front Room 결과가 Fail인 건, 한 건은 한 번만) + 사유별 건수 막대
 ├ ② 필터: 감사관 → 담당자 → status → 응답 지연  +  Action Item 표 (행을 누르면 Back Room에서 그 건 선택)
 └ ③ 최근 활동: 주요 업무 기록 20건
 ```
@@ -22,6 +24,7 @@
 
 - 규칙 코드: [`frontend/src/features/command-center/logic.ts`](../frontend/src/features/command-center/logic.ts), 최근 활동 문구: [`activity.ts`](../frontend/src/features/command-center/activity.ts) — 테스트 `logic.test.tsx`
 - Front Room 결과(통과·추가 요청 등, contracts §5-H)는 결과 API가 PROPOSED라 아직 표시하지 않습니다.
+- 대시보드 숫자 규칙: [`dashboard.ts`](../frontend/src/features/command-center/dashboard.ts) — 테스트 `dashboard.test.tsx`. 사유 이름은 Back Room Error 탭과 같은 한글(누락·구버전·범위 불일치·미승인·공개 제한·확인 필요·ETC)이고, Front Room Fail은 "Front Room Fail" 한 사유로 셉니다. 세기만 하고 판정하지 않습니다.
 
 ## ④ 사무실 현황 (하단 애니메이션, 2026-11-09 유수환 결정)
 
@@ -55,4 +58,5 @@ BACK ROOM (러그 · 1인 1책상)      복도 (입장 대기)        FRONT ROOM
 - 우리 쪽 사람(담당자·책임자)만 보이고, 감사관은 넣지 않습니다 (늘 Front Room)
 - 복도는 주황 테두리(`… 입장 대기 T-n`), Front Room은 초록 테두리(`… 제시 중`)
 - Command Center와 같은 조회(queryKey)라 그 화면에서는 요청이 늘지 않고, 다른 화면에서도 15초마다 다시 읽습니다
+- **Command Center에서는 이 줄을 숨깁니다** (2026-11-11 유수환 결정). 같은 내용을 ④ 사무실 현황(그림)으로 이미 보여 주기 때문입니다 (`AppLayout.tsx`의 `HIDE_ROOM_BAR`)
 - 예전 MOCK 고정 목록(`MOCK_PEOPLE`)은 지웠습니다. MOCK 모드에서는 애니메이션과 같은 MOCK 일정(`office-floor/data.ts`)을 씁니다

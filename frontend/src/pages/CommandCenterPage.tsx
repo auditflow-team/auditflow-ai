@@ -1,6 +1,6 @@
 // Command Center — 전체 Action Item 관제 (담당: 유수환, 2026-11-09 개편)
-// ① 상태 파이프라인 + 주의 요약 ② 필터(감사관 → 담당자 → status → 응답 지연) + 표 ③ 최근 활동 ④ 사무실 현황 애니메이션.
-// 모두 읽기 전용, 15초마다 갱신.
+// ① 대시보드(Action Item 상태별 건수·1시간 이상 경과 / Fail item 건수·사유별 건수, 2026-11-11) ② 필터(감사관 → 담당자 → status → 응답 지연) + 표 ③ 최근 활동 ④ 사무실 현황 애니메이션.
+// 모두 읽기 전용, 15초마다 갱신. 이 화면에는 사무실 현황(④)이 있어 공통 하단 줄(RoomStatusBar)은 숨깁니다 (AppLayout).
 import { useMemo, useState } from "react";
 import { useNow } from "@/features/action-items/useNow";
 import { useNavigate } from "react-router-dom";
@@ -31,9 +31,10 @@ import {
 } from "@/features/command-center/logic";
 import { MOCK_SESSION } from "@/mocks";
 import { OfficeFloorCard } from "@/features/office-floor/OfficeFloorCard";
+import { STATUS_HELP, failSummary, type FailSummary } from "@/features/command-center/dashboard";
 
 const ATTENTION_META: { key: keyof Attention; label: string; icon: typeof Clock; tone: string }[] = [
-  { key: "delayed", label: "응답 지연 (1시간 초과)", icon: Clock, tone: "text-amber" },
+  { key: "delayed", label: "1시간 넘게 경과 (응답 지연)", icon: Clock, tone: "text-amber" },
   { key: "blocked", label: "막힌 Error", icon: OctagonX, tone: "text-bad" },
   { key: "reassign", label: "재배정 필요", icon: UserRoundX, tone: "text-bad" },
 ];
@@ -53,16 +54,20 @@ export function CommandCenterPage() {
   const rows = useMemo(() => buildRows(items, tickets, now), [items, tickets, now]);
   const visible = useMemo(() => sortRows(filterRows(rows, filters)), [rows, filters]);
   const totals = attentionTotals(rows);
+  const fail = useMemo(() => failSummary(tickets, new Map([...latest].map(([id, r]) => [id, r.result]))), [tickets, latest]);
   const open = (id: string) => navigate(`/back-room?item=${encodeURIComponent(id)}`);
 
   return (
     <div className="space-y-4">
-      <PipelineSummary
+      <Dashboard
         counts={pipelineCounts(items)}
+        total={items.length}
         totals={totals}
+        fail={fail}
         filters={filters}
         onStatus={(status) => setFilters((f) => ({ ...f, status: f.status === status ? null : status }))}
         onAttention={(key) => setFilters((f) => ({ ...f, attention: f.attention === key ? null : key }))}
+        onOpenBackRoom={() => navigate("/back-room")}
       />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="min-w-0">
@@ -80,55 +85,130 @@ export function CommandCenterPage() {
   );
 }
 
-function PipelineSummary(props: {
+/** ① 대시보드 (2026-11-11 유수환 결정): 왼쪽 Action Item(전체 접수 · 1시간 이상 경과 · 상태별 건수와 설명), 오른쪽 Fail item(건수 · 사유별 건수) */
+function Dashboard(props: {
   counts: { status: ActionItemStatus; count: number }[];
+  total: number;
   totals: Record<keyof Attention, number>;
+  fail: FailSummary;
   filters: Filters;
   onStatus: (s: ActionItemStatus) => void;
   onAttention: (k: keyof Attention) => void;
+  onOpenBackRoom: () => void;
 }) {
-  const { counts, totals, filters, onStatus, onAttention } = props;
+  const { counts, total, totals, fail, filters, onStatus, onAttention, onOpenBackRoom } = props;
+  const maxReason = Math.max(1, ...fail.reasons.map((r) => r.count));
   return (
-    <Card className="space-y-3 p-4">
-      <ol className="flex flex-wrap items-stretch gap-1.5" aria-label="상태 파이프라인">
-        {counts.map(({ status, count }, i) => (
-          <li key={status} className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onStatus(status)}
-              aria-pressed={filters.status === status}
-              className={cn(
-                "min-w-[92px] rounded-lg border px-3 py-2 text-left",
-                filters.status === status ? "border-navy bg-navy-soft" : "border-line hover:bg-canvas",
-                count === 0 && "opacity-60",
-              )}
-            >
-              <div className="text-[11px] text-muted">{STATUS_LABEL[status]}</div>
-              <div className="text-xl font-semibold tabular-nums">{count}</div>
-            </button>
-            {i < counts.length - 1 && <span className="text-muted" aria-hidden>→</span>}
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-wrap gap-2">
-        {ATTENTION_META.map(({ key, label, icon: Icon, tone }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onAttention(key)}
-            aria-pressed={filters.attention === key}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm",
-              filters.attention === key ? "border-navy bg-navy-soft" : "border-line hover:bg-canvas",
-            )}
-          >
-            <Icon className={cn("size-4", totals[key] ? tone : "text-muted")} aria-hidden />
-            {label}
-            <span className={cn("font-semibold tabular-nums", totals[key] ? tone : "text-muted")}>{totals[key]}</span>
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+      <Card className="space-y-3 p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold">Action Item</h2>
+          <span className="text-xs text-muted">숫자를 누르면 아래 표가 그 조건으로 걸러집니다</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <Kpi label="전체 접수" value={total} tone="text-navy" />
+          {ATTENTION_META.map(({ key, label, icon: Icon, tone }) => (
+            <Kpi
+              key={key}
+              label={label}
+              value={totals[key]}
+              tone={totals[key] ? tone : "text-muted"}
+              icon={<Icon className={cn("size-4", totals[key] ? tone : "text-muted")} aria-hidden />}
+              pressed={filters.attention === key}
+              onClick={() => onAttention(key)}
+            />
+          ))}
+        </div>
+        <ol className="grid grid-cols-2 gap-2 md:grid-cols-4" aria-label="상태별 건수">
+          {counts.map(({ status, count }) => (
+            <li key={status}>
+              <button
+                type="button"
+                onClick={() => onStatus(status)}
+                aria-pressed={filters.status === status}
+                className={cn(
+                  "flex h-full w-full flex-col rounded-lg border px-3 py-2 text-left",
+                  filters.status === status ? "border-navy bg-navy-soft" : "border-line hover:bg-canvas",
+                  count === 0 && "opacity-60",
+                )}
+              >
+                <span className="text-xs font-medium">
+                  {STATUS_LABEL[status]} <span className="text-[10px] text-muted">{status}</span>
+                </span>
+                <span className="text-2xl font-semibold tabular-nums">
+                  {count}
+                  <span className="ml-0.5 text-xs font-normal text-muted">건</span>
+                </span>
+                <span className="mt-1 h-1 w-full overflow-hidden rounded bg-canvas" aria-hidden>
+                  <span className="block h-full rounded bg-navy" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
+                </span>
+                <span className="mt-1 text-[11px] leading-snug text-muted">{STATUS_HELP[status]}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <Card className="flex flex-col gap-3 p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-base font-bold">Fail item</h2>
+          <button type="button" className="text-xs text-muted underline" onClick={onOpenBackRoom}>
+            Back Room Error 탭에서 보완 →
           </button>
-        ))}
-      </div>
-    </Card>
+        </div>
+        <div className="rounded-lg border border-line px-3 py-2">
+          <div className="text-xs font-medium">Fail item 현황</div>
+          <div className={cn("text-3xl font-semibold tabular-nums", fail.items ? "text-bad" : "text-muted")}>
+            {fail.items}
+            <span className="ml-0.5 text-sm font-normal text-muted">건</span>
+          </div>
+          <div className="text-[11px] text-muted">
+            열린 Error {fail.openTickets}개 · Front Room Fail {fail.frontRoomFail}건 (한 건은 한 번만 셈)
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 rounded-lg border border-line px-3 py-2">
+          <div className="mb-1.5 text-xs font-medium">사유별 건수</div>
+          {fail.reasons.length === 0 ? (
+            <p className="py-3 text-center text-xs text-muted">열린 Error·Fail이 없습니다.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {fail.reasons.map(({ reason, count }) => (
+                <li key={reason} className="grid grid-cols-[88px_1fr_28px] items-center gap-2 text-xs">
+                  <span className="truncate" title={reason}>{reason}</span>
+                  <span className="h-2 overflow-hidden rounded bg-canvas" aria-hidden>
+                    <span className="block h-full rounded bg-bad" style={{ width: `${(count / maxReason) * 100}%` }} />
+                  </span>
+                  <span className="text-right font-semibold tabular-nums">{count}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Kpi(props: { label: string; value: number; tone: string; icon?: React.ReactNode; pressed?: boolean; onClick?: () => void }) {
+  const { label, value, tone, icon, pressed, onClick } = props;
+  const body = (
+    <>
+      <span className="flex items-center gap-1.5 text-xs text-muted">
+        {icon}
+        {label}
+      </span>
+      <span className={cn("text-3xl font-semibold tabular-nums", tone)}>
+        {value}
+        <span className="ml-0.5 text-sm font-normal text-muted">건</span>
+      </span>
+    </>
+  );
+  const cls = "flex flex-col rounded-lg border px-3 py-2 text-left";
+  return onClick ? (
+    <button type="button" onClick={onClick} aria-pressed={pressed} className={cn(cls, pressed ? "border-navy bg-navy-soft" : "border-line hover:bg-canvas")}>
+      {body}
+    </button>
+  ) : (
+    <div className={cn(cls, "border-line bg-navy-soft/40")}>{body}</div>
   );
 }
 
