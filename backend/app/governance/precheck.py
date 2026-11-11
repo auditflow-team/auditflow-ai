@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -33,7 +33,7 @@ from app.db.models import ActionItem
 from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
 from app.governance.actor_check import ensure_document_access
 from app.governance.audit_trail import ActorContext, EventType, record_event
-from app.governance.context_checker import PageSource, run_context_checks
+from app.governance.context_checker import CONTEXT_RULE_SET_VERSION, PageSource, run_context_checks
 from app.governance.evidence import _registry_for, scope_for
 from app.governance.rule_engine import RULE_SET_VERSION, DocRef, Finding, run_document_rules
 from app.governance.state_machine import InvalidTransition, NotFound
@@ -62,6 +62,9 @@ class PrecheckResult:
     action_item_id: uuid.UUID
     final: bool  # 항상 False: 최종 판정이 아님
     rule_set_version: str
+    # 판정 기준일(보통 감사일). 배지가 "검색 질문 기준"과 "감사일 기준 판정"을 구분해 보여 주도록 응답에 둠 (2026-11-11 합의)
+    reference_date: date
+    context_rule_set_version: str  # 본문 검사(Context Checker) 규칙 세트 버전
     context_check_status: str  # RUN | NOT_CONNECTED
     checked_at: datetime
     results: tuple[DocumentPrecheck, ...]
@@ -113,6 +116,8 @@ def precheck_documents(
         action_item_id=item.id,
         final=False,
         rule_set_version=RULE_SET_VERSION,
+        reference_date=scope.reference_date,
+        context_rule_set_version=CONTEXT_RULE_SET_VERSION,
         context_check_status=context.status,
         checked_at=now or datetime.now(UTC),
         results=tuple(results),
@@ -122,6 +127,7 @@ def precheck_documents(
         audit_session_id=item.audit_session_id,
         payload={
             "action_item_id": item.id, "final": False, "rule_set_version": RULE_SET_VERSION,
+            "reference_date": scope.reference_date, "context_rule_set_version": CONTEXT_RULE_SET_VERSION,
             "context_check_status": context.status,
             # 판정 코드만. 본문 일부가 들어가는 finding 메시지는 남기지 않음
             "documents": [{"document": r.document, "verdict": r.verdict,

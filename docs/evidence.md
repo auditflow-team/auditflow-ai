@@ -69,10 +69,10 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 | 티켓 담당 부서 자동 지정 | 하지 않습니다. 담당자가 `ASSIGNED`로 옮길 때 부서를 지정합니다. |
 | HTTP API | 아직 없습니다. FastAPI 앱이 생기면 `/api/v1/action-items/{id}/evidence...`로 연결합니다. |
 
-## 미리 검사 API (PROPOSED)
+## 미리 검사 API
 
 > 코드: `backend/app/governance/precheck.py`, 라우터 `backend/app/api/governance.py` · 테스트: `tests/backend/api/test_precheck_api.py`, `tests/backend/db/test_release_safety_e2e.py`
-> 상태: **PROPOSED** — 2026-11-06 최윤지·유수환·신예림 방향 합의. 계약 문서(contracts.md) 반영은 유수환, 최종 확인 후 확정. 사용처: 검색 패널 Top 5 카드 배지(최윤지)
+> 상태: **CONFIRMED** — 2026-11-06 최윤지·유수환·신예림 방향 합의, 2026-11-11 계약 확정 (contracts.md §5-I). 사용처: 검색 패널 Top 5 카드 배지(최윤지)
 
 **최종 판정이 아닙니다.** Action Item 상태·증빙 선택·Error Ticket·공개 승인을 바꾸지 않습니다. 최종 판정은 '제출하고 검증'에서만 하고 그때 `VALIDATION_RUN`으로 기록합니다. 미리 검사는 **실행했다는 사실만** `EVIDENCE_PRECHECKED` 1건(호출 1번에 1건, 판정 코드만, 본문 일부 없음)으로 남깁니다 (2026-11-09 최윤지 동의, contracts §6.1). 권한 거부·입력 오류는 기록하지 않습니다.
 
@@ -89,6 +89,8 @@ POST /api/v1/action-items/{action_item_id}/evidence/precheck
   "action_item_id": "…",
   "final": false,
   "rule_set_version": "2026.11.05-matrix-v1",
+  "reference_date": "2026-11-05",
+  "context_rule_set_version": "2026.11.05-context-draft",
   "context_check_status": "RUN",
   "checked_at": "2026-11-06T06:20:00Z",
   "results": [
@@ -101,6 +103,7 @@ POST /api/v1/action-items/{action_item_id}/evidence/precheck
 
 - `results`는 요청 순서 그대로. `verdict`: `BLOCKING`(막는 오류) · `WARNING`(경고만) · `CLEAR`(이 검사에서 걸린 것 없음).
 - 검사 범위: 문서 하나씩 보는 규칙(승인·범위·버전·해시·공개 제한·효력일)과 본문 누락 검사(Context Checker). **필수 증빙(REQ)은 묶음 판정이라 하지 않습니다.**
+- `reference_date`는 판정 기준일(감사일)입니다. 과거 시점을 묻는 질문의 정답 문서도 감사일 기준으로는 `WRONG_VERSION`일 수 있어, 배지는 이 날짜로 "감사일 기준" 판정임을 밝힙니다(문구 "감사일 기준 최신본 아님", 2026-11-11 확정). `context_rule_set_version`은 본문 검사 규칙 버전입니다. 두 칸 모두 `EVIDENCE_PRECHECKED`에도 남습니다 (2026-11-11 추가, 기존 칸은 그대로).
 - `context_check_status`가 `NOT_CONNECTED`면 본문 검사를 하지 않은 것입니다. 이때 `CLEAR`는 본문 확인 없이 나온 결과입니다 (화면이 표시, 최윤지).
 
 | 상황 | 응답 |
