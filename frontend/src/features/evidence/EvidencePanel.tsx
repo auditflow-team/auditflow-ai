@@ -38,6 +38,13 @@ const TICKET_LABEL: Record<ErrorTicketStatus, string> = {
 const short = (ref: DocRef) => `${ref.version} · ${ref.sha256.slice(0, 8)}…`;
 const errorText = (e: unknown) => (e instanceof ApiError ? `${e.message}${e.code ? ` (${e.code})` : ""}` : e ? String(e) : null);
 
+/** 공개 승인 409의 열린 BLOCKING 티켓 ID (contracts §3.2 조건 A). 해당 오류가 아니면 null */
+export function openBlockingTicketIds(e: unknown): string[] | null {
+  if (!(e instanceof ApiError) || e.details.reason !== "OPEN_BLOCKING_TICKETS") return null;
+  const ids = e.details.error_ticket_ids;
+  return Array.isArray(ids) ? ids.map(String) : [];
+}
+
 function ErrorLine({ error }: { error: unknown }) {
   const text = errorText(error);
   return text ? <p className="rounded-md bg-bad-soft px-2 py-1 text-xs text-bad">{text}</p> : null;
@@ -245,10 +252,12 @@ function ProblemReport() {
   );
 }
 
-function ErrorListTab() {
+function ErrorListTab({ focusIds = [], onClearFocus }: { focusIds?: string[]; onClearFocus?: () => void }) {
   const ctx = useBackRoomContext();
   const [openOnly, setOpenOnly] = useState(true);
   const { data, error } = useTickets(ctx.audit_session_id, openOnly);
+  const focused = new Set(focusIds);
+  const missing = data ? focusIds.filter((id) => !data.items.some((t) => t.id === id)).length : 0;
   const change = useEvidenceMutation((v: { t: Ticket; to: ErrorTicketStatus; reason?: string; dept?: string }) =>
     api.changeTicketStatus(v.t, v.to, ctx.actor, { reason: v.reason, assigned_department: v.dept }),
   );
@@ -270,9 +279,22 @@ function ErrorListTab() {
         <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> 열린 티켓만
       </label>
       <ErrorLine error={error ?? change.error} />
+      {focusIds.length > 0 && (
+        <div className="flex items-center justify-between gap-2 rounded-md border border-bad/30 bg-bad-soft px-2 py-1.5 text-xs text-bad">
+          <span>
+            공개 승인을 막은 열린 BLOCKING 티켓 {focusIds.length}건을 강조했습니다.
+            {missing > 0 && ` (${missing}건은 지금 목록에 없습니다 — 다른 Action Item이거나 이미 처리됐을 수 있어요)`}
+          </span>
+          <Button size="sm" variant="ghost" onClick={onClearFocus}>강조 해제</Button>
+        </div>
+      )}
       <ul className="space-y-1.5">
         {data?.items.map((t) => (
-          <li key={t.id} className="rounded-md border border-line px-2 py-1.5 text-xs">
+          <li
+            key={t.id}
+            ref={(el) => { if (el && focused.has(t.id) && t.id === focusIds[0]) el.scrollIntoView({ block: "nearest" }); }}
+            className={cn("rounded-md border px-2 py-1.5 text-xs", focused.has(t.id) ? "border-bad ring-2 ring-bad/40" : "border-line")}
+          >
             <div className="flex flex-wrap items-center gap-1">
               <Badge tone={t.severity === "BLOCKING" ? "bad" : "amber"}>{ERROR_LABEL[t.error_code] ?? t.error_code}</Badge>
               {t.error_code !== "OTHER" && <span className="text-muted">{t.rule_id}</span>}
@@ -301,7 +323,7 @@ function ErrorListTab() {
 
 // ---------------------------------------------------------------- QA 검토 탭
 
-function QaReviewTab() {
+function QaReviewTab({ onShowTickets }: { onShowTickets: (ticketIds: string[]) => void }) {
   const ctx = useBackRoomContext();
   const { data, error } = useQaQueue(ctx.audit_session_id);
   const decide = useEvidenceMutation((v: { id: string; decision: "APPROVE" | "REJECT"; reason?: string }) =>
@@ -309,6 +331,7 @@ function QaReviewTab() {
   );
   const approve = useEvidenceMutation((ref: DocRef) => api.approveRelease(ctx.audit_session_id, ref, ctx.actor));
   const revoke = useEvidenceMutation((v: { approvalId: string; reason: string }) => api.revokeRelease(v.approvalId, v.reason, ctx.actor));
+  const blockedBy = openBlockingTicketIds(approve.error); // 조건 A: 409 OPEN_BLOCKING_TICKETS → 티켓 바로가기 (유수환, 2026-11-11)
 
   return (
     <div className="space-y-2 p-4">
@@ -318,7 +341,17 @@ function QaReviewTab() {
       <p className="rounded-md bg-canvas px-2 py-1.5 text-[11px] text-muted">
         검토 승인·반려는 그 건의 책임자로, 공개 승인·무효화는 QA로 화면 위 역할 전환에서 바꿔 주세요. 다른 역할로 누르면 서버가 거절합니다.
       </p>
-      <ErrorLine error={error ?? decide.error ?? approve.error ?? revoke.error} />
+      <ErrorLine error={error ?? decide.error ?? (blockedBy ? null : approve.error) ?? revoke.error} />
+      {blockedBy && (
+        <div className="space-y-1 rounded-md border border-bad/30 bg-bad-soft px-2 py-1.5 text-xs text-bad">
+          <p>
+            <span className="font-semibold">공개 승인 불가</span>
+            {approve.variables && <span className="text-muted"> · {short(approve.variables)}</span>}
+          </p>
+          <p>이 문서에 열린 BLOCKING 오류 티켓 {blockedBy.length}건이 있습니다. 티켓을 해결한 뒤 다시 공개 승인하세요.</p>
+          <Button size="sm" variant="outline" onClick={() => onShowTickets(blockedBy)}>열린 티켓 {blockedBy.length}건 보기</Button>
+        </div>
+      )}
       <ul className="space-y-2">
         {data?.items.map((q) => (
           <li key={q.action_item_id} className="rounded-md border border-line p-2 text-xs">
@@ -388,13 +421,21 @@ const TABS = [
 export function EvidencePanel() {
   const ctx = useBackRoomContext();
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("evidence");
+  const [focusIds, setFocusIds] = useState<string[]>([]); // QA 검토 탭의 "열린 티켓 보기"로 넘어온 티켓
+  const showTickets = (ids: string[]) => {
+    setFocusIds(ids);
+    setTab("errors");
+  };
   return (
     <div className="flex h-full flex-col">
       <div className="flex gap-1 border-b border-line px-3 pt-2">
         {TABS.map((t) => (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setFocusIds([]);
+              setTab(t.id);
+            }}
             className={cn("rounded-t-md px-3 py-1.5 text-xs font-medium", tab === t.id ? "bg-navy-soft text-navy" : "text-muted hover:bg-canvas")}
           >
             {t.label}
@@ -404,8 +445,8 @@ export function EvidencePanel() {
       <div className="min-h-0 flex-1 overflow-auto">
         {/* Action Item을 바꾸면 화면 상태(검증 결과 등)를 초기화 (contracts §5-E 후보 규칙 ④) */}
         {tab === "evidence" && <EvidenceTab key={ctx.action_item_id ?? "none"} />}
-        {tab === "errors" && <ErrorListTab />}
-        {tab === "qa" && <QaReviewTab />}
+        {tab === "errors" && <ErrorListTab focusIds={focusIds} onClearFocus={() => setFocusIds([])} />}
+        {tab === "qa" && <QaReviewTab onShowTickets={showTickets} />}
       </div>
     </div>
   );

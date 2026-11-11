@@ -277,6 +277,13 @@ export const evidenceMock = {
   approveRelease(sessionId: string, document: DocRef) {
     if (approvals.some((a) => a.audit_session_id === sessionId && a.status === "ACTIVE" && sameRef(a.document, document)))
       throw invalid("이미 공개 승인된 문서 버전입니다");
+    // 조건 A (contracts §3.2, 2026-11-11): 그 문서에 열린 BLOCKING 티켓이 있으면 409 + 티켓 목록
+    const blocking = tickets.filter((t) => t.document_id === document.document_id && t.severity === "BLOCKING" && OPEN.includes(t.status));
+    if (blocking.length)
+      throw new ApiError(409, "INVALID_STATE_TRANSITION", "이 문서에 열린 BLOCKING 오류 티켓이 있어 공개 승인할 수 없습니다", null, {
+        reason: "OPEN_BLOCKING_TICKETS",
+        error_ticket_ids: blocking.map((t) => t.id),
+      });
     const a = { id: uuid(), audit_session_id: sessionId, document, status: "ACTIVE" as const, approved_by: "demo-user", approved_at: now() };
     approvals.push(a);
     return mockDelay(a);
