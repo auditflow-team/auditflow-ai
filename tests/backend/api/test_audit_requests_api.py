@@ -210,6 +210,7 @@ def test_closed_session_and_missing_actor(setup):
     client = _client(app, llm)
     closed = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["closed"], "auditor_id": ids["other_auditor"], "raw_text": TEXT}, headers=SCRIBE)
     assert (closed.status_code, closed.json()["error"]["code"]) == (409, "INVALID_STATE_TRANSITION")
+    assert closed.json()["error"]["details"] == {"reason": "AUDIT_SESSION_CLOSED"}  # 다른 변경 API와 같음 (contracts §3.5)
     no_actor = client.post(f"{API_PREFIX}/audit-requests", json={"audit_session_id": ids["session"], "auditor_id": ids["auditor"], "raw_text": TEXT})
     assert no_actor.status_code == 403
     assert llm.calls == 0
