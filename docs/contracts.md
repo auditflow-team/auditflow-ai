@@ -477,7 +477,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 
 ---
 
-### I. 검색 Top 5 → 증빙 미리 검사 (배지) — PROPOSED (2026-11-06 최윤지·유수환·신예림 방향 합의, 2026-11-09 기록 형식 최윤지 동의)
+### I. 검색 Top 5 → 증빙 미리 검사 (배지) — CONFIRMED (2026-11-11 최윤지·유수환·신예림: 2026-11-06 방향 합의, 2026-11-09 기록 형식, 2026-11-11 처리 순서 문구·기준일·규칙 버전 칸·배지 문구)
 
 검색 결과 카드에 "이 문서를 내면 규칙에 걸릴지"를 미리 보여주는 배지입니다. **최종 판정이 아니며 아무것도 바꾸지 않습니다.** 최종 판정은 지금처럼 증빙 제출·검증(§5-B)에서만 합니다.
 
@@ -491,9 +491,9 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 판정 기준일 · 규칙 버전 | 기준일은 **감사일**(감사 세션 `audit_date`)이며 응답 `reference_date`(YYYY-MM-DD)로 줌. 규칙 버전은 메타데이터 `rule_set_version`, 본문 `context_rule_set_version`으로 응답과 `EVIDENCE_PRECHECKED`에 함께 남음 (2026-11-11 최윤지 제안·유수환 동의, 기존 칸은 그대로 두고 추가만) |
 | 하지 않는 것 | 필수 증빙이 다 모였는지(REQ-01·02)는 묶음 전체를 봐야 해서 보지 않음 · Action Item 상태·`row_version`·증빙 선택·Error Ticket·공개 승인 모두 그대로(`test_nothing_changes_and_only_the_run_is_recorded`로 고정) · 배지 결과를 다음 단계를 여는 근거로 쓰지 않음 |
 | 기록 | 호출 1번에 `EVIDENCE_PRECHECKED` 1건 (§6.1). 권한 거부(403)·입력 오류(422)는 기록 없음 |
-| 화면 표시 | 검색 순위는 바꾸지 않고 배지만 붙임 (최윤지 화면 자율). 판정 기준일은 **감사일**이라, 과거 시점을 묻는 질문(예: "2025년 7월 당시 유효한 SOP")의 정답 문서도 `WRONG_VERSION`으로 보일 수 있음 — 배지는 `reference_date`로 "감사일 기준" 판정임을 밝힘. 문구 제안 "감사일 기준 최신본 아님"(유수환 제안·동의, 최윤지 확인 대기) |
+| 화면 표시 | 검색 순위는 바꾸지 않고 배지만 붙임 (최윤지 화면 자율). 판정 기준일은 **감사일**이라, 과거 시점을 묻는 질문(예: "2025년 7월 당시 유효한 SOP")의 정답 문서도 `WRONG_VERSION`으로 보일 수 있음 — 배지는 `reference_date`로 "감사일 기준" 판정임을 밝힘. 문구 "감사일 기준 최신본 아님"(2026-11-11 확정, 유수환 제안·최윤지 동의) |
 | 참고 측정 (2026-11-10, Gold v2 dev 30, 노트북 GPU) | 검색 Top 5의 함정 문서 18건 중 7건에 BLOCKING, 정답이지만 부적격인 문서 2건(DOC-041 원자료 누락, DOC-001 감사일 기준 구버전). Top 10 미리 검사 p50 11.2ms. 상세: 팀 시트 실험 관리 EXP-R1-YR-01 |
-| 구현 | `backend/app/governance/precheck.py` (PR #74·#76·#117), 상세 [evidence.md](evidence.md#미리-검사-api-proposed) |
+| 구현 | `backend/app/governance/precheck.py` (PR #74·#76·#117), 상세 [evidence.md](evidence.md#미리-검사-api) |
 
 ## 6. Audit Trail 연동 조건
 
@@ -508,7 +508,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
 | 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
 | 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
-| 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `reference_date`, `context_rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — PROPOSED (2026-11-09 최윤지 동의·신예림 구현) | 신예림 |
+| 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `reference_date`, `context_rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — CONFIRMED (2026-11-09 최윤지 동의·신예림 구현, 2026-11-11 기준일·규칙 버전 칸 추가 합의) | 신예림 |
 | Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
 | QA | `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`, `RELEASE_APPROVAL_REVOKED` | 신예림 |
 | Release Gate | `RELEASE_GATE_EVALUATED`(allowed/excluded) | 신예림 |
