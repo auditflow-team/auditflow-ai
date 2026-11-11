@@ -89,6 +89,8 @@ POST /api/v1/action-items/{action_item_id}/evidence/precheck
   "action_item_id": "…",
   "final": false,
   "rule_set_version": "2026.11.05-matrix-v1",
+  "reference_date": "2026-11-05",
+  "context_rule_set_version": "2026.11.05-context-draft",
   "context_check_status": "RUN",
   "checked_at": "2026-11-06T06:20:00Z",
   "results": [
@@ -101,6 +103,7 @@ POST /api/v1/action-items/{action_item_id}/evidence/precheck
 
 - `results`는 요청 순서 그대로. `verdict`: `BLOCKING`(막는 오류) · `WARNING`(경고만) · `CLEAR`(이 검사에서 걸린 것 없음).
 - 검사 범위: 문서 하나씩 보는 규칙(승인·범위·버전·해시·공개 제한·효력일)과 본문 누락 검사(Context Checker). **필수 증빙(REQ)은 묶음 판정이라 하지 않습니다.**
+- `reference_date`는 판정 기준일(감사일)입니다. 과거 시점을 묻는 질문의 정답 문서도 감사일 기준으로는 `WRONG_VERSION`일 수 있어, 배지는 이 날짜로 "감사일 기준" 판정임을 밝힙니다. `context_rule_set_version`은 본문 검사 규칙 버전입니다. 두 칸 모두 `EVIDENCE_PRECHECKED`에도 남습니다 (2026-11-11 추가, 기존 칸은 그대로).
 - `context_check_status`가 `NOT_CONNECTED`면 본문 검사를 하지 않은 것입니다. 이때 `CLEAR`는 본문 확인 없이 나온 결과입니다 (화면이 표시, 최윤지).
 
 | 상황 | 응답 |

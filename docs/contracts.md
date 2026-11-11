@@ -486,13 +486,12 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 제공자 / 호출자 | 신예림 (`POST /api/v1/action-items/{action_item_id}/evidence/precheck`) / 최윤지 (검색 Top 5 카드 배지, #80) |
 | 입력 | `documents`: DocRef 1~10건(중복 없음), ActorContext. **검색 점수·순위는 받지 않음** (§0-6) |
 | 처리 순서 (앞에서 걸리면 멈춤) | ① 문서가 1~10건이 아니거나 같은 DocRef가 중복 → 422 `VALIDATION_ERROR` ② 요청한 사람이 등록 인원이 아니거나·비활성이거나 `ADMIN`이면 403 `ACCESS_DENIED`(`details.reason`: 공통 확인 사유), 검색 권한이 없으면 403 `OUTSIDE_ACL_SCOPE` — 아무것도 조회하기 전 ③ Action Item이 없으면 404 `NOT_FOUND`, 상태가 `ASSIGNED`·`COLLECTING`이 아니면 409 `INVALID_STATE_TRANSITION` ④ 문서 중 하나라도 그 사람의 검색 허용 범위 밖이거나 없는 문서면 403 `details.reason: OUTSIDE_ACL_SCOPE` (**버전·해시 판정보다 먼저**, 어느 문서인지·존재 여부는 알려주지 않음) ⑤ 통과하면 문서별 규칙(승인·범위·버전·해시·공개 제한·효력일) + 본문 검사(Context Checker) |
-| 출력 | 200 `{action_item_id, final: false, rule_set_version, context_check_status: RUN \| NOT_CONNECTED, checked_at, results[{document, verdict: BLOCKING \| WARNING \| CLEAR, findings[]}]}`. `verdict`는 BLOCKING finding이 하나라도 있으면 `BLOCKING`, 경고만 있으면 `WARNING`, 없으면 `CLEAR` |
+| 출력 | 200 `{action_item_id, final: false, rule_set_version, reference_date, context_rule_set_version, context_check_status: RUN \| NOT_CONNECTED, checked_at, results[{document, verdict: BLOCKING \| WARNING \| CLEAR, findings[]}]}`. `verdict`는 BLOCKING finding이 하나라도 있으면 `BLOCKING`, 경고만 있으면 `WARNING`, 없으면 `CLEAR` |
 | 심각도 | `verdict`: BLOCKING finding이 하나라도 있으면 `BLOCKING`, WARNING만 있으면 `WARNING`, 없으면 `CLEAR`. `POTENTIAL_GAP`(예: Context Checker `CTX-04` 과거 누락 보완 문장, 본문 미연결)은 **WARNING — 막지 않고 사람 확인 표시만** |
-| 판정 기준일 · 규칙 버전 | 기준일은 **감사일**(감사 세션 `audit_date`). 효력 규칙(VER-01) 메시지에는 기준일 값이 들어가지만, 응답에 기준일 칸은 없음. 메타데이터 규칙 버전은 `rule_set_version`으로 응답·`EVIDENCE_PRECHECKED`에 남음. 본문 규칙 버전은 최종 판정(VALIDATION_RUN.context_check)에만 있고 미리 검사 응답에는 없음 |
-| 추가 제안 (미구현, 2026-11-11 최윤지 질문) | 응답에 `reference_date`(판정 기준일)와 `context_rule_set_version`을 더해, 배지가 "검색 질문 기준"과 "감사일 기준 판정"을 구분해 보여 줄 수 있게 함. 기존 칸은 그대로(추가만) — 합의 후 구현 |
+| 판정 기준일 · 규칙 버전 | 기준일은 **감사일**(감사 세션 `audit_date`)이며 응답 `reference_date`(YYYY-MM-DD)로 줌. 규칙 버전은 메타데이터 `rule_set_version`, 본문 `context_rule_set_version`으로 응답과 `EVIDENCE_PRECHECKED`에 함께 남음 (2026-11-11 최윤지 제안·유수환 동의, 기존 칸은 그대로 두고 추가만) |
 | 하지 않는 것 | 필수 증빙이 다 모였는지(REQ-01·02)는 묶음 전체를 봐야 해서 보지 않음 · Action Item 상태·`row_version`·증빙 선택·Error Ticket·공개 승인 모두 그대로(`test_nothing_changes_and_only_the_run_is_recorded`로 고정) · 배지 결과를 다음 단계를 여는 근거로 쓰지 않음 |
 | 기록 | 호출 1번에 `EVIDENCE_PRECHECKED` 1건 (§6.1). 권한 거부(403)·입력 오류(422)는 기록 없음 |
-| 화면 표시 | 검색 순위는 바꾸지 않고 배지만 붙임 (최윤지 화면 자율). 판정 기준일은 **감사일**이라, 과거 시점을 묻는 질문(예: "2025년 7월 당시 유효한 SOP")의 정답 문서도 `WRONG_VERSION`으로 보일 수 있음 — 문구는 TBD (2026-11-12 회의 안건, 유수환 제안: "감사일 기준 최신본 아님") |
+| 화면 표시 | 검색 순위는 바꾸지 않고 배지만 붙임 (최윤지 화면 자율). 판정 기준일은 **감사일**이라, 과거 시점을 묻는 질문(예: "2025년 7월 당시 유효한 SOP")의 정답 문서도 `WRONG_VERSION`으로 보일 수 있음 — 배지는 `reference_date`로 "감사일 기준" 판정임을 밝힘. 문구 제안 "감사일 기준 최신본 아님"(유수환 제안·동의, 최윤지 확인 대기) |
 | 참고 측정 (2026-11-10, Gold v2 dev 30, 노트북 GPU) | 검색 Top 5의 함정 문서 18건 중 7건에 BLOCKING, 정답이지만 부적격인 문서 2건(DOC-041 원자료 누락, DOC-001 감사일 기준 구버전). Top 10 미리 검사 p50 11.2ms. 상세: 팀 시트 실험 관리 EXP-R1-YR-01 |
 | 구현 | `backend/app/governance/precheck.py` (PR #74·#76·#117), 상세 [evidence.md](evidence.md#미리-검사-api-proposed) |
 
@@ -509,7 +508,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
 | 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
 | 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
-| 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — PROPOSED (2026-11-09 최윤지 동의·신예림 구현) | 신예림 |
+| 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `reference_date`, `context_rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — PROPOSED (2026-11-09 최윤지 동의·신예림 구현) | 신예림 |
 | Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
 | QA | `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`, `RELEASE_APPROVAL_REVOKED` | 신예림 |
 | Release Gate | `RELEASE_GATE_EVALUATED`(allowed/excluded) | 신예림 |
