@@ -16,4 +16,15 @@ describe("[MOCK] 확인 대기 Action Item 삭제", () => {
     expect(notDraft).toBeTruthy();
     expect(() => mockServer.discardActionItem(notDraft!.id)).toThrow();
   });
+
+  it("그 요청의 Action Item이 모두 지워지면 대화 메시지는 '요청 등록 전'으로 돌아감", async () => {
+    const m = await mockServer.sendMessage("L-2507 교정 기록 보여주세요", "A");
+    const auditor = (await mockServer.listAuditors())[0];
+    const res = await mockServer.createAuditRequest(m.id, auditor.auditor_id);
+    const mine = (await mockServer.listActionItems()).filter((i) => i.audit_request_id === res.audit_request_id);
+    for (const i of mine) await mockServer.discardActionItem(i.id);
+    const after = (await mockServer.listMessages()).find((x) => x.id === m.id);
+    expect(after?.audit_request_id).toBeUndefined();
+    expect(after?.auditor_code).toBe("A");
+  });
 });

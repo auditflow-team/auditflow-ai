@@ -1,6 +1,6 @@
 // Command Center — 전체 Action Item 관제 대시보드 (담당: 유수환, 2026-11-11 개편)
 // 한 화면에 스크롤 없이: ① Action Item(전체 접수 · 1시간 넘게 경과 · 막힌 Error · 재배정 필요 + 상태 7칸)
-// ② Error item(열린 Error가 있는 건 수 + 사유 7가지별 건수) ③ 사무실 현황 애니메이션.
+// ② Error item(열린 Error가 있는 건 수 + 사유 7가지별 건수) ③ Front Room 결과(감사 완료·Pass·Fail 분류) ④ 사무실 현황 애니메이션.
 // 모두 읽기 전용, 15초마다 갱신. 건별 처리는 Back Room에서 합니다 (표·최근 활동은 2026-11-11에 뺌).
 // 이 화면에는 사무실 현황이 있어 공통 하단 줄(RoomStatusBar)은 숨깁니다 (AppLayout).
 import { useMemo } from "react";
@@ -13,7 +13,8 @@ import { useNow } from "@/features/action-items/useNow";
 import { usePeople } from "@/features/action-items/people";
 import { useLiveActionItems, useOpenTickets } from "@/features/command-center/hooks";
 import { attentionTotals, buildRows, pipelineCounts, type Attention } from "@/features/command-center/logic";
-import { STATUS_HELP, errorSummary } from "@/features/command-center/dashboard";
+import { STATUS_HELP, errorSummary, resultSummary } from "@/features/command-center/dashboard";
+import { latestByItem, useFrontRoomResults } from "@/features/front-room/results";
 import { OfficeFloorCard } from "@/features/office-floor/OfficeFloorCard";
 import { MOCK_SESSION } from "@/mocks";
 
@@ -34,13 +35,15 @@ export function CommandCenterPage() {
   const totals = attentionTotals(buildRows(items, tickets, now));
   const counts = pipelineCounts(items);
   const errors = useMemo(() => errorSummary(tickets), [tickets]);
+  const { data: results = [] } = useFrontRoomResults(session);
+  const outcome = useMemo(() => resultSummary(new Map([...latestByItem(results)].map(([id, r]) => [id, r.result]))), [results]);
   const maxReason = Math.max(1, ...errors.reasons.map((r) => r.count));
   const toBackRoom = () => navigate("/back-room");
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
-        <Card className="flex min-h-0 flex-col gap-3 p-4">
+        <Card className="flex min-h-0 flex-col gap-2 p-4">
           <Title text="Action Item" extra="15초마다 갱신 · 건별 처리는 Back Room" />
           <div className="grid flex-1 grid-cols-4 gap-3">
             <Hero label="전체 접수" value={items.length} tone="text-navy" className="bg-navy-soft" />
@@ -53,7 +56,7 @@ export function CommandCenterPage() {
               <li key={status} className={cn("flex flex-col rounded-lg border border-line px-3 py-2", count === 0 && "opacity-55")}>
                 <span className="text-sm font-semibold">{STATUS_LABEL[status]}</span>
                 <span className="text-[10px] tracking-wide text-muted">{status}</span>
-                <span className="my-auto text-7xl font-bold tabular-nums leading-none">{count}</span>
+                <span className="my-auto text-6xl font-bold tabular-nums leading-none">{count}</span>
                 <span className="mt-2 h-1.5 w-full overflow-hidden rounded bg-canvas" aria-hidden>
                   <span className="block h-full rounded bg-navy" style={{ width: `${items.length ? (count / items.length) * 100 : 0}%` }} />
                 </span>
@@ -61,6 +64,20 @@ export function CommandCenterPage() {
               </li>
             ))}
           </ol>
+          {/* ③ Front Room 결과 (2026-11-11): 감사 대기 건이 감독관 앞에서 최종 어떻게 됐는지 */}
+          <div className="grid grid-cols-[1fr_1fr_4.4fr] gap-3" aria-label="Front Room 결과">
+            <Outcome label="감사 완료" hint="Pass + Fail" value={outcome.done} tone="text-navy" />
+            <Outcome label="PASS" value={outcome.pass} tone="text-ok" />
+            <div className="flex items-stretch gap-2 rounded-lg border border-bad/40 p-1.5">
+              <div className="flex items-center px-1.5 text-xs font-bold text-bad [writing-mode:vertical-rl]">FAIL</div>
+              <div className="grid flex-1 grid-cols-4 gap-2">
+                <Outcome label="ALL" value={outcome.fail} tone="text-bad" />
+                <Outcome label="CONSIDERING" hint="분류 전" value={outcome.considering} tone="text-amber" />
+                <Outcome label="MINOR" hint="분류 기능 준비 중" value={outcome.minor} tone="text-ink" />
+                <Outcome label="MAJOR" hint="분류 기능 준비 중" value={outcome.major} tone="text-bad" />
+              </div>
+            </div>
+          </div>
         </Card>
         <Card className="flex min-h-0 flex-col gap-3 p-4">
           <Title
@@ -109,15 +126,28 @@ function Title({ text, extra }: { text: string; extra: React.ReactNode }) {
   );
 }
 
+/** value가 null이면 아직 기능이 없음 → '—' (0건으로 오해하지 않게) */
+function Outcome({ label, hint, value, tone }: { label: string; hint?: string; value: number | null; tone: string }) {
+  return (
+    <div className={cn("flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5", (value === 0 || value === null) && "opacity-55")} title={hint}>
+      <span className="min-w-0 text-sm font-semibold leading-tight">
+        {label}
+        {hint && <span className="block truncate text-[10px] font-normal text-muted">{hint}</span>}
+      </span>
+      <span className={cn("text-6xl font-bold tabular-nums leading-none", value ? tone : "text-muted")}>{value ?? "—"}</span>
+    </div>
+  );
+}
+
 function Hero(props: { label: string; value: number; tone: string; icon?: React.ReactNode; className?: string }) {
   const { label, value, tone, icon, className } = props;
   return (
-    <div className={cn("flex flex-col justify-between rounded-lg border border-line px-4 py-3", className)}>
+    <div className={cn("flex flex-col justify-between rounded-lg border border-line px-4 py-2", className)}>
       <span className={cn("flex items-center gap-1.5 text-sm font-medium", icon ? tone : "text-ink")}>
         {icon}
         {label}
       </span>
-      <span className={cn("text-8xl font-bold tabular-nums leading-none", tone)}>
+      <span className={cn("text-[80px] font-bold tabular-nums leading-none", tone)}>
         {value}
         <span className="ml-1 text-base font-normal text-muted">건</span>
       </span>

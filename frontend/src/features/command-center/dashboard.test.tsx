@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTION_ITEM_STATUSES } from "@/shared/contracts";
 import { ERROR_REASON_LABEL } from "@/features/back-room/logic";
-import { ERROR_REASON_HELP, STATUS_HELP, errorSummary } from "./dashboard";
+import { ERROR_REASON_HELP, STATUS_HELP, errorSummary, resultSummary } from "./dashboard";
 
 describe("Command Center 대시보드", () => {
   it("상태 7개 · 사유 7개 모두 설명이 있음", () => {
@@ -34,5 +34,16 @@ describe("Command Center 대시보드", () => {
     const s = errorSummary([{ action_item_id: "a", error_code: "NEW_CODE", status: "OPEN" }]);
     expect(s.reasons.at(-1)).toMatchObject({ code: "NEW_CODE", label: "NEW_CODE", count: 1 });
     expect(s.reasons).toHaveLength(8);
+  });
+
+  it("Front Room 결과: 감사 완료 = Pass + Fail (대응 중 제외), Fail은 아직 모두 Considering, Minor·Major는 미구현(null)", () => {
+    const latest = new Map([
+      ["a", "PASS" as const],
+      ["b", "FAIL" as const],
+      ["c", "IN_FRONT_ROOM" as const],
+      ["d", "PASS" as const],
+    ]);
+    expect(resultSummary(latest)).toEqual({ done: 3, pass: 2, fail: 1, considering: 1, minor: null, major: null });
+    expect(resultSummary(new Map()).done).toBe(0);
   });
 });

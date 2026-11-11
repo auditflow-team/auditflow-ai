@@ -163,7 +163,13 @@ export const mockServer = {
     const i = db.actionItems.findIndex((x) => x.id === id);
     if (i < 0) throw notFound();
     if (db.actionItems[i].status !== "DRAFT") throw invalidState("확인 대기(DRAFT) 상태에서만 삭제할 수 있습니다");
-    db.actionItems.splice(i, 1);
+    const [removed] = db.actionItems.splice(i, 1);
+    // 그 요청에서 나온 Action Item이 하나도 안 남으면, 대화 메시지를 '요청 등록 전'으로 되돌림 (감사관 표시는 유지 → [감사관 A 요청 등록]으로 다시 등록 가능)
+    const rid = removed.audit_request_id;
+    if (!db.actionItems.some((x) => x.audit_request_id === rid)) {
+      for (const m of db.messages) if (m.audit_request_id === rid) delete m.audit_request_id;
+      delete db.requestAuditor[rid];
+    }
     return mockDelay(undefined);
   },
 

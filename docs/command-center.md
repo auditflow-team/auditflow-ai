@@ -6,6 +6,8 @@
 ┌ ① Action Item 대시보드 (2026-11-11 개편, 스크롤 없이 한 화면)
 │   큰 숫자 4개: 전체 접수 · 1시간 넘게 경과(응답 지연) · 막힌 Error · 재배정 필요
 │   상태 7칸: 건수 · 전체 대비 막대 · 한 줄 설명
+│   Front Room 결과: 감사 완료(마지막 결과 Pass+Fail) · PASS · FAIL[ALL · CONSIDERING(분류 전) · MINOR · MAJOR]
+│     ※ Minor/Major 분류 기능은 아직 없음(contracts §5-H 범위 밖) → 지금 Fail은 모두 CONSIDERING, MINOR·MAJOR는 '—'
 ├ ② Error item: 열린 Error가 있는 건 수 (한 건은 한 번만) + 사유 7가지를 모두 나열한 사유별 건수 (0건 포함)
 └ ③ 사무실 현황 애니메이션 (기존 그대로)
 ※ 2026-11-11: Action Item 표·필터와 최근 활동은 이 화면에서 뺐습니다 (건별 처리는 Back Room). 왼쪽 메뉴에서 Command Center를 맨 위로

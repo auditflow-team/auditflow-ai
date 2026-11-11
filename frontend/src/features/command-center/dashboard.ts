@@ -58,3 +58,24 @@ export function errorSummary(tickets: readonly ErrorTicketLite[]): ErrorSummary 
     })),
   };
 }
+
+/**
+ * ③ Front Room 결과 (2026-11-11): 감사 완료(마지막 결과가 Pass·Fail인 건) · Pass · Fail 전체 · Fail 분류
+ * Fail의 Minor/Major 분류는 아직 기능이 없습니다 (contracts §5-H '범위 밖'). 그래서 지금 Fail은 모두 Considering(분류 전)이고
+ * minor·major는 null(미구현)로 둡니다 — 0건으로 보이지 않게 화면에서 '—'로 표시.
+ */
+export interface ResultSummary {
+  done: number;
+  pass: number;
+  fail: number;
+  considering: number;
+  minor: number | null;
+  major: number | null;
+}
+
+export function resultSummary(latest: ReadonlyMap<string, "IN_FRONT_ROOM" | "PASS" | "FAIL">): ResultSummary {
+  const values = [...latest.values()];
+  const pass = values.filter((v) => v === "PASS").length;
+  const fail = values.filter((v) => v === "FAIL").length;
+  return { done: pass + fail, pass, fail, considering: fail, minor: null, major: null };
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionItem } from "@/shared/contracts";
-import { presentQueue } from "./presentQueue";
+import { downloadName, filterPresent, presentQueue } from "./presentQueue";
 
 const item = (id: string, display_no: string, status: string) => ({ id, display_no, status }) as unknown as ActionItem;
 const slot = (action_item_id: string, starts: string, ends: string, status = "CONFIRMED") =>
@@ -25,5 +25,22 @@ describe("문서 제시 — 건 순서", () => {
     expect(presentQueue(items, slots, Date.parse("2026-11-11T01:30:00Z")).ready.map((r) => r.next)).toEqual([true, false, false]);
     expect(presentQueue(items, slots, Date.parse("2026-11-11T02:30:00Z")).ready.map((r) => r.next)).toEqual([false, true, false]);
     expect(presentQueue(items, slots, Date.parse("2026-11-11T04:00:00Z")).ready.some((r) => r.next)).toBe(false);
+  });
+});
+
+describe("문서 제시 — 필터 · 파일 이름", () => {
+  const row = (display_no: string, title: string, assignee_id: string) => ({ item: { id: display_no, display_no, title, assignee_id } as unknown as ActionItem, slot: null, next: false });
+  const rows = [row("A-01", "Validation Report", "p1"), row("A-02", "Stability Test", "p2"), row("B-01", "Change Control", "p1")];
+
+  it("감사관 · 담당자 · 검색어(번호·제목, 대소문자 무시)를 모두 만족하는 건만", () => {
+    expect(filterPresent(rows, { auditor: "A", assignee: null, q: "" }).map((r) => r.item.display_no)).toEqual(["A-01", "A-02"]);
+    expect(filterPresent(rows, { auditor: null, assignee: "p1", q: "" }).map((r) => r.item.display_no)).toEqual(["A-01", "B-01"]);
+    expect(filterPresent(rows, { auditor: "A", assignee: "p1", q: "valid" }).map((r) => r.item.display_no)).toEqual(["A-01"]);
+    expect(filterPresent(rows, { auditor: null, assignee: null, q: "b-01" }).map((r) => r.item.display_no)).toEqual(["B-01"]);
+  });
+
+  it("내려받을 파일 이름", () => {
+    expect(downloadName("A-01", "VR-0412 Validation Report", "v2.0")).toBe("A-01_VR-0412_Validation_Report_v2.0.pdf");
+    expect(downloadName(null, "a/b:c", "v1")).toBe("a_b_c_v1.pdf");
   });
 });

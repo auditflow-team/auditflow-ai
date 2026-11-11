@@ -29,3 +29,28 @@ export function presentQueue(items: readonly ActionItem[], slots: readonly Sched
   const notReady = items.filter((i) => i.status !== "AUDIT_READY").sort((a, b) => no(a).localeCompare(no(b), "en", { numeric: true }));
   return { ready, notReady };
 }
+
+/** 문서 제시 탭 필터 (2026-11-11): 감사관(번호 앞글자 A-01 → A) · 담당자 · Action Item 검색(번호·제목) */
+export interface PresentFilters {
+  auditor: string | null;
+  assignee: string | null;
+  q: string;
+}
+export const EMPTY_PRESENT_FILTERS: PresentFilters = { auditor: null, assignee: null, q: "" };
+
+export const auditorOfItem = (i: Pick<ActionItem, "display_no">) => i.display_no?.split("-")[0] ?? null;
+
+export function filterPresent(rows: readonly QueueRow[], f: PresentFilters): QueueRow[] {
+  const q = f.q.trim().toLowerCase();
+  return rows.filter(
+    ({ item }) =>
+      (!f.auditor || auditorOfItem(item) === f.auditor) &&
+      (!f.assignee || item.assignee_id === f.assignee) &&
+      (!q || `${item.display_no ?? ""} ${item.title}`.toLowerCase().includes(q)),
+  );
+}
+
+/** 내려받을 파일 이름: A-01_VR-0412_v2.0.pdf (파일 이름에 못 쓰는 글자는 _) */
+export function downloadName(displayNo: string | null, title: string, version: string): string {
+  return `${[displayNo, title, version].filter(Boolean).join("_")}.pdf`.replace(/[\\/:*?"<>|\s]+/g, "_");
+}
