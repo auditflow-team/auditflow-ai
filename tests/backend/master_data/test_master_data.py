@@ -89,20 +89,32 @@ def test_matrix_v1_each_code_requires_itself_and_excludes_other():
         assert set(required) <= set(md.EVIDENCE_TYPES) - {"OTHER"}  # OTHER는 필수를 채울 수 없음
 
 
+RE = md.RequiredEvidence
+
+
 @pytest.mark.parametrize(
     ("requested", "expected"),
     [
-        (["VALIDATION"], ("VALIDATION",)),
+        (["VALIDATION"], RE(("VALIDATION",))),
         # 정렬·중복 제거
-        (["STABILITY", "DEVIATION", "VALIDATION"], ("DEVIATION", "STABILITY", "VALIDATION")),
-        (["CAPA", "CAPA"], ("CAPA",)),
-        (("COA",), ("COA",)),
-        # None: 빈 목록, 표에 없는 코드가 하나라도 있음
+        (["STABILITY", "DEVIATION", "VALIDATION"], RE(("DEVIATION", "STABILITY", "VALIDATION"))),
+        (["CAPA", "CAPA"], RE(("CAPA",))),
+        (("COA",), RE(("COA",))),
+        # 요청 코드 없음 → None (REQ-02)
         ([], None),
-        (["OTHER"], None),
-        (["VALIDATION", "OTHER"], None),
-        (["UNKNOWN"], None),
+        # 판단할 수 없는 코드만 → 필수는 비고 undetermined에 (REQ-02 WARNING, 통과 아님)
+        (["OTHER"], RE((), ("OTHER",))),
+        (["UNKNOWN"], RE((), ("UNKNOWN",))),
+        # 섞이면 아는 코드는 정상 검사, 모르는 부분만 undetermined (2026-11-11 빈틈 수정)
+        (["CAPA", "OTHER"], RE(("CAPA",), ("OTHER",))),
+        (["VALIDATION", "OTHER", "UNKNOWN", "OTHER"], RE(("VALIDATION",), ("OTHER", "UNKNOWN"))),
     ],
 )
 def test_required_codes_for(requested, expected):
     assert md.required_codes_for(requested) == expected
+
+
+def test_mixed_other_no_longer_hides_known_requirement():
+    """[CAPA, OTHER]에서 OTHER 때문에 CAPA 필수 검사가 사라지면 안 됨 (예전 동작: 전체 None)."""
+    result = md.required_codes_for(["CAPA", "OTHER"])
+    assert result is not None and "CAPA" in result.codes

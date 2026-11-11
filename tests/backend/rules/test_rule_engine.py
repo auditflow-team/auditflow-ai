@@ -206,7 +206,26 @@ def test_metadata_rules_against_dummy_labels():
     assert all(o.expected_code == RuleErrorCode.DOC_MISSING for o in report.out_of_scope())
 
 
+def test_undetermined_code_does_not_skip_other_required_codes():
+    # 2026-11-11 안건 5 (유수환 발견): 요청 [CAPA, OTHER]에서 CAPA가 없으면 막혀야 함. OTHER 부분만 사람 확인
+    scope = replace(SCOPE, required_evidence_codes=("CAPA",), undetermined_evidence_codes=("OTHER",))
+    result = run(make_doc(evidence_type_code="VALIDATION"), scope=scope)
+    assert not result.passed
+    assert (RuleErrorCode.DOC_MISSING, "REQ-01") in codes(result)
+    assert (RuleErrorCode.POTENTIAL_GAP, "REQ-02") in codes(result)
+    warning = next(f for f in result.findings if f.rule_id == "REQ-02")
+    assert warning.severity == Severity.WARNING and "OTHER" in warning.message
+
+
+def test_undetermined_code_alone_or_with_satisfied_codes_is_warning_only():
+    for required in ((), ("CAPA",)):
+        scope = replace(SCOPE, required_evidence_codes=required, undetermined_evidence_codes=("OTHER",))
+        result = run(make_doc(evidence_type_code="CAPA"), scope=scope)
+        assert result.passed, required  # WARNING은 막지 않음
+        assert [(f.error_code, f.rule_id) for f in result.findings] == [(RuleErrorCode.POTENTIAL_GAP, "REQ-02")]
+
+
 def test_other_never_satisfies_even_if_required():
-    # Matrix v1은 OTHER를 필수로 두지 않지만(→ None), 표가 바뀌어도 OTHER 문서로 필수를 채울 수 없음 (master-data.md §4)
+    # Matrix v1은 OTHER를 필수로 두지 않지만(→ undetermined), 표가 바뀌어도 OTHER 문서로 필수를 채울 수 없음 (master-data.md §4)
     result = run(make_doc(evidence_type_code="OTHER"), scope=replace(SCOPE, required_evidence_codes=("OTHER",)))
     assert (RuleErrorCode.DOC_MISSING, "REQ-01") in codes(result)

@@ -24,6 +24,7 @@ from pathlib import Path
 from app.db.enums import RuleErrorCode, Severity
 from app.governance.context_checker import check_document_text
 from app.governance.rule_engine import DocRef, DocumentFacts, validate
+from app.governance.evidence import required_scope_fields
 from app.master_data import required_codes_for
 from scripts.evaluate_rules import SCENARIO_SCOPE
 from scripts.seed_documents import build_records, read_metadata
@@ -75,11 +76,22 @@ def _other_code(doc: DocumentFacts, ref: DocRef) -> Case:
     return Case(doc, ref, requested_codes=(asked,))
 
 
+def _mixed_with_other(missing: bool) -> Mutation:
+    # 요청 코드에 OTHER가 섞인 경우 (2026-11-11 안건 5, 유수환 발견). OTHER가 있어도 나머지 코드는 정상 검사해야 함
+    def mutate(doc: DocumentFacts, ref: DocRef) -> Case | None:
+        if not doc.evidence_type_code or not required_codes_for([doc.evidence_type_code]).codes:
+            return None  # 문서 자신의 코드가 Matrix에 없으면(OTHER 문서) 만들 수 없음
+        asked = ("CAPA" if doc.evidence_type_code != "CAPA" else "SOP") if missing else doc.evidence_type_code
+        return Case(doc, ref, requested_codes=(asked, "OTHER"))
+
+    return mutate
+
+
 def _evidence_code_as(value: str | None) -> Mutation:
     # 요청은 원래 코드 그대로, 문서의 증빙 코드만 비우거나 OTHER로 (contracts: NULL·OTHER는 필수를 채운 것으로 보지 않음)
     def mutate(doc: DocumentFacts, ref: DocRef) -> Case | None:
         # 원래 코드가 Matrix에 없는 코드(OTHER 등)면 '요청 코드 그대로'가 유효한 요청이 아님 → 적용 불가
-        if not doc.evidence_type_code or required_codes_for([doc.evidence_type_code]) is None:
+        if not doc.evidence_type_code or not required_codes_for([doc.evidence_type_code]).codes:
             return None
         return Case(replace(doc, evidence_type_code=value), ref, requested_codes=(doc.evidence_type_code,))
 
@@ -154,6 +166,11 @@ INJECTIONS: tuple[Injection, ...] = (
     Injection("MULTI_HASH_LOT", "제출 해시 다름 + Lot 다름 (두 오류 동시)",
               (RuleErrorCode.WRONG_VERSION, RuleErrorCode.SCOPE_MISMATCH),
               lambda d, r: Case(replace(d, lot_code="L-9999"), replace(r, sha256="f" * 64))),
+    # --- 3회차 (2026-11-11, 안건 5): 요청 코드에 OTHER가 섞여도 나머지 필수 검사는 해야 함 ---
+    Injection("REQ_MIXED_OTHER", "요청 [다른 코드, OTHER] — 다른 코드의 증빙 누락", RuleErrorCode.DOC_MISSING,
+              _mixed_with_other(missing=True)),
+    Injection("CTRL_REQ_MIXED_OTHER", "요청 [문서 자신의 코드, OTHER] — 필수는 채움 (OTHER 부분은 경고만)", None,
+              _mixed_with_other(missing=False)),
     # 대조군: 통과해야 함
     Injection("CTRL_LOT_COMMON", "Lot을 '공통'(NULL)으로", None, lambda d, r: Case(replace(d, lot_code=None), r)),
     Injection("CTRL_NO_END", "효력 종료일 없음", None, lambda d, r: Case(replace(d, effective_to=None), r)),
@@ -227,7 +244,7 @@ def _blocking_codes(case: Case, registry: dict) -> set[RuleErrorCode]:
     for extra in case.extra:
         reg[extra.document_id] = extra
     requested = case.requested_codes if case.requested_codes is not None else (case.doc.evidence_type_code,)
-    scope = replace(SCENARIO_SCOPE, required_evidence_codes=required_codes_for([c for c in requested if c]))
+    scope = replace(SCENARIO_SCOPE, **required_scope_fields(required_codes_for([c for c in requested if c])))
     result = validate(ITEM, [case.ref], scope, reg)
     return {f.error_code for f in result.findings if f.severity == Severity.BLOCKING}
 
@@ -318,7 +335,8 @@ def format_report(rep: InjectionReport) -> str:
     controls = [r for r in rep.results if not r.expected and not r.observe]
     lines.append("")
     for label, keep in (("1회차 항목(2026-11-05)", lambda r: r.name in ROUND1),
-                        ("2회차 추가 항목(2026-11-10)", lambda r: r.name not in ROUND1), ("전체", lambda r: True)):
+                        ("2회차 추가 항목(2026-11-10)", lambda r: r.name not in ROUND1 and r.name not in ROUND3),
+                        ("3회차 추가 항목(2026-11-11)", lambda r: r.name in ROUND3), ("전체", lambda r: True)):
         inj = [r for r in injected if keep(r)]
         ctl = [r for r in controls if keep(r)]
         tp = sum(r.detected for r in inj)
@@ -330,6 +348,9 @@ def format_report(rep: InjectionReport) -> str:
 
 
 # 1회차(2026-11-05, docs/rule-engine.md §4)에 있던 항목. 회차별 비교용
+# 3회차(2026-11-11, 안건 5): 요청 코드에 OTHER가 섞인 경우
+ROUND3 = frozenset({"REQ_MIXED_OTHER", "CTRL_REQ_MIXED_OTHER"})
+
 ROUND1 = frozenset({
     "LOT_ONLY", "PRODUCT", "CHANGE", "DRAFT", "IN_REVIEW", "RESTRICTED", "INTERNAL_ONLY", "EXPIRED", "NOT_YET",
     "SUPERSEDED", "HASH_TAMPERED", "VERSION_LABEL", "WRONG_EVIDENCE_TYPE", "CTRL_LOT_COMMON", "CTRL_NO_END",

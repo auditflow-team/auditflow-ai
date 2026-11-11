@@ -401,6 +401,7 @@ def test_required_code_missing_blocks_and_matrix_version_is_recorded(migrated_db
         "matrix_version": MATRIX_VERSION,
         "requested_codes": ["VALIDATION", "STABILITY"],
         "required_codes": ["STABILITY", "VALIDATION"],
+        "undetermined_codes": [],  # 2026-11-11 추가: 판단할 수 없는 요청 코드
     }
 
 
@@ -415,10 +416,26 @@ def test_null_or_other_document_does_not_satisfy(migrated_db, code):
 def test_unknown_request_code_is_warning_not_pass(migrated_db):
     item_id = _new_item(migrated_db)
     _select(migrated_db, item_id, _new_doc(migrated_db))
-    _submit(migrated_db, item_id, required=("NOT_A_CODE",))  # Matrix에 없는 코드 → None
+    _submit(migrated_db, item_id, required=("NOT_A_CODE",))  # Matrix에 없는 코드 → 판단 불가(undetermined)
     [ticket] = _tickets(migrated_db, item_id)
     assert (ticket.error_code, ticket.rule_id, ticket.severity) == ("POTENTIAL_GAP", "REQ-02", "WARNING")
-    assert _validation_run(migrated_db, item_id).payload["required_evidence"]["required_codes"] is None
+    record = _validation_run(migrated_db, item_id).payload["required_evidence"]
+    assert (record["required_codes"], record["undetermined_codes"]) == ([], ["NOT_A_CODE"])
+
+
+@pytest.mark.parametrize(("requested", "expected"), [
+    # 2026-11-11 안건 5 (유수환 발견): OTHER가 섞여도 나머지 코드는 정상 검사
+    (("STABILITY", "OTHER"), {("DOC_MISSING", "REQ-01"), ("POTENTIAL_GAP", "REQ-02")}),  # STABILITY 누락 → 막힘
+    (("VALIDATION", "OTHER"), {("POTENTIAL_GAP", "REQ-02")}),  # 필수는 채움 → OTHER 부분 경고만
+])
+def test_other_in_request_does_not_skip_known_codes(migrated_db, requested, expected):
+    item_id = _new_item(migrated_db)
+    _select(migrated_db, item_id, _new_doc(migrated_db))  # VALIDATION 문서
+    result = _submit(migrated_db, item_id, required=requested)
+    assert {(t.error_code, t.rule_id) for t in _tickets(migrated_db, item_id)} == expected
+    assert result.action_item_status == ("COLLECTING" if ("DOC_MISSING", "REQ-01") in expected else "QA_REVIEW")
+    record = _validation_run(migrated_db, item_id).payload["required_evidence"]
+    assert record["undetermined_codes"] == ["OTHER"]
 
 
 LIMITED = ActorContext("demo-limited", "ASSIGNEE", "VALIDATION")  # 감사 공개 가능 문서만 검색 허용

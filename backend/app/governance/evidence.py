@@ -30,7 +30,7 @@ from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, Evide
 from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
 from app.governance.actor_check import ActorRejected, ensure_document_access
 from app.governance.audit_trail import ActorContext, EventType, record_event
-from app.master_data import MATRIX_VERSION, required_codes_for
+from app.master_data import MATRIX_VERSION, RequiredEvidence, required_codes_for
 from app.governance.context_checker import CONTEXT_RULE_SET_VERSION, PageSource, run_context_checks
 from app.governance.rule_engine import (
     DocRef,
@@ -228,13 +228,21 @@ def _registry_for(session: Session, document_ids: set[uuid.UUID]) -> dict[uuid.U
     return {d.id: DocumentFacts.from_model(d) for d in docs}
 
 
+def required_scope_fields(required: RequiredEvidence | None) -> dict:
+    """master_data.required_codes_for 결과 → ValidationScope 칸 (None = 요청 코드 없음 → REQ-02)."""
+    if required is None:
+        return {"required_evidence_codes": None, "undetermined_evidence_codes": ()}
+    return {"required_evidence_codes": required.codes, "undetermined_evidence_codes": required.undetermined}
+
+
 def scope_for(session: Session, item: ActionItem) -> ValidationScope:
     """저장된 값으로 검증 범위를 만듭니다: Action Item의 제품·Lot·변경, 감사일(기준일).
 
     검색(최윤지)도 같은 Action Item 범위 칸을 읽습니다 (contracts §8-3). 그래서 검색과 검증의 범위가 같습니다.
     CONFIRMED 이후 NULL 칸은 '제한 없음'이라 그 항목은 검사하지 않습니다 (확정할 때 상태 머신이 명시 여부를 확인).
     필수 증빙: Action Item의 요청 코드(evidence_type_codes) → Required Evidence Matrix(master_data.required_codes_for, 유수환).
-        호출자가 필수 기준을 정하지 못하게, 저장된 요청 코드로만 만듭니다. None이면 POTENTIAL_GAP 경고.
+        호출자가 필수 기준을 정하지 못하게, 저장된 요청 코드로만 만듭니다. 요청 코드가 없거나 판단할 수 없는
+        코드(OTHER 등)가 있으면 그 부분만 POTENTIAL_GAP 경고, 나머지 코드는 정상 검사합니다.
     """
     audit_session = session.get(AuditSession, item.audit_session_id)
     return ValidationScope(
@@ -242,7 +250,7 @@ def scope_for(session: Session, item: ActionItem) -> ValidationScope:
         product_code=item.product_code,
         lot_code=item.lot_code,
         change_number=item.change_number,
-        required_evidence_codes=required_codes_for(item.evidence_type_codes or []),
+        **required_scope_fields(required_codes_for(item.evidence_type_codes or [])),
     )
 
 
@@ -313,6 +321,7 @@ def submit_evidence(
                 "matrix_version": MATRIX_VERSION,
                 "requested_codes": list(item.evidence_type_codes or []),
                 "required_codes": None if scope.required_evidence_codes is None else list(scope.required_evidence_codes),
+                "undetermined_codes": list(scope.undetermined_evidence_codes),
             },
             "context_check": {
                 "status": context.status,
