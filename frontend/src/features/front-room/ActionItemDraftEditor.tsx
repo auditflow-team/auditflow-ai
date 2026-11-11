@@ -3,11 +3,11 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contracts";
+import type { ActionItem } from "@/shared/contracts";
 import { cn } from "@/shared/lib/utils";
 import { MOCK_EVIDENCE_TYPES, departmentLabel, departmentOf } from "@/mocks/masterData.mock";
 import { useConfirmActionItem, useUpdateActionItem } from "@/features/action-items/hooks";
-import { ScopeFields, emptyScope, type ScopeValues } from "./ScopeFields";
+import { emptyScope, type ScopeValues } from "./ScopeFields";
 import { keywordsFor, splitByKeywords } from "./keywords";
 
 const scopeOf = (item: ActionItem): ScopeValues => ({
@@ -15,20 +15,19 @@ const scopeOf = (item: ActionItem): ScopeValues => ({
   lot_code: item.lot_code ?? "",
   change_number: item.change_number ?? "",
 });
-const toNull = (v: string) => (v.trim() ? v.trim().toUpperCase() : null);
 
 export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
   const [title, setTitle] = useState(item.title);
   const [description, setDescription] = useState(item.description);
   const [codes, setCodes] = useState<string[]>(item.evidence_type_codes);
-  const [scope, setScope] = useState<ScopeValues>(scopeOf(item));
+  // 범위(제품·Lot·변경번호)는 화면에 보이지 않음 (2026-11-11). 자동 추출 값을 그대로 쓰고, 설명에서 키워드로만 강조
+  const scope = scopeOf(item);
   const [editDescription, setEditDescription] = useState(false);
   const [deptWarning, setDeptWarning] = useState<string | null>(null);
   const update = useUpdateActionItem();
   const confirm = useConfirmActionItem();
 
-  const scopeDirty = SCOPE_FIELDS.some((f) => toNull(scope[f]) !== item[f]);
-  const dirty = title !== item.title || description !== item.description || codes.join() !== item.evidence_type_codes.join() || scopeDirty;
+  const dirty = title !== item.title || description !== item.description || codes.join() !== item.evidence_type_codes.join();
   const valid = title.trim().length > 0 && codes.length > 0;
   const keywords = keywordsFor(description, Object.values(scope), codes);
   const busy = update.isPending || confirm.isPending;
@@ -49,7 +48,6 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
     setCodes([...codes, c]);
     setDeptWarning(null);
   };
-  const changeScope = (f: ScopeField, v: string) => setScope((s) => ({ ...s, [f]: v }));
 
   async function handleConfirm() {
     try {
@@ -59,14 +57,12 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
           patch: {
             title: title.trim(),
             description,
-            evidence_type_codes: codes,
-            product_code: toNull(scope.product_code),
-            lot_code: toNull(scope.lot_code),
-            change_number: toNull(scope.change_number),
+            evidence_type_codes: codes, // 범위 칸은 보내지 않음 → 서버의 추출 값 유지
           },
         });
       }
-      // 빈 범위 칸은 [확인] 한 번에 '제한 없음'으로 보냄 (2026-11-11 변경안, 검토 중). 값 있는 칸은 보내지 않음 (보내면 409)
+      // 추출 값이 있는 칸은 그대로 검색·Rule Engine 범위로 쓰임 (RAG 필터 유지).
+      // 추출 값이 없는 칸만 '제한 없음'으로 보냄 (2026-11-11 변경안, 검토 중). 값 있는 칸은 보내지 않음 (보내면 409)
       await confirm.mutateAsync({ id: item.id, unrestricted_scope_fields: emptyScope(scope) });
     } catch {
       // 오류 메시지는 아래 error로 표시
@@ -149,7 +145,6 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
         {currentDept && <p className="mt-1 text-[11px] text-muted">담당 부서: {departmentLabel(currentDept)}</p>}
       </div>
 
-      <ScopeFields values={scope} onChange={changeScope} />
 
       {error && <p className="mb-2 text-xs text-bad">{error.message}</p>}
 
@@ -157,10 +152,8 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
         <span className="text-xs text-muted">
           {!title.trim() || !codes.length ? (
             "제목과 증빙 유형을 입력하세요"
-          ) : emptyScope(scope).length === SCOPE_FIELDS.length ? (
-            <span className="text-amber">범위가 모두 비어 있어 다른 제품·Lot 문서를 범위로 막지 못합니다 (e2e §5.4 S4) — 필요하면 범위를 펼쳐 입력</span>
           ) : (
-            "확인하면 부서가 자동 배정됩니다 · 빈 범위는 제한 없음"
+            "확인하면 부서가 자동 배정됩니다"
           )}
         </span>
         <Button size="sm" disabled={!valid || busy} onClick={handleConfirm}>
