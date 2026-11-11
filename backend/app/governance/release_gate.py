@@ -34,8 +34,8 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.enums import DisclosureClass, ReleaseApprovalStatus, Role
-from app.db.models import AuditSession, Document, ReleaseApproval
+from app.db.enums import DisclosureClass, ErrorTicketStatus, ReleaseApprovalStatus, Role, Severity
+from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, ReleaseApproval
 from app.governance.actor_check import require_role
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.governance.session_guard import ensure_session_open
@@ -96,6 +96,41 @@ class VersionMismatch(ReleaseError):
 
 class InvalidStateTransition(ReleaseError):
     code = "INVALID_STATE_TRANSITION"
+
+
+class OpenBlockingTickets(InvalidStateTransition):
+    """[11/12 합의 전 · 조건 A 초안] 이 세션에서 이 문서에 열린 BLOCKING Error Ticket이 있어 공개 승인할 수 없음 → 409."""
+
+    reason = "OPEN_BLOCKING_TICKETS"
+
+    def __init__(self, ticket_ids: list[uuid.UUID]):
+        super().__init__(f"이 문서에 아직 닫히지 않은 BLOCKING Error Ticket이 {len(ticket_ids)}건 있습니다")
+        self.ticket_ids = ticket_ids
+
+
+# 닫힌 상태: 해결(RESOLVED)·반려(REJECTED). 그 밖(OPEN·ASSIGNED·FIX_IN_PROGRESS·RECHECK)은 열린 티켓 (contracts §4.3)
+_CLOSED_TICKET_STATUSES = (ErrorTicketStatus.RESOLVED.value, ErrorTicketStatus.REJECTED.value)
+
+
+def open_blocking_ticket_ids(session: Session, audit_session_id: uuid.UUID, document_id: uuid.UUID) -> list[uuid.UUID]:
+    """이 세션 Action Item에 걸린, 이 문서의 열린 BLOCKING 티켓 id (순서 고정).
+
+    티켓에는 문서 ID만 있고 버전·해시가 없습니다(contracts §4.3 `document`는 PROPOSED). 그래서 버전과 상관없이
+    같은 문서의 열린 티켓이면 막습니다 — 안전 쪽. 문서를 지정하지 않은 티켓(document_id NULL)은 보지 않습니다.
+    """
+    return list(
+        session.scalars(
+            select(ErrorTicket.id)
+            .join(ActionItem, ActionItem.id == ErrorTicket.action_item_id)
+            .where(
+                ActionItem.audit_session_id == audit_session_id,
+                ErrorTicket.document_id == document_id,
+                ErrorTicket.severity == Severity.BLOCKING.value,
+                ErrorTicket.status.not_in(_CLOSED_TICKET_STATUSES),
+            )
+            .order_by(ErrorTicket.id)
+        )
+    )
 
 
 # ---------- ACL ----------
@@ -270,6 +305,9 @@ def approve_release(
         )
     if registered.sha256 is None or document.sha256 != registered.sha256:
         raise HashMismatch("요청한 해시가 등록된 파일 해시와 다릅니다")
+    # [11/12 합의 전 · 조건 A 초안] 열린 BLOCKING 티켓이 있는 문서는 공개 승인하지 않음. 이미 한 승인은 건드리지 않음
+    if ticket_ids := open_blocking_ticket_ids(session, audit_session_id, document.document_id):
+        raise OpenBlockingTickets(ticket_ids)
 
     already = session.scalar(
         select(ReleaseApproval).where(

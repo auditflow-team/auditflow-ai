@@ -136,6 +136,25 @@ def test_body_stated_omission_blocks_and_ticket_flow_works(api, migrated_db):
     assert [s["title"] for s in evidence_view["selections"]] == ["VR"]
 
 
+
+def test_release_approval_is_409_while_blocking_ticket_is_open(api, migrated_db):
+    # [11/12 합의 전 · 조건 A 초안] 검증에서 막힌 문서(열린 BLOCKING 티켓)는 QA가 공개 승인할 수 없음
+    client, _ = api
+    sid, item = _setup(migrated_db)
+    ref = _doc(migrated_db)
+    MISSING_BODY_DOCS.add(ref["document_id"])
+    client.post(url(f"/action-items/{item}/evidence"), json={"document": ref}, headers=OWNER)
+    client.post(url(f"/action-items/{item}/evidence/submit"), json={}, headers=OWNER)
+    params = {"audit_session_id": str(sid), "severity": "BLOCKING"}
+    [ticket] = client.get(url("/error-tickets"), params=params, headers=OWNER).json()["items"]
+
+    r = client.post(url("/release-approvals"), json={"audit_session_id": str(sid), "document": ref}, headers=QA)
+    assert r.status_code == 409
+    err = r.json()["error"]
+    assert err["code"] == "INVALID_STATE_TRANSITION"
+    assert err["details"] == {"reason": "OPEN_BLOCKING_TICKETS", "error_ticket_ids": [ticket["id"]]}
+    assert client.get(url(f"/audit-sessions/{sid}/qa-review"), headers=OWNER).status_code == 200
+
 def test_parser_not_connected_leaves_warning(api, migrated_db):
     client, app = api
     app.dependency_overrides[get_page_source] = lambda: None

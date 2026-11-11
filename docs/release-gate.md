@@ -60,6 +60,7 @@ with Session(engine) as s, s.begin():
 | 요청 해시 ≠ 등록 해시, 또는 등록 해시가 없음 | `HashMismatch` | 409 `HASH_MISMATCH` (contracts §3.2) |
 | 요청 버전 ≠ 등록 버전 | `VersionMismatch` | 409 `VERSION_MISMATCH` |
 | 같은 DocRef가 이미 ACTIVE 승인 상태 | `InvalidStateTransition` | 409 `INVALID_STATE_TRANSITION` |
+| **[초안 · 11/12 합의 전]** 이 세션 Action Item에 이 문서의 열린 BLOCKING Error Ticket이 있음 (조건 A) | `OpenBlockingTickets` (`InvalidStateTransition` 하위) | 409 `INVALID_STATE_TRANSITION`, `details: {reason: "OPEN_BLOCKING_TICKETS", error_ticket_ids: [...]}` |
 | 이미 무효화된 승인을 다시 무효화 | `InvalidStateTransition` | 409 `INVALID_STATE_TRANSITION` |
 | 무효화 사유가 빈 값 | `ReleaseError` | 422 |
 | 감사 세션, 문서, 승인이 없음 | `NotFound` | 404 |
@@ -67,13 +68,20 @@ with Session(engine) as s, s.begin():
 - 승인 기록은 DB 트리거 때문에 삭제할 수 없습니다. 무효화한 뒤 다시 승인하면 새 행이 생깁니다.
 - 무효화하면 그 이후의 모든 Gate 판정에서 해당 문서가 빠집니다 (contracts §7-6).
 
+**조건 A (초안, 브랜치 `feature/release-approval-open-ticket-guard`, 11/12 회의에서 합의 전에는 병합하지 않음)**
+- 열린 티켓: `OPEN`·`ASSIGNED`·`FIX_IN_PROGRESS`·`RECHECK` (닫힘 = `RESOLVED`·`REJECTED`). WARNING 티켓, 다른 문서, 문서를 지정하지 않은 티켓, 다른 세션 티켓은 보지 않습니다.
+- 티켓에는 문서 ID만 있고 버전·해시가 없어서(contracts §4.3 `document`는 PROPOSED) **버전과 상관없이** 같은 문서의 열린 티켓이면 막습니다(안전 쪽).
+- **승인할 때만** 봅니다. 이미 한 승인을 자동으로 무효화하거나 Gate 판정에 티켓을 넣지 않습니다(Gate 판정 순서는 그대로).
+- 합의가 필요한 이유: 공개 승인 API의 오류 응답(contracts §3.2)에 새 `details.reason`이 생기고, QA 화면(유수환)에서 이 409를 보여 줘야 합니다.
+- 영향: 기존 E2E `test_qa_mistake_is_still_stopped_by_acl`(QA가 공개 제한 문서를 실수로 승인 → Gate ACL이 막음)은 이제 승인 단계에서 먼저 막혀 실패합니다. 테스트를 어떻게 바꿀지(예: 티켓을 잘못 닫은 뒤 승인하는 실수로 바꿔 Gate ACL 층을 계속 확인)는 승인 후 정합니다.
+
 ## 4. 아직 정하지 않은 것 (TBD / 미구현)
 
 | 항목 | 현재 | 정해야 할 것 |
 |---|---|---|
 | ACL | **임시 규칙**: `disclosure_class == AUDIT_DISCLOSABLE`인 문서만 통과합니다. 역할은 보지 않습니다. `acl=` 인자로 다른 규칙을 넣을 수 있습니다. | 역할 값 목록(contracts §1 TBD)을 정한 뒤 ACL 모듈에서 역할별 규칙을 추가합니다. |
 | 승인자 역할 확인 | 하지 않습니다 (역할 값이 TBD이기 때문) | QA 역할만 승인할 수 있게 할지 정합니다. API 단계에서 추가합니다. |
-| 승인 전제 조건 | 사내 승인상태(`approval_status`)나 Action Item 상태를 보지 않습니다 | 사내 미승인 문서(초안·검토중)의 공개 승인을 막을지 팀이 합의해야 합니다. |
+| 승인 전제 조건 | 사내 승인상태(`approval_status`)나 Action Item 상태를 보지 않습니다. 열린 BLOCKING 티켓 확인(조건 A)은 초안 브랜치에만 있습니다 | 사내 미승인 문서(초안·검토중)의 공개 승인을 막을지 팀이 합의해야 합니다. |
 | 파일 해시 확인 위치 | Release Gate에서 `files_dir`를 주면 확인합니다 | contracts §7-5에서 위치를 확정해야 합니다 (현재 PROPOSED, 제안: Release Gate). |
 | 제외 사유 코드 | 5개 (contracts §5-C, PROPOSED) | 확정이 필요합니다. |
 | DocRef 타입 | Rule Engine PR(#5)에도 같은 모양의 `DocRef`가 있습니다 | 두 PR이 병합된 뒤 하나로 합칩니다. |
