@@ -148,6 +148,11 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 - 부서 매핑도 LLM이 아닌 Python 규칙으로 결정한다.
 - 용어 정의: [glossary.md](glossary.md) / 인터페이스: [contracts.md §5-A, §5-B](contracts.md#5-모듈-간-인터페이스)
 
+### 확장 제안 (2026-11-11) — PROPOSED, 유수환·신예림 합의 전
+- **내용:** 내부 직원 검색에 한해 LLM 사용을 두 가지 넓힌다. ① 질문 라우팅(Jev `jev-1.14.0`, 출력 형태만 `DOCUMENT_SEARCH`/`EVIDENCE_ANSWER`로 분류, 실패 시 `DOCUMENT_SEARCH`) ② 근거 기반 사실 답변(GPT-4o-mini 스냅샷, 검색 Top 5 ∩ ACL ∩ Scope 문서 원문만 근거, 주장별 문서·페이지·원문 인용, 서버가 인용 원문·수치·부정 극성·글자 겹침을 검증 — 마지막 둘은 휴리스틱이며 반의어 치환은 못 잡음, 실패·근거 없음은 `NO_EVIDENCE`). 금지 범위와 외부 전송 원칙은 [contracts §0-3](contracts.md#0-업무-요구사항과-안전-규칙)과 같다. API는 [contracts §5-J](contracts.md#j-검색-질문-라우팅--근거-기반-참고-답변--proposed) `POST /api/v1/search/answer`(기존 `/api/v1/search`는 변경 없음).
+- **배경:** R1 실험(2026-11-11, `ai/rag_routing/README.md`). Dev38: J0 37/38, 교차 표현 v1 26문항(스트레스 테스트, 독립 블라인드 아님): J0 26/26, GPT-4o-mini 24/26, 규칙 20/26. J0·GPT-4o-mini 차이는 유의하지 않음(McNemar p = 0.5). Holdout22 라우팅 평가는 미실행.
+- **영향:** 합의 전까지 `EVIDENCE_ANSWER_ENABLED`·`EXTERNAL_LLM_TRANSFER`·`VITE_EVIDENCE_ANSWER` 기본값으로 비활성. Audit Trail 답변 이벤트는 신예림 합의 필요(contracts §5-J). 검토한 대안: 기존 `/search` 응답에 필드 추가 → §5-A CONFIRMED 계약 변경이라 택하지 않음.
+
 ---
 
 ## ADR-005. main 브랜치 보호 방식
