@@ -1,0 +1,18 @@
+{
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "name": "Routing label source drift record",
+ "version": "source-drift-v1",
+ "purpose": "라벨 스냅샷(route_labels_dev38_v1.json)을 만든 뒤 원본 파일이 바뀐 이력. 라벨 파일·실험 설정·결과·해시는 바꾸지 않고 여기에만 기록",
+ "content_v1": {
+  "file": "backend/dummy_data/content_v1/content_v1.json",
+  "snapshot": {"sha256_lf": "114e803822d0cf361000c500879537b10a082bfcc232994431dadaa4726cf342",
+               "commit": "2b29f99 (origin/main, 2026-11-11, PR #147 이후)",
+               "used_by": "route_labels_dev38_v1.json sources.content_v1.sha256 (생성 당시 출처, 보존)"},
+  "current": {"sha256_lf": "df471c98db092534ca271b35715d9735b74fdd17ecda3a723cadfc34630c3882",
+              "commit": "e81b094 (origin/main, PR #151 fix/gold-content-v1-g060)"},
+  "reason": "G060(holdout) 판정형 질문을 사실형으로 수정(2026-11-11 유수환 독립 검수, ADR-013 변경 이력). 바뀐 필드: G060의 query·answer·category·evidence·hard_negative_doc_ids. Dev 8행은 바뀌지 않음",
+  "dev_rows_digest": "e33c8af7c78d968f5e81054d20798069a93d02b4fd9d5f7303b2f5261949635e",
+  "dev_rows_check": "rag_routing.dataset.load_dev38: Dev 행 query_id·query·query_type 행별 대조 + dev_rows_digest. 하나라도 다르면 실패",
+  "holdout": "holdout 로더(holdout_eval.py)의 파일 해시 검사는 완화하지 않음. G060은 수정·원문 노출 이력이 있어 유수환 검수 전에는 포함·제외를 정하지 않음 (G060_DECISION = None)"
+ }
+}

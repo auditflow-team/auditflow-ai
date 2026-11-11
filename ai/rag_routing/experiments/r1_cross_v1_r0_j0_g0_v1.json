@@ -1,0 +1,65 @@
+{
+ "arms": {
+  "G0": {
+   "config": "ai/rag_routing/experiments/r1_dev38_baselines_v1.json",
+   "config_sha256_lf": "cf13d8acde2237a568a5bf9ab8433a2138b5376d805cc489453e0e33bc0af6c9",
+   "max_retries": 0,
+   "max_tokens": 20,
+   "model": "gpt-4o-mini-2024-07-18",
+   "price": {
+    "cached_input_per_mtok": 0.075,
+    "checked": "2026-11-11",
+    "currency": "USD",
+    "input_per_mtok": 0.15,
+    "output_per_mtok": 0.6,
+    "source": "https://developers.openai.com/api/docs/pricing",
+    "tier": "Standard"
+   },
+   "system_prompt_sha256": "5889d2a7a8a26f884a63819eca657341e6d8687d563afb5389afa3abc5b160b2",
+   "temperature": 0,
+   "timeout_s": 30.0
+  },
+  "J0": {
+   "config": "ai/rag_routing/experiments/r1_dev38_j0_j1_v1.json",
+   "config_sha256_lf": "be1810bb8bf904815957c054690b5ed4d2346f5c7fb4abfa94ebd89587ef488f",
+   "experiment": "J0",
+   "model_requested": "jev-latest",
+   "note": "Dev38 J0와 같은 고정 설정. Dev38에서는 jev-1.14.0으로 해석됨. 응답 model로 변경 여부 확인",
+   "prompt_sha256": "ed78300abb05072e2c80ba6dc751c1ab6c0e7689c169d1b5048c68c60bf76fd1",
+   "retry": "disabled (RetryPolicy max_retries=0, connection/timeout retry off)",
+   "timeout_s": 30.0
+  },
+  "R0": {
+   "note": "Dev38 때와 같은 규칙 (해시 대조)",
+   "source": "ai/rag_routing/rule_router.py",
+   "source_sha256_lf": "6cdc6fe6829f8c651718bf92bfef06c21a152fdee5480146c7189fde771b0f6f",
+   "version": "rule-router-v1"
+  }
+ },
+ "calls": {
+  "G0": 26,
+  "J0": 26,
+  "total_api": 52
+ },
+ "data": {
+  "excluded": [
+   "X14 (hold: 문서에 평가 등급 없음, 근거 없음 테스트로 별도 관리)",
+   "Holdout22"
+  ],
+  "file": "ai/rag_routing/labels/cross_expression_v1.json",
+  "items": "eval_status=include 26 (DOCUMENT_SEARCH 14 / EVIDENCE_ANSWER 12)",
+  "nature": "R0 초기 예측을 본 뒤 검수한 의도적 표면 교란 스트레스 테스트. 독립 블라인드 평가 아님",
+  "sha256_lf": "e7a9caceeb63d1cd27399f8285fe9f2d35b301065afd53607d4993e93f39e0d3"
+ },
+ "latency_conditions": [
+  "J0·G0를 같은 실행에서 번갈아 호출(같은 PC·네트워크·시간대). Dev38 실행과는 다른 시점",
+  "제공자·엔드포인트가 다름(api.typesafe.ai vs api.openai.com)",
+  "클라이언트 1개씩 재사용, 호출 1회 전후로만 측정. R0는 프로세스 안 정규식(비교 대상 아님)",
+  "1회 측정, 반복 없음. 운영 응답 시간이 아님"
+ ],
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "metrics": "evaluate.summarize (strict: 실패 = 오답), baselines.paired (McNemar 정확검정 양측), R0 오답 문항의 J0·G0 예측 표",
+ "order": "문항 순서는 v1 파일 순서. 짝수 번째 문항은 J0→G0, 홀수 번째는 G0→J0 (시점 효과 상쇄). R0는 로컬에서 먼저 실행",
+ "purpose": "교차 표현 v1 26문항 스트레스 테스트에서 R0·J0·G0 비교 (Dev38과 별도 보고, 합산 금지)",
+ "version": "r1-cross-v1-r0-j0-g0-v1"
+}
