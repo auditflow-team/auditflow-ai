@@ -53,6 +53,51 @@ def test_procedure_or_condition_sentences_are_not_findings(text):
     assert rule_ids(text) == set()
 
 
+# 2026-11-11 개정 (context-draft2). 아래 문장은 규칙을 고치기 **전에** 따로 써 둔 3회차 검증 문장입니다.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "첨부 누락 : 3 건",
+        "누락：1건",
+        "원자료 누락 한 건이 확인되었다.",
+        "누락 세 건 (첨부 A, B, C)",
+        "이전 점검에서 누락 2건이 있었으나 1건만 보완되었다.",  # 보완했지만 남은 누락이 있음
+        "누락 1건이 있었으며 아직 보완되지 않았다.",
+    ],
+)
+def test_count_formats_and_remaining_gaps_block(text):
+    findings = check_document_text(REF, "정상 본문. " + text)
+    assert any(f.error_code == RuleErrorCode.DOC_MISSING and f.severity == Severity.BLOCKING for f in findings)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "지난 개정본에서 누락 2건이 있었고 모두 보완되었다.",
+        "과거 첨부 일부가 누락되어 있었으나 2026-10-01 보완 완료.",
+    ],
+)
+def test_resolved_history_is_warning_not_block(text):
+    findings = check_document_text(REF, "정상 본문. " + text)
+    assert [(f.error_code, f.severity, f.rule_id) for f in findings] == [
+        (RuleErrorCode.POTENTIAL_GAP, Severity.WARNING, "CTX-04")
+    ]
+
+
+def test_resolved_history_does_not_hide_a_current_gap_in_another_sentence():
+    text = "이전 개정본에서는 누락 1건이 있었으나 보완되었다. 이번 개정 기준 누락 2건이다."
+    assert {(f.rule_id, f.severity) for f in check_document_text(REF, text)} == {("CTX-01", Severity.BLOCKING)}
+
+
+def test_zero_with_colon_is_not_a_finding():
+    assert rule_ids("누락: 0건") == set()
+
+
+def test_count_condition_is_still_blocked_known_limit():
+    # 3회차 검증에서 새로 찾은 오탐: 조건문 "누락 1건 이상이면 …". 이번 개정 범위 밖 — 알려진 한계로 고정 (고치면 갱신)
+    assert rule_ids("누락 1건 이상이면 재검토를 요청한다.") == {"CTX-01"}
+
+
 def test_line_breaks_from_extractor_do_not_hide_finding_or_leak_into_evidence():
     [finding] = check_document_text(REF, "현재 판정은 누락\n  1\n건으로 보완 필요")
     assert finding.rule_id == "CTX-01"
