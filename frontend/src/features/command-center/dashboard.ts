@@ -1,10 +1,9 @@
 // Command Center 대시보드 숫자 (담당: 유수환, 2026-11-11 결정). 화면과 분리해 테스트합니다.
-// ① Action Item: 전체 접수 · 1시간 이상 경과 · 상태별 건수(설명 포함)
-// ② Fail item: 열린 Error가 있거나 Front Room 결과가 Fail인 건 수 + 사유별 건수
+// ① Action Item: 전체 접수 · 1시간 넘게 경과 · 상태별 건수(설명 포함)
+// ② Error item: 열린 Error가 있는 건 수 + 사유 7가지를 모두 나열해 사유별 건수
 // 판정이 아니라 세기만 합니다. 사유 이름은 Back Room Error 탭과 같은 한글을 씁니다.
 import type { ActionItemStatus } from "@/shared/contracts";
 import { CLOSED_TICKET_STATUSES, ERROR_REASON_LABEL } from "@/features/back-room/logic";
-import type { FrontRoomResultValue } from "@/features/front-room/results";
 
 /** 상태 칸 아래 한 줄 설명 — 지금 누가 무엇을 기다리는지 */
 export const STATUS_HELP: Record<ActionItemStatus, string> = {
@@ -17,38 +16,45 @@ export const STATUS_HELP: Record<ActionItemStatus, string> = {
   AUDIT_READY: "검토 통과 · 일정·제시 대기",
 };
 
-export interface FailTicket {
+/** 사유 7가지 (Error Ticket error_code 순서) 와 한 줄 설명. 0건이어도 모두 보여 줍니다 */
+export const ERROR_REASON_HELP: Record<string, string> = {
+  DOC_MISSING: "필수 증빙·원자료가 빠짐",
+  WRONG_VERSION: "최신 승인본이 아닌 이전 버전",
+  SCOPE_MISMATCH: "제품·Lot·변경번호가 이 건과 다름",
+  UNAPPROVED: "승인 전 검토본·초안",
+  RESTRICTED: "내부 전용 · 감사 공개 불가",
+  POTENTIAL_GAP: "규칙으로 판단 못 함 · 사람이 확인 (경고)",
+  OTHER: "사람이 만든 티켓 (책임자 반려 · 문제 보고)",
+};
+
+export interface ErrorTicketLite {
   action_item_id: string;
   error_code: string;
   status: string;
 }
 
-export interface FailSummary {
-  /** Fail item = 열린 Error가 있거나 마지막 Front Room 결과가 Fail인 Action Item 수 (한 건은 한 번만) */
+export interface ErrorSummary {
+  /** Error item = 열린 Error가 하나라도 있는 Action Item 수 (한 건은 한 번만) */
   items: number;
   /** 열린 Error 티켓 수 */
   openTickets: number;
-  /** 마지막 Front Room 결과가 Fail인 건 수 */
-  frontRoomFail: number;
-  /** 사유별 건수, 많은 순 (같으면 이름순). Front Room Fail도 한 사유로 셈 */
-  reasons: { reason: string; count: number }[];
+  /** 사유 7가지를 정해진 순서로 (0건 포함), 목록에 없는 코드는 뒤에 붙임 */
+  reasons: { code: string; label: string; help: string; count: number }[];
 }
 
-export const FRONT_ROOM_FAIL_REASON = "Front Room Fail";
-
-export function failSummary(tickets: readonly FailTicket[], lastResult: ReadonlyMap<string, FrontRoomResultValue>): FailSummary {
+export function errorSummary(tickets: readonly ErrorTicketLite[]): ErrorSummary {
   const open = tickets.filter((t) => !CLOSED_TICKET_STATUSES.has(t.status));
-  const failed = [...lastResult].filter(([, r]) => r === "FAIL").map(([id]) => id);
   const counts = new Map<string, number>();
-  for (const t of open) {
-    const reason = ERROR_REASON_LABEL[t.error_code] ?? t.error_code;
-    counts.set(reason, (counts.get(reason) ?? 0) + 1);
-  }
-  if (failed.length) counts.set(FRONT_ROOM_FAIL_REASON, failed.length);
+  for (const t of open) counts.set(t.error_code, (counts.get(t.error_code) ?? 0) + 1);
+  const codes = [...Object.keys(ERROR_REASON_LABEL), ...[...counts.keys()].filter((c) => !(c in ERROR_REASON_LABEL))];
   return {
-    items: new Set([...open.map((t) => t.action_item_id), ...failed]).size,
+    items: new Set(open.map((t) => t.action_item_id)).size,
     openTickets: open.length,
-    frontRoomFail: failed.length,
-    reasons: [...counts].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason, "ko")),
+    reasons: codes.map((code) => ({
+      code,
+      label: ERROR_REASON_LABEL[code] ?? code,
+      help: ERROR_REASON_HELP[code] ?? "",
+      count: counts.get(code) ?? 0,
+    })),
   };
 }

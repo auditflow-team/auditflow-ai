@@ -13,8 +13,8 @@ import { useCurrentActorOption } from "./actor";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 
 const NAV = [
+  { to: "/command-center", label: "Command Center", icon: LayoutDashboard }, // 맨 위 (2026-11-11 유수환 결정)
   { to: "/front-room", label: "Front Room", icon: MessagesSquare },
-  { to: "/command-center", label: "Command Center", icon: LayoutDashboard },
   { to: "/back-room", label: "Back Room", icon: ClipboardList },
   { to: "/schedule", label: "Ready & Schedule", icon: CalendarClock },
   { to: "/post-audit", label: "Post-Audit", icon: Archive },
