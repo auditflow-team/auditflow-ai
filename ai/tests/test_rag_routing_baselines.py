@@ -216,12 +216,19 @@ def test_paired_and_costs():
 
 
 def test_jev_results_are_read_only_and_hash_checked(monkeypatch, tmp_path):
-    assert len(B.load_jev_records()) == 76
-    fake = tmp_path / "results.json"
-    fake.write_text('{"records": []}', encoding="utf-8")
-    monkeypatch.setattr(B, "JEV_RESULTS", fake)
+    """The real result JSON is a git-ignored local artifact, so the hash guard is checked on a stand-in file."""
+    results = tmp_path / "results.json"
+    results.write_text('{"records": [{"experiment": "J0", "query_id": "G001"}]}', encoding="utf-8")
+    monkeypatch.setattr(B, "JEV_RESULTS", results)
+    monkeypatch.setattr(B, "JEV_RESULTS_SHA256", B.sha256_raw(results))
+    assert B.load_jev_records() == [{"experiment": "J0", "query_id": "G001"}]
+    results.write_text('{"records": []}', encoding="utf-8")  # any change after the recorded hash
     with pytest.raises(ValueError, match="changed"):
         B.load_jev_records()
+    if Path(B.__file__).resolve().parents[2].joinpath(
+            "storage/rag/query-routing/r1-dev38-20261111T052008Z/results.json").exists():
+        monkeypatch.undo()
+        assert len(B.load_jev_records()) == 76  # the real recorded run, where the local artifact exists
 
 
 def test_frozen_config_reproducible():

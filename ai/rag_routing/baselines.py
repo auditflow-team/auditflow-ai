@@ -219,7 +219,8 @@ def main(argv=None) -> int:
     try:
         config = load_config()
         items, _ = load_dev38()
-        jev_records = load_jev_records()
+        # The Jev result JSON is a local, git-ignored artifact: only `compare` needs it (and verifies its hash).
+        jev_records = load_jev_records() if args.cmd == "compare" else None
     except (DatasetMismatch, ValueError, FileNotFoundError) as exc:
         print(f"STOP: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
@@ -228,7 +229,8 @@ def main(argv=None) -> int:
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
 
     if args.cmd == "plan" or (args.cmd == "run-g0" and not args.call_api):
-        print(json.dumps({**head, "dry_run": True, "items": len(items), "jev_records": len(jev_records),
+        print(json.dumps({**head, "dry_run": True, "items": len(items),
+                          "jev_results_present": JEV_RESULTS.exists(),
                           "g0_model": config["g0"]["model"], "openai_sdk": config["g0"]["sdk_version"],
                           "openai_key_present": G.load_api_key(args.env_file) is not None,
                           "g0_max_cost": max_cost_g0(items, config["g0"])}, ensure_ascii=False, indent=1))
