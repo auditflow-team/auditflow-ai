@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ActionItem, ActorContext } from "@/shared/contracts";
 import {
+  suggestedQuery,
   EMPTY_ERROR_FILTERS,
   EMPTY_ITEM_FILTERS,
   FRONT_ROOM_FAIL,
@@ -144,5 +145,13 @@ describe("작업 창", () => {
     expect(whoActs(i, "REVIEW", { actor_id: "qa-1", role: "QA", department_code: "QA" }).canAct).toBe(false);
     expect(whoActs(i, "RELEASE", { actor_id: "head-1", role: "QA", department_code: "QA" })).toEqual({ role: "QA", person: null, canAct: true });
     expect(whoActs(i, "VALIDATING", me).canAct).toBe(false);
+  });
+});
+
+describe("관련 문서 Top 5 추천 검색어", () => {
+  it("제목 구분자를 띄어쓰기로, 변경번호(없으면 Lot)를 붙임", () => {
+    expect(suggestedQuery({ title: "Deviation·CAPA", change_number: "CHG-2507", lot_code: "L-2507" })).toBe("Deviation CAPA CHG-2507");
+    expect(suggestedQuery({ title: "Stability Test", change_number: null, lot_code: "L-2507" })).toBe("Stability Test L-2507");
+    expect(suggestedQuery({ title: "Validation Report", change_number: null, lot_code: null })).toBe("Validation Report");
   });
 });

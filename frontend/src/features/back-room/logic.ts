@@ -190,3 +190,12 @@ export function whoActs(
       return { role: "SYSTEM", person: null, canAct: false };
   }
 }
+
+/**
+ * 관련 문서 Top 5 검색에 넣어 볼 추천 검색어 (안내만 — 검색 입력은 사람이 직접 넣고 [검색]).
+ * 지금 검색은 질의 문장만 쓰고 evidence_type_codes는 쓰지 않으므로(contracts §search, 매핑 TBD) 제목과 변경번호로 만듭니다.
+ */
+export function suggestedQuery(item: Pick<ActionItem, "title" | "change_number" | "lot_code">): string {
+  const title = item.title.replace(/[·/,]+/g, " ").replace(/\s+/g, " ").trim();
+  return [title, item.change_number ?? item.lot_code ?? ""].filter(Boolean).join(" ");
+}

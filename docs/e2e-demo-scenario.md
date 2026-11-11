@@ -84,7 +84,7 @@
 
 **Audit Trail**: `AUDIT_REQUEST_CREATED`, `ACTION_ITEMS_EXTRACTED`, `ACTION_ITEM_CONFIRMED`(범위 포함), `DEPARTMENT_ASSIGNED`, `ASSIGNEE_CHANGED`
 
-> **검색이 없는 PC에서 시연할 때 (2026-11-10)**: 검색 모델·색인이 없으면 장면 2의 증빙 후보를 받을 수 없습니다. 시드 뒤 `python -m scripts.seed_demo_progress --files dummy_data`를 한 번 돌리면 A-01(Validation Report)은 **감사 대기 + 공개 승인**, A-02(Stability Test)는 **책임자 검토 대기**까지 같은 서버 함수로 미리 진행됩니다. 그러면 장면 4(책임자 승인·공개 승인, A-02)부터 장면 7까지는 화면에서 그대로 시연할 수 있습니다. 증빙은 S1 정답 증빙(DOC-036·037·056·058)이고 '직접 첨부'로 표시되며, 검색 기록은 남지 않습니다.
+> **검색이 없는 PC에서 시연할 때 (2026-11-10)**: 검색 모델·색인이 없으면 장면 2의 증빙 후보를 받을 수 없습니다. 시드 뒤 `python -m scripts.seed_demo_progress --files dummy_data`를 한 번 돌리면 A-01(Validation Report)은 **감사 대기 + 공개 승인**, A-02(Stability Test)는 **책임자 검토 대기**까지 같은 서버 함수로 미리 진행됩니다. 그러면 장면 4(책임자 승인·공개 승인, A-02)부터 장면 7까지는 화면에서 그대로 시연할 수 있습니다. 증빙은 S1 정답 증빙(DOC-036·037·056·058)이고 '직접 첨부'로 표시되며, 검색 기록은 남지 않습니다. A-03(Deviation·CAPA)은 **배정까지만** 해 두고 증빙을 붙이지 않습니다 — 검색이 있는 환경에서 장면 2-A(Top 5 확인·선택)를 직접 시연하기 위한 건입니다 (2026-11-11 추가).
 
 ### 장면 2. Back Room — 검색과 증빙 선택 (단계 5~6) · 최윤지 · 신예림
 
@@ -95,6 +95,20 @@
 3. Rule Engine(신예림)이 `WRONG_VERSION`(BLOCKING)을 냅니다. A-01은 `SUBMITTED`(검증 중) → `COLLECTING`(수집 중)으로 돌아가고, Error Ticket이 생겨 Back Room **Error 탭에 🤖 규칙 검증**으로 보입니다. 배지가 참고용이어도 최종 판정은 서버가 막는다는 것을 보여 줍니다.
 
 **Audit Trail**: `SEARCH_EXECUTED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_CREATED`
+
+### 장면 2-A. Back Room — 관련 문서 Top 5 확인·선택 (A-03 Deviation·CAPA) · 유수환 (검색: 최윤지 · 증빙: 신예림)
+
+> 2026-11-11 추가 (초안). 실제 검색 결과로만 보여 줍니다 — 검색 결과를 꾸며 넣는 Mock은 없습니다. 검색이 준비되지 않은 PC에서는 검색 패널에 "검색 결과를 불러오지 못했습니다"가 나오고, 이 장면은 건너뜁니다.
+
+**준비 (검색이 있는 E2E 스택, [infra/e2e/README.md](../infra/e2e/README.md))**: §1 스택·시드 → §2 `copy_chunks --execute`(청크 복사) → 시연 준비 `$C run --rm --no-deps -T backend python -m scripts.seed_demo_progress --files dummy_data` → `$C up -d backend frontend` → http://localhost:5174/?api=real
+
+1. 역할 전환에서 **박민준 `qa-2` / ASSIGNEE**(A-03 담당자)를 고릅니다. Back Room 목록에서 **A-03 Deviation·CAPA**(배정됨)를 클릭하면 목록이 접히고 오른쪽 작업 창 "관련 문서 Top 5"가 열립니다. "진행할 사람" 줄이 초록이면 지금 역할로 진행할 수 있습니다.
+2. 검색 패널 위 **추천 검색어**(`Deviation CAPA CHG-2507`, 제목 + 변경번호)를 [복사]해 검색 입력에 넣고 [검색]. 범위(P-01 / L-2507 / CHG-2507)는 서버가 먼저 걸러, 범위 함정(DOC-076·089·090)은 나오지 않습니다.
+3. **문서 확인**: 결과 5건마다 문서 번호·버전·미리 검사 배지를 보고, 열어서(PDF) 내용이 이 건에 맞는지 봅니다. 시연 포인트 — 검색 순위 ≠ 증빙 적격: `DEV-2507-03-DRAFT`(DOC-074, `UNAPPROVED`)·`DEV-2507-03-REDACT`(DOC-075, `RESTRICTED`)가 결과에 섞여 나올 수 있고, 미리 검사 배지가 "막는 오류"로 표시됩니다.
+4. **Top 5에서 선택**: 정답 DOC-071 `DEV-2507-03`·DOC-072 `-INV`·DOC-073 `-CAPA`를 [후보로 보내기] → 오른쪽 증빙 패널 '증빙' 탭에서 [선택] → [제출하고 검증] → 통과하면 `QA_REVIEW`(검토 대기). 함정 문서를 함께 고르면 장면 3처럼 Error 탭에 🤖로 나타납니다.
+5. 결과 5건 안에 정답 3건이 다 들어 있는지는 **검색 품질에 따라 다릅니다** (미측정, 이 시나리오의 Top 5 결과는 실행해 본 뒤 적음).
+
+**Audit Trail**: `SEARCH_EXECUTED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`
 
 ### 장면 3. Error Ticket — 보완과 재검증 (단계 7) · 신예림
 
