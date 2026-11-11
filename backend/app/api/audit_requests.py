@@ -27,9 +27,9 @@ from app.api.action_items import add_with_display_no, ensure_business_actor, ite
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.db.enums import ActionItemStatus as AIS
-from app.db.enums import AuditSessionStatus
 from app.db.models import ActionItem, AuditRequest, AuditSession, Auditor
 from app.governance.audit_trail import ActorContext, EventType, record_event
+from app.governance.session_guard import ensure_session_open
 
 router = APIRouter(route_class=TransactionalRoute, tags=["audit-requests (유수환)"])
 
@@ -119,8 +119,9 @@ def create_audit_request(
     session = db.get(AuditSession, body.audit_session_id)
     if session is None:
         raise ApiError(404, NOT_FOUND, f"감사 세션 {body.audit_session_id}이(가) 없습니다")
-    if session.status != AuditSessionStatus.ACTIVE.value:
-        raise ApiError(409, "INVALID_STATE_TRANSITION", "종료된 감사 세션에는 요청을 등록할 수 없습니다")
+    # 종료 뒤 변경 금지 (contracts §3.5) → 409 INVALID_STATE_TRANSITION + details.reason AUDIT_SESSION_CLOSED.
+    # 다른 변경 API와 같은 공통 함수를 씁니다. 세션 행을 공유 잠금해서, 등록 도중 종료가 끼어들면 종료가 기다립니다.
+    ensure_session_open(db, session.id)
     text = body.raw_text.strip()
     if not text:
         raise ApiError(422, VALIDATION_ERROR, "요청 원문이 비어 있습니다")
