@@ -477,6 +477,22 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 
 ---
 
+### I. 검색 Top 5 → 증빙 미리 검사 (배지) — PROPOSED (2026-11-06 최윤지·유수환·신예림 방향 합의, 2026-11-09 기록 형식 최윤지 동의)
+
+검색 결과 카드에 "이 문서를 내면 규칙에 걸릴지"를 미리 보여주는 배지입니다. **최종 판정이 아니며 아무것도 바꾸지 않습니다.** 최종 판정은 지금처럼 증빙 제출·검증(§5-B)에서만 합니다.
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 신예림 (`POST /api/v1/action-items/{action_item_id}/evidence/precheck`) / 최윤지 (검색 Top 5 카드 배지, #80) |
+| 입력 | `documents`: DocRef 1~10건(중복 없음), ActorContext. **검색 점수·순위는 받지 않음** (§0-6) |
+| 처리 순서 | ① 문서 수·중복 확인 → 422 `VALIDATION_ERROR` ② `ADMIN`이 아니고 검색 권한이 있는 사용자 → 403 `ACCESS_DENIED` (아무것도 조회하기 전) ③ Action Item이 있고 `ASSIGNED`·`COLLECTING` → 404 / 409 `INVALID_STATE_TRANSITION` ④ 모든 문서가 그 사용자의 검색 허용 범위 안 → 아니면 403 `details.reason: OUTSIDE_ACL_SCOPE` (**버전·해시 판정보다 먼저**, 없는 문서와 범위 밖 문서를 구분하지 않음) ⑤ 문서별 규칙(승인·범위·버전·해시·공개 제한·효력일) + 본문 검사(Context Checker) |
+| 출력 | 200 `{action_item_id, final: false, rule_set_version, context_check_status: RUN \| NOT_CONNECTED, checked_at, results[{document, verdict: BLOCKING \| WARNING \| CLEAR, findings[]}]}`. `verdict`는 BLOCKING finding이 하나라도 있으면 `BLOCKING`, 경고만 있으면 `WARNING`, 없으면 `CLEAR` |
+| 하지 않는 것 | 필수 증빙이 다 모였는지(REQ-01·02)는 묶음 전체를 봐야 해서 보지 않음 · Action Item 상태·증빙 선택·Error Ticket·공개 승인 모두 그대로 · 배지 결과를 다음 단계를 여는 근거로 쓰지 않음 |
+| 기록 | 호출 1번에 `EVIDENCE_PRECHECKED` 1건 (§6.1). 권한 거부(403)·입력 오류(422)는 기록 없음 |
+| 화면 표시 | 검색 순위는 바꾸지 않고 배지만 붙임 (최윤지 화면 자율). 판정 기준일은 **감사일**이라, 과거 시점을 묻는 질문(예: "2025년 7월 당시 유효한 SOP")의 정답 문서도 `WRONG_VERSION`으로 보일 수 있음 — 문구는 TBD (2026-11-12 회의 안건) |
+| 참고 측정 (2026-11-10, Gold v2 dev 30, 노트북 GPU) | 검색 Top 5의 함정 문서 18건 중 7건에 BLOCKING, 정답이지만 부적격인 문서 2건(DOC-041 원자료 누락, DOC-001 감사일 기준 구버전). Top 10 미리 검사 p50 11.2ms. 상세: 팀 시트 실험 관리 EXP-R1-YR-01 |
+| 구현 | `backend/app/governance/precheck.py` (PR #74·#76·#117), 상세 [evidence.md](evidence.md#미리-검사-api-proposed) |
+
 ## 6. Audit Trail 연동 조건
 
 ### 6.1 반드시 기록할 이벤트 — 대상 CONFIRMED / 이벤트 이름 PROPOSED
