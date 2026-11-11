@@ -5,8 +5,8 @@ ZIP 구성 (contracts §7-10, 2026-11-10 유수환·신예림 합의):
 
     README.txt          SIMULATION / NOT FOR REGULATORY USE · 세션 · 생성 시각 · 생성자
     manifest.csv        넣은 파일마다 한 행 (번호·Action Item·문서·버전·해시·경로)
-    A-01_<제목>/<파일>   제출된 Action Item별 폴더. 한 문서가 여러 건에 제출됐으면 각 폴더에 모두
-    기타/<파일>          승인됐지만 어느 Action Item에도 (같은 DocRef로) 제출되지 않은 문서 — 조용히 빼지 않음
+    A-01_<제목>/<파일>   제출된 AUDIT_READY Action Item별 폴더. 한 문서가 여러 건에 제출됐으면 각 폴더에 모두
+    기타/<파일>          승인됐지만 AUDIT_READY인 어느 Action Item에도 (같은 DocRef로) 제출되지 않은 문서 — 조용히 빼지 않음
 
 Release Gate에서 빠진 문서는 이름도 넣지 않습니다 (§7-4). 빠진 목록은 Audit Trail에만 있습니다.
 """
@@ -136,8 +136,8 @@ def readme_text(meta: ExportMeta, placements: list[Placement]) -> bytes:
         "",
         "- 이 ZIP에는 내려받기 직전 Release Gate를 통과한 공개 승인 문서만 들어 있습니다.",
         "- Release Gate에서 빠진 문서는 이름도 넣지 않았습니다. 빠진 목록과 사유는 Audit Trail(RELEASE_GATE_EVALUATED)에 있습니다.",
-        "- 폴더는 문서가 제출된 Action Item별입니다. 여러 건에 제출된 문서는 각 폴더에 모두 있습니다.",
-        f"- {UNLINKED_FOLDER}/ : 공개 승인됐지만 같은 버전으로 제출된 Action Item이 없는 문서",
+        "- 폴더는 문서가 제출된 Action Item별이며, 감사 대응 준비가 끝난(AUDIT_READY) 건만 폴더가 됩니다. 여러 건에 제출된 문서는 각 폴더에 모두 있습니다.",
+        f"- {UNLINKED_FOLDER}/ : 공개 승인됐지만 같은 버전으로 제출된 AUDIT_READY Action Item이 없는 문서 (아직 보완·검토 중인 건에 제출된 문서 포함)",
         "- manifest.csv : 파일마다 Action Item·문서 ID·버전·SHA-256",
         "- 감사 종료와 공개 승인은 별개입니다. 이 ZIP은 공개 승인 기준입니다.",
         "",

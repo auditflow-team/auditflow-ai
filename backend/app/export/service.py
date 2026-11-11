@@ -9,7 +9,8 @@
 6. 허용 0건                                    → EXPORT_BLOCKED 기록 후 NothingToExport (409 NOTHING_TO_EXPORT)
 7. 허용 문서마다 read_verified_bytes로 읽음 — Gate 확인 뒤 파일이 바뀌었으면 ZIP 전체를 멈춤
    (EXPORT_BLOCKED, HashMismatch/NotFound). Gate가 허용한 문서를 조용히 빼지 않음
-8. Action Item 연결: evidence_selections에서 SUBMITTED이고 DocRef 세 값이 모두 같은 행만
+8. Action Item 연결: evidence_selections에서 SUBMITTED이고 DocRef 세 값이 모두 같고, 그 Action Item이 AUDIT_READY인 행만.
+   아직 보완·검토 중인 건의 폴더에 넣으면 ZIP만 보고 그 건의 답처럼 보이므로 기타/로 보냄 (§7-10, 2026-11-11)
 9. ZIP 생성 → EXPORT_COMPLETED(포함 DocRef·배치) 기록
 
 감사 종료 여부는 보지 않습니다 — 종료 뒤에도 ZIP Export는 됩니다 (§3.5). 공개 판단은 Release Gate에만 있습니다.
@@ -27,7 +28,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.enums import EvidenceSelectionStatus, ReleaseApprovalStatus, Role
+from app.db.enums import ActionItemStatus, EvidenceSelectionStatus, ReleaseApprovalStatus, Role
 from app.db.models import ActionItem, AuditSession, Document, EvidenceSelection, ReleaseApproval
 from app.export.zip_builder import ExportDocument, ExportMeta, ItemFolder, build_zip, zip_file_name
 from app.governance.actor_check import require_role
@@ -70,7 +71,10 @@ def approved_candidates(session: Session, audit_session_id: uuid.UUID) -> list[D
 
 
 def submitted_items(session: Session, audit_session_id: uuid.UUID, refs: list[DocRef]) -> dict[DocRef, list[ItemFolder]]:
-    """DocRef → 그 DocRef 그대로 제출(SUBMITTED)된 이 세션의 Action Item. 제외·다른 버전 행은 연결로 보지 않음."""
+    """DocRef → 그 DocRef 그대로 제출(SUBMITTED)된 이 세션의 AUDIT_READY Action Item.
+
+    제외·다른 버전 행, 그리고 아직 AUDIT_READY가 아닌 건(보완·검토 중)은 연결로 보지 않음 → 기타/ (§7-10).
+    """
     if not refs:
         return {}
     rows = session.execute(
@@ -79,6 +83,7 @@ def submitted_items(session: Session, audit_session_id: uuid.UUID, refs: list[Do
         .join(ActionItem, ActionItem.id == EvidenceSelection.action_item_id)
         .where(ActionItem.audit_session_id == audit_session_id,
                EvidenceSelection.status == EvidenceSelectionStatus.SUBMITTED.value,
+               ActionItem.status == ActionItemStatus.AUDIT_READY.value,
                EvidenceSelection.document_id.in_(sorted({r.document_id for r in refs})))
         .order_by(ActionItem.display_no.nulls_last(), ActionItem.id)
     )  # fmt: skip
