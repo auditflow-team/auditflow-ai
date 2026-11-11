@@ -77,7 +77,7 @@ export function ChatPanel() {
         )}
         <div className="flex gap-2">
           <div className="flex w-28 shrink-0 flex-col gap-1">
-            <span className="text-xs text-muted" id="request-auditor">
+            <span className="h-4 text-xs leading-4 text-muted" id="request-auditor">
               요청 감사관
             </span>
             <div role="radiogroup" aria-labelledby="request-auditor" className="flex flex-col gap-1">
@@ -96,11 +96,10 @@ export function ChatPanel() {
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            {picked && (
-              <div className="mb-1 text-xs font-semibold text-front">
-                감사관 {picked.code} 요청 —
-              </div>
-            )}
+            {/* 줄 높이를 늘 확보해 감사관을 골라도 입력 칸이 밀리지 않게 (2026-11-11) */}
+            <div className={cn("mb-1 h-4 text-xs leading-4", picked ? "font-semibold text-front" : "text-muted")}>
+              {picked ? `감사관 ${picked.code} 요청 — 전송하면 바로 요청 등록` : "대화 메모 (요청 감사관을 고르면 감사 요청으로 등록)"}
+            </div>
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
