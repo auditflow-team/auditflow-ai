@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import type { ActionItem, ActorContext } from "@/shared/contracts";
+import {
+  EMPTY_ERROR_FILTERS,
+  EMPTY_ITEM_FILTERS,
+  FRONT_ROOM_FAIL,
+  auditorCodes,
+  buildErrorRows,
+  errorKind,
+  filterErrorRows,
+  filterItems,
+  formatResponse,
+  responseOf,
+  sortItems,
+  whoActs,
+  workModeOf,
+  type TicketLike,
+} from "./logic";
+
+const NOW = Date.parse("2026-11-11T02:00:00Z");
+const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
+const me: ActorContext = { actor_id: "val-1", role: "ASSIGNEE", department_code: "VALIDATION" };
+
+const item = (no: string, over: Partial<ActionItem> = {}): ActionItem =>
+  ({
+    id: no,
+    display_no: no,
+    title: no,
+    status: "COLLECTING",
+    status_changed_at: ago(10),
+    assignee_id: "val-1",
+    reviewer_id: "qa-1",
+    needs_reassignment: false,
+    department_codes: ["VALIDATION"],
+    ...over,
+  }) as ActionItem;
+
+const ticket = (id: string, over: Partial<TicketLike> = {}): TicketLike => ({
+  id,
+  action_item_id: "A-01",
+  error_code: "WRONG_VERSION",
+  severity: "BLOCKING",
+  status: "OPEN",
+  message: "규칙 메시지",
+  created_at: "2026-11-11T01:00:00Z",
+  created_stage: null,
+  created_by: null,
+  ticket_reason: null,
+  ...over,
+});
+
+describe("Action Item 탭", () => {
+  it("Response 지연 순: 사람이 움직일 상태를 오래된 순 → 그 밖 → 배정 전", () => {
+    const list = [
+      item("A-01", { status: "AUDIT_READY", status_changed_at: ago(300) }),
+      item("A-02", { status: "QA_REVIEW", status_changed_at: ago(25) }),
+      item("A-03", { status: "COLLECTING", status_changed_at: ago(72) }),
+      item("B-02", { status: "ASSIGNED", status_changed_at: ago(41) }),
+      item("B-03", { status: "DRAFT", status_changed_at: ago(999) }),
+      item("B-04", { status: "COLLECTING", status_changed_at: undefined }),
+    ];
+    expect(sortItems(list, "RESPONSE", me, NOW).map((i) => i.id)).toEqual(["A-03", "B-02", "A-02", "B-04", "A-01", "B-03"]);
+  });
+
+  it("같은 시간이면 번호순, MINE은 기존 내 담당 먼저 규칙", () => {
+    const list = [item("A-10", { status_changed_at: ago(5) }), item("A-2", { status_changed_at: ago(5) })];
+    expect(sortItems(list, "RESPONSE", me, NOW).map((i) => i.id)).toEqual(["A-2", "A-10"]);
+    const mine = [item("X", { assignee_id: "val-2" }), item("Y", { assignee_id: "val-1" })];
+    expect(sortItems(mine, "MINE", me, NOW).map((i) => i.id)).toEqual(["Y", "X"]);
+  });
+
+  it("필터: 감사관(번호 앞글자) · 담당자 · Status · Front Room Fail", () => {
+    const list = [item("A-01"), item("B-01", { assignee_id: "qa-2" }), item("A-02", { status: "AUDIT_READY" })];
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, auditor: "A" }).map((i) => i.id)).toEqual(["A-01", "A-02"]);
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, assignee: "qa-2" }).map((i) => i.id)).toEqual(["B-01"]);
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "AUDIT_READY" }).map((i) => i.id)).toEqual(["A-02"]);
+    const results = new Map([["A-02", "FAIL"], ["A-01", "PASS"]]);
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: FRONT_ROOM_FAIL }, results).map((i) => i.id)).toEqual(["A-02"]);
+    expect(auditorCodes([...list, item("C", { display_no: null })])).toEqual(["A", "B"]);
+  });
+
+  it("Response 표시: 1시간 넘으면 빨간불은 사람이 움직일 상태만", () => {
+    expect(formatResponse(null)).toBe("—");
+    expect(formatResponse(0)).toBe("방금");
+    expect(formatResponse(41)).toBe("41분");
+    expect(formatResponse(72)).toBe("1시간 12분");
+    expect(formatResponse(120)).toBe("2시간");
+    expect(responseOf(item("A", { status_changed_at: ago(72) }), NOW)).toEqual({ text: "1시간 12분", overdue: true });
+    expect(responseOf(item("A", { status: "AUDIT_READY", status_changed_at: ago(72) }), NOW).overdue).toBe(false);
+  });
+});
+
+describe("Error 탭", () => {
+  it("종류: 규칙 검증 / 책임자 반려 / 문제 보고", () => {
+    expect(errorKind({ error_code: "UNAPPROVED", created_stage: null })).toBe("RULE");
+    expect(errorKind({ error_code: "OTHER", created_stage: "REVIEWER" })).toBe("REVIEWER");
+    expect(errorKind({ error_code: "OTHER", created_stage: "ASSIGNEE" })).toBe("ASSIGNEE");
+  });
+
+  it("열린 티켓만 오래된 순, 건과 연결, 사람이 적은 사유를 detail로", () => {
+    const rows = buildErrorRows(
+      [
+        ticket("t2", { created_at: "2026-11-11T01:30:00Z", error_code: "OTHER", created_stage: "REVIEWER", created_by: "qa-1", ticket_reason: "기간 6개월 ≠ 12개월" }),
+        ticket("t1"),
+        ticket("t3", { status: "RESOLVED" }),
+        ticket("t4", { action_item_id: "ZZ", created_at: "2026-11-11T01:40:00Z" }),
+      ],
+      [item("A-01")],
+    );
+    expect(rows.map((r) => r.ticket.id)).toEqual(["t1", "t2", "t4"]);
+    expect(rows[0]).toMatchObject({ kind: "RULE", reason: "구버전", detail: "규칙 메시지" });
+    expect(rows[1]).toMatchObject({ kind: "REVIEWER", reason: "ETC", detail: "기간 6개월 ≠ 12개월" });
+    expect(rows[0].item?.id).toBe("A-01");
+    expect(rows[2].item).toBeUndefined();
+  });
+
+  it("필터: 종류 · 만든 사람 · 사유", () => {
+    const rows = buildErrorRows(
+      [ticket("t1"), ticket("t2", { error_code: "OTHER", created_stage: "REVIEWER", created_by: "qa-1" }), ticket("t3", { error_code: "SCOPE_MISMATCH" })],
+      [item("A-01")],
+    );
+    expect(filterErrorRows(rows, { ...EMPTY_ERROR_FILTERS, kind: "RULE" }).map((r) => r.ticket.id)).toEqual(["t1", "t3"]);
+    expect(filterErrorRows(rows, { ...EMPTY_ERROR_FILTERS, by: "qa-1" }).map((r) => r.ticket.id)).toEqual(["t2"]);
+    expect(filterErrorRows(rows, { ...EMPTY_ERROR_FILTERS, reason: "범위 불일치" }).map((r) => r.ticket.id)).toEqual(["t3"]);
+  });
+});
+
+describe("작업 창", () => {
+  it("상태 → 작업 종류, Error 탭에서 고르면 보완", () => {
+    expect(workModeOf({ status: "ASSIGNED" }, false)).toBe("COLLECT");
+    expect(workModeOf({ status: "COLLECTING" }, false)).toBe("COLLECT");
+    expect(workModeOf({ status: "QA_REVIEW" }, false)).toBe("REVIEW");
+    expect(workModeOf({ status: "AUDIT_READY" }, false)).toBe("RELEASE");
+    expect(workModeOf({ status: "SUBMITTED" }, false)).toBe("VALIDATING");
+    expect(workModeOf({ status: "DRAFT" }, false)).toBe("PRE_ASSIGNMENT");
+    expect(workModeOf({ status: "COLLECTING" }, true)).toBe("FIX");
+  });
+
+  it("진행할 사람: 그 건 담당자·책임자 본인, 공개 승인은 QA 역할", () => {
+    const i = item("A-01");
+    expect(whoActs(i, "COLLECT", me)).toEqual({ role: "ASSIGNEE", person: "val-1", canAct: true });
+    expect(whoActs(i, "COLLECT", { ...me, actor_id: "val-2" }).canAct).toBe(false);
+    expect(whoActs(i, "REVIEW", { actor_id: "qa-1", role: "REVIEWER", department_code: "QA" }).canAct).toBe(true);
+    expect(whoActs(i, "REVIEW", { actor_id: "qa-1", role: "QA", department_code: "QA" }).canAct).toBe(false);
+    expect(whoActs(i, "RELEASE", { actor_id: "head-1", role: "QA", department_code: "QA" })).toEqual({ role: "QA", person: null, canAct: true });
+    expect(whoActs(i, "VALIDATING", me).canAct).toBe(false);
+  });
+});
