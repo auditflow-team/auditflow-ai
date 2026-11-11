@@ -272,3 +272,78 @@ def test_double_approve_and_double_revoke_are_rejected(migrated_db):
     with Session(migrated_db) as s:
         with pytest.raises(InvalidStateTransition):
             revoke_release_approval(s, approval_id, actor=QA, reason="r")
+
+
+# ---------- [조건 A, 2026-11-11 세 명 합의] 열린 BLOCKING 티켓이 있는 문서는 공개 승인 거부 ----------
+
+
+def _item_in(engine, session_id) -> uuid.UUID:
+    from support_people import test_assignment, test_auditor
+
+    from app.db.models import ActionItem, AuditRequest
+
+    with Session(engine) as s, s.begin():
+        req = AuditRequest(audit_session_id=session_id, auditor_id=test_auditor(s, session_id), raw_text="요청")
+        s.add(req)
+        s.flush()
+        item = ActionItem(audit_session_id=session_id, audit_request_id=req.id, title="VR", source="LLM",
+                          status="ASSIGNED", **test_assignment(s))  # fmt: skip
+        s.add(item)
+        s.flush()
+        return item.id
+
+
+def _ticket(engine, item_id, document_id, *, status="OPEN", severity="BLOCKING", error_code="WRONG_VERSION"):
+    from app.db.models import ErrorTicket
+
+    with Session(engine) as s, s.begin():
+        t = ErrorTicket(action_item_id=item_id, document_id=document_id, error_code=error_code, severity=severity,
+                        rule_id="VER-01", rule_set_version="v", message="m", status=status)  # fmt: skip
+        s.add(t)
+        s.flush()
+        return t.id
+
+
+@pytest.mark.parametrize("status", ["OPEN", "ASSIGNED", "FIX_IN_PROGRESS", "RECHECK"])
+def test_open_blocking_ticket_rejects_approval(migrated_db, status):
+    from app.governance.release_gate import OpenBlockingTickets
+
+    sid = _new_session(migrated_db)
+    ref = _new_document(migrated_db)
+    tid = _ticket(migrated_db, _item_in(migrated_db, sid), ref.document_id, status=status)
+    with Session(migrated_db) as s:
+        with pytest.raises(OpenBlockingTickets) as exc:
+            approve_release(s, audit_session_id=sid, document=ref, actor=QA)
+        assert exc.value.ticket_ids == [tid]
+        assert isinstance(exc.value, InvalidStateTransition)  # 기존 409 매핑과 같은 계열
+    with Session(migrated_db) as s:
+        assert s.query(ReleaseApproval).filter_by(audit_session_id=sid).count() == 0
+        assert not [e for e in list_events(s, audit_session_id=sid) if e.event_type == EventType.RELEASE_APPROVED]
+
+
+@pytest.mark.parametrize("status", ["RESOLVED", "REJECTED"])
+def test_closed_ticket_does_not_block_approval(migrated_db, status):
+    sid = _new_session(migrated_db)
+    ref = _new_document(migrated_db)
+    _ticket(migrated_db, _item_in(migrated_db, sid), ref.document_id, status=status)
+    _approve(migrated_db, sid, ref)
+
+
+def test_only_blocking_tickets_of_this_document_in_this_session_count(migrated_db):
+    sid, other_sid = _new_session(migrated_db), _new_session(migrated_db)
+    ref, other_doc = _new_document(migrated_db), _new_document(migrated_db)
+    item = _item_in(migrated_db, sid)
+    _ticket(migrated_db, item, ref.document_id, severity="WARNING", error_code="POTENTIAL_GAP")  # WARNING
+    _ticket(migrated_db, item, other_doc.document_id)  # 다른 문서
+    _ticket(migrated_db, item, None)  # 문서를 지정하지 않은 티켓
+    _ticket(migrated_db, _item_in(migrated_db, other_sid), ref.document_id)  # 다른 세션
+    _approve(migrated_db, sid, ref)
+
+
+def test_existing_approval_is_not_revoked_by_a_new_ticket(migrated_db):
+    # 조건 A는 '승인할 때'만 봅니다. 이미 한 승인을 자동으로 무효화하지 않습니다 (무효화는 QA가 사유와 함께)
+    sid = _new_session(migrated_db)
+    ref = _new_document(migrated_db)
+    _approve(migrated_db, sid, ref)
+    _ticket(migrated_db, _item_in(migrated_db, sid), ref.document_id)
+    assert _gate(migrated_db, sid, [ref]).allowed == (ref,)
