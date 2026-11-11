@@ -1,6 +1,6 @@
-// 검증·검색 범위 입력 (contracts §3.1, 2026-11-05 합의)
-// - 값을 넣거나, 빈 칸이면 "제한 없음(범위 검사 안 함)"을 체크해야 확정 가능
-// - 화면 체크와 별개로 서버도 같은 조건을 다시 확인함 (409 INVALID_STATE_TRANSITION)
+// 검증·검색 범위 (contracts §3.1). 2026-11-11 유수환 변경안 (검토 중 — 신예림·최윤지 확인 필요):
+// - 범위 칸은 요청문에서 자동 추출한 값을 접어 두고 요약만 보여 줌. 필요할 때만 펼쳐 수정
+// - 빈 칸은 [확인] 한 번에 '제한 없음'으로 함께 보냄 (칸마다 체크하지 않음). 서버 확인(unrestricted_scope_fields)은 그대로
 import { SCOPE_FIELDS, type ScopeField } from "@/shared/contracts";
 import { cn } from "@/shared/lib/utils";
 
@@ -12,47 +12,40 @@ export const SCOPE_LABEL: Record<ScopeField, { label: string; placeholder: strin
 
 export type ScopeValues = Record<ScopeField, string>;
 
-/** 빈 칸인데 '제한 없음'도 체크하지 않은 칸 */
-export const missingScope = (values: ScopeValues, unrestricted: ScopeField[]) =>
-  SCOPE_FIELDS.filter((f) => !values[f].trim() && !unrestricted.includes(f));
+/** 빈 칸 = 확인 때 '제한 없음'으로 보낼 칸 */
+export const emptyScope = (values: ScopeValues): ScopeField[] => SCOPE_FIELDS.filter((f) => !values[f].trim());
 
 interface Props {
   values: ScopeValues;
-  unrestricted: ScopeField[];
   onChange: (field: ScopeField, value: string) => void;
-  onToggleUnrestricted: (field: ScopeField) => void;
 }
 
-export function ScopeFields({ values, unrestricted, onChange, onToggleUnrestricted }: Props) {
+export function ScopeFields({ values, onChange }: Props) {
   return (
-    <div className="mb-3">
-      <div className="mb-1 text-xs text-muted">검증·검색 범위</div>
-      <div className="grid grid-cols-3 gap-2">
-        {SCOPE_FIELDS.map((f) => {
-          const empty = !values[f].trim();
-          const free = unrestricted.includes(f);
-          const needs = empty && !free;
-          return (
-            <div key={f}>
-              <label className="mb-0.5 block text-[11px] font-medium text-ink">{SCOPE_LABEL[f].label}</label>
-              <input
-                value={values[f]}
-                onChange={(e) => onChange(f, e.target.value)}
-                disabled={free}
-                placeholder={free ? "제한 없음" : SCOPE_LABEL[f].placeholder}
-                className={cn(
-                  "h-8 w-full rounded-md border bg-surface px-2 text-xs outline-none focus:border-navy disabled:bg-canvas disabled:text-muted",
-                  needs ? "border-bad/60" : "border-line",
-                )}
-              />
-              <label className={cn("mt-1 flex items-center gap-1 text-[11px]", empty ? "text-muted" : "text-muted/40")}>
-                <input type="checkbox" checked={free} disabled={!empty} onChange={() => onToggleUnrestricted(f)} className="accent-navy" />
-                제한 없음
-              </label>
-            </div>
-          );
-        })}
+    <details className="group mb-3 rounded-md border border-line bg-surface">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-1.5 px-2.5 py-1.5 text-xs text-muted">
+        <span>검증·검색 범위 (자동 추출)</span>
+        {SCOPE_FIELDS.map((f) => (
+          <span key={f} className={cn("rounded px-1.5 py-0.5", values[f].trim() ? "bg-navy-soft font-semibold text-navy" : "bg-canvas")}>
+            {SCOPE_LABEL[f].label} {values[f].trim() || "제한 없음"}
+          </span>
+        ))}
+        <span className="ml-auto text-[11px] underline group-open:hidden">수정</span>
+        <span className="ml-auto hidden text-[11px] underline group-open:inline">접기</span>
+      </summary>
+      <div className="grid grid-cols-3 gap-2 border-t border-line px-2.5 py-2">
+        {SCOPE_FIELDS.map((f) => (
+          <label key={f} className="block">
+            <span className="mb-0.5 block text-[11px] font-medium text-ink">{SCOPE_LABEL[f].label}</span>
+            <input
+              value={values[f]}
+              onChange={(e) => onChange(f, e.target.value)}
+              placeholder={`${SCOPE_LABEL[f].placeholder} · 비우면 제한 없음`}
+              className="h-8 w-full rounded-md border border-line bg-surface px-2 text-xs outline-none focus:border-navy"
+            />
+          </label>
+        ))}
       </div>
-    </div>
+    </details>
   );
 }

@@ -78,16 +78,16 @@ function assertOneDepartment(codes: string[]) {
 export const mockServer = {
   listMessages: () => mockDelay([...db.messages]),
 
-  sendMessage(author: string, text: string) {
-    const m: MockMessage = { id: uuid(), author, text, created_at: new Date().toISOString() };
+  sendMessage(text: string, auditor_code: string | null) {
+    const m: MockMessage = { id: uuid(), auditor_code, text, created_at: new Date().toISOString() };
     db.messages.push(m);
     return mockDelay(m);
   },
 
   /** 실제 API 모드: 서버가 만든 감사 요청 ID를 이 브라우저의 대화 메시지에 붙임 (메시지 저장 API가 없어서) */
-  linkMessage(message_id: string, audit_request_id: string) {
+  linkMessage(message_id: string, audit_request_id: string, auditor_code: string | null) {
     const m = db.messages.find((x) => x.id === message_id);
-    if (m) m.audit_request_id = audit_request_id;
+    if (m) Object.assign(m, { audit_request_id, auditor_code: auditor_code ?? m.auditor_code ?? null });
   },
 
   /** GET /audit-sessions/{id}/auditors — 감사관 명단 */
@@ -103,6 +103,7 @@ export const mockServer = {
     if (m.audit_request_id) throw invalidState("이미 감사 요청으로 등록된 메시지입니다");
     const audit_request_id = uuid();
     m.audit_request_id = audit_request_id;
+    m.auditor_code = MOCK_AUDITORS.find((a) => a.auditor_id === auditor_id)?.code ?? m.auditor_code ?? null; // 나중에 감사관을 골라 등록해도 대화에 표시
     db.requestAuditor[audit_request_id] = auditor_id;
     const scope = extractScope(m.text);
     const items: ActionItem[] = extract(m.text).map((e) => ({

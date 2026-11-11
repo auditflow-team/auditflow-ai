@@ -9,7 +9,7 @@ import { PresentationPanel } from "@/features/front-room/PresentationPanel";
 
 const TABS = [
   { id: "intake", label: "요청 접수" },
-  { id: "present", label: "문서 제시" },
+  { id: "present", label: "문서 제시 (감사 대기 건)" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 

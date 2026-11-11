@@ -1,4 +1,5 @@
 // Front Room 문서 제시 패널 (담당: 유수환). contracts §5-G
+// 쓰는 때: 책임자 검토를 통과해 감사 대기(AUDIT_READY)가 된 건을 일정 시간에 감독관에게 보여 줄 때 (2026-11-11 목록을 감사 대기·일정 순으로)
 // AUDIT_READY Action Item → 그 Action Item에 제출된 증빙 → 'PDF 열기'를 눌렀을 때만 서버 '문서 제시' API 호출.
 // 공개 여부는 서버가 요청마다 Release Gate로 판정합니다. 화면은 판정하지 않고 결과(PDF 또는 막힌 이유)만 보여줍니다.
 import { useMemo, useState } from "react";
@@ -17,6 +18,14 @@ import { PdfEvidenceViewer, type PdfEvidence } from "@/features/pdf-viewer/PdfEv
 import { useCurrentActorOption } from "@/app/actor";
 import { blockMessage, createPresentationResolver, type PresentationBlock } from "./presentation";
 import { ResultRecorder } from "./ResultRecorder";
+import { presentQueue } from "./presentQueue";
+import { useConfirmedSlots } from "@/features/office-floor/data";
+import { useNow } from "@/features/action-items/useNow";
+
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** 언제 쓰나 (2026-11-11): 책임자 검토를 통과해 감사 대기가 된 건을, 일정 시간에 감독관 앞에서 보여 줄 때 */
+const STEPS = ["감사 대기 건 고르기 (일정 순)", "제시할 문서 선택", "PDF 열기 — 서버가 공개 승인 확인", "결과 기록 (Pass · Fail)"];
 
 const shortRef = (ref: DocRef) => `${ref.version} · ${ref.sha256.slice(0, 8)}`;
 
@@ -28,6 +37,9 @@ export function PresentationPanel() {
   const [block, setBlock] = useState<PresentationBlock | null>(null);
   const evidence = useEvidence(itemId);
   const { actor } = useCurrentActorOption(); // [MOCK] 상단 시연용 역할 전환 (실제 로그인 아님)
+  const { data: slots = [] } = useConfirmedSlots(sessionId);
+  const now = useNow();
+  const queue = useMemo(() => presentQueue(items, slots, now), [items, slots, now]);
 
   // 상태는 증빙 API가 주는 값(서버 기준)을 씁니다. 목록 값은 표시용.
   const ready = evidence.data?.status === "AUDIT_READY";
@@ -56,8 +68,16 @@ export function PresentationPanel() {
       <Card className="flex min-h-0 flex-col">
         <CardHeader title="제시할 증빙" extra={<Badge tone="front">외부 공개</Badge>} />
         <div className="flex-1 space-y-4 overflow-auto p-4">
-          <p className="rounded-lg bg-front-soft p-3 text-xs text-front">
-            감독관에게 보여주는 것은 외부 공개입니다. PDF를 열 때마다 서버가 공개 승인(Release Gate)을 다시 확인하고 제시 기록을 남깁니다.
+          <ol className="grid grid-cols-4 gap-1.5 text-[11px]" aria-label="문서 제시 순서">
+            {STEPS.map((t, n) => (
+              <li key={t} className="rounded-md bg-front-soft px-2 py-1.5 text-front">
+                <b className="mr-1">{n + 1}</b>
+                {t}
+              </li>
+            ))}
+          </ol>
+          <p className="text-xs text-muted">
+            감독관에게 보여주는 것은 외부 공개입니다. 감사 대기 건이라도 QA 공개 승인이 없는 문서는 열리지 않습니다. PDF를 열 때마다 서버가 다시 확인하고 제시 기록을 남깁니다.
           </p>
           {USE_MOCK && (
             <p className="rounded-lg border border-dashed border-amber p-3 text-xs text-amber">
@@ -66,24 +86,49 @@ export function PresentationPanel() {
           )}
 
           <section>
-            <h3 className="mb-2 text-xs font-semibold text-muted">Action Item</h3>
+            <h3 className="mb-2 text-xs font-semibold text-muted">제시할 수 있는 건 (감사 대기 · 일정 순) {queue.ready.length}건</h3>
             {isLoading && <p className="text-sm text-muted">불러오는 중…</p>}
-            {!isLoading && !items.length && <p className="text-sm text-muted">Action Item이 없습니다.</p>}
+            {!isLoading && !queue.ready.length && (
+              <p className="text-sm text-muted">감사 대기 건이 없습니다. Back Room에서 책임자 검토를 통과하면 여기에 나타납니다.</p>
+            )}
             <ul className="space-y-1.5">
-              {items.map((i) => (
+              {queue.ready.map(({ item: i, slot, next }) => (
                 <li key={i.id}>
                   <button
                     type="button"
                     onClick={() => chooseItem(i.id)}
                     aria-pressed={i.id === itemId}
-                    className={cn("flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm", i.id === itemId ? "border-navy bg-navy-soft" : "border-line hover:bg-canvas")}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm",
+                      i.id === itemId ? "border-navy bg-navy-soft" : next ? "border-front" : "border-line hover:bg-canvas",
+                    )}
                   >
-                    <span className="truncate">{i.title}</span>
-                    <ActionStatusBadge status={i.status} />
+                    <span className={cn("w-16 shrink-0 whitespace-nowrap font-mono text-xs", slot ? "text-ink" : "text-muted")}>{slot ? hhmm(slot.starts_at) : "일정 없음"}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      <b className="mr-1 font-mono text-xs">{i.display_no}</b>
+                      {i.title}
+                    </span>
+                    {next && <Badge tone="front">다음</Badge>}
                   </button>
                 </li>
               ))}
             </ul>
+            {queue.notReady.length > 0 && (
+              <details className="mt-2 text-xs text-muted">
+                <summary className="cursor-pointer">아직 제시 불가 {queue.notReady.length}건 (감사 대기 전)</summary>
+                <ul className="mt-1.5 space-y-1">
+                  {queue.notReady.map((i) => (
+                    <li key={i.id} className="flex items-center justify-between gap-2 rounded-md border border-dashed border-line px-2 py-1">
+                      <span className="truncate">
+                        <b className="mr-1 font-mono">{i.display_no}</b>
+                        {i.title}
+                      </span>
+                      <ActionStatusBadge status={i.status} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
 
           {item && (
