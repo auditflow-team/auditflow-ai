@@ -62,6 +62,7 @@ export function verifyAnswerResponse(value: unknown, actionItemId: string): Sear
   r.citations.forEach((c) => {
     if (!c || typeof c.citation_id !== "string" || ids.has(c.citation_id) || !hasCompleteDocRef(c.document)
       || !inTop5.has(refKey(c.document)) || typeof c.title !== "string" || !Number.isSafeInteger(c.page) || c.page < 1
+      || !(c.section_path === null || typeof c.section_path === "string")
       || typeof c.quote !== "string" || !c.quote.trim()) throw new Error("Invalid citation");
     ids.add(c.citation_id);
   });

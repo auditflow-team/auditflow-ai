@@ -61,6 +61,7 @@ describe("verifyAnswerResponse", () => {
     ["unknown status", base({ answer_status: "APPROVED" as never })],
     ["other action item", base({ action_item_id: "B" })],
     ["bad page", base({ citations: [{ ...base({}).citations[0], page: 0 }] })],
+    ["section_path of a wrong type", base({ citations: [{ ...base({}).citations[0], section_path: 3 as never }] })],
   ])("rejects %s", (_, value) => {
     expect(() => verifyAnswerResponse(value, "A")).toThrow();
   });
@@ -92,6 +93,11 @@ describe("SearchPanel answer mode", () => {
     const panel = screen.getByRole("region", { name: "AI 참고 답변" });
     expect(within(panel).getByText("승인일은 2025-07-18입니다.")).toBeTruthy();
     expect(within(panel).getByText(/적격성·승인·제출 가능 여부 판단이 아닙니다/)).toBeTruthy();
+    // source line is visible without expanding anything: title, document id, page and the original section heading
+    const source = within(panel).getByTestId("citation-source").textContent ?? "";
+    expect(source).toContain(`문서 ${doc(2).document_id}`);
+    expect(source).toContain("3페이지");
+    expect(source).toContain("소제목: 2. 일정");
     fireEvent.click(within(panel).getByRole("button", { name: "근거 열기: 문서 2 3페이지" }));
     // the existing PDF viewer selection is used (same as "PDF 열람"), candidates are not touched
     expect(screen.getAllByRole("button", { name: "후보로 보내기" })).toHaveLength(2);
@@ -108,5 +114,15 @@ describe("SearchPanel answer mode", () => {
     await run();
     expect(within(screen.getByRole("region", { name: "AI 참고 답변" })).getByText(text)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "후보로 보내기" })).toHaveLength(2);
+  });
+});
+
+describe("citation source line", () => {
+  it("shows a placeholder when the cited chunk has no section heading (document preface)", async () => {
+    answered.mockResolvedValue(base({ citations: [{ ...base({}).citations[0], section_path: null }] }));
+    render(<Harness answer />);
+    await run();
+    const source = within(screen.getByRole("region", { name: "AI 참고 답변" })).getByTestId("citation-source").textContent;
+    expect(source).toContain("소제목: 소제목 없음(문서 머리말)");
   });
 });

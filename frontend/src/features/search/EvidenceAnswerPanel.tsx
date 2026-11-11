@@ -20,6 +20,9 @@ export function EvidenceAnswerPanel({ answer, onOpenCitation }: {
             return (
               <li key={i} className="space-y-1 text-sm">
                 <p>{claim.statement}</p>
+                <p className="text-xs text-muted" data-testid="citation-source">
+                  출처: {c.title} · 문서 {c.document.document_id} · {c.page}페이지 · 소제목: {c.section_path ?? "소제목 없음(문서 머리말)"}
+                </p>
                 <Button type="button" size="sm" variant="outline" onClick={() => onOpenCitation(c)}
                   aria-label={`근거 열기: ${c.title} ${c.page}페이지`}>근거: {c.title} · {c.page}페이지</Button>
               </li>
