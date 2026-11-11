@@ -358,24 +358,25 @@
   },
   {
    "query_id": "G060",
-   "query": "파일 이름에 버전이 적혀 있으면 그걸로 현행본이라고 판단해도 되나요?",
+   "query": "문서가 현행본인지 확인할 때, 파일 이름 대신 어떤 항목들을 함께 봐야 하나요?",
    "query_type": "content_fact",
-   "category": "판단 원칙",
+   "category": "확인 항목",
    "relevant_doc_ids": [
     "DOC-010"
    ],
    "hard_negative_doc_ids": [
-    "DOC-001"
+    "DOC-001",
+    "DOC-017"
    ],
    "metadata_filters": {},
    "expected_route": "RETURN_DOCUMENTS",
    "split": "holdout",
-   "answer": "안 됨. 본문 문서번호·개정번호·승인 상태·시스템 효력 상태를 함께 확인",
+   "answer": "본문 문서번호·개정번호·승인 상태·시스템 효력상태",
    "evidence": [
     {
      "doc_id": "DOC-010",
      "page": 3,
-     "quote": "세부 관리 기준 통제 기준 파일명만으로 버전을 판정하지 않는다."
+     "quote": "본문 문서번호, 개정번호, 승인 상태와 시스템 효력상태를 함께 확인한다."
     }
    ]
   }
