@@ -266,8 +266,8 @@ def test_every_change_api_in_contract_list_is_blocked_after_close(api):
     for name, r in blocked.items():
         assert r.status_code == 409, f"{name}: {r.status_code} {r.text}"
         assert r.json()["error"]["code"] == "INVALID_STATE_TRANSITION", name
-        if name != "감사 요청 등록":  # 감사 요청 등록은 details 없이 409 (contracts §3.5 details 형식과 다름 — 유수환 확인 요청)
-            assert r.json()["error"]["details"] == {"reason": "AUDIT_SESSION_CLOSED"}, f"{name}: {r.text}"
+        # 감사 요청 등록도 공통 함수(ensure_session_open)로 바뀌어 같은 details를 냄 (#140, 2026-11-11)
+        assert r.json()["error"]["details"] == {"reason": "AUDIT_SESSION_CLOSED"}, f"{name}: {r.text}"
 
     with Session(engine) as s:  # 아무것도 바뀌지 않음
         items = s.scalars(select(ActionItem).where(ActionItem.audit_session_id == sid)).all()
