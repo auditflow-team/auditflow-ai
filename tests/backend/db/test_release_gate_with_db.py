@@ -274,7 +274,7 @@ def test_double_approve_and_double_revoke_are_rejected(migrated_db):
             revoke_release_approval(s, approval_id, actor=QA, reason="r")
 
 
-# ---------- [11/12 합의 전 · 조건 A 초안] 열린 BLOCKING 티켓이 있는 문서는 공개 승인 거부 ----------
+# ---------- [조건 A, 2026-11-11 세 명 합의] 열린 BLOCKING 티켓이 있는 문서는 공개 승인 거부 ----------
 
 
 def _item_in(engine, session_id) -> uuid.UUID:

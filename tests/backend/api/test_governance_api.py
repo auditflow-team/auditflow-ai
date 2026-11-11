@@ -138,7 +138,7 @@ def test_body_stated_omission_blocks_and_ticket_flow_works(api, migrated_db):
 
 
 def test_release_approval_is_409_while_blocking_ticket_is_open(api, migrated_db):
-    # [11/12 합의 전 · 조건 A 초안] 검증에서 막힌 문서(열린 BLOCKING 티켓)는 QA가 공개 승인할 수 없음
+    # [조건 A, 2026-11-11 세 명 합의] 검증에서 막힌 문서(열린 BLOCKING 티켓)는 QA가 공개 승인할 수 없음
     client, _ = api
     sid, item = _setup(migrated_db)
     ref = _doc(migrated_db)

@@ -99,7 +99,7 @@ class InvalidStateTransition(ReleaseError):
 
 
 class OpenBlockingTickets(InvalidStateTransition):
-    """[11/12 합의 전 · 조건 A 초안] 이 세션에서 이 문서에 열린 BLOCKING Error Ticket이 있어 공개 승인할 수 없음 → 409."""
+    """[조건 A, 2026-11-11 세 명 합의] 이 세션에서 이 문서에 열린 BLOCKING Error Ticket이 있어 공개 승인할 수 없음 → 409."""
 
     reason = "OPEN_BLOCKING_TICKETS"
 
@@ -305,7 +305,7 @@ def approve_release(
         )
     if registered.sha256 is None or document.sha256 != registered.sha256:
         raise HashMismatch("요청한 해시가 등록된 파일 해시와 다릅니다")
-    # [11/12 합의 전 · 조건 A 초안] 열린 BLOCKING 티켓이 있는 문서는 공개 승인하지 않음. 이미 한 승인은 건드리지 않음
+    # [조건 A, 2026-11-11 세 명 합의] 열린 BLOCKING 티켓이 있는 문서는 공개 승인하지 않음. 이미 한 승인은 건드리지 않음
     if ticket_ids := open_blocking_ticket_ids(session, audit_session_id, document.document_id):
         raise OpenBlockingTickets(ticket_ids)
 

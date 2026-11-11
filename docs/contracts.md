@@ -235,6 +235,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `audit_session_id`, `document`(DocRef), `comment` | `id`, `document`(DocRef), `status`(`ACTIVE`/`REVOKED`), `approved_by`, `approved_at` |
 
 - 요청의 `sha256`이 등록된 파일 해시와 다르면 409 `HASH_MISMATCH`를 반환합니다.
+- 이 세션의 Action Item에 그 문서의 **열린 BLOCKING Error Ticket**(`OPEN`·`ASSIGNED`·`FIX_IN_PROGRESS`·`RECHECK`)이 있으면 공개 승인을 거부합니다 → 409 `INVALID_STATE_TRANSITION`, `details: {reason: "OPEN_BLOCKING_TICKETS", error_ticket_ids: [...]}`. 화면은 이 목록으로 열린 티켓 바로가기를 보여 줍니다(유수환). 승인할 때만 확인하며, 이미 한 승인과 Release Gate 판정(§5-C)은 바꾸지 않습니다 — CONFIRMED (2026-11-11 조건 A, 최윤지·유수환·신예림)
 
 ### 3.3 미정 API — TBD
 - Audit Session 시작

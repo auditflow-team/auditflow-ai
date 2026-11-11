@@ -332,7 +332,7 @@ def approve_release(body: ReleaseApprovalIn, db: Session = Depends(get_db), acto
             db, audit_session_id=body.audit_session_id, document=release_gate.DocRef(d.document_id, d.version, d.sha256),
             actor=actor, comment=body.comment,
         )  # fmt: skip
-    except release_gate.OpenBlockingTickets as exc:  # [11/12 합의 전 · 조건 A 초안]
+    except release_gate.OpenBlockingTickets as exc:  # [조건 A, 2026-11-11 세 명 합의]
         details = {"reason": exc.reason, "error_ticket_ids": [str(t) for t in exc.ticket_ids]}
         raise ApiError(409, "INVALID_STATE_TRANSITION", str(exc), details) from exc
     return _approval_out(approval)
