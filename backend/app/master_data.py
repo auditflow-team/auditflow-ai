@@ -3,11 +3,14 @@
 - 내용·형식 확정 (2026-11-05, 유수환·신예림 합의). 문서별 코드는 DB documents.evidence_type_code에
   저장되며, 시드(scripts/seed_documents.py)가 evidence_code_for()로 채웁니다. 다른 모듈은 DB 칸을 읽습니다.
 - 근거 데이터: backend/dummy_data/ xlsx 문서목록 109건의 문서유형·담당부서 분포.
-- Required Evidence Matrix: required_codes_for() + MATRIX_VERSION (형식 합의 2026-11-05, 신예림).
+- Required Evidence Matrix: required_codes_for() → RequiredEvidence + MATRIX_VERSION
+  (형식 합의 2026-11-05, 반환 형식 변경 2026-11-11, 신예림).
 - 부서 매핑은 LLM이 아니라 이 표로 결정합니다 (contracts §0-4, ADR-004).
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 # 증빙 유형 코드 → 화면 표시 이름 (12개)
 EVIDENCE_TYPES: dict[str, str] = {
@@ -121,13 +124,33 @@ REQUIRED_EVIDENCE: dict[str, tuple[str, ...]] = {
 }
 
 
-def required_codes_for(evidence_type_codes: list[str] | tuple[str, ...]) -> tuple[str, ...] | None:
-    """Action Item의 요청 코드 → 필수 증빙 코드 (정렬, 중복 없음).
+@dataclass(frozen=True)
+class RequiredEvidence:
+    """required_codes_for 결과 (2026-11-11 유수환·신예림 합의).
 
-    - 목록이 비었거나 표에 없는 코드가 하나라도 있으면 None → REQ-01은 POTENTIAL_GAP(사람 확인)
-    - 정말 필수가 없을 때만 () → REQ-01 통과 (v1 표에는 이런 코드가 없음)
+    codes:        정상 검사할 필수 증빙 코드 (정렬, 중복 없음) → 제출 문서에 없으면 REQ-01 BLOCKING
+    undetermined: 필수를 판단할 수 없는 요청 코드 (OTHER, 혹시 들어온 목록 밖 코드. 정렬) → REQ-02 WARNING
+    """
+
+    codes: tuple[str, ...]
+    undetermined: tuple[str, ...] = ()
+
+
+def required_codes_for(evidence_type_codes: list[str] | tuple[str, ...]) -> RequiredEvidence | None:
+    """Action Item의 요청 코드 → 필수 증빙 기준.
+
+    - 요청 코드가 없으면 None → REQ-02 POTENTIAL_GAP (사람 확인)
+    - 표에 있는 코드는 섞인 코드와 상관없이 codes로 정상 검사합니다. 예: [CAPA, OTHER] → codes=(CAPA,),
+      undetermined=(OTHER,) → CAPA가 없으면 BLOCKING, OTHER 부분만 경고.
+      (예전에는 OTHER가 섞이면 전체가 None이 되어 CAPA 누락 검사를 건너뛰었음)
+    - 표에 없는 코드는 입력 단계에서 422로 막히지만, 들어오더라도 undetermined로 보내 통과로 보지 않습니다.
+    - codes와 undetermined가 모두 비면 정말 필수가 없다는 뜻 → REQ-01 통과 (v1 표에는 이런 코드가 없음)
     """
     codes = list(evidence_type_codes)
-    if not codes or any(c not in REQUIRED_EVIDENCE for c in codes):
+    if not codes:
         return None
-    return tuple(sorted({r for c in codes for r in REQUIRED_EVIDENCE[c]}))
+    known = [c for c in codes if c in REQUIRED_EVIDENCE]
+    return RequiredEvidence(
+        codes=tuple(sorted({r for c in known for r in REQUIRED_EVIDENCE[c]})),
+        undetermined=tuple(sorted({str(c) for c in codes if c not in REQUIRED_EVIDENCE})),
+    )

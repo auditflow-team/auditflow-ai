@@ -100,6 +100,18 @@ def test_round2_text_paraphrases_are_not_detected_yet(report):
         assert results[name].detected == 0 and results[name].total == 86
 
 
+def test_round3_mixed_other_request_still_checks_known_codes(report):
+    # 2026-11-11 안건 5 (유수환 발견): 요청 [다른 코드, OTHER]에서 다른 코드 증빙이 없으면 막혀야 함.
+    # 예전 판정(OTHER가 섞이면 필수 판단 전체를 건너뜀)으로는 0/84였음 (docs/rule-engine.md §4-4)
+    results = _by_name(report)
+    r = results["REQ_MIXED_OTHER"]
+    assert r.detected == r.total == 84, f"놓침 {r.missed}"
+    c = results["CTRL_REQ_MIXED_OTHER"]
+    assert c.detected == 0 and c.total == 84  # 필수를 채우면 OTHER 부분 경고만 (막지 않음)
+    # 문서 자신의 코드가 OTHER면 요청을 만들 수 없음 → 분모에서 뺌
+    assert sorted(r.not_applicable) == sorted(c.not_applicable) == ["DOC-098", "DOC-100"]
+
+
 def test_observations_record_strict_matching(report):
     # 정규화 정책이 정해지지 않은 표기 차이(대소문자·공백)는 점수에서 빼고, 지금은 모두 막힌다는 사실만 고정
     results = _by_name(report)
