@@ -11,3 +11,6 @@ sentence-transformers==5.7.0
 huggingface_hub==2.4.0
 tokenizers==0.23.3
 safetensors==0.8.0
+# Jev question router (ai/rag_service/router.py, contracts §5-J PROPOSED). Imported lazily; without it the router
+# falls back to DOCUMENT_SEARCH. Same pin as ai/requirements-routing.txt.
+typesafe-sdk==0.7.5

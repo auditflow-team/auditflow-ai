@@ -78,3 +78,33 @@ $C down          # 컨테이너·네트워크만 삭제. E2E 볼륨 auditflow-e2
 | 거부 | 미등록 403 `NOT_REGISTERED`, 역할 불일치 403 `ROLE_NOT_REGISTERED`, 헤더 없음 403 `NO_ACTOR`, 거부 시 `SEARCH_EXECUTED` 없음 |
 | 감사 기록 | `SEARCH_EXECUTED` 93건(성공 검색 수와 같음), payload의 DocRef = 응답 hit |
 | 지연 | 첫 검색 13.4초(모델 로드 + 코퍼스 적재 + 호환성 probe, 첫 요청 때 생성), 이후 p50 225 ms / p95 352 ms |
+
+---
+
+# Search answer E2E — `POST /api/v1/search/answer` (PROPOSED, contracts §5-J)
+
+`search_answer_e2e.py`는 위와 같은 실제 스택(복사한 B0 코퍼스, CPU BGE-M3, ACL)에서 라우팅·근거 답변을 HTTP로 확인합니다.
+**격리 프로젝트**로 실행합니다(개발 볼륨·`auditflow-e2e`·공용 이미지 태그 `auditflow-dev-backend`를 쓰지 않음):
+`-p auditflow-rqr` + 이미지 이름을 바꾸는 override 파일 + 별도 포트·DB 이름(`*_e2e`). 플래그·키는 이 격리 스택의
+프로세스 환경변수로만 넘기고 파일에 쓰지 않습니다(키·문서 원문은 출력하지 않음).
+
+| 단계 | backend 설정 | 확인 | 외부 호출 |
+|---|---|---|---|
+| `main` | `EVIDENCE_ANSWER_ENABLED=true`, `EXTERNAL_LLM_TRANSFER=synthetic_only`, 두 키 | DS(Top5 = `/search`), EA(ANSWERED, 인용 DocRef = `documents`, PDF 열람 API 200·해시 일치, 인용 페이지 존재, 인용 원문이 그 페이지에 그대로), X14 근거 없음, Scope(P-02/L-2508), `SEARCH_EXECUTED` 건수 | Jev 4, GPT-4o-mini 3 |
+| `scope` | `main`과 같음 | 범위 안(P-02/L-2508) 질문이 실제로 인용되는지(DOC-047), 판단 표현 없음, 증빙 선택·티켓·공개 승인·Front Room·Action Item 불변, 감사 기록은 `SEARCH_EXECUTED`만 | Jev 1, GPT-4o-mini 1 |
+| `fallback` | 무효 `TYPESAFE_API_KEY` | Jev 실패 → 200·DOCUMENT_SEARCH·Top5 유지, 거부 요청(403/409/422)에서 라우터 호출 0회(로그)·기록 0건 | Jev 실패 1(401) |
+| `disabled` | `EVIDENCE_ANSWER_ENABLED` 비움 | `/search` Top5 동일, `/search/answer` = `disabled`·답변 없음 | 0 |
+
+### 결과 (2026-11-11, Windows 11 + Docker Desktop 29.8.0, main 8a36019 + 작업 트리, 각 1회)
+
+- `main` 20/20 · `fallback` 6/6 · `disabled` 3/3 통과. 코퍼스 1,393청크/109문서(지문 `897bd3ff8424766f`, 원본과 일치).
+- EA "CHG-2507 변경 승인일과 현장 적용 가능일": 주장 2개, 인용 2건 모두 DOC-021 1페이지. X14: `NO_EVIDENCE`(MODEL_NO_EVIDENCE).
+  Scope 질문(P-02/L-2508): Top5 5건 모두 범위 안, 답변은 `NO_EVIDENCE`(인용 0건이라 인용 범위 검사는 공허하게 통과).
+- 지연(클라이언트 측, 1회): 첫 `/search` 14.5 s(모델·코퍼스 적재), 이후 DS `/search/answer` 397 ms, EA 3.9 s,
+  근거 없음 2.1 s, Scope 2.7 s, 플래그 off 340 ms. 운영 응답 시간이 아님.
+- `scope` 6/6: 범위 안 질문 ANSWERED, 인용 DOC-047(P-02/L-2508), 거버넌스 테이블·Action Item 상태 변화 없음, 감사 기록 +1(`SEARCH_EXECUTED`).
+  앞의 Scope 질문 NO_EVIDENCE는 정상: Stability 문서는 P-01이라 P-02/L-2508 범위 밖.
+- 실제 브라우저(시스템 Edge + playwright-core, 스크래치 환경, `VITE_EVIDENCE_ANSWER=true`, `?api=real`, 사용자 val-1):
+  Back Room 검색 → AI 참고 답변 → 근거 버튼(2페이지 인용) → 기존 뷰어 'PDF 열기' → iframe `#page=2`, 페이지 칸 2,
+  PDF는 내부 열람 API(권한·해시 확인)에서 받은 blob, 후보 전달 버튼 유지. 뷰어는 기존과 같이 선택 후 'PDF 열기'로 엶.
+  다른 질문 1건은 NO_EVIDENCE 안내만 표시(클릭할 인용 없음).

@@ -9,22 +9,26 @@ import { BackRoomPdfEvidenceViewer, type BackRoomPdfSelection } from "@/features
 import type { ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
 import type { PrecheckDocuments } from "./precheckApi";
 import { PrecheckBadge, PrecheckSummary, useSearchPrecheck } from "./SearchPrecheck";
+import { searchWithAnswer, type SearchAnswerResponse } from "./answerApi";
+import { EvidenceAnswerPanel } from "./EvidenceAnswerPanel";
 
 interface SearchPanelProps {
   actionItem?: ActionItem;
   /** InternalPdfSearchPanel supplies the existing authorized file adapter. */
   resolvePdf?: ResolvePdf;
   precheck?: PrecheckDocuments;
+  /** Opt-in: use POST /search/answer (same Top5 + optional AI reference answer). Default: POST /search only. */
+  answer?: boolean;
 }
 
-export function SearchPanel({ actionItem, resolvePdf, precheck }: SearchPanelProps) {
+export function SearchPanel({ actionItem, resolvePdf, precheck, answer }: SearchPanelProps) {
   const ctx = useBackRoomContext();
   // Reset search and viewer on identity/authorization/status changes, including A→B→A.
   const scope = JSON.stringify([ctx.audit_session_id, ctx.action_item_id, ctx.actor, actionItem?.status, actionItem?.product_code, actionItem?.lot_code, actionItem?.change_number]);
-  return <ItemSearch key={scope} actionItem={actionItem} resolvePdf={resolvePdf} precheck={precheck} />;
+  return <ItemSearch key={scope} actionItem={actionItem} resolvePdf={resolvePdf} precheck={precheck} answer={answer} />;
 }
 
-function ItemSearch({ actionItem, resolvePdf, precheck }: SearchPanelProps) {
+function ItemSearch({ actionItem, resolvePdf, precheck, answer: answerMode }: SearchPanelProps) {
   const ctx = useBackRoomContext();
   const allowed = !!ctx.action_item_id && actionItem?.id === ctx.action_item_id && actionItem.audit_session_id === ctx.audit_session_id
     && (actionItem.status === "ASSIGNED" || actionItem.status === "COLLECTING");
@@ -36,6 +40,7 @@ function ItemSearch({ actionItem, resolvePdf, precheck }: SearchPanelProps) {
   const [notice, setNotice] = useState("");
   const [pdfSelection, setPdfSelection] = useState<BackRoomPdfSelection | null>(null);
   const [resultRevision, setResultRevision] = useState(0);
+  const [answer, setAnswer] = useState<SearchAnswerResponse | null>(null);
   const check = useSearchPrecheck(ctx.action_item_id, hits.map((hit) => hit.document), resultRevision, precheck);
   const generation = useRef(0);
   useEffect(() => () => { generation.current += 1; controller.current?.abort(); }, []);
@@ -52,12 +57,15 @@ function ItemSearch({ actionItem, resolvePdf, precheck }: SearchPanelProps) {
     setPdfSelection(null);
     setPhase("loading");
     setHits([]);
+    setAnswer(null);
     setNotice("");
     try {
-      const results = await searchDocuments({ audit_session_id: ctx.audit_session_id,
-        action_item_id: ctx.action_item_id!, query_text: query.trim(), top_k: 5 }, ctx.actor, pending.signal);
+      const req = { audit_session_id: ctx.audit_session_id, action_item_id: ctx.action_item_id!, query_text: query.trim(), top_k: 5 };
+      const answered = answerMode ? await searchWithAnswer(req, ctx.actor, pending.signal) : null;
+      const results = answered ? answered.hits : await searchDocuments(req, ctx.actor, pending.signal);
       if (request !== generation.current || pending.signal.aborted) return;
       setHits(results);
+      setAnswer(answered);
       setPhase("done");
       setResultRevision(request);
     } catch (cause) {
@@ -85,6 +93,8 @@ function ItemSearch({ actionItem, resolvePdf, precheck }: SearchPanelProps) {
       {phase === "done" && <p role="status" className="text-xs text-muted">{hits.length ? `${hits.length}건 · 문서 버전별 최대 5건` : "검색 결과가 없습니다."}</p>}
       <p role="status" className="text-xs text-muted">{notice}</p>
       <PrecheckSummary check={check} />
+      {phase === "done" && <EvidenceAnswerPanel answer={answer} onOpenCitation={(c) => allowed && setPdfSelection({
+        actionItemId: ctx.action_item_id!, evidence: { document: c.document, title: c.title, page: c.page } })} />}
       <ul className="space-y-2">
         {hits.map((hit) => {
           const sent = ctx.candidates.some((c) => sameDocRef(c.document, hit.document));
