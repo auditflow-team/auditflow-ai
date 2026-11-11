@@ -1,0 +1,11 @@
+# The experiment configs pin the SHA-256 of these files as they were on disk when the 2026-11-10 runs were frozen
+# (config.json "code_sha256" / PINNED_CODE). Fix the checkout line endings per file so the hashes match on every
+# machine regardless of core.autocrlf. The stored blobs are LF either way.
+__main__.py eol=crlf
+ce5.py eol=lf
+cerrf.py eol=lf
+challenge_eval.py eol=lf
+exp_c.py eol=lf
+f01.py eol=lf
+final_holdout.py eol=lf
+fusion.py eol=lf

@@ -1,0 +1,109 @@
+{
+ "acl": "not verified (offline_no_acl)",
+ "arms": {
+  "B0": {
+   "candidate_fusion": "RRF k=60",
+   "ce_rrf@10": false,
+   "dense": "bge"
+  },
+  "B1": {
+   "candidate_fusion": "DBSF (E13 B3)",
+   "ce_rrf@10": false,
+   "dense": "bge"
+  },
+  "B2": {
+   "candidate_fusion": "RRF k=60",
+   "ce_rrf@10": true,
+   "dense": "bge"
+  },
+  "B3": {
+   "candidate_fusion": "DBSF (E13 B3)",
+   "ce_rrf@10": true,
+   "dense": "bge"
+  },
+  "B4": {
+   "candidate_fusion": "DBSF (E13 B3)",
+   "ce_rrf@10": false,
+   "dense": "qwen"
+  }
+ },
+ "code_sha256": {
+  "ai/rag_gold_v2/__main__.py": "b3df582a79013b6a9a60a8fef70c7afe456c48b0caede183731f5172961febbc",
+  "ai/rag_gold_v2/ce5.py": "7539101f6d75a1242e2f17e5669a0b6380cce06b19931f1840b7f558298bbb40",
+  "ai/rag_gold_v2/cerrf.py": "fed0448c4101a3024ccb30ceca06be63ae807efed41002ece847759053778af8",
+  "ai/rag_gold_v2/challenge_eval.py": "d45f53f8db08cd8ff69a7774ca403ccd8566b731d1874f4eb46ab99bacb00535",
+  "ai/rag_gold_v2/exp_c.py": "c7361597a9ba9d2700ca5969a6dd3fbabad1a32b375307178f4efc51861982ff",
+  "ai/rag_gold_v2/f01.py": "d91a13f4e7426af65efed49bbf673b83a93c7210566723385a0a49fbdfaf5ca5",
+  "ai/rag_gold_v2/final_holdout.py": "3480cefa451aa1a1d690e860d49f828936d29ebb9b0eeedaeb9d68da8ad3cb11",
+  "ai/rag_gold_v2/fusion.py": "be944f4010c6009f1afbbe27287458da641f6edfb7956f93678e02546bc6f986"
+ },
+ "e16_equivalent": {
+  "B0": "A.base",
+  "B1": "C.base",
+  "B2": "B.cerrf",
+  "B3": "C.cerrf",
+  "B4": "E.base"
+ },
+ "fixed": {
+  "bm25": "k1=1.2 b=0.75 (rag_step2.ranking)",
+  "ce": {
+   "batch_size": 32,
+   "device": "cuda",
+   "dtype": "float32",
+   "max_length": 512,
+   "model": "BAAI/bge-reranker-v2-m3",
+   "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+   "top_n": 10
+  },
+  "dbsf_role_with_ce": "selects the CE input Top10 only; final Top10 = common CE-RRF@10 rule",
+  "depth": 50,
+  "grouping": "document by first appearance",
+  "qwen": "stored C1 fp32 vectors; CUDA fp32 query with the model-card default prompt",
+  "rrf_k": 60,
+  "scope": "mask first"
+ },
+ "gpu_policy": {
+  "cpu_fallback": false,
+  "cuda_only": true,
+  "sequential_loading": true
+ },
+ "inputs_sha256": {
+  "c1_vectors_file": "53ad2c433ce1b0970abd762edb7d2991986e7b0c00d6f86319d92c9b0bfc25a8",
+  "ce5_report": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+  "cerrf_expected": "cd61cd5dbc75d29c6c996938d2722fac9a1422c7db8bf69099c65f0cb4bed9fe",
+  "challenge_csv": "5094c01124070474846e77d0db9b7863f28cd3ca8c98dd89dfde84d61e4bec01",
+  "e13_report": "4404424e14702639ac6d3234edf3222eec8a37e7ae73f17cd6973255b6729214",
+  "e14_report": "9dc915f7821e18dc8dcabe302657e2646b8aa1b57fdb4cc8d499a4b84190d5cc",
+  "e1_report": "123c6e83cbd29155318b05338f4246d19758791fb97ab6b2b8e83cdc162bb206",
+  "expc_report": "bd5c6d42ae89f5b24fca28254bb07fdbcb7252d547a8791e330f0c590713ebf6",
+  "f01_report": "e9e9886293d812e0b2795009f12137c845f6d5b498b615b43a07b288315c5c6b",
+  "gold_xlsx": "4e42ec53aebf060dcc949eac01e9fb1e622c51c74ba9abfb6d416cb68785d9e1",
+  "past_holdout_report": "e5783f8e52834884b12a05591b8c6210e4e9a5bbb200b9b0bfdfdec6f0ee2fe6"
+ },
+ "not_used": [
+  "parameter changes",
+  "arm changes after results",
+  "DB writes",
+  "re-embedding",
+  "production changes"
+ ],
+ "order": [
+  "hashes",
+  "Dev30+Challenge gates",
+  "read Holdout18 once",
+  "Holdout18 evaluation",
+  "consistency with E5 holdout_final Top10 (B0, B2)"
+ ],
+ "pinned_code_sha256": {
+  "ai/rag_gold_v2/__main__.py": "b3df582a79013b6a9a60a8fef70c7afe456c48b0caede183731f5172961febbc",
+  "ai/rag_gold_v2/ce5.py": "7539101f6d75a1242e2f17e5669a0b6380cce06b19931f1840b7f558298bbb40",
+  "ai/rag_gold_v2/cerrf.py": "fed0448c4101a3024ccb30ceca06be63ae807efed41002ece847759053778af8",
+  "ai/rag_gold_v2/challenge_eval.py": "d45f53f8db08cd8ff69a7774ca403ccd8566b731d1874f4eb46ab99bacb00535",
+  "ai/rag_gold_v2/exp_c.py": "c7361597a9ba9d2700ca5969a6dd3fbabad1a32b375307178f4efc51861982ff",
+  "ai/rag_gold_v2/f01.py": "d91a13f4e7426af65efed49bbf673b83a93c7210566723385a0a49fbdfaf5ca5",
+  "ai/rag_gold_v2/fusion.py": "be944f4010c6009f1afbbe27287458da641f6edfb7956f93678e02546bc6f986"
+ },
+ "reporting": "Dev30, Challenge13, Holdout18 separately; never pooled; paired stats B0 -> each arm",
+ "status": "re-validation on an already-used Holdout18; not blind, not independent",
+ "version": "final-holdout-e18-revalidation-v1"
+}

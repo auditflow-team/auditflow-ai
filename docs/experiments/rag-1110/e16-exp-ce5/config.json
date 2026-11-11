@@ -1,0 +1,139 @@
+{
+ "acl": "not verified (offline_no_acl)",
+ "arms": {
+  "A": {
+   "candidate_fusion": "rrf",
+   "ce": false,
+   "dense": "bge"
+  },
+  "B": {
+   "candidate_fusion": "rrf",
+   "ce": true,
+   "dense": "bge"
+  },
+  "C": {
+   "candidate_fusion": "dbsf",
+   "ce": true,
+   "dense": "bge"
+  },
+  "D": {
+   "candidate_fusion": "rrf",
+   "ce": true,
+   "dense": "qwen"
+  },
+  "E": {
+   "candidate_fusion": "dbsf",
+   "ce": true,
+   "dense": "qwen"
+  }
+ },
+ "bge": "BGE-M3 fp32 CUDA query encoding, stored DB vectors",
+ "ce": {
+  "batch_size": 32,
+  "calls": "one per (question, Scope, arm)",
+  "device": "cuda",
+  "dtype": "float32",
+  "max_length": 512,
+  "model": "BAAI/bge-reranker-v2-m3",
+  "pair": "query, title + '\\n' + representative chunk text",
+  "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+  "top_n": 10
+ },
+ "ce_rrf_rule": "1/(60+BM25 doc rank) + 1/(60+arm Dense doc rank) + 1/(60+CE rank); cerrf.cerrf_order ties",
+ "code_sha256": {
+  "ai/rag_gold_v2/__main__.py": "b3df582a79013b6a9a60a8fef70c7afe456c48b0caede183731f5172961febbc",
+  "ai/rag_gold_v2/ce5.py": "7539101f6d75a1242e2f17e5669a0b6380cce06b19931f1840b7f558298bbb40",
+  "ai/rag_gold_v2/cerrf.py": "fed0448c4101a3024ccb30ceca06be63ae807efed41002ece847759053778af8",
+  "ai/rag_gold_v2/challenge_eval.py": "d45f53f8db08cd8ff69a7774ca403ccd8566b731d1874f4eb46ab99bacb00535",
+  "ai/rag_gold_v2/exp_c.py": "c7361597a9ba9d2700ca5969a6dd3fbabad1a32b375307178f4efc51861982ff",
+  "ai/rag_gold_v2/fusion.py": "be944f4010c6009f1afbbe27287458da641f6edfb7956f93678e02546bc6f986"
+ },
+ "dbsf_role": "selects the CE input Top10 and ranks 11+ only; final Top10 = common CE-RRF@10 rule",
+ "depth": 50,
+ "focus": [
+  "G030",
+  "G011",
+  "CH-04",
+  "CH-06",
+  "CH-08",
+  "CH-09"
+ ],
+ "fusion_weight_dense": 0.5,
+ "gates": [
+  "A == E13/E14 B0",
+  "B: Dev30 CE == E1 (<=1e-4) and Top10 == cerrf expected",
+  "C base == E13/E14 B3",
+  "D base == exp-c C1 hybrid_doc",
+  "E: Qwen dense == exp-c C1 dense; pinned DBSF",
+  "Challenge CE determinism (<= 1e-06)"
+ ],
+ "gpu_policy": {
+  "cpu_fallback": false,
+  "cuda_only": true,
+  "min_free_ram_gib": 4.0,
+  "sequential_loading": true,
+  "vram_need_mib": {
+   "bge": 3000,
+   "ce": 3500,
+   "qwen": 3500
+  }
+ },
+ "inputs_sha256": {
+  "c1_vectors_file": "53ad2c433ce1b0970abd762edb7d2991986e7b0c00d6f86319d92c9b0bfc25a8",
+  "cerrf_expected": "cd61cd5dbc75d29c6c996938d2722fac9a1422c7db8bf69099c65f0cb4bed9fe",
+  "challenge_csv": "5094c01124070474846e77d0db9b7863f28cd3ca8c98dd89dfde84d61e4bec01",
+  "e13_report": "4404424e14702639ac6d3234edf3222eec8a37e7ae73f17cd6973255b6729214",
+  "e14_report": "9dc915f7821e18dc8dcabe302657e2646b8aa1b57fdb4cc8d499a4b84190d5cc",
+  "e1_report": "123c6e83cbd29155318b05338f4246d19758791fb97ab6b2b8e83cdc162bb206",
+  "expc_report": "bd5c6d42ae89f5b24fca28254bb07fdbcb7252d547a8791e330f0c590713ebf6"
+ },
+ "latency": "raw GPU experiment values; not production response times; no thresholds",
+ "not_used": [
+  "Holdout18",
+  "parameter tuning",
+  "DB writes",
+  "corpus re-embedding",
+  "production changes"
+ ],
+ "pairs": [
+  [
+   "A",
+   "B"
+  ],
+  [
+   "B",
+   "C"
+  ],
+  [
+   "B",
+   "D"
+  ],
+  [
+   "B",
+   "E"
+  ],
+  [
+   "D",
+   "E"
+  ]
+ ],
+ "pinned_code_sha256": {
+  "ai/rag_gold_v2/__main__.py": "b3df582a79013b6a9a60a8fef70c7afe456c48b0caede183731f5172961febbc",
+  "ai/rag_gold_v2/cerrf.py": "fed0448c4101a3024ccb30ceca06be63ae807efed41002ece847759053778af8",
+  "ai/rag_gold_v2/challenge_eval.py": "d45f53f8db08cd8ff69a7774ca403ccd8566b731d1874f4eb46ab99bacb00535",
+  "ai/rag_gold_v2/exp_c.py": "c7361597a9ba9d2700ca5969a6dd3fbabad1a32b375307178f4efc51861982ff",
+  "ai/rag_gold_v2/fusion.py": "be944f4010c6009f1afbbe27287458da641f6edfb7956f93678e02546bc6f986"
+ },
+ "pure_ce": "secondary; same CE scores, Top10 by CE rank; no extra inference",
+ "qwen": {
+  "query": "CUDA fp32, model-card prompt",
+  "vectors": "stored exp-c C1 fp32 file (no corpus re-embedding)"
+ },
+ "rrf_k": 60,
+ "scopes": [
+  "off",
+  "on"
+ ],
+ "sets": "Dev30 + Challenge v1.0 (development only; not an independent holdout)",
+ "version": "exp-ce5-e16-v1"
+}

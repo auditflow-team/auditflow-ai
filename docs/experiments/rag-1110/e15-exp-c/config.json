@@ -1,0 +1,110 @@
+{
+ "acl": "not verified (offline_no_acl)",
+ "arms": {
+  "C0": {
+   "dtype": "float32",
+   "model": "BAAI/bge-m3",
+   "vectors": "stored DB vectors"
+  },
+  "C1": {
+   "dtype": "float32",
+   "model": "Qwen/Qwen3-Embedding-0.6B",
+   "vectors": "file"
+  },
+  "C1h": {
+   "dtype": "float16",
+   "model": "Qwen/Qwen3-Embedding-0.6B",
+   "vectors": "file"
+  }
+ },
+ "c0": "BGE-M3 fp32 via rag_gold_v2.__main__.TorchEncoder + stored vectors; query without instruction",
+ "code_sha256": {
+  "ai/rag_gold_v2/__main__.py": "b3df582a79013b6a9a60a8fef70c7afe456c48b0caede183731f5172961febbc",
+  "ai/rag_gold_v2/challenge_eval.py": "d45f53f8db08cd8ff69a7774ca403ccd8566b731d1874f4eb46ab99bacb00535",
+  "ai/rag_gold_v2/exp_c.py": "c7361597a9ba9d2700ca5969a6dd3fbabad1a32b375307178f4efc51861982ff",
+  "ai/rag_gold_v2/fusion.py": "be944f4010c6009f1afbbe27287458da641f6edfb7956f93678e02546bc6f986"
+ },
+ "fixed": {
+  "bm25": "stored index_text",
+  "depth": 50,
+  "grouping": "document by first appearance",
+  "rrf_k": 60,
+  "scope": "mask first (rag_step2.scope)",
+  "ties": "E0 rule (Retriever._document_rrf)"
+ },
+ "gates": [
+  "C0 == E13 B0 rankings (Dev30, off/on)",
+  "C0 == E14 B0 rankings (Challenge, off/on)",
+  "embedding metadata == current corpus/config",
+  "vectors finite, L2 norm 1 (+-1e-3), shape",
+  "padding probe min cosine >= {\"float32\": 0.9999, \"float16\": 0.999}"
+ ],
+ "higher_is_better": {
+  "hn_above_first_relevant": false,
+  "hn_all@5": false,
+  "mrr@5": true,
+  "ndcg@5": true,
+  "recall@10": true,
+  "recall@5": true
+ },
+ "inputs": {
+  "challenge_csv_sha256": "5094c01124070474846e77d0db9b7863f28cd3ca8c98dd89dfde84d61e4bec01",
+  "e13_report_sha256": "4404424e14702639ac6d3234edf3222eec8a37e7ae73f17cd6973255b6729214",
+  "e14_report_sha256": "9dc915f7821e18dc8dcabe302657e2646b8aa1b57fdb4cc8d499a4b84190d5cc"
+ },
+ "modes": [
+  "hybrid_doc",
+  "dense"
+ ],
+ "not_used": [
+  "Holdout18",
+  "custom instruction",
+  "instruction/fusion tuning",
+  "DB writes",
+  "re-indexing",
+  "reranker",
+  "B1-B4 fusion arms"
+ ],
+ "pairs": [
+  [
+   "C0",
+   "C1"
+  ],
+  [
+   "C0",
+   "C1h"
+  ],
+  [
+   "C1",
+   "C1h"
+  ]
+ ],
+ "preflight": {
+  "ac": true,
+  "min_free_ram_gib": 4.0,
+  "sequential_model_loading": true,
+  "vram_need_mib": {
+   "C0": 3000,
+   "C1": 3500,
+   "C1h": 2000
+  }
+ },
+ "qwen": {
+  "attention": "library default",
+  "batch_size": 8,
+  "document_prompt": "",
+  "id": "Qwen/Qwen3-Embedding-0.6B",
+  "input_text": "chunk.index_text",
+  "max_tokens": 8192,
+  "normalize": true,
+  "padding_side": "left",
+  "pooling": "lasttoken",
+  "query_prompt": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:",
+  "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+  "safetensors_sha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd",
+  "tokenizer_sha256": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+  "truncation": "forbidden (stop)"
+ },
+ "sets": "Dev30 + Challenge v1.0: development sets only; not an independent holdout",
+ "version": "exp-c-e15-dense-swap-v1"
+}

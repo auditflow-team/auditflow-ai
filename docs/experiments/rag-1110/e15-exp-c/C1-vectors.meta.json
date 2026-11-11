@@ -1,0 +1,40 @@
+{
+ "arm": "C1",
+ "model": "Qwen/Qwen3-Embedding-0.6B",
+ "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+ "dtype": "float32",
+ "document_prompt": "",
+ "query_prompt": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:",
+ "pooling": "lasttoken",
+ "normalize": true,
+ "padding_side": "left",
+ "max_tokens": 8192,
+ "input_text": "chunk.index_text",
+ "input_fingerprint": "b45693100469da8eb3c92b3ebb4d04d20ec01a7ed0b919cbf5fc43a1acad5e8e",
+ "doc_versions_sha256": "84a7c57ce3869a1d47f15892c3cf36e0f1df80d3dd1596f38df39c45736441f2",
+ "shape": [
+  1393,
+  1024
+ ],
+ "stored_dtype": "float32",
+ "vectors_sha256": "a9acfc9e2bd320074e9c33739c915b04095502757b2fde73bbc788b9326b19e9",
+ "file_sha256": "53ad2c433ce1b0970abd762edb7d2991986e7b0c00d6f86319d92c9b0bfc25a8",
+ "created_at": "2026-11-10T06:00:01+00:00",
+ "padding_probe_min_cosine": 1.0,
+ "load_s": 8.001,
+ "encode_s": 47.418,
+ "gpu_peak_allocated_mib": 3812,
+ "preflight": [
+  {
+   "arm": "C1",
+   "at": "2026-11-10T05:59:02+00:00",
+   "ac_online": true,
+   "battery_percent": 100,
+   "free_ram_gib": 6.35,
+   "free_vram_mib": 7056,
+   "need_vram_mib": 3500,
+   "stop_reasons": []
+  }
+ ],
+ "db_writes": false
+}
