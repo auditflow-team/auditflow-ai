@@ -153,6 +153,12 @@ HN_META = {  # 이름, 바뀐 점, 구분, 메모
     "X2-LIST-PLAIN": ("B2 + LLM 목록 재정렬 (메타데이터 없이)", "같은 방식, 문서 속성 없이 — 속성 효과 비교용", "B2 + 1개", "LLM 실험 · 비교용"),
     "X3-SET4-META": ("B2 + LLM 묶음 비교 (setwise 4개씩)", "4개씩 묶어 가장 알맞은 문서를 고르는 토너먼트", "B2 + 1개", "LLM 실험"),
     "X3-PAIR-META": ("B2 + LLM 쌍 비교 (pairwise)", "2개씩 비교하는 토너먼트", "B2 + 1개", "LLM 실험"),
+    "S1-SCOPE": ("B2 + 질문에서 범위 자동 추출 (Lot·변경번호·제품)", "질문 속 Lot·변경번호·제품과 다른 문서를 뒤로", "B2 + 1개", "Self-query 규칙"),
+    "S2-DATE": ("B2 + 질문 날짜 기준 효력 필터", "질문에 적힌 날짜에 효력이 없는 문서를 뒤로", "B2 + 1개", "Self-query 규칙"),
+    "S3-TYPE": ("B2 + 문서 종류 맞추기 (SOP·절차서)", "질문이 SOP·절차서를 찾으면 SOP가 아닌 문서를 뒤로", "B2 + 1개", "Self-query 규칙"),
+    "S4-DOCNO": ("B2 + 질문 속 문서번호 맞추기", "질문 속 번호로 시작하지 않는 문서를 뒤로", "B2 + 1개", "Self-query 규칙"),
+    "S5-ALL": ("B2 + Self-query 전부 (범위·날짜·종류·번호)", "S1~S4 모두 적용", "B2 + 4개 조합", "Self-query 규칙"),
+    "S6-LLM": ("B2 + LLM이 질문에서 조건 추출", "LLM이 조건을 뽑고 같은 규칙으로 적용", "B2 + 1개", "실행 대기: 로컬(API 키)"),
     "X7-INSTRUCT-RERANKER": ("지시문 따르는 재정렬기", "'구판·초안 제외' 같은 지시를 따르는 재정렬 모델로 교체", "모델 교체", "실행 대기: GPU 필요"),
 }
 SET_IN = {"E15": {"dev30": "dev30", "challenge13": "challenge"}, "E16": {"dev30": "dev30", "challenge13": "challenge"},
@@ -245,7 +251,7 @@ def main() -> int:
         experiments.append(rec)
 
     # ---- 신예림 HN 감소 실험 (B2 위 후처리, 결과 파일: results/hn-rerank-v1.json) ----
-    hn_files = [p for p in (ROOT / "results" / "hn-rerank-v1.json", ROOT / "results" / "hn-llm-v1.json") if p.exists()]
+    hn_files = [p for p in (ROOT / "results" / "hn-rerank-v1.json", ROOT / "results" / "hn-llm-v1.json", ROOT / "results" / "selfquery-v1.json") if p.exists()]
     measured_prefixes = set()
     for hn_path in hn_files:
         hraw = hn_path.read_bytes()

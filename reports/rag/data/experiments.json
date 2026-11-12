@@ -8023,6 +8023,1956 @@
    "stats_vs_b0": {},
    "owner": "신예림",
    "track": "함정 문서 줄이기 (B2 기준)"
+  },
+  {
+   "id": "HN-S1-SCOPE",
+   "name": "B2 + 질문에서 범위 자동 추출 (Lot·변경번호·제품)",
+   "tech": "범위: 질문의 Lot(L-0000)·변경번호(CHG-0000)·제품(P-00)과 다른 문서를 뒤로. 문서 값이 '공통'·'해당 없음'이면 통과",
+   "change": "B2(기본 + 정밀 재정렬) 위에 질문 속 Lot·변경번호·제품과 다른 문서를 뒤로",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "Self-query 규칙",
+   "source": {
+    "experiment": "selfquery-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "S1-SCOPE",
+    "file": "reports/rag/results/selfquery-v1.json",
+    "sha256": "1b14ae256ced6b95e9a9cde93ddb3543896e6d15e579fbc0b06d89be9f792bb7",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 10
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 10
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 19
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 17
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 8,
+      "worse": 0,
+      "sign_test_p": 0.0078,
+      "bootstrap95_delta": [
+       -0.4333,
+       -0.1333
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3846,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3077,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 6,
+      "worse": 0,
+      "sign_test_p": 0.0312,
+      "bootstrap95_delta": [
+       -0.3667,
+       -0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.3846,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
+  },
+  {
+   "id": "HN-S2-DATE",
+   "name": "B2 + 질문 날짜 기준 효력 필터",
+   "tech": "날짜: 질문에 'YYYY년 M월(D일)'이 있으면 그 시점에 효력이 없는 문서를 뒤로. 효력 시작일 2025-01-01(자리값)은 시작일 비교 제외",
+   "change": "B2(기본 + 정밀 재정렬) 위에 질문에 적힌 날짜에 효력이 없는 문서를 뒤로",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "Self-query 규칙",
+   "source": {
+    "experiment": "selfquery-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "S2-DATE",
+    "file": "reports/rag/results/selfquery-v1.json",
+    "sha256": "1b14ae256ced6b95e9a9cde93ddb3543896e6d15e579fbc0b06d89be9f792bb7",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 16
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 10
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 20
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 16
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3077,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3846,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
+  },
+  {
+   "id": "HN-S3-TYPE",
+   "name": "B2 + 문서 종류 맞추기 (SOP·절차서)",
+   "tech": "문서 종류: 질문에 'SOP' 또는 '절차서'가 있으면 SOP가 아닌 문서를 뒤로",
+   "change": "B2(기본 + 정밀 재정렬) 위에 질문이 SOP·절차서를 찾으면 SOP가 아닌 문서를 뒤로",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "Self-query 규칙",
+   "source": {
+    "experiment": "selfquery-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "S3-TYPE",
+    "file": "reports/rag/results/selfquery-v1.json",
+    "sha256": "1b14ae256ced6b95e9a9cde93ddb3543896e6d15e579fbc0b06d89be9f792bb7",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9833,
+     "mrr@5": 1.0,
+     "ndcg@5": 0.9871,
+     "hn_all@5_total": 19
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 1.0,
+     "ndcg@5": 0.9871,
+     "hn_all@5_total": 13
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 18
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 14
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0167,
+       0.1333
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0123,
+       0.0984
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.2333
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0167,
+       0.1333
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0123,
+       0.0984
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1,
+       0.2667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.5385,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 1,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.6154,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0369
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.2667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0369
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.2667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.6923,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.6923,
+       0.0
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
+  },
+  {
+   "id": "HN-S4-DOCNO",
+   "name": "B2 + 질문 속 문서번호 맞추기",
+   "tech": "문서번호: 질문에 말뭉치 문서번호의 앞부분과 일치하는 번호(예: DEV-2507-03, VR-0412)가 있으면 그 번호로 시작하지 않는 문서를 뒤로",
+   "change": "B2(기본 + 정밀 재정렬) 위에 질문 속 번호로 시작하지 않는 문서를 뒤로",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "Self-query 규칙",
+   "source": {
+    "experiment": "selfquery-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "S4-DOCNO",
+    "file": "reports/rag/results/selfquery-v1.json",
+    "sha256": "1b14ae256ced6b95e9a9cde93ddb3543896e6d15e579fbc0b06d89be9f792bb7",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9667,
+     "mrr@5": 0.7889,
+     "ndcg@5": 0.8186,
+     "hn_all@5_total": 13
+    },
+    "dev30/on": {
+     "recall@5": 0.9667,
+     "mrr@5": 0.8333,
+     "ndcg@5": 0.8533,
+     "hn_all@5_total": 11
+    },
+    "challenge13/off": {
+     "recall@5": 0.9231,
+     "mrr@5": 0.7821,
+     "ndcg@5": 0.8178,
+     "hn_all@5_total": 21
+    },
+    "challenge13/on": {
+     "recall@5": 0.9231,
+     "mrr@5": 0.8462,
+     "ndcg@5": 0.8663,
+     "hn_all@5_total": 18
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 9,
+      "sign_test_p": 0.146,
+      "bootstrap95_delta": [
+       -0.2778,
+       -0.0167
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 10,
+      "sign_test_p": 0.0923,
+      "bootstrap95_delta": [
+       -0.2161,
+       -0.0244
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 6,
+      "worse": 2,
+      "sign_test_p": 0.2891,
+      "bootstrap95_delta": [
+       -0.3675,
+       0.0333
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 9,
+      "sign_test_p": 0.146,
+      "bootstrap95_delta": [
+       -0.2,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 10,
+      "sign_test_p": 0.0923,
+      "bootstrap95_delta": [
+       -0.1611,
+       -0.0012
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2,
+       0.1667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 4,
+      "sign_test_p": 0.375,
+      "bootstrap95_delta": [
+       -0.3205,
+       0.0256
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 4,
+      "sign_test_p": 0.375,
+      "bootstrap95_delta": [
+       -0.2775,
+       0.0183
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0769
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.2106,
+       0.0366
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 9,
+      "sign_test_p": 0.0039,
+      "bootstrap95_delta": [
+       -0.3056,
+       -0.0889
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 10,
+      "sign_test_p": 0.002,
+      "bootstrap95_delta": [
+       -0.2386,
+       -0.0796
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.3,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 9,
+      "sign_test_p": 0.0039,
+      "bootstrap95_delta": [
+       -0.2333,
+       -0.0667
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 10,
+      "sign_test_p": 0.002,
+      "bootstrap95_delta": [
+       -0.1842,
+       -0.0615
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0667,
+       0.1333
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 3,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       -0.2949,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 3,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       -0.261,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1923,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1941,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
+  },
+  {
+   "id": "HN-S5-ALL",
+   "name": "B2 + Self-query 전부 (범위·날짜·종류·번호)",
+   "tech": "S1~S4 모두 적용",
+   "change": "B2(기본 + 정밀 재정렬) 위에 S1~S4 모두 적용",
+   "kind": "B2 + 4개 조합",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "Self-query 규칙",
+   "source": {
+    "experiment": "selfquery-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "S5-ALL",
+    "file": "reports/rag/results/selfquery-v1.json",
+    "sha256": "1b14ae256ced6b95e9a9cde93ddb3543896e6d15e579fbc0b06d89be9f792bb7",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9667,
+     "mrr@5": 0.8333,
+     "ndcg@5": 0.8528,
+     "hn_all@5_total": 14
+    },
+    "dev30/on": {
+     "recall@5": 0.9667,
+     "mrr@5": 0.85,
+     "ndcg@5": 0.8656,
+     "hn_all@5_total": 13
+    },
+    "challenge13/off": {
+     "recall@5": 0.9231,
+     "mrr@5": 0.8462,
+     "ndcg@5": 0.8663,
+     "hn_all@5_total": 16
+    },
+    "challenge13/on": {
+     "recall@5": 0.9231,
+     "mrr@5": 0.8462,
+     "ndcg@5": 0.8663,
+     "hn_all@5_total": 14
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 4,
+      "worse": 9,
+      "sign_test_p": 0.2668,
+      "bootstrap95_delta": [
+       -0.2222,
+       0.0222
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 10,
+      "sign_test_p": 0.1796,
+      "bootstrap95_delta": [
+       -0.1745,
+       0.0073
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 7,
+      "worse": 4,
+      "sign_test_p": 0.5488,
+      "bootstrap95_delta": [
+       -0.3667,
+       0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 4,
+      "worse": 9,
+      "sign_test_p": 0.2668,
+      "bootstrap95_delta": [
+       -0.2,
+       0.0333
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 10,
+      "sign_test_p": 0.1796,
+      "bootstrap95_delta": [
+       -0.1575,
+       0.0132
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 5,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.2667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0769
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.2106,
+       0.0366
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 1,
+      "sign_test_p": 0.375,
+      "bootstrap95_delta": [
+       -0.6923,
+       0.0769
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0769
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.2106,
+       0.0366
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 1,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.6154,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 9,
+      "sign_test_p": 0.0215,
+      "bootstrap95_delta": [
+       -0.25,
+       -0.05
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 10,
+      "sign_test_p": 0.0117,
+      "bootstrap95_delta": [
+       -0.1978,
+       -0.0482
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 5,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3,
+       0.1333
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 9,
+      "sign_test_p": 0.0215,
+      "bootstrap95_delta": [
+       -0.2167,
+       -0.05
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 10,
+      "sign_test_p": 0.0117,
+      "bootstrap95_delta": [
+       -0.1804,
+       -0.0375
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 4,
+      "sign_test_p": 0.375,
+      "bootstrap95_delta": [
+       -0.0333,
+       0.2333
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1923,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1941,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       -0.9231,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1923,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1941,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.7692,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
+  },
+  {
+   "id": "HN-S6-LLM",
+   "name": "B2 + LLM이 질문에서 조건 추출",
+   "tech": "LLM(gpt-4o-mini)이 질문에서 같은 조건을 JSON으로 뽑고 같은 규칙으로 적용 — 로컬 실행 대기 (부정문 'A가 아니라' 처리 비교용)",
+   "change": "B2 위에 LLM이 조건을 뽑고 같은 규칙으로 적용",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "미실행",
+   "note": "실행 대기: 로컬(API 키)",
+   "source": {
+    "experiment": "HN-rerank v1 사전 등록",
+    "file": "reports/rag/experiments/hn_rerank.py",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {},
+   "stats_vs_b0": {},
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   }
  ],
  "checks": [
@@ -8035,6 +9985,7 @@
   "E0 reference vs E18 B0 dev30/on ndcg@5: 0.9379 == 0.9379",
   "E0 reference vs E18 B0 dev30/on hn_all@5_total: 11 == 11",
   "통계 계산 구현 vs E18 저장값 (B1~B4 × OFF/ON × 4지표): 일치",
+  "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "LLM 반복 판정 X2-LIST-META: 채택 후보 확정",
