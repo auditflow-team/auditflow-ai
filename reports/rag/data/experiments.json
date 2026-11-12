@@ -10359,6 +10359,524 @@
    },
    "owner": "신예림",
    "track": "함정 문서 줄이기 (B2 기준)"
+  },
+  {
+   "id": "HN-X8-S7-LIST-PLAIN",
+   "name": "B2 + 범위·날짜 필터 → LLM 목록 재정렬",
+   "tech": "S7 범위·날짜 자동 필터(selfquery.py v2와 같은 규칙)로 맞지 않는 문서를 뒤로 보낸 순위의 상위 10개를 LLM 목록 재정렬(메타데이터 없이, X2-LIST-PLAIN과 같은 프롬프트)로 다시 매김",
+   "change": "B2(기본 + 정밀 재정렬) 위에 S7로 맞지 않는 문서를 먼저 뒤로 보낸 뒤 LLM이 상위 10개를 다시 매김",
+   "kind": "B2 + 2개 조합",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "LLM 실험 · 조합",
+   "source": {
+    "experiment": "hn-llm-s7-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "X8-S7-LIST-PLAIN",
+    "file": "reports/rag/results/hn-llm-s7-v1.json",
+    "sha256": "d4188ca8f3d963d638ed1a1f2db8495aabcc304cdb76a7ed58c81516e9a65290",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9567,
+     "ndcg@5": 0.9673,
+     "hn_all@5_total": 11
+    },
+    "dev30/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9877,
+     "hn_all@5_total": 9
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 1.0,
+     "ndcg@5": 1.0,
+     "hn_all@5_total": 16
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 1.0,
+     "ndcg@5": 1.0,
+     "hn_all@5_total": 16
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.02,
+       0.08
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 1,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.0121,
+       0.0756
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 7,
+      "worse": 0,
+      "sign_test_p": 0.0156,
+      "bootstrap95_delta": [
+       -0.4,
+       -0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0123,
+       0.0996
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.2333,
+       0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 5,
+      "worse": 2,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.7692,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.4615,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.08,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0613,
+       0.0387
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 6,
+      "worse": 1,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       -0.3333,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0387
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       -0.7692,
+       -0.0769
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3077,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "repeat": {
+    "runs": 3,
+    "required": 3,
+    "per_cell": {
+     "dev30/off": {
+      "recall@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "mrr@5": [
+       0.9567,
+       0.9567,
+       0.9567
+      ],
+      "ndcg@5": [
+       0.9673,
+       0.9673,
+       0.9673
+      ],
+      "hn_all@5_total": [
+       11,
+       11,
+       11
+      ]
+     },
+     "dev30/on": {
+      "recall@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "mrr@5": [
+       0.9833,
+       0.9833,
+       0.9833
+      ],
+      "ndcg@5": [
+       0.9877,
+       0.9877,
+       0.9877
+      ],
+      "hn_all@5_total": [
+       9,
+       9,
+       9
+      ]
+     },
+     "challenge13/off": {
+      "recall@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "mrr@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "ndcg@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "hn_all@5_total": [
+       16,
+       15,
+       15
+      ]
+     },
+     "challenge13/on": {
+      "recall@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "mrr@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "ndcg@5": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "hn_all@5_total": [
+       16,
+       12,
+       13
+      ]
+     }
+    },
+    "hn_total_by_run": [
+     52,
+     47,
+     48
+    ],
+    "criteria": [
+     {
+      "name": "C1-정답 지키기",
+      "pass": true,
+      "detail": "dev30/off 최소 1.000 · dev30/on 최소 1.000 · challenge13/off 최소 1.000 · challenge13/on 최소 1.000"
+     },
+     {
+      "name": "C2-정답 순위",
+      "pass": true,
+      "detail": "dev30/off 평균 0.957 (B0 0.933) · dev30/on 평균 0.983 (B0 0.933) · challenge13/off 평균 1.000 (B0 0.923) · challenge13/on 평균 1.000 (B0 0.923)"
+     },
+     {
+      "name": "C3-함정 문서",
+      "pass": true,
+      "detail": "평균 49.0건 vs S7 단독 54건 (회차별 [52, 47, 48])"
+     },
+     {
+      "name": "C4-안정성",
+      "pass": false,
+      "detail": "회차 간 차이 5건 vs 감소폭 5.0건"
+     },
+     {
+      "name": "C5-조합 효과",
+      "pass": true,
+      "detail": "4칸 평균 MRR 0.985 vs S7 단독 0.953"
+     }
+    ],
+    "verdict": "채택 후보 탈락",
+    "files": [
+     "hn-llm-s7-v1.json",
+     "hn-llm-s7-v1-rep1.json",
+     "hn-llm-s7-v1-rep2.json"
+    ]
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   }
  ],
  "checks": [
@@ -10375,8 +10893,10 @@
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
+  "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "LLM 반복 판정 X2-LIST-META: 채택 후보 확정",
-  "LLM 반복 판정 X2-LIST-PLAIN: 채택 후보 확정"
+  "LLM 반복 판정 X2-LIST-PLAIN: 채택 후보 확정",
+  "LLM 반복 판정 X8-S7-LIST-PLAIN: 채택 후보 탈락"
  ],
  "problems": []
 }
