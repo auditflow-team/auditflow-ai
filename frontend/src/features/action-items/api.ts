@@ -5,7 +5,8 @@ import { USE_MOCK } from "@/mocks";
 import { mockServer, type ReassignBody } from "@/mocks/server.mock";
 import { jsonActorHeaders } from "@/app/actor";
 
-export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>;
+/** DRAFT 수정. 범위 칸은 선택 — 보내지 않으면 서버의 추출 값 유지 (2026-11-11 확인 화면에서 범위 칸 숨김) */
+export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes"> & Partial<Pick<ActionItem, ScopeField>>;
 
 export async function listActionItems(audit_session_id: string): Promise<ActionItem[]> {
   if (USE_MOCK) return mockServer.listActionItems();
