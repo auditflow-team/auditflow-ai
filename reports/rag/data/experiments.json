@@ -1,0 +1,3059 @@
+{
+ "generated_from": {
+  "E15": {
+   "file": "docs/experiments/rag-1110/e15-exp-c/exp-c-report.json",
+   "sha256": "bd5c6d42ae89f5b24fca28254bb07fdbcb7252d547a8791e330f0c590713ebf6",
+   "ref": "origin/experiment/rag-1110-repro-share"
+  },
+  "E16": {
+   "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+   "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+   "ref": "origin/experiment/rag-1110-repro-share"
+  },
+  "E17": {
+   "file": "docs/experiments/rag-1110/e17-exp-f01/f01-report.json",
+   "sha256": "e9e9886293d812e0b2795009f12137c845f6d5b498b615b43a07b288315c5c6b",
+   "ref": "origin/experiment/rag-1110-repro-share"
+  },
+  "E18": {
+   "file": "docs/experiments/rag-1110/e18-final-holdout/final-report.json",
+   "sha256": "472ccf9455ebe330118cf8232816bd6aaa99830cc85098d556cfc776f0b64ef5",
+   "ref": "origin/experiment/rag-1110-repro-share"
+  },
+  "E0": {
+   "file": "ai/rag_gold_v2/reference/e0-dev30.json",
+   "sha256": "744f570a73e9e8bf93a4f144068468a545e170acc110a8dea3d8221a4c59235b",
+   "ref": "origin/main"
+  }
+ },
+ "baseline_id": "RAG-B0",
+ "metrics_def": {
+  "recall@5": "찾아야 할 정답 문서를 상위 5개 안에 얼마나 빠짐없이 가져왔나 (높을수록 좋음)",
+  "mrr@5": "정답 문서가 얼마나 위쪽에 나왔나. 1위면 1.0, 2위면 0.5 (높을수록 좋음)",
+  "ndcg@5": "정답들이 위쪽에 고르게 잘 배치됐나 (높을수록 좋음)",
+  "hn_all@5_total": "상위 5개 안에 들어온 '함정 문서'(정답과 비슷하지만 틀린 문서) 수 합계 (낮을수록 좋음)"
+ },
+ "not_measured": [
+  "답변 정확도",
+  "문맥 관련성",
+  "운영(CPU) 응답 시간",
+  "질문당 비용",
+  "Content v1 Dev8"
+ ],
+ "latency_gpu_e18": {
+  "dev+challenge: bge-m3 query (cuda fp32)": {
+   "per_query_ms": {
+    "n": 43,
+    "p50_ms": 20.0188,
+    "p95_ms": 26.4967,
+    "max_ms": 30.6911
+   },
+   "peak_allocated_mib": 2176
+  },
+  "dev+challenge: qwen3-embedding query (cuda fp32)": {
+   "per_query_ms": {
+    "n": 43,
+    "p50_ms": 47.7958,
+    "p95_ms": 66.15,
+    "max_ms": 149.875
+   },
+   "peak_allocated_mib": 2303
+  },
+  "dev+challenge: bge-reranker-v2-m3 CE (cuda fp32)": {
+   "load_s": 5.512,
+   "per_call_ms": {
+    "B2": {
+     "n": 86,
+     "p50_ms": 272.6601,
+     "p95_ms": 402.2087,
+     "max_ms": 410.2355
+    },
+    "B3": {
+     "n": 86,
+     "p50_ms": 272.8904,
+     "p95_ms": 401.1266,
+     "max_ms": 405.8385
+    }
+   },
+   "peak_allocated_mib": 2397
+  },
+  "holdout18: bge-m3 query (cuda fp32)": {
+   "per_query_ms": {
+    "n": 18,
+    "p50_ms": 24.0299,
+    "p95_ms": 28.4238,
+    "max_ms": 29.8827
+   },
+   "peak_allocated_mib": 2175
+  },
+  "holdout18: qwen3-embedding query (cuda fp32)": {
+   "per_query_ms": {
+    "n": 18,
+    "p50_ms": 51.4637,
+    "p95_ms": 77.036,
+    "max_ms": 85.3076
+   },
+   "peak_allocated_mib": 2295
+  },
+  "holdout18: bge-reranker-v2-m3 CE (cuda fp32)": {
+   "load_s": 4.085,
+   "per_call_ms": {
+    "B2": {
+     "n": 36,
+     "p50_ms": 225.4988,
+     "p95_ms": 405.4688,
+     "max_ms": 407.1694
+    },
+    "B3": {
+     "n": 36,
+     "p50_ms": 222.4746,
+     "p95_ms": 401.7819,
+     "max_ms": 414.5378
+    }
+   },
+   "peak_allocated_mib": 2397
+  }
+ },
+ "latency_note": "GPU experiment values; not production response times (production: CPU, no CE)",
+ "experiments": [
+  {
+   "id": "RAG-B0",
+   "name": "B0 기본 검색 (현재 운영 기준선)",
+   "baseline": true,
+   "tech": "키워드 검색(BM25) + 의미 검색(BGE-M3) + 순위 합치기(RRF)",
+   "change": "— (기준)",
+   "kind": "기준선",
+   "source": {
+    "experiment": "E18",
+    "arm": "B0",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/final-report.json",
+    "sha256": "472ccf9455ebe330118cf8232816bd6aaa99830cc85098d556cfc776f0b64ef5",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [
+    "E16 A.base",
+    "E16 B.base",
+    "E17 F0",
+    "E15 C0"
+   ],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9379,
+     "hn_all@5_total": 18
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9379,
+     "hn_all@5_total": 11
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 20
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 17
+    },
+    "holdout18/off": {
+     "recall@5": 0.9722,
+     "mrr@5": 0.9722,
+     "ndcg@5": 0.9659,
+     "hn_all@5_total": 9
+    },
+    "holdout18/on": {
+     "recall@5": 0.9722,
+     "mrr@5": 0.9722,
+     "ndcg@5": 0.9659,
+     "hn_all@5_total": 6
+    }
+   },
+   "stats_vs_b0": {}
+  },
+  {
+   "id": "RAG-B1",
+   "name": "B1 점수 합치기 방식 변경 (DBSF)",
+   "tech": "BM25 + BGE-M3 + 점수 정규화 합치기(DBSF)",
+   "change": "합치기 방식 1개 변경 (RRF → DBSF)",
+   "kind": "단일 변경",
+   "source": {
+    "experiment": "E18",
+    "arm": "B1",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/final-report.json",
+    "sha256": "472ccf9455ebe330118cf8232816bd6aaa99830cc85098d556cfc776f0b64ef5",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [
+    "E16 C.base",
+    "E17 R2"
+   ],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9836,
+     "hn_all@5_total": 18
+    },
+    "dev30/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.985,
+     "hn_all@5_total": 11
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 21
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 19
+    },
+    "holdout18/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9583,
+     "ndcg@5": 0.9601,
+     "hn_all@5_total": 8
+    },
+    "holdout18/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9583,
+     "ndcg@5": 0.9601,
+     "hn_all@5_total": 6
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1167
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0088,
+       0.0914
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1667
+      ],
+      "computed_here": false
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1167
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0102,
+       0.0943
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1667
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.3077
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.4615
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.125,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0949,
+       0.0772
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.0
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.125,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0949,
+       0.0772
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-B2",
+   "name": "B2 기본 + 정밀 재정렬 (CE-RRF)",
+   "tech": "B0 상위 10개를 정밀 비교 모델(Cross-Encoder)로 다시 매겨 순위 합치기",
+   "change": "정밀 재정렬 1개 추가",
+   "kind": "단일 변경",
+   "source": {
+    "experiment": "E18",
+    "arm": "B2",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/final-report.json",
+    "sha256": "472ccf9455ebe330118cf8232816bd6aaa99830cc85098d556cfc776f0b64ef5",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [
+    "E16 B.cerrf"
+   ],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 16
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 10
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 21
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 17
+    },
+    "holdout18/off": {
+     "recall@5": 0.9722,
+     "mrr@5": 1.0,
+     "ndcg@5": 0.9785,
+     "hn_all@5_total": 9
+    },
+    "holdout18/on": {
+     "recall@5": 0.9722,
+     "mrr@5": 1.0,
+     "ndcg@5": 0.9785,
+     "hn_all@5_total": 8
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.0
+      ],
+      "computed_here": false
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0667
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.3077
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3077,
+       0.3077
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0377
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0377
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.2778
+      ],
+      "computed_here": false
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-B3",
+   "name": "B3 DBSF + 정밀 재정렬",
+   "tech": "DBSF로 고른 상위 10개를 Cross-Encoder로 재정렬(CE-RRF)",
+   "change": "합치기 방식 변경 + 정밀 재정렬 (2개 조합)",
+   "kind": "조합",
+   "source": {
+    "experiment": "E18",
+    "arm": "B3",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/final-report.json",
+    "sha256": "472ccf9455ebe330118cf8232816bd6aaa99830cc85098d556cfc776f0b64ef5",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [
+    "E16 C.cerrf"
+   ],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 16
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9748,
+     "hn_all@5_total": 9
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 21
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 17
+    },
+    "holdout18/off": {
+     "recall@5": 0.9722,
+     "mrr@5": 1.0,
+     "ndcg@5": 0.9785,
+     "hn_all@5_total": 10
+    },
+    "holdout18/on": {
+     "recall@5": 0.9722,
+     "mrr@5": 1.0,
+     "ndcg@5": 0.9785,
+     "hn_all@5_total": 8
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.0
+      ],
+      "computed_here": false
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.0738
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 1,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.2,
+       0.0667
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.3077
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3077,
+       0.3077
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0377
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.1667
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0377
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.2778
+      ],
+      "computed_here": false
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-B4",
+   "name": "B4 의미 검색 모델 교체(Qwen 0.6B) + DBSF",
+   "tech": "BM25 + Qwen3-Embedding-0.6B + DBSF",
+   "change": "의미 검색 모델 교체 + 합치기 방식 변경 (2개 조합)",
+   "kind": "조합",
+   "note": "결과를 본 뒤 찾은 조합(사후 발견)",
+   "source": {
+    "experiment": "E18",
+    "arm": "B4",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/final-report.json",
+    "sha256": "472ccf9455ebe330118cf8232816bd6aaa99830cc85098d556cfc776f0b64ef5",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [
+    "E16 E.base",
+    "E17 F1"
+   ],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9667,
+     "ndcg@5": 0.9671,
+     "hn_all@5_total": 19
+    },
+    "dev30/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9667,
+     "ndcg@5": 0.9693,
+     "hn_all@5_total": 14
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9615,
+     "ndcg@5": 0.9716,
+     "hn_all@5_total": 22
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9615,
+     "ndcg@5": 0.9716,
+     "hn_all@5_total": 19
+    },
+    "holdout18/off": {
+     "recall@5": 1.0,
+     "mrr@5": 1.0,
+     "ndcg@5": 0.9955,
+     "hn_all@5_total": 5
+    },
+    "holdout18/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9722,
+     "ndcg@5": 0.975,
+     "hn_all@5_total": 6
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.05,
+       0.1167
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 5,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0296,
+       0.0916
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.2
+      ],
+      "computed_here": false
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.05,
+       0.1167
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 5,
+      "worse": 3,
+      "sign_test_p": 0.7266,
+      "bootstrap95_delta": [
+       -0.0265,
+       0.0929
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 5,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.0667,
+       0.2667
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.4615
+      ],
+      "computed_here": false
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.1154
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0852
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.4615
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0888
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       -0.4444,
+       -0.0556
+      ],
+      "computed_here": false
+     }
+    },
+    "holdout18/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0833,
+       0.0833
+      ],
+      "computed_here": false
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0615,
+       0.0888
+      ],
+      "computed_here": false
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1667
+      ],
+      "computed_here": false
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-Q-RRF",
+   "name": "의미 검색 모델 교체(Qwen 0.6B)만",
+   "tech": "BM25 + Qwen3-Embedding-0.6B + RRF",
+   "change": "의미 검색 모델 1개 교체",
+   "kind": "단일 변경",
+   "source": {
+    "experiment": "E16",
+    "arm": "D.base",
+    "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+    "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [
+    "E17 R1",
+    "E15 C1"
+   ],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9157,
+     "hn_all@5_total": 18
+    },
+    "dev30/on": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9167,
+     "ndcg@5": 0.9061,
+     "hn_all@5_total": 14
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8487,
+     "ndcg@5": 0.886,
+     "hn_all@5_total": 20
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8526,
+     "ndcg@5": 0.8894,
+     "hn_all@5_total": 17
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0833,
+       0.0833
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 5,
+      "sign_test_p": 0.7266,
+      "bootstrap95_delta": [
+       -0.0951,
+       0.046
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0833,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 4,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.1012,
+       0.0282
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 5,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.0667,
+       0.2667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.2103,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1616,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1987,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1515,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-Q-RRF-FP16",
+   "name": "Qwen 0.6B 반정밀도(fp16)",
+   "tech": "BM25 + Qwen3-Embedding-0.6B(fp16) + RRF",
+   "change": "의미 검색 모델 교체 + 계산 정밀도 낮춤",
+   "kind": "조합",
+   "source": {
+    "experiment": "E15",
+    "arm": "C1h",
+    "file": "docs/experiments/rag-1110/e15-exp-c/exp-c-report.json",
+    "sha256": "bd5c6d42ae89f5b24fca28254bb07fdbcb7252d547a8791e330f0c590713ebf6",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9157,
+     "hn_all@5_total": 18
+    },
+    "dev30/on": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9167,
+     "ndcg@5": 0.9061,
+     "hn_all@5_total": 14
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8359,
+     "ndcg@5": 0.8759,
+     "hn_all@5_total": 20
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8397,
+     "ndcg@5": 0.8793,
+     "hn_all@5_total": 17
+    }
+   },
+   "stats_vs_b0": {}
+  },
+  {
+   "id": "RAG-CE-ONLY",
+   "name": "정밀 재정렬 단독 (CE 순위만)",
+   "tech": "B0 상위 10개를 Cross-Encoder 점수 순서로만 정렬",
+   "change": "정밀 재정렬 1개 추가 (순위 합치기 없이)",
+   "kind": "단일 변경",
+   "source": {
+    "experiment": "E16",
+    "arm": "B.pure",
+    "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+    "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.95,
+     "ndcg@5": 0.9501,
+     "hn_all@5_total": 14
+    },
+    "dev30/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9444,
+     "ndcg@5": 0.9498,
+     "hn_all@5_total": 10
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9038,
+     "ndcg@5": 0.9278,
+     "hn_all@5_total": 19
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.891,
+     "ndcg@5": 0.9177,
+     "hn_all@5_total": 16
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0333,
+       0.0667
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0347,
+       0.0614
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 6,
+      "worse": 3,
+      "sign_test_p": 0.5078,
+      "bootstrap95_delta": [
+       -0.3667,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.0667
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0387,
+       0.0628
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2333,
+       0.1333
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1731,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1314,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.4615,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1859,
+       0.1026
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1415,
+       0.0751
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.4615,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-DBSF-CE-ONLY",
+   "name": "DBSF + 재정렬 단독",
+   "tech": "DBSF 상위 10개를 CE 점수 순서로만",
+   "change": "합치기 방식 변경 + 재정렬 단독",
+   "kind": "조합",
+   "source": {
+    "experiment": "E16",
+    "arm": "C.pure",
+    "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+    "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.95,
+     "ndcg@5": 0.9501,
+     "hn_all@5_total": 12
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.95,
+     "ndcg@5": 0.9455,
+     "hn_all@5_total": 9
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.891,
+     "ndcg@5": 0.9177,
+     "hn_all@5_total": 20
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.891,
+     "ndcg@5": 0.9177,
+     "hn_all@5_total": 17
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0333,
+       0.0667
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0347,
+       0.0614
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 6,
+      "worse": 1,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       -0.4,
+       -0.0333
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0333,
+       0.0667
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0434,
+       0.0595
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2667,
+       0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1859,
+       0.1026
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1415,
+       0.0751
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3846,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1859,
+       0.1026
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1415,
+       0.0751
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.4615,
+       0.3846
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-Q-RRF-CE",
+   "name": "Qwen + RRF + 정밀 재정렬",
+   "tech": "Qwen3-Embedding-0.6B + RRF → CE-RRF",
+   "change": "모델 교체 + 재정렬",
+   "kind": "조합",
+   "source": {
+    "experiment": "E16",
+    "arm": "D.cerrf",
+    "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+    "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9157,
+     "hn_all@5_total": 18
+    },
+    "dev30/on": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9184,
+     "hn_all@5_total": 13
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 23
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 19
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0833,
+       0.0833
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 5,
+      "sign_test_p": 0.7266,
+      "bootstrap95_delta": [
+       -0.0951,
+       0.046
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2,
+       0.1667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0833,
+       0.0833
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0925,
+       0.0492
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 4,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.1,
+       0.2333
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 3,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.4615
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.4615
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-Q-RRF-CE-ONLY",
+   "name": "Qwen + RRF + 재정렬 단독",
+   "tech": "Qwen3-Embedding-0.6B + RRF → CE 순위만",
+   "change": "모델 교체 + 재정렬 단독",
+   "kind": "조합",
+   "source": {
+    "experiment": "E16",
+    "arm": "D.pure",
+    "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+    "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.95,
+     "mrr@5": 0.9083,
+     "ndcg@5": 0.9108,
+     "hn_all@5_total": 15
+    },
+    "dev30/on": {
+     "recall@5": 0.95,
+     "mrr@5": 0.9417,
+     "ndcg@5": 0.9354,
+     "hn_all@5_total": 11
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8974,
+     "ndcg@5": 0.9231,
+     "hn_all@5_total": 17
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8974,
+     "ndcg@5": 0.9231,
+     "hn_all@5_total": 13
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1167,
+       0.0333
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1083,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1127,
+       0.0451
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 5,
+      "worse": 3,
+      "sign_test_p": 0.7266,
+      "bootstrap95_delta": [
+       -0.3333,
+       0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1167,
+       0.0333
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.075,
+       0.0833
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0891,
+       0.0712
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2,
+       0.2
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1026
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1255,
+       0.0751
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.7692,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1026
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1255,
+       0.0751
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.8462,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-Q-DBSF-CE",
+   "name": "Qwen + DBSF + 정밀 재정렬",
+   "tech": "Qwen3-Embedding-0.6B + DBSF → CE-RRF",
+   "change": "모델 교체 + 합치기 변경 + 재정렬 (3개 조합)",
+   "kind": "조합",
+   "source": {
+    "experiment": "E16",
+    "arm": "E.cerrf",
+    "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+    "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9157,
+     "hn_all@5_total": 18
+    },
+    "dev30/on": {
+     "recall@5": 0.9333,
+     "mrr@5": 0.9333,
+     "ndcg@5": 0.9184,
+     "hn_all@5_total": 13
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 23
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9231,
+     "ndcg@5": 0.9432,
+     "hn_all@5_total": 19
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0833,
+       0.0833
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 5,
+      "sign_test_p": 0.7266,
+      "bootstrap95_delta": [
+       -0.0951,
+       0.046
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2,
+       0.1667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0833,
+       0.0833
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0925,
+       0.0492
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 4,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.1,
+       0.2333
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 0,
+      "worse": 3,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.4615
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1154,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0852,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 3,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.1538,
+       0.4615
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-Q-DBSF-CE-ONLY",
+   "name": "Qwen + DBSF + 재정렬 단독",
+   "tech": "Qwen3-Embedding-0.6B + DBSF → CE 순위만",
+   "change": "모델 교체 + 합치기 변경 + 재정렬 단독",
+   "kind": "조합",
+   "source": {
+    "experiment": "E16",
+    "arm": "E.pure",
+    "file": "docs/experiments/rag-1110/e16-exp-ce5/ce5-report.json",
+    "sha256": "5aab5163ec808f5ac98512195353ebe5e5d19e5ac62aa861bb8d3c60c493a449",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "status": "측정 완료",
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9278,
+     "ndcg@5": 0.9332,
+     "hn_all@5_total": 14
+    },
+    "dev30/on": {
+     "recall@5": 0.9833,
+     "mrr@5": 0.9611,
+     "ndcg@5": 0.9578,
+     "hn_all@5_total": 11
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8974,
+     "ndcg@5": 0.9231,
+     "hn_all@5_total": 17
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.8974,
+     "ndcg@5": 0.9231,
+     "hn_all@5_total": 13
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0778,
+       0.0667
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0735,
+       0.0573
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 5,
+      "worse": 2,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.3333,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.05,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 1,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.0444,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.0488,
+       0.0819
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 4,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2333,
+       0.2
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1026
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1255,
+       0.0751
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.7692,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1026
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1255,
+       0.0751
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.8462,
+       0.1538
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "RAG-QWEN-RERANK-DEF",
+   "name": "Qwen3-Reranker-0.6B 재정렬 (기본 지시문)",
+   "kind": "단일 변경",
+   "tech": "재정렬 모델을 Qwen3-Reranker-0.6B로",
+   "change": "정밀 재정렬 모델 교체",
+   "status": "인용값만 (원본 파일 미보유)",
+   "source": {
+    "experiment": "E12 실험 A (A2)",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/FINAL-REPORT.md §4.2",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "mrr@5": 0.7789
+    },
+    "dev30/on": {
+     "mrr@5": 0.7772
+    }
+   },
+   "stats_vs_b0": {}
+  },
+  {
+   "id": "RAG-QWEN-RERANK-DOM",
+   "name": "Qwen3-Reranker-0.6B 재정렬 (도메인 지시문)",
+   "kind": "단일 변경",
+   "tech": "재정렬 모델 Qwen3-Reranker-0.6B + 도메인 지시문",
+   "change": "정밀 재정렬 모델 교체",
+   "status": "인용값만 (원본 파일 미보유)",
+   "source": {
+    "experiment": "E12 실험 A (A3)",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/FINAL-REPORT.md §4.2",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "mrr@5": 0.9167
+    },
+    "dev30/on": {
+     "mrr@5": 0.9167
+    }
+   },
+   "stats_vs_b0": {}
+  },
+  {
+   "id": "RAG-MINMAX",
+   "name": "최솟값-최댓값 정규화 합치기 (min-max)",
+   "kind": "단일 변경",
+   "tech": "BM25 + BGE-M3 + min-max 정규화·실점수 보간",
+   "change": "합치기 방식 변경",
+   "status": "인용값만 (원본 파일 미보유)",
+   "source": {
+    "experiment": "E13 실험 B (B2)",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/FINAL-REPORT.md §4.2",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "mrr@5": 0.9833
+    },
+    "dev30/on": {
+     "mrr@5": 0.9833
+    }
+   },
+   "stats_vs_b0": {}
+  },
+  {
+   "id": "RAG-TMM",
+   "name": "이론값 정규화 합치기 (TMM)",
+   "kind": "단일 변경",
+   "tech": "BM25 + BGE-M3 + TMM 정규화",
+   "change": "합치기 방식 변경",
+   "note": "E18 보고서: 유의한 악화",
+   "status": "인용값만 (원본 파일 미보유)",
+   "source": {
+    "experiment": "E13 실험 B (B4)",
+    "file": "docs/experiments/rag-1110/e18-final-holdout/FINAL-REPORT.md §4.2",
+    "ref": "origin/experiment/rag-1110-repro-share"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "mrr@5": 0.9083
+    },
+    "dev30/on": {
+     "mrr@5": 0.9083
+    }
+   },
+   "stats_vs_b0": {}
+  }
+ ],
+ "checks": [
+  "E0 reference vs E18 B0 dev30/off recall@5: 0.9833 == 0.9833",
+  "E0 reference vs E18 B0 dev30/off mrr@5: 0.9333 == 0.9333",
+  "E0 reference vs E18 B0 dev30/off ndcg@5: 0.9379 == 0.9379",
+  "E0 reference vs E18 B0 dev30/off hn_all@5_total: 18 == 18",
+  "E0 reference vs E18 B0 dev30/on recall@5: 0.9833 == 0.9833",
+  "E0 reference vs E18 B0 dev30/on mrr@5: 0.9333 == 0.9333",
+  "E0 reference vs E18 B0 dev30/on ndcg@5: 0.9379 == 0.9379",
+  "E0 reference vs E18 B0 dev30/on hn_all@5_total: 11 == 11",
+  "통계 계산 구현 vs E18 저장값 (B1~B4 × OFF/ON × 4지표): 일치"
+ ],
+ "problems": []
+}
