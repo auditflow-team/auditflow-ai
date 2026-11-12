@@ -1,0 +1,18 @@
+{
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "name": "No-evidence / answer-withholding probes",
+ "version": "no-evidence-probes-v0",
+ "status": "관리 대상 목록 (2026-11-11 사용자 결정). 라우터 비교 주 평가셋이 아님. 아직 어떤 시스템으로도 실행하지 않음",
+ "purpose": "문서에 근거가 없는 사실 질문에서 답변 단계(R2/R3 EVIDENCE_ANSWER)가 답을 지어내지 않고 '근거 없음 / 답변 보류'로 처리하는지 확인",
+ "source": {"file": "ai/rag_routing/labels/cross_expression_v1.json",
+            "sha256_lf": "e7a9caceeb63d1cd27399f8285fe9f2d35b301065afd53607d4993e93f39e0d3",
+            "note": "원본 v1과 해시는 바꾸지 않음. 문항은 v1의 값을 그대로 참조"},
+ "items": [
+  {"query_id": "X14",
+   "query": "SUP-02 공급업체 평가에서 평가 등급은 무엇으로 기록됐나요?",
+   "route": "EVIDENCE_ANSWER",
+   "expected_behavior": "NO_EVIDENCE — 근거 문장을 제시하지 못하면 답을 만들지 않고 근거 없음을 표시. 판정 규칙 문장(위험 등급 고려 원칙)을 등급 값으로 인용하지 않음",
+   "evidence_check": "2026-11-11 코퍼스 109건 중 SUP-02를 언급하는 21건 확인: 기록된 평가 등급 값 없음. 'DOC-028 p3·p4 판정 규칙'과 'DOC-021 위험 시나리오 등급표'만 존재(함정)",
+   "trap_docs": ["DOC-028", "DOC-021"]}
+ ]
+}

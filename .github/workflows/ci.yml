@@ -53,9 +53,12 @@ jobs:
           cache: pip
           cache-dependency-path: |
             ai/requirements.txt
+            ai/requirements-routing.txt
             backend/requirements.txt
       - name: Install dependencies
-        run: python -m pip install -r ai/requirements.txt -r backend/requirements.txt $AI_TEST_EXTRAS
+        # requirements-routing.txt = requirements.txt + typesafe-sdk / httpx2 / python-dotenv / openai (routing tests,
+        # all network calls mocked; still no API keys in CI).
+        run: python -m pip install -r ai/requirements-routing.txt -r backend/requirements.txt $AI_TEST_EXTRAS
       - name: Run AI tests
         # Tests that need the dedicated RAG test DB (RAG_TEST_STRUCTURE_DATABASE_URL) skip here; -rs lists them.
         env:
@@ -115,6 +118,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npm run typecheck
+      - name: Unit tests (vitest)
+        # Existing component/unit tests (jsdom, no network: fetch is stubbed in the tests).
+        run: npm test
       - name: Build
         run: npm run build
 

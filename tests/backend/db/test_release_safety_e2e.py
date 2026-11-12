@@ -25,13 +25,14 @@ from app.governance.precheck import precheck_documents
 from app.governance.presentation import present_document
 from app.governance.release_gate import (
     DocRef as GateRef,
+    OpenBlockingTickets,
     ReasonCode,
     approve_release,
     evaluate_release_gate,
     revoke_release_approval,
 )
 from app.governance.rule_engine import DocRef
-from app.governance.state_machine import transition_action_item
+from app.governance.state_machine import transition_action_item, transition_error_ticket
 from support_people import test_assignment, test_auditor
 from scripts import seed_documents as seed
 from scripts.evaluate_rules import INTENDED_ERROR_TO_CODE, NOT_DETECTABLE_BY_METADATA, SCENARIO_SCOPE
@@ -241,7 +242,9 @@ def test_blocked_documents_have_ticket_with_expected_code(migrated_db):
 
 
 def test_qa_mistake_is_still_stopped_by_acl(migrated_db):
-    # QA가 실수로 공개 제한 문서를 승인해도 Gate가 ACL로 막음
+    # 방어 2겹 (2026-11-11 조건 A 채택 후 시나리오 변경):
+    # ① 검증에서 막힌 문서(열린 BLOCKING 티켓)는 공개 승인 자체가 거부됨 (조건 A)
+    # ② QA가 실수로 티켓을 '유효하지 않음'으로 닫고 승인까지 해도, Gate가 ACL로 막음 (기존에 확인하던 층)
     run = _run_pipeline(migrated_db)
     refs = _all_refs(run)
     with Session(migrated_db) as s:
@@ -249,6 +252,22 @@ def test_qa_mistake_is_still_stopped_by_acl(migrated_db):
             d.doc_key for d in s.scalars(select(Document).where(Document.disclosure_class != "AUDIT_DISCLOSABLE"))
         }
     assert restricted, "공개 제한 문서가 데이터에 없습니다"
+    restricted_ids = {refs[k].document_id for k in restricted}
+
+    for key in restricted:  # ① 승인 단계에서 먼저 막힘
+        with Session(migrated_db) as s, pytest.raises(OpenBlockingTickets):
+            approve_release(s, audit_session_id=run["session_id"], document=refs[key], actor=QA)
+
+    with Session(migrated_db) as s, s.begin():  # ② 실수: 열린 티켓을 '유효하지 않음'으로 종결
+        open_ids = s.scalars(
+            select(ErrorTicket.id).join(ActionItem, ActionItem.id == ErrorTicket.action_item_id).where(
+                ActionItem.audit_session_id == run["session_id"], ErrorTicket.document_id.in_(restricted_ids),
+                ErrorTicket.severity == "BLOCKING", ErrorTicket.status.not_in(("RESOLVED", "REJECTED")),
+            )
+        ).all()  # fmt: skip
+        assert open_ids, "공개 제한 문서에 열린 BLOCKING 티켓이 있어야 합니다"
+        for tid in open_ids:
+            transition_error_ticket(s, tid, "REJECTED", actor=QA, reason="실수로 유효하지 않은 티켓으로 종결")
     with Session(migrated_db) as s, s.begin():
         for key in restricted:
             approve_release(s, audit_session_id=run["session_id"], document=refs[key], actor=QA)

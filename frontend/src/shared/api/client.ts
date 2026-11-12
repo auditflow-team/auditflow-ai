@@ -14,6 +14,8 @@ export class ApiError extends Error {
     readonly code: string | null,
     message: string,
     readonly requestId: string | null,
+    /** 오류 응답의 details (contracts §2). 예: 409 {reason: "OPEN_BLOCKING_TICKETS", error_ticket_ids: [...]} */
+    readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -26,7 +28,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
-    throw new ApiError(res.status, body?.error.code ?? null, body?.error.message ?? res.statusText, body?.error.request_id ?? null);
+    throw new ApiError(
+      res.status, body?.error.code ?? null, body?.error.message ?? res.statusText, body?.error.request_id ?? null, body?.error.details ?? {},
+    ); // prettier-ignore
   }
   return res.json() as Promise<T>;
 }

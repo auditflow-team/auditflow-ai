@@ -199,3 +199,17 @@ def test_download_headers(world):
     r = _export(client, sid)
     assert r.headers["content-disposition"].startswith('attachment; filename="AuditFlow_AUD-')
     assert r.headers["cache-control"] == "no-store" and r.headers["x-export-document-count"] == "1"
+
+
+def test_item_not_audit_ready_is_not_a_folder_so_document_goes_to_unlinked(world):
+    """§7-10 (2026-11-11): 보완·검토 중인 건에 제출된 승인 문서는 그 건의 폴더가 아니라 기타/로.
+    11/10 점검에서 COLLECTING인 B-01 폴더에 함정 문서가 들어가 그 건의 답처럼 보였던 경우."""
+    client, engine, (sid, item), docs, _ = world
+    _approve(engine, sid, docs["open"])
+    with Session(engine) as s, s.begin():
+        s.get(ActionItem, item).status = "COLLECTING"  # 테스트 준비: 보완 단계로 돌아간 건
+    z = _zip(_export(client, sid))
+    files = sorted(n for n in z.namelist() if n not in ("README.txt", "manifest.csv"))
+    assert files == ["기타/vr.pdf"]  # Gate가 허용한 문서는 빼지 않고 기타/에
+    [done] = _events(engine, "EXPORT_COMPLETED")
+    assert [p["action_item_id"] for p in done.payload["placements"]] == [None]

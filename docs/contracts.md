@@ -237,6 +237,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `audit_session_id`, `document`(DocRef), `comment` | `id`, `document`(DocRef), `status`(`ACTIVE`/`REVOKED`), `approved_by`, `approved_at` |
 
 - 요청의 `sha256`이 등록된 파일 해시와 다르면 409 `HASH_MISMATCH`를 반환합니다.
+- 이 세션의 Action Item에 그 문서의 **열린 BLOCKING Error Ticket**(`OPEN`·`ASSIGNED`·`FIX_IN_PROGRESS`·`RECHECK`)이 있으면 공개 승인을 거부합니다 → 409 `INVALID_STATE_TRANSITION`, `details: {reason: "OPEN_BLOCKING_TICKETS", error_ticket_ids: [...]}`. 화면은 이 목록으로 열린 티켓 바로가기를 보여 줍니다(유수환). 승인할 때만 확인하며, 이미 한 승인과 Release Gate 판정(§5-C)은 바꾸지 않습니다 — CONFIRMED (2026-11-11 조건 A, 최윤지·유수환·신예림)
 
 ### 3.3 미정 API — TBD
 - Audit Session 시작
@@ -399,7 +400,7 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 | 출력 | `action_item_id`, `passed`, `findings[]`, `rule_set_version`, `validated_at` — 각 finding: `error_code`(§4.2), `severity`, `rule_id`, `document`(DocRef \| null), `message` |
 | 조건 | 같은 입력과 같은 `rule_set_version`이면 같은 결과 (재현 가능) — PROPOSED. 문서 정보는 호출자가 보낸 값이 아닌 저장된 값으로 판단 — PROPOSED |
 | 권한 | **신예림**: 선택·제출 시 ACL 검사 |
-| 필수 증빙 기준 (Required Evidence Matrix) — CONFIRMED (2026-11-05, 유수환·신예림) | **유수환**: `app.master_data.required_codes_for(evidence_type_codes)` → 필수 증빙 코드 튜플(정렬, 요청 코드 자신 포함). 빈 목록이거나 표에 없는 코드가 있으면 `None`, 정말 필수가 없을 때만 `()`. 버전 `MATRIX_VERSION`. **신예림**: REQ-01이 제출 문서의 `documents.evidence_type_code`와 비교 — NULL·`OTHER`는 필수를 채운 것으로 보지 않음, `None`이면 `POTENTIAL_GAP`, `()`이면 통과, `MATRIX_VERSION`을 검증 기록에 남김. 내용: [master-data.md §4](master-data.md#4-required-evidence-matrix--required_codes_forevidence_type_codes) |
+| 필수 증빙 기준 (Required Evidence Matrix) — CONFIRMED (2026-11-05, 유수환·신예림 / 반환 형식 2026-11-11 변경, 유수환·신예림 합의) | **유수환**: `app.master_data.required_codes_for(evidence_type_codes)` → `RequiredEvidence(codes, undetermined)` 또는 `None`. `codes` = 정상 검사할 필수 증빙 코드(정렬, 요청 코드 자신 포함), `undetermined` = 필수를 판단할 수 없는 요청 코드(`OTHER`, 혹시 들어온 목록 밖 코드). 요청 코드가 없으면 `None`. 둘 다 비면 정말 필수가 없다는 뜻. 버전 `MATRIX_VERSION`(표 내용 그대로라 유지). **신예림**: REQ-01이 `codes`를 제출 문서의 `documents.evidence_type_code`와 비교 — 없으면 BLOCKING, NULL·`OTHER` 문서는 필수를 채운 것으로 보지 않음. `undetermined`가 있으면 **그 부분만** REQ-02 `POTENTIAL_GAP`(나머지 코드는 정상 검사 — 예전에는 OTHER가 섞이면 필수 판단 전체를 건너뛰었음), `None`이면 REQ-02, 둘 다 비면 통과. `MATRIX_VERSION`·`required_codes`·`undetermined_codes`를 검증 기록에 남김. 규칙 세트 `2026.11.11-matrix-v1-req2`. 내용: [master-data.md §4](master-data.md#4-required-evidence-matrix--required_codes_forevidence_type_codes) |
 | 자율 | 규칙 표현, 실행 순서, Context Checker 구현 (신예림) |
 
 ### C. Release Gate → ZIP Export
@@ -479,6 +480,24 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 
 ---
 
+### I. 검색 Top 5 → 증빙 미리 검사 (배지) — CONFIRMED (2026-11-11 최윤지·유수환·신예림: 2026-11-06 방향 합의, 2026-11-09 기록 형식, 2026-11-11 처리 순서 문구·기준일·규칙 버전 칸·배지 문구)
+
+검색 결과 카드에 "이 문서를 내면 규칙에 걸릴지"를 미리 보여주는 배지입니다. **최종 판정이 아니며 아무것도 바꾸지 않습니다.** 최종 판정은 지금처럼 증빙 제출·검증(§5-B)에서만 합니다.
+
+| 항목 | 내용 |
+|---|---|
+| 제공자 / 호출자 | 신예림 (`POST /api/v1/action-items/{action_item_id}/evidence/precheck`) / 최윤지 (검색 Top 5 카드 배지, #80) |
+| 입력 | `documents`: DocRef 1~10건(중복 없음), ActorContext. **검색 점수·순위는 받지 않음** (§0-6) |
+| 처리 순서 (앞에서 걸리면 멈춤) | ① 문서가 1~10건이 아니거나 같은 DocRef가 중복 → 422 `VALIDATION_ERROR` ② 요청한 사람이 등록 인원이 아니거나·비활성이거나 `ADMIN`이면 403 `ACCESS_DENIED`(`details.reason`: 공통 확인 사유), 검색 권한이 없으면 403 `OUTSIDE_ACL_SCOPE` — 아무것도 조회하기 전 ③ Action Item이 없으면 404 `NOT_FOUND`, 상태가 `ASSIGNED`·`COLLECTING`이 아니면 409 `INVALID_STATE_TRANSITION` ④ 문서 중 하나라도 그 사람의 검색 허용 범위 밖이거나 없는 문서면 403 `details.reason: OUTSIDE_ACL_SCOPE` (**버전·해시 판정보다 먼저**, 어느 문서인지·존재 여부는 알려주지 않음) ⑤ 통과하면 문서별 규칙(승인·범위·버전·해시·공개 제한·효력일) + 본문 검사(Context Checker) |
+| 출력 | 200 `{action_item_id, final: false, rule_set_version, reference_date, context_rule_set_version, context_check_status: RUN \| NOT_CONNECTED, checked_at, results[{document, verdict: BLOCKING \| WARNING \| CLEAR, findings[]}]}`. `verdict`는 BLOCKING finding이 하나라도 있으면 `BLOCKING`, 경고만 있으면 `WARNING`, 없으면 `CLEAR` |
+| 심각도 | `verdict`: BLOCKING finding이 하나라도 있으면 `BLOCKING`, WARNING만 있으면 `WARNING`, 없으면 `CLEAR`. `POTENTIAL_GAP`(예: Context Checker `CTX-04` 과거 누락 보완 문장, 본문 미연결)은 **WARNING — 막지 않고 사람 확인 표시만** |
+| 판정 기준일 · 규칙 버전 | 기준일은 **감사일**(감사 세션 `audit_date`)이며 응답 `reference_date`(YYYY-MM-DD)로 줌. 규칙 버전은 메타데이터 `rule_set_version`, 본문 `context_rule_set_version`으로 응답과 `EVIDENCE_PRECHECKED`에 함께 남음 (2026-11-11 최윤지 제안·유수환 동의, 기존 칸은 그대로 두고 추가만) |
+| 하지 않는 것 | 필수 증빙이 다 모였는지(REQ-01·02)는 묶음 전체를 봐야 해서 보지 않음 · Action Item 상태·`row_version`·증빙 선택·Error Ticket·공개 승인 모두 그대로(`test_nothing_changes_and_only_the_run_is_recorded`로 고정) · 배지 결과를 다음 단계를 여는 근거로 쓰지 않음 |
+| 기록 | 호출 1번에 `EVIDENCE_PRECHECKED` 1건 (§6.1). 권한 거부(403)·입력 오류(422)는 기록 없음 |
+| 화면 표시 | 검색 순위는 바꾸지 않고 배지만 붙임 (최윤지 화면 자율). 판정 기준일은 **감사일**이라, 과거 시점을 묻는 질문(예: "2025년 7월 당시 유효한 SOP")의 정답 문서도 `WRONG_VERSION`으로 보일 수 있음 — 배지는 `reference_date`로 "감사일 기준" 판정임을 밝힘. 문구 "감사일 기준 최신본 아님"(2026-11-11 확정, 유수환 제안·최윤지 동의) |
+| 참고 측정 (2026-11-10, Gold v2 dev 30, 노트북 GPU) | 검색 Top 5의 함정 문서 18건 중 7건에 BLOCKING, 정답이지만 부적격인 문서 2건(DOC-041 원자료 누락, DOC-001 감사일 기준 구버전). Top 10 미리 검사 p50 11.2ms. 상세: 팀 시트 실험 관리 EXP-R1-YR-01 |
+| 구현 | `backend/app/governance/precheck.py` (PR #74·#76·#117), 상세 [evidence.md](evidence.md#미리-검사-api) |
+
 ## 6. Audit Trail 연동 조건
 
 ### 6.1 반드시 기록할 이벤트 — 대상 CONFIRMED / 이벤트 이름 PROPOSED
@@ -490,9 +509,10 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 부서 매핑 | `DEPARTMENT_ASSIGNED`(적용 규칙 포함) | 유수환 |
 | 담당자 변경 | `ASSIGNEE_CHANGED`(이전·새 담당자, 이전·새 책임자, 사유) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P5 | 유수환 |
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
+| 근거 기반 참고 답변 | `EVIDENCE_ANSWER_GENERATED` — `EVIDENCE_ANSWER` 경로의 답변 처리가 **끝났다는** 기록, 요청당 1건. **생성 성공을 뜻하지 않으며** 결과는 `answer_status`(`ANSWERED`/`NO_EVIDENCE`/`UNAVAILABLE`)로 구분. 검색 자체는 기존 `SEARCH_EXECUTED`가 그대로 남고, `DOCUMENT_SEARCH` 경로와 권한·상태·입력 거부(403/404/409/422)는 이 이벤트를 남기지 않음. `entity_type`=`action_item`, `entity_id`=`action_item_id`. payload: `action_item_id`, `route`, `route_source`, `router_model`, `router_prompt_version`, `answer_status`, `answer_reason`, `answer_model`, `answer_prompt_version`, `search_config_id`(실행한 B0 검색 설정의 고정 식별자 또는 설정 해시), `evidence_count`(실제 인용된 고유 `(DocRef, page)` 수), `citations[{document: DocRef, page}]`(실제 인용된 것만, ACL·Scope를 통과한 Top 5의 부분집합), `answer_sha256`(사용자에게 반환한 답변 문자열의 UTF-8 SHA-256, `NO_EVIDENCE`·`UNAVAILABLE`이면 null). **질문 원문·문서 발췌·인용 구절·답변 문장은 남기지 않음.** AI 참고 답변 처리 이력일 뿐 **증빙 적격성 판단·공개 승인이 아님**. 이벤트 이름 합의 (2026-11-11 최윤지 제안·신예림 동의). 답변 기능 자체(§0-3 확장, §5-J)는 PROPOSED — 합의 전 기능 플래그 비활성 | 최윤지 |
 | 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
 | 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
-| 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — PROPOSED (2026-11-09 최윤지 동의·신예림 구현) | 신예림 |
+| 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `reference_date`, `context_rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — CONFIRMED (2026-11-09 최윤지 동의·신예림 구현, 2026-11-11 기준일·규칙 버전 칸 추가 합의) | 신예림 |
 | Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
 | QA | `QA_REVIEW_DECIDED`, `RELEASE_APPROVED`, `RELEASE_APPROVAL_REVOKED` | 신예림 |
 | Release Gate | `RELEASE_GATE_EVALUATED`(allowed/excluded) | 신예림 |
@@ -547,7 +567,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 7 | 무효화 전에 이미 내려받은 ZIP의 처리 | TBD |
 | 8 | **QA Head 감사 종료와 공개 승인은 별개입니다.** 종료해도 미승인 문서는 공개되지 않고, 공개 승인을 해도 감사는 종료되지 않습니다. | CONFIRMED |
 | 9 | 공개 가능한 문서가 없으면 409 `NOTHING_TO_EXPORT`를 반환합니다 (`EXPORT_BLOCKED` 기록). | CONFIRMED (2026-11-10 유수환·신예림 합의) |
-| 10 | ZIP 내부 구성: `README.txt`(`SIMULATION / NOT FOR REGULATORY USE`, 세션, 생성 시각, 생성자) + `manifest.csv`(파일마다 경로·Action Item·문서·버전·해시) + Action Item 폴더 `A-01_<제목>/<파일>` + `기타/`. 폴더 연결은 `evidence_selections`에서 `SUBMITTED`이고 DocRef 세 값이 공개 승인 DocRef와 모두 같은 행만(제외·다른 버전 행은 연결 아님). 여러 건에 제출된 문서는 각 폴더에 모두 넣고 manifest에도 행을 따로 남김. 어느 건에도 연결되지 않은 승인 문서는 `기타/`에 넣음 — Gate가 허용한 문서를 폴더 문제로 빼지 않음. 번호가 없는 행은 `ITEM-<id 앞 8자리>`. 경로 칸은 `/` `\` `..` 제어문자를 지우고 길이를 자름. Release Gate에서 빠진 문서는 이름도 넣지 않음 | CONFIRMED (2026-11-10 유수환·신예림 합의) |
+| 10 | ZIP 내부 구성: `README.txt`(`SIMULATION / NOT FOR REGULATORY USE`, 세션, 생성 시각, 생성자) + `manifest.csv`(파일마다 경로·Action Item·문서·버전·해시) + Action Item 폴더 `A-01_<제목>/<파일>` + `기타/`. 폴더 연결은 `evidence_selections`에서 `SUBMITTED`이고 DocRef 세 값이 공개 승인 DocRef와 모두 같으며 **그 Action Item이 `AUDIT_READY`인** 행만(제외·다른 버전 행, 보완·검토 중인 건은 연결 아님 → `기타/`. 2026-11-11 신예림 제안·유수환 결정: 보완 중인 건의 폴더에 함정 문서가 들어가 그 건의 답처럼 보인 문제). 여러 건에 제출된 문서는 각 폴더에 모두 넣고 manifest에도 행을 따로 남김. 어느 건에도 연결되지 않은 승인 문서는 `기타/`에 넣음 — Gate가 허용한 문서를 폴더 문제로 빼지 않음. 번호가 없는 행은 `ITEM-<id 앞 8자리>`. 경로 칸은 `/` `\` `..` 제어문자를 지우고 길이를 자름. Release Gate에서 빠진 문서는 이름도 넣지 않음 | CONFIRMED (2026-11-10 유수환·신예림 합의) |
 
 ---
 
@@ -589,7 +609,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | 최윤지 (검색 범위 필터) | `action_items`: `id`, `status`, `product_code`, `lot_code`, `change_number` | 2026-11-05 |
 | 신예림 (Rule Engine 검증 범위) | `action_items`: `product_code`, `lot_code`, `change_number` / `audit_sessions`: `audit_date` | 2026-11-05 |
 | 신예림 (상태 머신 다시 열기 차단, §3.4) | `schedule_slots`: `action_item_id`, `status` | 2026-11-06 |
-| 유수환 (ZIP Export, §7-10) | `evidence_selections`: `action_item_id`, `document_id`, `document_version`, `document_sha256`, `status` / `release_approvals`: `audit_session_id`, `document_id`, `document_version`, `document_sha256`, `status` / `documents`: `id`, `doc_key`, `document_number`, `title`, `file_name` / `action_items`: `id`, `audit_session_id`, `display_no`, `title` / `audit_sessions`: `id`, `code`, `title`. 조회 전용. 판정은 `evaluate_release_gate`, 파일은 `read_verified_bytes`, 기록은 `record_event` | 2026-11-10 |
+| 유수환 (ZIP Export, §7-10) | `evidence_selections`: `action_item_id`, `document_id`, `document_version`, `document_sha256`, `status` / `release_approvals`: `audit_session_id`, `document_id`, `document_version`, `document_sha256`, `status` / `documents`: `id`, `doc_key`, `document_number`, `title`, `file_name` / `action_items`: `id`, `audit_session_id`, `display_no`, `title`, `status`(2026-11-11 추가, §7-10) / `audit_sessions`: `id`, `code`, `title`. 조회 전용. 판정은 `evaluate_release_gate`, 파일은 `read_verified_bytes`, 기록은 `record_event` | 2026-11-10 |
 | 최윤지 (Scheduler, 구현 현황 / PROPOSED, PR #106) | `schedule_slots`: `id`, `audit_session_id`, `auditor_id`, `kind`, `action_item_id`, `status`, `starts_at` / `action_items`: `id`, `display_no`, `assignee_id`, `reviewer_id` / `people`: `person_id`, `active` / `audit_sessions`: `id`, `status`. 조회 전용이며 슬롯은 발송 전 `FOR SHARE`로 재확인. 세션 종료는 §3.5의 `ensure_session_open` 재사용. Audit Trail 조회·기록은 `list_events`·`record_event` 사용 | 2026-11-09 |
 
 ---

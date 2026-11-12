@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.page_source import get_page_source
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.main import API_PREFIX, create_app
+from app.governance.context_checker import CONTEXT_RULE_SET_VERSION
 from support_people import test_assignment, test_auditor
 
 USER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}  # 시연 인원: 검색 허용 3종
@@ -85,6 +86,9 @@ def test_verdict_per_document_in_request_order_and_not_final(api):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["final"] is False and body["context_check_status"] == "RUN" and body["rule_set_version"]
+    # 판정 기준일(감사일)과 본문 규칙 버전을 응답에 함께 줌 → 배지가 "감사일 기준" 판정임을 밝힐 수 있음 (2026-11-11 합의)
+    assert body["reference_date"] == "2026-11-05"
+    assert body["context_rule_set_version"] == CONTEXT_RULE_SET_VERSION
     assert [x["document"] for x in body["results"]] == [bad, good]
     assert [x["verdict"] for x in body["results"]] == ["BLOCKING", "CLEAR"]
     assert [f["error_code"] for f in body["results"][0]["findings"]] == ["UNAPPROVED"]
@@ -105,6 +109,8 @@ def test_nothing_changes_and_only_the_run_is_recorded(api):
         ev = s.scalars(select(AuditEvent).where(AuditEvent.event_type == "EVIDENCE_PRECHECKED")).one()
     assert (ev.actor_id, ev.entity_type, ev.entity_id) == ("val-1", "action_item", str(item))
     assert ev.payload["final"] is False and ev.payload["context_check_status"] == "RUN"
+    assert ev.payload["reference_date"] == "2026-11-05"
+    assert ev.payload["context_rule_set_version"] == CONTEXT_RULE_SET_VERSION
     assert ev.payload["documents"] == [{"document": draft, "verdict": "BLOCKING", "error_codes": ["DOC_MISSING", "UNAPPROVED"]}]
     assert "누락 1건" not in str(ev.payload)  # 본문 일부(finding 메시지)는 기록하지 않음
 

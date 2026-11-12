@@ -22,6 +22,7 @@ import pytest
 from app.db.enums import Severity
 from app.governance.context_checker import run_context_checks
 from app.governance.rule_engine import DocRef, DocumentFacts, validate
+from app.governance.evidence import required_scope_fields
 from app.master_data import required_codes_for
 from scripts.evaluate_rules import SCENARIO_SCOPE
 from scripts.seed_documents import build_records, read_metadata
@@ -65,7 +66,7 @@ def _blocking(world, keys, ai) -> set[str]:
     records, _, registry, pages = world
     refs = [DocRef(records[k]["id"], records[k]["version"], records[k]["sha256"]) for k in keys]
     codes = ai.get("confirmed_evidence_type_codes") or ai["evidence_type_codes"]
-    scope = replace(SCENARIO_SCOPE, **ai["confirmed_scope"], required_evidence_codes=required_codes_for(codes))
+    scope = replace(SCENARIO_SCOPE, **ai["confirmed_scope"], **required_scope_fields(required_codes_for(codes)))
     result = validate(uuid.uuid4(), refs, scope, registry, extra_findings=run_context_checks(refs, pages).findings)
     return {f.error_code.value for f in result.findings if f.severity == Severity.BLOCKING}
 

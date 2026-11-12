@@ -1,0 +1,463 @@
+{
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "name": "Jev routing labels Dev38",
+ "version": "route-labels-dev38-v1",
+ "status": "ADOPTED (사용자 채택 2026-11-11, 최윤지). G018은 DOCUMENT_SEARCH로 두고 모호성 기록",
+ "purpose": "R1 Jev 질문 라우팅 평가 전용 정답 라벨. 검색 정답 문서 라벨(relevant_doc_ids)과 별개",
+ "criteria": {
+  "DOCUMENT_SEARCH": "기존 B0 RAG의 문서 단위 Top5만 반환하면 사용자 요청이 충족되는 경우",
+  "EVIDENCE_ANSWER": "문서 Top5 외에 문서 본문에 근거한 사실·수치·날짜·기준 등에 대한 답변이 필요한 경우"
+ },
+ "label_rules": [
+  "질문의 어미(명령형·의문형), 문서번호 유무, 데이터셋 이름, query_type이 아니라 사용자가 최종적으로 받고 싶은 출력 형태로 판단",
+  "질문 속 내용 표현이 '어떤 문서인지'를 특정하는 수식어이면 DOCUMENT_SEARCH",
+  "문서 요청과 본문 답변 요청이 함께 있으면 EVIDENCE_ANSWER (EVIDENCE_ANSWER도 같은 Top5를 포함)"
+ ],
+ "not_this_field": "원본의 expected_route(RETURN_DOCUMENTS ×38)는 검색 평가용 필드이며 이 라벨이 아님",
+ "sources": {
+  "origin_main_commit": "2b29f99",
+  "gold_v2": {
+   "path": "backend/dummy_data/AuditFlow_AI_문서더미_109건.xlsx",
+   "sheet": "Gold Set",
+   "sha256": "4e42ec53aebf060dcc949eac01e9fb1e622c51c74ba9abfb6d416cb68785d9e1",
+   "rows_used": "split=dev 30"
+  },
+  "content_v1": {
+   "path": "backend/dummy_data/content_v1/content_v1.json",
+   "sha256": "114e803822d0cf361000c500879537b10a082bfcc232994431dadaa4726cf342",
+   "sha256_basis": "줄바꿈을 LF로 정규화한 바이트 (git blob 6d22f36과 같은 내용. Windows core.autocrlf 체크아웃은 CRLF라 원시 바이트 해시가 다름)",
+   "rows_used": "split=dev 8"
+  }
+ },
+ "excluded": "Holdout 22 (Gold v2 holdout 18, Content v1 holdout 4): 원문을 읽지 않았고 포함하지 않음",
+ "counts": {
+  "DOCUMENT_SEARCH": 30,
+  "EVIDENCE_ANSWER": 8,
+  "total": 38
+ },
+ "known_limitations": [
+  "표면 신호 교란: DOCUMENT_SEARCH 30문항은 모두 명령형·문서번호 포함, EVIDENCE_ANSWER 8문항은 모두 의문형·문서번호 없음. 어미나 문서번호만으로도 38/38이 가능하므로 Dev38 정확도만으로 의미 기준 학습을 입증할 수 없음",
+  "클래스 불균형 30:8. 정확도 외에 혼동행렬·클래스별 recall·macro-F1을 함께 보고",
+  "판단·승인·적격성 요청, 근거 없는 질문, 시스템 조작 요청은 Dev38에 없어 평가되지 않음 (처리 방식 TBD)"
+ ],
+ "labels": [
+  {
+   "query_id": "G001",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "CHG-2507 원자재 RM-17 공급처·규격 변경의 변경관리 기록서 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "변경관리 기록서 자체를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G002",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "CHG-2507 변경 승인 기록 보여줘",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "승인 기록 문서를 요청. 승인일 같은 본문 정보가 아님",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G003",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "CHG-2507 원자재 변경이 제품·공정·시험에 주는 영향을 평가한 문서 찾아줘",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "'영향을 평가한'은 문서를 특정하는 수식어. 요청 대상은 문서",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G004",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "RM-17 규격 v1.4와 v2.0을 비교한 자료 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "medium",
+   "rationale": "비교한 자료(문서)를 요청",
+   "ambiguity_note": "'비교'를 시스템이 비교해 달라는 요청으로 오인할 수 있음"
+  },
+  {
+   "query_id": "G005",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "RM-17 새 공급업체 SUP-02 평가 기록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "평가 기록 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G006",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "multi_document",
+   "query": "CHG-2507 적용 전에 받은 작업자 교육 기록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "'적용 전'은 범위 수식어. 교육 기록 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G007",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "CHG-2507 변경 종료 확인서 보여줘",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "종료 확인서 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G008",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "P-01 L-2507 RM-17 변경 Validation Protocol 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "Validation Protocol 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G009",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "P-01 L-2507 RM-17 변경 Validation Report 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "Validation Report 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G010",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "VR-0412 원자료 첨부 목록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "medium",
+   "rationale": "첨부 목록이라는 문서를 요청",
+   "ambiguity_note": "'목록'을 항목 나열 요청으로 오인할 여지(약함)"
+  },
+  {
+   "query_id": "G011",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "result_document",
+   "query": "CHG-2507 Validation에서 함량 반복 측정 결과가 나온 보고서 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "medium",
+   "rationale": "'함량 반복 측정 결과가 나온'은 보고서를 특정하는 관계절. 요청 대상은 보고서",
+   "ambiguity_note": "내용 단어(측정 결과)가 많아 본문 답변 요청으로 오인할 수 있음"
+  },
+  {
+   "query_id": "G012",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "CHG-2507 변경 전후 비교 Validation 요약 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "medium",
+   "rationale": "'요약'은 문서 이름(Validation 요약 문서). 시스템 요약 요청이 아님",
+   "ambiguity_note": "'요약'을 LLM 요약 요청으로 오인할 수 있음"
+  },
+  {
+   "query_id": "G013",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "CHG-2507 Validation 샘플링 계획과 근거 문서 찾아줘",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "medium",
+   "rationale": "요청 대상은 '문서'. 샘플링 계획과 그 근거가 담긴 문서를 찾는 요청",
+   "ambiguity_note": "'근거'를 근거 설명 요청으로 읽을 여지. 라벨 이름 EVIDENCE와 표면 단어가 겹침"
+  },
+  {
+   "query_id": "G014",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "CHG-2507 Validation에 쓴 시험 장비 EQ-VAL-041 교정 성적서 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "교정 성적서 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G015",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "L-2507 RM-17 Stability 시험 계획서 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "시험 계획서 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G016",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "result_document",
+   "query": "L-2507 Stability 원자료와 시점별 결과표 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "medium",
+   "rationale": "원자료·결과표라는 산출물(문서)을 요청. 감사에서 원자료 요청은 원본 기록 열람",
+   "ambiguity_note": "'시점별 결과표'를 값을 표로 정리해 달라는 요청으로 읽을 여지"
+  },
+  {
+   "query_id": "G017",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "L-2507 RM-17 변경 원자재 Stability Test Report 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "Stability Test Report 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G018",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "result_document",
+   "query": "L-2507 장기 안정성 시험 결과와 가속 안정성 시험 결과 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "low",
+   "rationale": "query_type=result_document, 정답이 결과 문서 2건이라 작성 의도는 문서 요청. 사용자 결정으로 DOCUMENT_SEARCH",
+   "ambiguity_note": "요청 대상이 '결과'뿐이고 문서 명사가 없음. '결과 가져와'는 결과 보고서로도 결과 값으로도 자연스럽게 읽힘. 질문 문장만으로는 라벨이 결정되지 않으며, 라우터가 EVIDENCE_ANSWER를 골라도 표현상 오류로 단정하기 어려움. 평가 보고 시 이 문항의 결과를 따로 표시할 것"
+  },
+  {
+   "query_id": "G019",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "L-2507 안정성 chamber 온·습도 로그 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "chamber 온·습도 로그 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G020",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "multi_document",
+   "query": "RM-17 Stability 시료 인수인계 기록과 시료 보관 기록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "인수인계 기록과 보관 기록 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G021",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "DEV-2507-03 Deviation 보고서 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "Deviation 보고서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G022",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "DEV-2507-03 조사·원인분석 기록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "원인분석 '기록'을 요청. 원인이 무엇인지 묻는 것이 아님",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G023",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "multi_document",
+   "query": "DEV-2507-03 후속 CAPA와 효과성 확인 기록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "후속 CAPA와 효과성 확인 '기록'을 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G024",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "CHG-2507 공급업체 관리 CAPA 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "CAPA 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G025",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "multi_document",
+   "query": "L-2507 시험 결과 이상 조사(DEV-2510) 기록과 후속 CAPA 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "조사 기록과 후속 CAPA 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G026",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "P-01 Lot L-2507 제조기록서 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "제조기록서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G027",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_description",
+   "query": "P-01 L-2507 RM-17 칭량·불출 기록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "칭량·불출 기록 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G028",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "document_by_id",
+   "query": "RM-17 Lot L-2507 CoA 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "CoA 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G029",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "date_scoped",
+   "query": "2025년 8월에 생산한 P-01 L-2507 제조 설비의 세척·라인 클리어런스 SOP 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "날짜는 범위 조건. SOP 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G030",
+   "source_dataset": "gold_v2",
+   "split": "dev",
+   "query_type": "date_scoped",
+   "query": "2025년 7월 CHG-2507 진행 당시 유효했던 원자재 변경관리 SOP 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "confidence": "high",
+   "rationale": "'유효했던'은 문서 판별 조건. SOP 문서를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G049",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "새 공급업체 원료로 바꾸는 변경은 요청 등록부터 현장 적용 가능일까지 단계별로 언제 승인됐나요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "high",
+   "rationale": "단계별 승인 날짜(본문 정보)를 요청. 여러 문서의 내용을 종합해야 답할 수 있음",
+   "ambiguity_note": "승인 '사실'을 묻는 질문. 답변이 시스템의 승인 판정처럼 보이지 않게 해야 함(contracts §0-6, R3 과제)"
+  },
+  {
+   "query_id": "G050",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "공급처 변경 후 검증에서 원자재 수분은 시료별로 몇 %가 나왔고 기준은 얼마였나요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "high",
+   "rationale": "시료별 수분 수치와 기준값을 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G051",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "장기 보관 조건에서 4주차에 측정한 pH·함량·수분은 각각 얼마였나요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "high",
+   "rationale": "4주차 pH·함량·수분 측정값을 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G053",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "입고 때 라벨이 맞지 않았던 용기에서 내부 라벨과 외부 라벨에 적힌 공급자 Lot 번호는 각각 무엇이었나요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "high",
+   "rationale": "내부·외부 라벨의 공급자 Lot 번호를 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G054",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "라벨 불일치 재발 방지 조치가 효과가 있었는지는 어떤 기준으로 판단하나요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "medium",
+   "rationale": "문서에 적힌 효과성 판정 기준을 요청",
+   "ambiguity_note": "'판단'이라는 단어 때문에 효과성 판정 요청으로 오인할 수 있음. '효과가 있었나요?'(판정 요청)와는 다름"
+  },
+  {
+   "query_id": "G056",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "L-2507로 들어온 원자재의 공급자 성적서에서 수분 규격과 실측값은 얼마였나요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "high",
+   "rationale": "공급자 성적서의 수분 규격과 실측값을 요청",
+   "ambiguity_note": null
+  },
+  {
+   "query_id": "G058",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "원자재 변경 건의 필수 조치가 모두 끝났다고 QA가 확인한 날짜는 언제인가요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "medium",
+   "rationale": "QA 확인 날짜를 요청. '필수 조치가 모두 끝났다고'는 날짜를 특정하는 수식어",
+   "ambiguity_note": "'조치가 다 끝났나요?'(상태 판정)로 읽으면 안 됨"
+  },
+  {
+   "query_id": "G059",
+   "source_dataset": "content_v1",
+   "split": "dev",
+   "query_type": "content_fact",
+   "query": "새 원료로 전환할 때 창고 마스터는 몇 번째 단계에서 바꾸고, 그 전에 무엇을 확인해야 하나요?",
+   "route": "EVIDENCE_ANSWER",
+   "confidence": "high",
+   "rationale": "창고 마스터 변경 단계 번호와 그 전 확인 항목을 요청(두 부분 질문)",
+   "ambiguity_note": null
+  }
+ ]
+}

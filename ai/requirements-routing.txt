@@ -1,0 +1,9 @@
+# 질문 라우팅·근거 답변 의존성 (담당: 최윤지): R1 실험(ai/rag_routing)과 운영 후보(ai/rag_service/router.py·answer.py).
+# CI python-ai 작업이 이 파일을 설치합니다(.github/workflows/ci.yml). 운영 RAG 의존성(requirements-rag.txt)과 분리.
+# Python 3.12.10, Windows 11에서 설치·pip check 확인 (2026-11-11). backend/requirements.txt와 함께 설치해도 충돌 없음 확인.
+# ai/tests/conftest.py가 pymupdf를 import하므로 테스트 실행에는 requirements.txt도 필요합니다.
+-r requirements.txt
+typesafe-sdk==0.7.5    # Jev 공식 Python SDK (TypeSafe AI). 릴리스 간 호환성 변경이 잦아 정확한 버전으로 고정
+httpx2==2.16.0         # typesafe-sdk의 HTTP 클라이언트. 테스트가 MockTransport로 직접 import하므로 고정
+python-dotenv==1.2.4   # Worktree 루트 .env에서 키를 명시적으로 읽을 때만 사용 (실험 스크립트)
+openai==1.109.1        # 근거 답변·G0 비교. backend/requirements.txt의 openai>=1.40,<2 범위 안
