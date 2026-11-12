@@ -28,6 +28,8 @@ from rag_step2.scope import Scope
 
 SESSION = uuid.uuid4()
 HEADERS = {"X-Actor-Id": "tester", "X-Actor-Role": "ASSIGNEE"}
+# 2026-11-12 사람별 열람 권한표 삭제(ADR-014): 실제 ACL이 거부하는 사람 = ADMIN(문서 권한 없음). 미등록 사용자는 get_actor가 막음
+DENIED = {"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"}
 
 
 def doc(key, change):
@@ -224,10 +226,10 @@ def test_acl_hides_documents_inside_scope():
 
 # ---------- ACL ----------
 
-def test_unregistered_actor_is_403_with_the_real_acl_and_nothing_is_searched_or_recorded():
+def test_admin_is_403_with_the_real_acl_and_nothing_is_searched_or_recorded():
     it, recorded, calls = item(), [], []
     svc = service(it, acl=search_allowed_document_ids, cache=Cache(calls=calls), recorded=recorded)
-    r = client(svc).post("/api/v1/search", json=body(it), headers=HEADERS)  # "tester" is not in the ACL table
+    r = client(svc).post("/api/v1/search", json=body(it), headers=DENIED)  # ADMIN: no document access (contracts §1)
     assert r.status_code == 403 and r.json()["error"]["code"] == "ACCESS_DENIED"
     assert "hits" not in r.json() and calls == [] and recorded == []
 
@@ -305,9 +307,9 @@ def test_denied_actor_gets_the_same_403_whether_or_not_the_action_item_exists(ca
     kw = {"missing": {"action_item_id": str(uuid.uuid4())},
           "other_session": {"audit_session_id": str(uuid.uuid4())}}.get(case, {})
     reference = client(service(item(), acl=search_allowed_document_ids)).post(
-        "/api/v1/search", json=body(item()), headers=HEADERS)
+        "/api/v1/search", json=body(item()), headers=DENIED)
     r = client(service(it, acl=search_allowed_document_ids)).post("/api/v1/search", json=body(it, **kw),
-                                                                   headers=HEADERS)
+                                                                   headers=DENIED)
     strip = lambda resp: {k: v for k, v in resp.json()["error"].items() if k != "request_id"}  # request_id is per request
     assert r.status_code == reference.status_code == 403 and set(r.json()) == {"error"}
     assert strip(r) == strip(reference)  # same code, message and details in every case

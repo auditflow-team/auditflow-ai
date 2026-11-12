@@ -89,10 +89,16 @@ def test_registered_person_gets_top_hits_with_docref_page_snippet_and_the_search
     assert event.actor_id == "val-1" and event.entity_id == str(world.item_id)
 
 
-def test_acl_limits_the_restricted_person_to_disclosable_documents(world):
+def test_former_restricted_person_now_searches_every_document(world):
+    """2026-11-12: 사람별 열람 권한표 삭제 — 사내 직원은 제한·내부 문서까지 검색 (외부 공개는 Release Gate가 따로)."""
     r = post(world, "demo-limited")
     assert r.status_code == 200
-    assert [h["document"]["document_id"] for h in r.json()["hits"]] == [str(world.docs["AUDIT_DISCLOSABLE"].ref.document_id)]
+    assert {h["document"]["document_id"] for h in r.json()["hits"]} == {str(d.ref.document_id) for d in world.docs.values()}
+
+
+def test_admin_cannot_search(world):
+    r = post(world, "admin-1", "ADMIN")
+    assert r.status_code == 403
 
 
 @pytest.mark.parametrize("actor_id,role,reason", [("nobody", "ASSIGNEE", "NOT_REGISTERED"),

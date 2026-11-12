@@ -438,29 +438,29 @@ def test_other_in_request_does_not_skip_known_codes(migrated_db, requested, expe
     assert record["undetermined_codes"] == ["OTHER"]
 
 
-LIMITED = ActorContext("demo-limited", "ASSIGNEE", "VALIDATION")  # 감사 공개 가능 문서만 검색 허용
+LIMITED = ActorContext("demo-limited", "ASSIGNEE", "VALIDATION")  # 예전 '제한 사용자' — 2026-11-12부터 모든 문서 열람
 
 
-def test_selection_and_submission_stay_inside_search_acl(migrated_db):
-    # 볼 수 없는 문서의 본문이 증빙 경로(본문 검사 결과 메시지)로 새지 않게 선택·제출 모두 검색 ACL 확인
+def test_any_staff_member_can_select_and_submit_restricted_documents(migrated_db):
+    """2026-11-12: 사람별 열람 권한표 삭제 — 제한 문서도 누구나 증빙으로 고르고 제출 (외부 공개는 Release Gate가 따로)."""
     item_id = _new_item(migrated_db)
     restricted = _new_doc(migrated_db, disclosure_class="RESTRICTED")
-    open_doc = _new_doc(migrated_db)
+    _select(migrated_db, item_id, restricted, actor=LIMITED)
+    assert _submit(migrated_db, item_id, actor=LIMITED).action_item_status in ("QA_REVIEW", "COLLECTING")
+
+
+def test_unregistered_document_is_403_without_revealing_existence(migrated_db):
+    item_id = _new_item(migrated_db)
+    unknown = DocRef(uuid.uuid4(), "v1.0", "a" * 64)
     with pytest.raises(ActorRejected, match="허용 범위") as exc:
-        _select(migrated_db, item_id, restricted, actor=LIMITED)
+        _select(migrated_db, item_id, unknown, actor=LIMITED)
     assert exc.value.reason == "OUTSIDE_ACL_SCOPE"
-    _select(migrated_db, item_id, open_doc, actor=LIMITED)  # 허용 범위 안은 그대로 가능
-    _select(migrated_db, item_id, restricted)  # 3등급 모두 허용된 사람이 고름
-    with pytest.raises(ActorRejected, match="허용 범위"):
-        _submit(migrated_db, item_id, actor=LIMITED)  # 범위 밖 문서가 섞인 제출은 거부, 아무것도 안 바뀜
-    assert _status(migrated_db, item_id) == "COLLECTING" and _tickets(migrated_db, item_id) == []
-    assert _submit(migrated_db, item_id).action_item_status in ("QA_REVIEW", "COLLECTING")  # 권한 있는 사람은 제출 가능
 
 
 def test_unregistered_or_admin_cannot_select(migrated_db):
     item_id, ref = _new_item(migrated_db), _new_doc(migrated_db)
-    for actor, reason in [(ActorContext("stranger", "ASSIGNEE", None), "OUTSIDE_ACL_SCOPE"),
-                          (ActorContext("admin-1", "ADMIN", None), "NO_DOCUMENT_ACCESS")]:  # fmt: skip
+    # 미등록 사용자는 API 공통 요청 주체 확인(get_actor, people 표)이 먼저 막습니다 — test_governance_api의 조회·변경 경로 테스트
+    for actor, reason in [(ActorContext("admin-1", "ADMIN", None), "NO_DOCUMENT_ACCESS")]:
         with pytest.raises(ActorRejected) as exc:
             _select(migrated_db, item_id, ref, actor=actor)
         assert exc.value.reason == reason

@@ -1,6 +1,6 @@
 // 공통 레이아웃 (담당: 유수환). 로그인 화면 없음 (contracts §0-2)
 import { useEffect, useRef } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Archive, CalendarClock, ClipboardList, LayoutDashboard, MessagesSquare } from "lucide-react";
 import { MOCK_SESSION, USE_MOCK } from "@/mocks";
@@ -13,8 +13,8 @@ import { useCurrentActorOption } from "./actor";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 
 const NAV = [
+  { to: "/command-center", label: "Command Center", icon: LayoutDashboard }, // 맨 위 (2026-11-11 유수환 결정)
   { to: "/front-room", label: "Front Room", icon: MessagesSquare },
-  { to: "/command-center", label: "Command Center", icon: LayoutDashboard },
   { to: "/back-room", label: "Back Room", icon: ClipboardList },
   { to: "/schedule", label: "Ready & Schedule", icon: CalendarClock },
   { to: "/post-audit", label: "Post-Audit", icon: Archive },
@@ -52,8 +52,12 @@ function SessionInfo() {
   );
 }
 
+/** 공통 하단 Room 현황 줄을 숨길 화면 — Command Center는 같은 내용을 사무실 현황(그림)으로 보여 줘 중복 (2026-11-11 유수환 결정) */
+const HIDE_ROOM_BAR = ["/command-center"];
+
 export function AppLayout() {
   const actorKey = useResetOnActorChange();
+  const { pathname } = useLocation();
   return (
     <div className="flex h-screen flex-col">
       <SimulationBanner />
@@ -90,7 +94,7 @@ export function AppLayout() {
           <main key={actorKey} className="min-h-0 flex-1 overflow-auto p-6">
             <Outlet />
           </main>
-          <RoomStatusBar />
+          {!HIDE_ROOM_BAR.some((p) => pathname.startsWith(p)) && <RoomStatusBar />}
         </div>
       </div>
     </div>

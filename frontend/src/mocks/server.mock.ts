@@ -78,16 +78,16 @@ function assertOneDepartment(codes: string[]) {
 export const mockServer = {
   listMessages: () => mockDelay([...db.messages]),
 
-  sendMessage(author: string, text: string) {
-    const m: MockMessage = { id: uuid(), author, text, created_at: new Date().toISOString() };
+  sendMessage(text: string, auditor_code: string | null) {
+    const m: MockMessage = { id: uuid(), auditor_code, text, created_at: new Date().toISOString() };
     db.messages.push(m);
     return mockDelay(m);
   },
 
   /** 실제 API 모드: 서버가 만든 감사 요청 ID를 이 브라우저의 대화 메시지에 붙임 (메시지 저장 API가 없어서) */
-  linkMessage(message_id: string, audit_request_id: string) {
+  linkMessage(message_id: string, audit_request_id: string, auditor_code: string | null) {
     const m = db.messages.find((x) => x.id === message_id);
-    if (m) m.audit_request_id = audit_request_id;
+    if (m) Object.assign(m, { audit_request_id, auditor_code: auditor_code ?? m.auditor_code ?? null });
   },
 
   /** GET /audit-sessions/{id}/auditors — 감사관 명단 */
@@ -103,6 +103,7 @@ export const mockServer = {
     if (m.audit_request_id) throw invalidState("이미 감사 요청으로 등록된 메시지입니다");
     const audit_request_id = uuid();
     m.audit_request_id = audit_request_id;
+    m.auditor_code = MOCK_AUDITORS.find((a) => a.auditor_id === auditor_id)?.code ?? m.auditor_code ?? null; // 나중에 감사관을 골라 등록해도 대화에 표시
     db.requestAuditor[audit_request_id] = auditor_id;
     const scope = extractScope(m.text);
     const items: ActionItem[] = extract(m.text).map((e) => ({
@@ -145,13 +146,32 @@ export const mockServer = {
   },
 
   /** DRAFT일 때만 수정 가능 */
-  updateActionItem(id: string, patch: Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>) {
+  // 범위 칸은 선택 — 보내지 않으면 기존 값 유지 (서버 exclude_unset과 같게)
+  updateActionItem(id: string, patch: Pick<ActionItem, "title" | "description" | "evidence_type_codes"> & Partial<Pick<ActionItem, ScopeField>>) {
     const i = db.actionItems.findIndex((x) => x.id === id);
     if (i < 0) throw notFound();
     if (db.actionItems[i].status !== "DRAFT") throw invalidState("확인된 Action Item은 수정할 수 없습니다");
     assertOneDepartment(patch.evidence_type_codes);
     db.actionItems[i] = { ...db.actionItems[i], ...patch };
     return mockDelay(db.actionItems[i]);
+  },
+
+  /**
+   * [MOCK 전용] 확인 대기(DRAFT) Action Item 삭제 (2026-11-11 유수환). 서버에는 아직 없음 —
+   * 실제로는 DISCARDED 상태·마이그레이션·상태 전이·Audit Trail 이벤트가 필요해 신예림 합의 후 구현 (contracts §3.1 PROPOSED)
+   */
+  discardActionItem(id: string) {
+    const i = db.actionItems.findIndex((x) => x.id === id);
+    if (i < 0) throw notFound();
+    if (db.actionItems[i].status !== "DRAFT") throw invalidState("확인 대기(DRAFT) 상태에서만 삭제할 수 있습니다");
+    const [removed] = db.actionItems.splice(i, 1);
+    // 그 요청에서 나온 Action Item이 하나도 안 남으면, 대화 메시지를 '요청 등록 전'으로 되돌림 (감사관 표시는 유지 → [감사관 A 요청 등록]으로 다시 등록 가능)
+    const rid = removed.audit_request_id;
+    if (!db.actionItems.some((x) => x.audit_request_id === rid)) {
+      for (const m of db.messages) if (m.audit_request_id === rid) delete m.audit_request_id;
+      delete db.requestAuditor[rid];
+    }
+    return mockDelay(undefined);
   },
 
   /** 확인 → CONFIRMED → 부서 매핑(1개) → ASSIGNED */

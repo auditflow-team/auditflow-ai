@@ -1,4 +1,9 @@
-# ACL — 검색 허용 문서 범위 (담당: 신예림)
+# ACL — 사내 문서 열람 범위 (담당: 신예림)
+
+> **2026-11-12 팀 합의로 정책 변경 — 사람별 열람 권한표 삭제 ([ADR-014](architecture-decisions.md#adr-014-사내-문서-열람-acl-삭제--외부-공개는-release-gate만)).**
+> 문서는 사내 모든 직원이 검색·열람합니다. 막는 것은 빈 요청 주체와 ADMIN(§1)뿐이고, 등록·활성 확인은 모든 API의 `get_actor`가 먼저 합니다.
+> 함수 이름·모양은 그대로라 검색·증빙·PDF 열람·미리 검사·티켓 조회 코드는 바뀌지 않았습니다. 외부 공개(제시·ZIP)는 Release Gate가 그대로 판정합니다.
+> 아래 §1~§3은 **이전 정책 기록**입니다 (MOCK 권한표 `MOCK_SEARCH_GRANTS`는 코드에서 삭제).
 
 > 코드: `backend/app/governance/acl.py` · 테스트: `tests/backend/db/test_acl_with_db.py`
 > 계약: [contracts §5-A 권한](contracts.md) — 함수 형식 PROPOSED (2026-11-06 최윤지·신예림 합의), 사용자별 권한 정책 TBD
