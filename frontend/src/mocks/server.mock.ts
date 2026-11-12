@@ -146,7 +146,8 @@ export const mockServer = {
   },
 
   /** DRAFT일 때만 수정 가능 */
-  updateActionItem(id: string, patch: Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>) {
+  // 범위 칸은 선택 — 보내지 않으면 기존 값 유지 (서버 exclude_unset과 같게)
+  updateActionItem(id: string, patch: Pick<ActionItem, "title" | "description" | "evidence_type_codes"> & Partial<Pick<ActionItem, ScopeField>>) {
     const i = db.actionItems.findIndex((x) => x.id === id);
     if (i < 0) throw notFound();
     if (db.actionItems[i].status !== "DRAFT") throw invalidState("확인된 Action Item은 수정할 수 없습니다");
