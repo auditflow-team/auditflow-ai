@@ -20,7 +20,7 @@ import { sameDocRef } from "@/features/back-room-frame/BackRoomContext";
 import { useConfirmedSlots } from "@/features/office-floor/data";
 import { useNow } from "@/features/action-items/useNow";
 import { useCurrentActorOption } from "@/app/actor";
-import { blockMessage, createPresentationResolver, type PresentationBlock } from "./presentation";
+import { blockMessage, isWaitingBlock, createPresentationResolver, type PresentationBlock } from "./presentation";
 import { ResultRecorder } from "./ResultRecorder";
 import { EMPTY_PRESENT_FILTERS, auditorOfItem, downloadName, filterPresent, presentQueue, type PresentFilters } from "./presentQueue";
 
@@ -213,7 +213,13 @@ export function PresentationPanel() {
         <CardHeader title={item ? `문서 제시 — ${item.display_no ?? ""} ${item.title}` : "문서 제시"} />
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4">
           {block && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad-soft p-3 text-sm text-bad">
+            <div
+              role={isWaitingBlock(block) ? "status" : "alert"}
+              className={cn(
+                "flex items-start gap-2 rounded-lg border p-3 text-sm",
+                isWaitingBlock(block) ? "border-amber/40 bg-amber-soft text-amber" : "border-bad/40 bg-bad-soft text-bad",
+              )}
+            >
               <ShieldAlert className="mt-0.5 size-4 shrink-0" />
               <div>
                 <div className="font-medium">{block.reason === "MOCK_MODE" ? "MOCK 모드에서는 공개 판정을 할 수 없어 내려받을 수 없습니다 (?api=real)." : blockMessage(block)}</div>
@@ -256,7 +262,9 @@ export function PresentationPanel() {
                   ) : preview.url ? (
                     <iframe title={`${preview.title} 미리보기`} src={preview.url} className="h-full min-h-[360px] w-full" />
                   ) : (
-                    <p className="p-4 text-sm text-bad">이 문서는 열 수 없습니다. 위 안내를 확인하세요.</p>
+                    <p className={cn("p-4 text-sm", block && isWaitingBlock(block) ? "text-amber" : "text-bad")}>
+                      {block && isWaitingBlock(block) ? "공개 승인 후 열립니다." : "이 문서는 열 수 없습니다. 위 안내를 확인하세요."}
+                    </p>
                   )}
                 </div>
               )}

@@ -93,7 +93,7 @@ export function CommandCenterPage() {
               {errors.items}
               <span className="ml-1 text-base font-normal text-muted">건</span>
             </div>
-            <div className="pb-1 text-xs text-muted">열린 Error {errors.openTickets}개 (한 건에 여러 개일 수 있음)</div>
+            <div className="pb-1 text-xs text-muted">건당 대표 사유 1개로 셉니다</div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col rounded-lg border border-line px-4 py-3">
             <div className="mb-2 text-sm font-medium">사유별 건수</div>

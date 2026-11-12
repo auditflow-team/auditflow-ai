@@ -9,29 +9,35 @@ describe("Command Center 대시보드", () => {
     for (const c of Object.keys(ERROR_REASON_LABEL)) expect(ERROR_REASON_HELP[c]).toBeTruthy();
   });
 
-  it("Error item: 열린 Error가 있는 건을 한 번씩, 사유는 7가지 모두 정해진 순서로 (0건 포함)", () => {
+  const t = (id: string, action_item_id: string, error_code: string, status = "OPEN", severity = "BLOCKING") =>
+    ({ id, action_item_id, error_code, status, severity, created_at: `2026-11-11T01:0${id.length}:00Z` });
+
+  it("Error item: 한 건 = 대표 사유 1개로만 셈 → 사유별 합계 = 건수, 사유는 7가지 모두 정해진 순서로 (0건 포함) (2026-11-12)", () => {
     const s = errorSummary([
-      { action_item_id: "a", error_code: "WRONG_VERSION", status: "OPEN" },
-      { action_item_id: "a", error_code: "UNAPPROVED", status: "FIX_IN_PROGRESS" },
-      { action_item_id: "b", error_code: "WRONG_VERSION", status: "ASSIGNED" },
-      { action_item_id: "c", error_code: "DOC_MISSING", status: "RESOLVED" }, // 닫힘 → 세지 않음
-      { action_item_id: "d", error_code: "OTHER", status: "OPEN" },
+      t("a1", "a", "WRONG_VERSION"),
+      t("a2", "a", "UNAPPROVED", "FIX_IN_PROGRESS"), // 같은 건 a → 대표는 구버전(사유 순서 먼저) 하나만
+      t("b1", "b", "WRONG_VERSION", "ASSIGNED"),
+      t("c1", "c", "DOC_MISSING", "RESOLVED"), // 닫힘 → 세지 않음
+      t("d1", "d", "OTHER"),
+      t("e1", "e", "POTENTIAL_GAP", "OPEN", "WARNING"),
+      t("e2", "e", "POTENTIAL_GAP", "OPEN", "WARNING"), // 확인 필요 2개라도 한 건
     ]);
-    expect(s.items).toBe(3); // a, b, d
-    expect(s.openTickets).toBe(4);
+    expect(s.items).toBe(4); // a, b, d, e
+    expect(s.openTickets).toBe(6);
     expect(s.reasons.map((r) => [r.label, r.count])).toEqual([
       ["누락", 0],
       ["구버전", 2],
       ["범위 불일치", 0],
-      ["미승인", 1],
+      ["미승인", 0],
       ["공개 제한", 0],
-      ["확인 필요", 0],
+      ["확인 필요", 1],
       ["ETC", 1],
     ]);
+    expect(s.reasons.reduce((n, r) => n + r.count, 0)).toBe(s.items);
   });
 
   it("목록에 없는 코드는 이름 그대로 뒤에 붙임", () => {
-    const s = errorSummary([{ action_item_id: "a", error_code: "NEW_CODE", status: "OPEN" }]);
+    const s = errorSummary([t("x", "a", "NEW_CODE")]);
     expect(s.reasons.at(-1)).toMatchObject({ code: "NEW_CODE", label: "NEW_CODE", count: 1 });
     expect(s.reasons).toHaveLength(8);
   });

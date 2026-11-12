@@ -105,14 +105,52 @@ export const ERROR_REASON_LABEL: Record<string, string> = {
 
 export const CLOSED_TICKET_STATUSES: ReadonlySet<string> = new Set(["RESOLVED", "REJECTED"]);
 
+/**
+ * 한 Action Item = Error 한 건, 사유는 대표 1개 (2026-11-12 유수환 결정).
+ * 한 건에 열린 티켓이 여러 개여도 화면에는 한 줄·한 사유로 보입니다. 대표 = 막는 것(BLOCKING) 먼저 →
+ * 사유 순서(누락 → 구버전 → 범위 불일치 → 미승인 → 공개 제한 → 확인 필요 → ETC) → 먼저 생긴 것. 나머지 사유는 detail에 함께 적습니다.
+ * 화면 표시만 바꿉니다 — 서버의 Error Ticket(신예림)은 그대로 여러 개입니다.
+ */
+const REASON_ORDER = ["DOC_MISSING", "WRONG_VERSION", "SCOPE_MISMATCH", "UNAPPROVED", "RESTRICTED", "POTENTIAL_GAP", "OTHER"];
+const reasonRank = (code: string) => {
+  const i = REASON_ORDER.indexOf(code);
+  return i < 0 ? REASON_ORDER.length : i;
+};
+
+export function compareForRepresentative(
+  a: Pick<TicketLike, "severity" | "error_code" | "created_at" | "id">,
+  b: Pick<TicketLike, "severity" | "error_code" | "created_at" | "id">,
+): number {
+  const blocking = (t: typeof a) => (t.severity === "BLOCKING" ? 0 : 1);
+  return blocking(a) - blocking(b) || reasonRank(a.error_code) - reasonRank(b.error_code) ||
+    a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+}
+
+/** 열린 티켓을 Action Item별로 묶어 대표 티켓과 전체 목록을 돌려줍니다 */
+export function openTicketsByItem<T extends TicketLike>(tickets: readonly T[]): Map<string, { representative: T; all: T[] }> {
+  const groups = new Map<string, T[]>();
+  for (const t of tickets) {
+    if (CLOSED_TICKET_STATUSES.has(t.status)) continue;
+    groups.set(t.action_item_id, [...(groups.get(t.action_item_id) ?? []), t]);
+  }
+  const out = new Map<string, { representative: T; all: T[] }>();
+  for (const [id, all] of groups) {
+    const sorted = [...all].sort(compareForRepresentative);
+    out.set(id, { representative: sorted[0], all: sorted });
+  }
+  return out;
+}
+
 export interface ErrorRow<T extends TicketLike = TicketLike, I extends ActionItem = ActionItem> {
   ticket: T;
   item: I | undefined;
   kind: ErrorKind;
   /** 짧은 사유 (규칙 오류 이름, 사람이 만든 티켓은 ETC) */
   reason: string;
-  /** 커서를 올리면 보이는 전체 사유 (사람이 적은 사유 또는 규칙 메시지) */
+  /** 커서를 올리면 보이는 전체 사유 (사람이 적은 사유 또는 규칙 메시지). 한 건에 티켓이 여러 개면 모두 이어서 */
   detail: string;
+  /** 이 건의 열린 티켓 수 (대표 1개 + 나머지) */
+  ticketCount: number;
 }
 
 export interface ErrorFilters {
@@ -124,17 +162,22 @@ export interface ErrorFilters {
 
 export const EMPTY_ERROR_FILTERS: ErrorFilters = { kind: null, by: null, reason: null };
 
-/** 열린 티켓만, 오래된 것부터 (지연된 것부터). 이 감사 세션 목록에 없는 건의 티켓도 남겨 두되 item은 비움 */
+const ticketText = (t: Pick<TicketLike, "ticket_reason" | "message">) => t.ticket_reason ?? t.message;
+
+/**
+ * 열린 티켓을 **Action Item당 한 줄**로 (대표 사유 1개), 오래된 건부터 (지연된 것부터).
+ * 이 감사 세션 목록에 없는 건의 티켓도 남겨 두되 item은 비움
+ */
 export function buildErrorRows<T extends TicketLike, I extends ActionItem>(tickets: readonly T[], items: readonly I[]): ErrorRow<T, I>[] {
   const byId = new Map(items.map((i) => [i.id, i]));
-  return tickets
-    .filter((t) => !CLOSED_TICKET_STATUSES.has(t.status))
-    .map((t) => ({
+  return [...openTicketsByItem(tickets).values()]
+    .map(({ representative: t, all }) => ({
       ticket: t,
       item: byId.get(t.action_item_id),
       kind: errorKind(t),
       reason: ERROR_REASON_LABEL[t.error_code] ?? t.error_code,
-      detail: t.ticket_reason ?? t.message,
+      detail: all.length === 1 ? ticketText(t) : all.map((x) => `[${ERROR_REASON_LABEL[x.error_code] ?? x.error_code}] ${ticketText(x)}`).join(" / "),
+      ticketCount: all.length,
     }))
     .sort((a, b) => a.ticket.created_at.localeCompare(b.ticket.created_at) || a.ticket.id.localeCompare(b.ticket.id));
 }

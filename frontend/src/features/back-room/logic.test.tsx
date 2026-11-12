@@ -101,24 +101,41 @@ describe("Error 탭", () => {
   it("열린 티켓만 오래된 순, 건과 연결, 사람이 적은 사유를 detail로", () => {
     const rows = buildErrorRows(
       [
-        ticket("t2", { created_at: "2026-11-11T01:30:00Z", error_code: "OTHER", created_stage: "REVIEWER", created_by: "qa-1", ticket_reason: "기간 6개월 ≠ 12개월" }),
+        ticket("t2", { action_item_id: "A-02", created_at: "2026-11-11T01:30:00Z", error_code: "OTHER", created_stage: "REVIEWER", created_by: "qa-1", ticket_reason: "기간 6개월 ≠ 12개월" }),
         ticket("t1"),
         ticket("t3", { status: "RESOLVED" }),
         ticket("t4", { action_item_id: "ZZ", created_at: "2026-11-11T01:40:00Z" }),
       ],
-      [item("A-01")],
+      [item("A-01"), item("A-02")],
     );
     expect(rows.map((r) => r.ticket.id)).toEqual(["t1", "t2", "t4"]);
-    expect(rows[0]).toMatchObject({ kind: "RULE", reason: "구버전", detail: "규칙 메시지" });
+    expect(rows[0]).toMatchObject({ kind: "RULE", reason: "구버전", detail: "규칙 메시지", ticketCount: 1 });
     expect(rows[1]).toMatchObject({ kind: "REVIEWER", reason: "ETC", detail: "기간 6개월 ≠ 12개월" });
     expect(rows[0].item?.id).toBe("A-01");
     expect(rows[2].item).toBeUndefined();
   });
 
+  it("한 건 = 한 줄, 대표 사유 1개: 막는 것 먼저 → 사유 순서 → 먼저 생긴 것, 나머지 사유는 detail에 (2026-11-12)", () => {
+    const rows = buildErrorRows(
+      [
+        ticket("gap1", { error_code: "POTENTIAL_GAP", severity: "WARNING", created_at: "2026-11-11T00:50:00Z", message: "확인 1" }),
+        ticket("gap2", { error_code: "POTENTIAL_GAP", severity: "WARNING", message: "확인 2" }),
+        ticket("miss", { error_code: "DOC_MISSING", created_at: "2026-11-11T01:10:00Z", message: "원자료 누락" }),
+      ],
+      [item("A-01")],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ reason: "누락", ticketCount: 3 });
+    expect(rows[0].detail).toBe("[누락] 원자료 누락 / [확인 필요] 확인 1 / [확인 필요] 확인 2");
+    const warnOnly = buildErrorRows([ticket("g1", { error_code: "POTENTIAL_GAP", severity: "WARNING" }), ticket("g2", { error_code: "POTENTIAL_GAP", severity: "WARNING" })], [item("A-01")]);
+    expect(warnOnly.map((r) => [r.reason, r.ticketCount])).toEqual([["확인 필요", 2]]);
+  });
+
   it("필터: 종류 · 만든 사람 · 사유", () => {
     const rows = buildErrorRows(
-      [ticket("t1"), ticket("t2", { error_code: "OTHER", created_stage: "REVIEWER", created_by: "qa-1" }), ticket("t3", { error_code: "SCOPE_MISMATCH" })],
-      [item("A-01")],
+      [ticket("t1"), ticket("t2", { action_item_id: "A-02", error_code: "OTHER", created_stage: "REVIEWER", created_by: "qa-1" }),
+       ticket("t3", { action_item_id: "A-03", error_code: "SCOPE_MISMATCH" })],
+      [item("A-01"), item("A-02"), item("A-03")],
     );
     expect(filterErrorRows(rows, { ...EMPTY_ERROR_FILTERS, kind: "RULE" }).map((r) => r.ticket.id)).toEqual(["t1", "t3"]);
     expect(filterErrorRows(rows, { ...EMPTY_ERROR_FILTERS, by: "qa-1" }).map((r) => r.ticket.id)).toEqual(["t2"]);

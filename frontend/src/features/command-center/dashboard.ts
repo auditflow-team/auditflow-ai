@@ -1,9 +1,9 @@
 // Command Center 대시보드 숫자 (담당: 유수환, 2026-11-11 결정). 화면과 분리해 테스트합니다.
 // ① Action Item: 전체 접수 · 1시간 넘게 경과 · 상태별 건수(설명 포함)
-// ② Error item: 열린 Error가 있는 건 수 + 사유 7가지를 모두 나열해 사유별 건수
+// ② Error item: 열린 Error가 있는 건 수 + 사유 7가지별 건수 — 한 건은 대표 사유 1개로만 셈 (합계 = 건수, 2026-11-12)
 // 판정이 아니라 세기만 합니다. 사유 이름은 Back Room Error 탭과 같은 한글을 씁니다.
 import type { ActionItemStatus } from "@/shared/contracts";
-import { CLOSED_TICKET_STATUSES, ERROR_REASON_LABEL } from "@/features/back-room/logic";
+import { ERROR_REASON_LABEL, openTicketsByItem } from "@/features/back-room/logic";
 
 /** 상태 칸 아래 한 줄 설명 — 지금 누가 무엇을 기다리는지 */
 export const STATUS_HELP: Record<ActionItemStatus, string> = {
@@ -28,9 +28,12 @@ export const ERROR_REASON_HELP: Record<string, string> = {
 };
 
 export interface ErrorTicketLite {
+  id: string;
   action_item_id: string;
   error_code: string;
+  severity: string;
   status: string;
+  created_at: string;
 }
 
 export interface ErrorSummary {
@@ -38,18 +41,18 @@ export interface ErrorSummary {
   items: number;
   /** 열린 Error 티켓 수 */
   openTickets: number;
-  /** 사유 7가지를 정해진 순서로 (0건 포함), 목록에 없는 코드는 뒤에 붙임 */
+  /** 사유 7가지를 정해진 순서로 (0건 포함), 목록에 없는 코드는 뒤에 붙임. count = 그 사유가 대표인 건 수 (합계 = items) */
   reasons: { code: string; label: string; help: string; count: number }[];
 }
 
 export function errorSummary(tickets: readonly ErrorTicketLite[]): ErrorSummary {
-  const open = tickets.filter((t) => !CLOSED_TICKET_STATUSES.has(t.status));
+  const byItem = openTicketsByItem(tickets.map((t) => ({ ...t, message: "", created_stage: null, created_by: null, ticket_reason: null })));
   const counts = new Map<string, number>();
-  for (const t of open) counts.set(t.error_code, (counts.get(t.error_code) ?? 0) + 1);
+  for (const { representative } of byItem.values()) counts.set(representative.error_code, (counts.get(representative.error_code) ?? 0) + 1);
   const codes = [...Object.keys(ERROR_REASON_LABEL), ...[...counts.keys()].filter((c) => !(c in ERROR_REASON_LABEL))];
   return {
-    items: new Set(open.map((t) => t.action_item_id)).size,
-    openTickets: open.length,
+    items: byItem.size,
+    openTickets: [...byItem.values()].reduce((n, g) => n + g.all.length, 0),
     reasons: codes.map((code) => ({
       code,
       label: ERROR_REASON_LABEL[code] ?? code,
