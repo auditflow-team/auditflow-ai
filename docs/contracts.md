@@ -455,6 +455,11 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 
 Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에게 보여주는 것도 **외부 공개**입니다 (§0-9). 감독관이 직접 열지 않습니다.
 
+> **2026-11-12 변경 ([ADR-015](architecture-decisions.md#adr-015-front-room-문서-제시는-qa-공개-승인-없이-감사-대기-문서로)) — 제시 기준에서 QA 공개 승인을 뺍니다.**
+> 제시 = Action Item이 `AUDIT_READY`(책임자 검토 통과) + 그 건의 **제출 증빙** + Release Gate 1~5단계(등록·**공개 등급 `AUDIT_DISCLOSABLE`**·버전·해시·파일 해시).
+> Release Gate는 그대로 한 곳에서 판정하고(`require_approval=False`), 기록 `RELEASE_GATE_EVALUATED.payload.approval_checked=false`로 구분합니다.
+> **ZIP Export(§7)는 바뀌지 않습니다 — QA 공개 승인 필요.** 아래 표의 '공개 승인 권한'은 ZIP에 적용됩니다.
+
 | 항목 | 내용 |
 |---|---|
 | 제공자 / 호출자 | 신예림 ('문서 제시' API) / 유수환 (Front Room 화면) |
@@ -462,7 +467,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 처리 | 한 API 안에서 ① Release Gate 재판정 ② 파일 해시 확인 ③ `DOCUMENT_PRESENTED` 기록. **요청마다** 다시 판정하고 이전 판정을 재사용하지 않음 (§5-C와 같은 원칙). Front Room 화면은 Release Gate를 직접 부르지 않음 — 공개 판단을 한 곳에만 둠 |
 | 출력 | 허용되면 문서를 열 수 있는 응답, 아니면 §5-C 제외 사유(`NOT_APPROVED` 등). 세부 형식은 신예림 자율 (PROPOSED) — 구현: 허용이면 PDF 바이트, 막히면 403 `ACCESS_DENIED` + `details.reason`. 추가 확인 — 합의 (2026-11-06, 유수환): Action Item이 `AUDIT_READY`이고 문서가 그 Action Item에 제출된 증빙일 것. `ADMIN`은 403 ([acl.md §6](acl.md#6-공통-요청-주체-확인)) ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 | 공개 승인 권한 | 공개 승인·무효화는 **`QA` 역할만** 합니다. 책임자가 QA면 책임자 review 화면에서 공개 승인도 함께(API·기록은 따로), 아니면 QA가 공개 승인만 추가로 합니다 |
-| 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) |
+| 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) — ZIP 기준. 문서 제시는 2026-11-12부터 `AUDIT_READY` 문서를 공개 승인 없이 보여 줌 (ADR-015) |
 
 ### H. Front Room 결과 표시 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8)
 

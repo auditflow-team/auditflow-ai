@@ -10,10 +10,16 @@ ZIP Export는 다운로드 요청마다 이 함수를 다시 호출하고, 결�
     3. 요청 버전 = 등록 버전              아니면 VERSION_MISMATCH
     4. 요청 해시 = 등록 해시              아니면 HASH_MISMATCH
     5. (files_dir를 주면) 실제 파일 해시 = 등록 해시   아니면 HASH_MISMATCH
-    6. 이 세션에 같은 DocRef의 ACTIVE 승인이 있는가
+    6. 이 세션에 같은 DocRef의 ACTIVE 승인이 있는가   (require_approval=False면 건너뜀 — 아래)
          있으면 allowed
          같은 DocRef 승인이 모두 REVOKED  APPROVAL_REVOKED
          그 밖                            NOT_APPROVED
+
+QA 공개 승인(6번)이 필요한 경로 (2026-11-12 팀 결정, ADR-015)
+- ZIP Export(파일째 감사 후 반출): 필요 (기본값 require_approval=True)
+- Front Room 문서 제시(담당자가 감사관에게 화면으로 보여 줌): 불필요 — presentation.py가 require_approval=False로 부릅니다.
+  제시는 대신 Action Item이 감사 대기(AUDIT_READY, 책임자 검토 통과)이고 그 건의 제출 증빙이어야 합니다.
+  1~5번(등록·공개 등급·버전·해시·파일 해시)은 두 경로 모두 그대로 봅니다.
 
 ACL을 승인 여부보다 먼저 보는 이유: 권한이 없는 사람에게 승인 상태도 알려 주지 않기 위해서입니다.
 
@@ -180,6 +186,7 @@ def _judge(
     actor: ActorContext,
     acl: AclCheck,
     files_dir: Path | None,
+    require_approval: bool = True,
 ) -> ReasonCode | None:
     """None이면 허용, 아니면 제외 사유."""
     if document is None:
@@ -192,6 +199,8 @@ def _judge(
         return ReasonCode.HASH_MISMATCH
     if files_dir is not None and not _file_matches(document, files_dir):
         return ReasonCode.HASH_MISMATCH
+    if not require_approval:  # Front Room 문서 제시 (ADR-015)
+        return None
 
     same_ref = [
         a
@@ -214,12 +223,15 @@ def evaluate_release_gate(
     acl: AclCheck = disclosure_class_acl,
     files_dir: Path | None = None,
     now: datetime | None = None,
+    require_approval: bool = True,
 ) -> GateResult:
     """후보 문서마다 공개 가능 여부를 판정하고 RELEASE_GATE_EVALUATED를 기록합니다.
 
     - 문서·승인 정보는 호출자가 보낸 값이 아니라 DB에 저장된 값으로 판단합니다.
     - files_dir를 주면 실제 파일 바이트의 해시도 확인합니다 (contracts §7-5, 위치 PROPOSED).
     - commit은 호출자가 합니다. 기록이 실패하면 판정도 완료되지 않습니다.
+    - require_approval=False는 Front Room 문서 제시 전용입니다 (QA 공개 승인 확인을 건너뜀, ADR-015).
+      기록 payload의 approval_checked로 어느 판정이었는지 남깁니다.
     """
     if session.get(AuditSession, audit_session_id) is None:
         raise NotFound(f"감사 세션이 없습니다: {audit_session_id}")
@@ -248,6 +260,7 @@ def evaluate_release_gate(
             actor,
             acl,
             files_dir,
+            require_approval,
         )
         if reason is None:
             allowed.append(ref)
@@ -271,6 +284,7 @@ def evaluate_release_gate(
             "allowed": result.allowed,
             "excluded": result.excluded,
             "file_hash_checked": files_dir is not None,
+            "approval_checked": require_approval,
             "evaluated_at": result.evaluated_at,
         },
     )
