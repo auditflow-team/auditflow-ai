@@ -33,6 +33,7 @@ REPO = base.REPO
 OUT = REPO / "reports/rag/results/hn-llm-v1.json"
 CACHE = REPO / "reports/rag/results/.llm_cache"
 EXCERPT_CHARS = 600
+CACHE_TAG = ""  # 실험별로 응답 캐시를 분리할 때 사용 (v2: 이전 응답 재사용 방지)
 REPEAT_INDEX = 0  # 0 = 첫 실행(기존 캐시 재사용). 1, 2 … = 반복 실행 (캐시를 따로 써서 새로 호출)
 
 # 반복 실행 채택 기준 — 반복 결과를 보기 전에 정함 (2026-11-12). 통과해도 '운영 채택'이 아니라
@@ -54,6 +55,21 @@ ADOPTION_S7 = {
     "C4-안정성": "3회 사이 함정 문서 4칸 합계 차이가 S7 단독 대비 감소폭보다 작음",
     "C5-조합 효과": "3회 평균 정답 순위(4칸 평균 MRR)가 S7 단독보다 높음 — 두 방법을 합친 의미가 있는지",
 }
+
+# ---- S7 → LLM 조합 v2 (--s7v2): 반복 5회 재판정 — v1 결과(C4 경계 미통과)를 본 뒤, v2 결과 확인 전 등록 (2026-11-12) ----
+PREREG_S7V2 = {
+    "registered_at": "2026-11-12 (v2 결과 확인 전, v1 판정을 본 뒤 재등록)",
+    "why": "v1(3회)에서 C4 안정성이 경계(차이 5 = 감소폭 5.0)라 판정이 불안정 → 반복을 5회로 늘려 새로 판정. v1 결과는 그대로 두고 합치지 않음",
+    "variants": {"X9-S7-LIST-PLAIN-R5": "v1(X8)과 같은 방법·같은 프롬프트·같은 모델 설정. 응답 캐시를 v1과 분리해 5회 모두 새로 호출"},
+    "model": "gpt-4o-mini (temperature 0, seed 7, JSON 응답)",
+    "not_used": "Holdout, 정답·함정 라벨",
+}
+ADOPTION_S7V2 = {**{k: v for k, v in ADOPTION_S7.items() if k != "runs"}, "runs": 5,
+                 "C1-정답 지키기": "5회 모두 · 4칸 모두 Recall@5가 기준선 B0 이상",
+                 "C2-정답 순위": "5회 평균 MRR@5가 4칸 모두 기준선 B0 이상",
+                 "C3-함정 문서": "5회 평균 함정 문서 4칸 합계가 S7 단독(54건)보다 적음",
+                 "C4-안정성": "5회의 함정 문서 4칸 합계 표준편차×2가 S7 단독 대비 감소폭보다 작음 (범위 대신 표준편차 — 회차가 늘면 범위는 커지기만 하므로)",
+                 "C5-조합 효과": "5회 평균 정답 순위(4칸 평균 MRR)가 S7 단독보다 높음"}
 
 ADOPTION = {
     "runs": 3,
@@ -108,7 +124,7 @@ def doc_card(i: int, d: str, meta: dict, text: str, with_meta: bool) -> str:
 
 
 def ask(client, model: str, prompt: str, schema_hint: str, stats: dict, dry_value=None) -> dict:
-    key = hashlib.sha256((model + SYSTEM + prompt + (f"#rep{REPEAT_INDEX}" if REPEAT_INDEX else "")).encode()).hexdigest()[:24]
+    key = hashlib.sha256((model + SYSTEM + prompt + (CACHE_TAG or (f"#rep{REPEAT_INDEX}" if REPEAT_INDEX else ""))).encode()).hexdigest()[:24]
     cpath = CACHE / f"{key}.json"
     if cpath.exists():
         stats["cache_hits"] += 1
@@ -190,11 +206,18 @@ def main() -> int:
     ap.add_argument("--only", nargs="*", help="일부 변형만 (예: X2-LIST-META)")
     ap.add_argument("--limit", type=int, default=0, help="문항 수 제한 (시험 실행용, 0 = 전체)")
     ap.add_argument("--repeat-index", type=int, default=0, help="반복 실행 번호 (1, 2 …). 결과는 hn-llm-v1-rep{번호}.json")
+    ap.add_argument("--s7v2", action="store_true", help="S7 → LLM 조합 v2 반복 5회 (--repeat-index 1~5, 결과 hn-llm-s7-v2-rep{N}.json)")
     ap.add_argument("--s7", action="store_true", help="S7 범위·날짜 필터 → LLM 목록 재정렬 조합 실험 (결과 hn-llm-s7-v1*.json)")
     a = ap.parse_args()
     global REPEAT_INDEX, OUT
     REPEAT_INDEX = a.repeat_index
-    stem = "hn-llm-s7-v1" if a.s7 else "hn-llm-v1"
+    if a.s7v2:
+        a.s7 = True
+        if not 1 <= REPEAT_INDEX <= 5:
+            raise SystemExit("--s7v2는 --repeat-index 1~5로 실행합니다.")
+        global CACHE_TAG
+        CACHE_TAG = f"#s7v2rep{REPEAT_INDEX}"
+    stem = "hn-llm-s7-v2" if a.s7v2 else "hn-llm-s7-v1" if a.s7 else "hn-llm-v1"
     OUT = OUT.with_name(f"{stem}-rep{REPEAT_INDEX}.json" if REPEAT_INDEX else f"{stem}.json")
     client, model = None, "gpt-4o-mini"
     if not a.dry_run:
@@ -210,7 +233,7 @@ def main() -> int:
     meta = base.load_meta()
     base.doc_texts(meta.keys())  # 텍스트 캐시 생성
     texts = {d: re.sub(r"\s+", " ", (base.TEXT_CACHE / f"{d}.txt").read_text(encoding="utf-8")).strip() for d in meta}  # 띄어쓰기 유지
-    variants = list(PREREG_S7["variants"]) if a.s7 else [v for v in PREREG["variants"] if not a.only or v in a.only]
+    variants = list(PREREG_S7V2["variants"]) if a.s7v2 else list(PREREG_S7["variants"]) if a.s7 else [v for v in PREREG["variants"] if not a.only or v in a.only]
     if a.s7:
         import selfquery as sq
         docnos = sorted({str(m["문서번호"]) for m in meta.values()})
@@ -239,7 +262,7 @@ def main() -> int:
                 ref = reference_date(row["query"])
                 per["B2"][cell][q] = {**base.metrics(b2, rel, hn), "top5": b2[:5]}
                 for v in variants:
-                    if v == "X8-S7-LIST-PLAIN":
+                    if v in ("X8-S7-LIST-PLAIN", "X9-S7-LIST-PLAIN-R5"):
                         top = listwise(client, model, row["query"], ref, cands, meta, texts, False, stats)
                     elif v == "X2-LIST-META":
                         top = listwise(client, model, row["query"], ref, cands, meta, texts, True, stats)
@@ -258,7 +281,8 @@ def main() -> int:
         print("DRY-RUN", f"PASS (모든 변형 == {ref_v})" if not bad else f"FAIL {bad}")
         return 1 if bad else 0
     lat = sorted(stats["latency_ms"])
-    out = {"prereg": PREREG_S7 if a.s7 else PREREG, "adoption_criteria": ADOPTION_S7 if a.s7 else ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
+    out = {"prereg": PREREG_S7V2 if a.s7v2 else PREREG_S7 if a.s7 else PREREG,
+           "adoption_criteria": ADOPTION_S7V2 if a.s7v2 else ADOPTION_S7 if a.s7 else ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
            "run": {"finished_at": dt.datetime.now().isoformat(timespec="seconds"), "total_s": round(time.perf_counter() - t_start, 1),
                    "limit": a.limit, **{k: v for k, v in stats.items() if k not in ("latency_ms", "models")},
                    "models": sorted(stats["models"]),

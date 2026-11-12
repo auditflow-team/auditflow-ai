@@ -94,7 +94,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 </section>
 
 <section id="s2b"><h2><span class="n">2-1</span><span class="own yr">신예림</span>함정 문서 줄이기 — B2(기본 + 정밀 재정렬) 대비</h2><p class="small">윤지님 실험의 B2 위에 방안을 하나씩 얹어, 정답을 지키면서 함정 문서가 줄었는지 봅니다.</p>
-<div class="card"><div class="small">위에서 고른 문제셋·범위 기준. 막대 = B2보다 함정 문서가 몇 건 줄었나(초록)·늘었나(빨강). 오른쪽 = 같은 실험의 정답 순위(MRR)·놓치지 않기(Recall) 변화. 함정 문서가 줄어도 정답을 잃으면 쓸 수 없습니다.</div><div id="hnx"></div></div></section>
+<div class="card"><div class="small">위에서 고른 문제셋·범위 기준. 막대 = B2보다 함정 문서가 몇 건 줄었나(초록)·늘었나(빨강). 오른쪽 = 같은 실험의 정답 순위(MRR)·놓치지 않기(Recall) 변화. 함정 문서가 줄어도 정답을 잃으면 쓸 수 없습니다.</div><div id="hnx"></div></div>
+<div class="card" style="margin-top:12px"><b>실험 코드 한눈에 보기</b> <span class="small">(실험 기록의 코드와 같음 · 함정 문서는 선택한 문제셋·범위 기준)</span><div class="tw" id="codes"></div></div></section>
 <section id="s3"><h2><span class="n">3</span>최종 추천</h2><div class="groups" id="groups"></div></section>
 <section id="s4"><h2><span class="n">4</span>실험별 상세 <span class="small">(눌러서 펼치기)</span></h2><div id="details"></div></section>
 <section id="s5"><h2><span class="n">5</span>데이터 출처·검증</h2><div class="two"><div class="card" id="checks"></div><div class="card" id="sources"></div></div><div class="card" style="margin-top:12px" id="log"></div></section>
@@ -218,6 +219,16 @@ function hnx(){
   const w=X.filter(x=>x.parent==="RAG-B2"&&x.status==="미실행");
   document.getElementById("hnx").innerHTML=(rows.length?s+"</svg>":`<p class="na">이 문제셋에는 함정 문서 실험 결과가 없습니다(Holdout은 사용하지 않음).</p>`)+`<div class="small">B2 기준값: 함정 문서 ${val(P,k,"hn_all@5_total")}건 · MRR ${fmt("mrr@5",val(P,k,"mrr@5"))}. 실행 대기: ${w.map(x=>esc(x.name)+" — "+esc(x.note)).join(" · ")}</div>`;
 }
+function codes(){
+  const k=key(), P=byId["RAG-B2"], GL={best:"성능 최우수",balance:"균형 최우수",verify:"추가 검증",no:"적용 비추천",wait:"실행 대기"}, grp=Object.fromEntries(DEC.groups.flatMap(g=>g.ids.map(i=>[i,GL[g.key]||g.title])));
+  const fam=c=>({X1:"규칙 필터",X2:"LLM 목록 재정렬",X3:"LLM 쌍·묶음 비교",X4:"중복 억제 MMR",X5:"문서 계열 묶기",X6:"CE 비중 조절",X7:"지시문 재정렬기",X8:"S7 + LLM 조합",X9:"S7 + LLM 조합 (5회)",S1:"Self-query",S2:"Self-query",S3:"Self-query",S4:"Self-query",S5:"Self-query",S6:"Self-query",S7:"Self-query"})[c.split("-")[0]]||"";
+  const rows=X.filter(x=>x.code).sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
+  let h=`<table><tr><th class="l">코드</th><th class="l">방안 묶음</th><th class="l">무엇을 했나</th><th>함정 문서 (B2 ${val(P,k,"hn_all@5_total")}건)</th><th>정답 순위 MRR</th><th class="l">판단</th></tr>`;
+  rows.forEach(x=>{const v=val(x,k,"hn_all@5_total"),d=v===null?null:v-val(P,k,"hn_all@5_total"),m=val(x,k,"mrr@5");
+    const R=x.repeat?` <span class="badge ${x.repeat.verdict.startsWith("채택 후보 확정")?"b-ok":x.repeat.verdict.startsWith("판정 대기")?"b-wait":"b-no"}">반복 ${esc(x.repeat.verdict)}</span>`:"";
+    h+=`<tr><td class="l"><b>${esc(x.code)}</b></td><td class="l">${esc(fam(x.code))}</td><td class="l">${esc(x.name.replace(/^\[[^\]]+\]\s*/,""))}</td><td>${v===null?'<span class="na">미측정</span>':`${v}건 <span class="${d<0?"up":d>0?"dn":"eq"}">(${d>0?"+":""}${d})</span>`}</td><td>${m===null?"—":fmt("mrr@5",m)}</td><td class="l">${esc(grp[x.id]||x.status)}${R}</td></tr>`});
+  document.getElementById("codes").innerHTML=h+"</table>";
+}
 // ---- 3. 추천
 function groups(){
   document.getElementById("groups").innerHTML=DEC.groups.map(g=>`<div class="card grp ${g.key}"><h3>${esc(g.title)}</h3><div>${g.ids.map(i=>`<span class="pill">${OWN(byId[i])}${esc(byId[i].name.split(" (")[0])}</span>`).join("")}</div><p><b>이유</b> ${esc(g.reason)}</p><p class="small"><b>주의</b> ${esc(g.caution)}</p></div>`).join("");
@@ -248,7 +259,7 @@ function checks(){
   document.getElementById("sources").innerHTML=`<b>원본 결과 파일 (읽기 전용)</b><table>${Object.entries(E.generated_from).map(([k,v])=>`<tr><td class="l">${k}</td><td class="l"><code>${esc(v.ref)}:${esc(v.file)}</code></td><td><code>${v.sha256.slice(0,12)}…</code></td></tr>`).join("")}</table><p class="small">E1~E14 중 원본 파일이 없는 4개 실험은 E18 보고서(FINAL-REPORT.md §4.2)의 Dev30 MRR 인용값만 넣었습니다. E4·E11은 결과 파일이 확인되지 않아 제외.</p>`;
   document.getElementById("log").innerHTML=`<b>보고서 갱신 이력</b><table><tr><th class="l">날짜</th><th class="l">버전</th><th class="l">변경</th><th class="l">이유</th></tr>${D.log.map(l=>`<tr><td class="l">${esc(l.date)}</td><td class="l">${esc(l.version)}</td><td class="l">${esc(l.change)}</td><td class="l">${esc(l.reason)}</td></tr>`).join("")}</table>`;
 }
-function render(){seg("setSeg",[["dev30","Dev30"],["challenge13","Challenge13"],["holdout18","Holdout18*"]],"set");seg("scSeg",[["on","ON"],["off","OFF"]],"sc");seg("mSeg",M.map(m=>[m,MS[m]]),"m");bars();heat();cons();rank();hnx()}
+function render(){seg("setSeg",[["dev30","Dev30"],["challenge13","Challenge13"],["holdout18","Holdout18*"]],"set");seg("scSeg",[["on","ON"],["off","OFF"]],"sc");seg("mSeg",M.map(m=>[m,MS[m]]),"m");bars();heat();cons();rank();hnx();codes()}
 summary();track();render();lat();groups();details();checks();
 </script></body></html>"""
 
