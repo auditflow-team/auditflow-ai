@@ -158,6 +158,7 @@ HN_META = {  # 이름, 바뀐 점, 구분, 메모
     "S3-TYPE": ("B2 + 문서 종류 맞추기 (SOP·절차서)", "질문이 SOP·절차서를 찾으면 SOP가 아닌 문서를 뒤로", "B2 + 1개", "Self-query 규칙"),
     "S4-DOCNO": ("B2 + 질문 속 문서번호 맞추기", "질문 속 번호로 시작하지 않는 문서를 뒤로", "B2 + 1개", "Self-query 규칙"),
     "S5-ALL": ("B2 + Self-query 전부 (범위·날짜·종류·번호)", "S1~S4 모두 적용", "B2 + 4개 조합", "Self-query 규칙"),
+    "S7-SCOPE-DATE": ("B2 + 범위·날짜 자동 필터 (S1+S2)", "질문 속 Lot·변경번호·제품과 날짜로 맞지 않는 문서를 뒤로", "B2 + 2개 조합", "Self-query v2 (v1 결과 본 뒤 재등록)"),
     "S6-LLM": ("B2 + LLM이 질문에서 조건 추출", "LLM이 조건을 뽑고 같은 규칙으로 적용", "B2 + 1개", "실행 대기: 로컬(API 키)"),
     "X7-INSTRUCT-RERANKER": ("지시문 따르는 재정렬기", "'구판·초안 제외' 같은 지시를 따르는 재정렬 모델로 교체", "모델 교체", "실행 대기: GPU 필요"),
 }
@@ -251,7 +252,7 @@ def main() -> int:
         experiments.append(rec)
 
     # ---- 신예림 HN 감소 실험 (B2 위 후처리, 결과 파일: results/hn-rerank-v1.json) ----
-    hn_files = [p for p in (ROOT / "results" / "hn-rerank-v1.json", ROOT / "results" / "hn-llm-v1.json", ROOT / "results" / "selfquery-v1.json") if p.exists()]
+    hn_files = [p for p in (ROOT / "results" / "hn-rerank-v1.json", ROOT / "results" / "hn-llm-v1.json", ROOT / "results" / "selfquery-v1.json", ROOT / "results" / "selfquery-v2.json") if p.exists()]
     measured_prefixes = set()
     for hn_path in hn_files:
         hraw = hn_path.read_bytes()

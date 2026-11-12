@@ -42,6 +42,15 @@ PREREG = {
     "known_limits": "부정 표현('DEV-2507-03 보고서가 아니라')을 규칙이 구분하지 못함(CH-09). 날짜가 '생산 시점' 등 다른 뜻일 수 있음",
 }
 
+PREREG_V2 = {
+    "registered_at": "2026-11-12 (v2 결과 확인 전, v1 결과를 본 뒤 재등록)",
+    "why": "v1에서 손해가 없던 두 규칙만 조합. 실패한 문서 종류(S3)·문서번호(S4)는 제외",
+    "action": PREREG["action"],
+    "variants": {"S7-SCOPE-DATE": "S1 범위(Lot·변경번호·제품) + S2 질문 날짜 효력 필터 — 둘 다 v1과 같은 규칙"},
+    "bases": ["B2 (B0 + CE-RRF@10)", "B0"],
+    "known_limits": "v1 결과를 보고 고른 조합이므로 개발용 셋 수치는 낙관적일 수 있음 → 새 시험셋 확인 필요",
+}
+
 LOT_RE = re.compile(r"(?<![A-Za-z0-9])L-\d{4}")
 CHG_RE = re.compile(r"(?<![A-Za-z0-9])CHG-\d{4}")
 PROD_RE = re.compile(r"(?<![A-Za-z0-9])P-\d{2}(?![0-9])")
@@ -95,6 +104,10 @@ def mismatched(cond: dict, meta: dict, part: str) -> set[str]:
 
 
 def main() -> int:
+    v2 = "--v2" in sys.argv
+    global OUT
+    if v2:
+        OUT = OUT.with_name("selfquery-v2.json")
     raw = base.git_show(base.E16)
     rep = json.loads(raw)
     meta = base.load_meta()
@@ -102,6 +115,8 @@ def main() -> int:
     sets = {"dev30": "dev30", "challenge13": "challenge"}
     parts = {"S1-SCOPE": ["scope"], "S2-DATE": ["date"], "S3-TYPE": ["type"], "S4-DOCNO": ["docno"],
              "S5-ALL": ["scope", "date", "type", "docno"]}
+    if v2:
+        parts = {"S7-SCOPE-DATE": ["scope", "date"]}
     variants = ["B0", "B2"] + list(parts) + [f"B0+{v}" for v in parts]
     per = {v: {} for v in variants}
     conds = {}
@@ -126,7 +141,7 @@ def main() -> int:
                     ranks[f"B0+{v}"] = base.demote(b0, bad)
                 for v, rk in ranks.items():
                     per[v][cell][q] = {**base.metrics(rk, rel, hn), "top5": rk[:5]}
-    out = {"prereg": PREREG, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
+    out = {"prereg": PREREG_V2 if v2 else PREREG, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
            "conditions": conds,
            "summary": {v: {c: base.summarize(qs) for c, qs in cells.items()} for v, cells in per.items()},
            "per_query": per}
