@@ -184,6 +184,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `needs_reassignment` | boolean (읽기 전용) | 담당자나 책임자가 비활성이면 `true`. 저장하지 않고 **조회할 때 계산**합니다. 상태값이 아닙니다 (2026-11-06 합의, [제안 문서](proposal-people-registry.md) §4) |
 | `source` | `LLM` \| `MANUAL` | 생성 출처 |
 | `product_code`, `lot_code`, `change_number` | string \| null | 검증·검색 범위 (2026-11-05 세 명 합의). Action Item 추출 단계에서 요청문으로 채우고, 확인 화면에서 수정합니다. |
+| `request_text` | string \| null | **PROPOSED (STEP 5, 유수환·신예림 합의 전)** — 원래 요청 동사와 공통 식별자를 보존한 독립 요청 문장. 자동 검색(§5-K)의 검색어. v2 추출 직후 Python 규칙(`app.action_items.request_text`, STEP 9)으로 채움 — 업무 1건이면 요청 원문 그대로, 여러 건이면 그 업무의 원문 문장 + v2가 그 건 범위 칸에 넣은 값만 보충. 대응 문장을 하나로 정할 수 없으면 `null`(자동 검색 차단, 직원이 입력). v2의 개수·증빙 유형·범위 칸·부서는 바꾸지 않음. 수동 추가·기존 행은 `null`. DRAFT `PATCH`로 수정(최대 2000자, 공백이면 `null`). **일관성**: 같은 `PATCH`에 `request_text` 없이 `title`·`description`·범위 칸을 바꾸면 저장된 `request_text`를 `null`로 비우고 `ACTION_ITEM_EDITED`에 `request_text_cleared_because`를 남김 (증빙 유형만 바꾸면 유지). DB `action_items.request_text TEXT NULL` (마이그레이션 `61f1299135a9` 초안, 신예림 검토 전) |
 
 **범위 칸의 NULL 의미** — 2026-11-05 세 명 합의
 - `DRAFT`(사용자 확인 전)의 NULL은 **미확인**입니다. 이 단계에서는 검색·검증에 쓰지 않습니다.
@@ -495,6 +496,25 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 화면 표시 | 검색 순위는 바꾸지 않고 배지만 붙임 (최윤지 화면 자율). 판정 기준일은 **감사일**이라, 과거 시점을 묻는 질문(예: "2025년 7월 당시 유효한 SOP")의 정답 문서도 `WRONG_VERSION`으로 보일 수 있음 — 배지는 `reference_date`로 "감사일 기준" 판정임을 밝힘. 문구 "감사일 기준 최신본 아님"(2026-11-11 확정, 유수환 제안·최윤지 동의) |
 | 참고 측정 (2026-11-10, Gold v2 dev 30, 노트북 GPU) | 검색 Top 5의 함정 문서 18건 중 7건에 BLOCKING, 정답이지만 부적격인 문서 2건(DOC-041 원자료 누락, DOC-001 감사일 기준 구버전). Top 10 미리 검사 p50 11.2ms. 상세: 팀 시트 실험 관리 EXP-R1-YR-01 |
 | 구현 | `backend/app/governance/precheck.py` (PR #74·#76·#117), 상세 [evidence.md](evidence.md#미리-검사-api) |
+
+### 5-K. Action Item 확정 전 검증 게이트 · 자동 검색 — **PROPOSED (STEP 5 초안, 합의 전)**
+
+> 추출기는 v2 그대로입니다(프롬프트·스키마·후처리 변경 없음, 실험용 v3 추출기 선택은 두지 않음). request_text는 v2 결과에서 Python 규칙으로 만듭니다(§3.1, STEP 9). 모델은 기존 `LLM_MODEL`로 고르며 기본값은 그대로 `gpt-4o-mini`입니다.
+> Jev 라우팅·근거 답변은 §5-J(PR #152·#154, 미병합)에 의존하며 `EVIDENCE_ANSWER_ENABLED=true`가 아니면 꺼져 있습니다.
+
+| 항목 | 내용 |
+|---|---|
+| 확정 전 검증 (`POST /action-items/{id}/confirm`) | 배정(`app.action_items.assignment`, 변경 없음) **전에** `app.action_items.gate.check_confirmable`. BLOCKING이 있으면 422 `VALIDATION_ERROR`, `details.reason = "ACTION_ITEM_GATE"`, `details.findings[{code, severity, field, message}]`, `details.warnings`. 아무것도 저장·배정되지 않음 |
+| BLOCKING 코드 | `EVIDENCE_TYPE_REQUIRED`(빈 증빙 유형 — 지금까지 서버는 QA fallback·기본 담당자 `OTHER`로 배정했음), `UNKNOWN_EVIDENCE_CODE`, `SCOPE_FIELD_FORMAT`(다른 칸 형식·문서번호 형식, 예: 제품 칸의 `CHG-2507`), `SCOPE_MULTI_VALUE`(한 칸에 여러 값), `SCOPE_VALUE_BLANK`, `REQUEST_TEXT_SCOPE_MISMATCH`(request_text의 식별자와 범위 칸이 다름) |
+| WARNING / INFO | 확정에서는 `REQUEST_TEXT_MULTI_VALUE`(복수 Lot 등)·`REQUEST_TEXT_SCOPE_UNLINKED`가 WARNING. `SCOPE_FORMAT_UNKNOWN`(문서목록에 없는 형식, 값은 유지)·`SCOPE_NOT_IN_REQUEST_TEXT`는 INFO |
+| 형식 규칙 | `app.action_items.identifiers` — 문서목록 109건 기준(제품 `P-n`, Lot `L-n`, 변경 `CHG-n`, 문서번호 접두어 16종). 모르는 형식은 틀렸다고 보지 않음 |
+| 자동 검색 | `POST /api/v1/action-items/{action_item_id}/auto-search`, 본문 `{audit_session_id}`만 (검색어를 받지 않음, 모르는 칸 422). ⚠️ 처음 제안된 `POST .../evidence`는 신예림의 증빙 선택 API(§3, `governance.py`)와 같은 경로라 쓰지 않음 — 이름은 합의 필요 |
+| 순서 | ACL(403) → Action Item 없음(404) → 다른 세션(422) → 상태 ASSIGNED·COLLECTING(409) → `gate.check_searchable`(409 `INVALID_STATE_TRANSITION`, `details.reason = "AUTO_SEARCH_BLOCKED"`, `details.findings`) → 저장된 `request_text`로 §5-A 검색(`SEARCH_EXECUTED`) → §5-J 라우팅·근거 답변 |
+| 자동 검색 추가 BLOCKING | `REQUEST_TEXT_MISSING`(`null`·공백 — 기존 행 포함), `REQUEST_TEXT_MULTI_VALUE`, `REQUEST_TEXT_SCOPE_UNLINKED`(request_text에 식별자가 있는데 범위 칸이 비어 '제한 없음'으로 검색되는 경우) |
+| 응답 | `action_item_id`, `query_source: "REQUEST_TEXT"`, `request_text`, `scope`, `gate_warnings`, `route`, `route_source`, `hits[{document, title, snippet, page, section_path, relevance_score, rank}]`(§5-A와 같은 Top 5 + `section_path`), `answer_status`, `answer_reason`, `grounded_answer`, `claims`, `citations[{citation_id, document, title, page, section_path, quote}]`, `notice` |
+| 기록 | 검색은 `SEARCH_EXECUTED`(질의 = request_text). `EVIDENCE_ANSWER` 경로면 `EVIDENCE_ANSWER_GENERATED`(§6.1 payload 그대로) — `DOCUMENT_SEARCH` 경로·거부는 기록 없음 |
+| 판단 경계 | 답변·인용은 참고용. 증빙 선택·Rule Engine·미리 검사·Release Gate·QA 판단 입력이 아님 |
+| 구현 | `backend/app/action_items/gate.py`·`identifiers.py`(유수환 영역), `backend/app/search/evidence_service.py`·`backend/app/api/action_item_evidence.py`(최윤지) |
 
 ## 6. Audit Trail 연동 조건
 

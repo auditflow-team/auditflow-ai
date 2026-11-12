@@ -96,6 +96,15 @@ class SearchResult:
 
 
 @dataclass(frozen=True)
+class SearchContext:
+    """``search_with_context`` 결과: 계약 결과 + 그 결과를 만든 ACL 허용 범위·Scope·retriever (내부 전용, API로 내보내지 않음)."""
+    result: SearchResult
+    scope: Scope
+    allowed: frozenset
+    retriever: object | None  # None when the ACL allowed nothing (corpus not touched)
+
+
+@dataclass(frozen=True)
 class SearchRuntime:
     corpus_cache: object  # rag_service.corpus.CorpusCache building an AclRetriever
     page_source: Callable | None  # contracts §5-F get_document_pages
@@ -124,6 +133,11 @@ class SearchService:
         self.acl, self.runtime, self.reader, self.recorder = acl, runtime, reader, recorder
 
     def search(self, session, actor: ActorContext, query: SearchQuery) -> SearchResult:
+        return self.search_with_context(session, actor, query).result
+
+    def search_with_context(self, session, actor: ActorContext, query: SearchQuery) -> "SearchContext":
+        """``search()``와 같은 순서·검사·기록. 근거 답변(app.search.answer_service)이 같은 ACL 허용 범위·Scope·
+        retriever를 재사용하도록 함께 돌려줍니다. 검색 결과·기록은 ``search()``와 동일합니다."""
         if self.acl is None:
             raise SearchUnavailable("ACL_NOT_CONFIGURED", "검색 ACL 제공자가 설정되지 않아 검색을 차단합니다 (contracts §5-A)")
         if self.runtime is None or self.runtime.corpus_cache is None or self.runtime.page_source is None:
@@ -140,6 +154,7 @@ class SearchService:
         if item.status not in SEARCHABLE:
             raise SearchInvalidState(f"Action Item이 {item.status} 상태라 검색할 수 없습니다 (ASSIGNED·COLLECTING만 가능)")
         scope = Scope(item.product_code, item.lot_code, item.change_number)
+        retriever = None
         try:
             if allowed:
                 retriever, _ = self.runtime.corpus_cache.get()
@@ -157,7 +172,26 @@ class SearchService:
             logger.exception("search failed")
             raise SearchUnavailable("SEARCH_FAILED", "검색을 수행하지 못했습니다", cause=type(exc).__name__) from exc
         self.recorder(session, actor, item, query, scope, hits)
-        return SearchResult(item.id, hits)
+        return SearchContext(SearchResult(item.id, hits), scope, allowed, retriever)
+
+    def check_access(self, session, actor: ActorContext, action_item_id: uuid.UUID, audit_session_id: uuid.UUID):
+        """검색 전에 같은 순서로 권한·Action Item을 확인하고 Action Item을 돌려줍니다 (자동 검색 API용, STEP 5).
+
+        순서는 ``search_with_context``와 같습니다: ACL(403) → 없음(404) → 다른 세션(422) → 상태(409).
+        거부된 요청 주체는 Action Item이 있는지 알 수 없습니다. 검색·기록은 하지 않습니다.
+        """
+        if self.acl is None:
+            raise SearchUnavailable("ACL_NOT_CONFIGURED", "검색 ACL 제공자가 설정되지 않아 검색을 차단합니다 (contracts §5-A)")
+        item = self.reader(session, action_item_id)
+        placeholder = ActionItem(id=action_item_id, audit_session_id=audit_session_id)
+        self._allowed_documents(session, actor, item if item is not None else placeholder)
+        if item is None:
+            raise SearchNotFound(f"Action Item {action_item_id}이(가) 없습니다")
+        if item.audit_session_id != audit_session_id:
+            raise SearchValidationError("audit_session_id가 Action Item의 감사 세션과 다릅니다")
+        if item.status not in SEARCHABLE:
+            raise SearchInvalidState(f"Action Item이 {item.status} 상태라 검색할 수 없습니다 (ASSIGNED·COLLECTING만 가능)")
+        return item
 
     def _allowed_documents(self, session, actor: ActorContext, item) -> frozenset[uuid.UUID]:
         try:

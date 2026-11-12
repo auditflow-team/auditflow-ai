@@ -17,6 +17,7 @@ normal empty result.
 
 from __future__ import annotations
 
+from typing import Literal
 import uuid
 
 from fastapi import APIRouter, Depends
@@ -27,6 +28,7 @@ from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.governance.acl import search_allowed_document_ids
 from app.governance.audit_trail import ActorContext
+from app.search.answer_service import AnswerService, get_answer_parts
 from app.search.runtime import get_search_runtime
 from app.search.service import (SearchForbidden, SearchInvalidState, SearchNotFound, SearchQuery, SearchService,
                                 SearchUnavailable, SearchValidationError)
@@ -77,11 +79,22 @@ def get_search_service() -> SearchService:
 @router.post("/search", response_model=SearchResponseOut)
 def search(body: SearchRequestIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor),
            service: SearchService = Depends(get_search_service)) -> SearchResponseOut:
+    result = _call(body, lambda q: service.search(db, actor, q))
+    return SearchResponseOut(action_item_id=result.action_item_id, hits=[_hit_out(h) for h in result.hits])
+
+
+def _hit_out(h) -> SearchHitOut:
+    return SearchHitOut(document=DocRefOut(document_id=h.document.document_id, version=h.document.version,
+                                           sha256=h.document.sha256),
+                        title=h.title, snippet=h.snippet, page=h.page, relevance_score=h.relevance_score, rank=h.rank)
+
+
+def _call(body: SearchRequestIn, run):
+    """Shared by /search and /search/answer: same validation and the same contract error mapping."""
     if not body.query_text.strip():
         raise ApiError(422, VALIDATION_ERROR, "query_text가 비어 있습니다")
     try:
-        result = service.search(db, actor, SearchQuery(body.audit_session_id, body.action_item_id,
-                                                       body.query_text, body.top_k))
+        return run(SearchQuery(body.audit_session_id, body.action_item_id, body.query_text, body.top_k))
     except SearchUnavailable as exc:
         raise ApiError(503, "SEARCH_UNAVAILABLE", str(exc), {"reason": exc.reason}) from exc
     except SearchForbidden as exc:
@@ -92,8 +105,59 @@ def search(body: SearchRequestIn, db: Session = Depends(get_db), actor: ActorCon
         raise ApiError(422, VALIDATION_ERROR, str(exc)) from exc
     except SearchInvalidState as exc:
         raise ApiError(409, "INVALID_STATE_TRANSITION", str(exc)) from exc
-    return SearchResponseOut(action_item_id=result.action_item_id, hits=[
-        SearchHitOut(document=DocRefOut(document_id=h.document.document_id, version=h.document.version,
-                                        sha256=h.document.sha256),
-                     title=h.title, snippet=h.snippet, page=h.page, relevance_score=h.relevance_score, rank=h.rank)
-        for h in result.hits])
+
+
+# ---------- POST /api/v1/search/answer — PROPOSED (contracts §5-J) ----------
+
+ANSWER_NOTICE = ("AI 참고 답변입니다. 인용한 문서·페이지 원문을 직접 확인하세요. "
+                 "증빙 적격성·승인·제출 가능 여부 판단이 아닙니다.")
+
+
+class CitationOut(BaseModel):
+    citation_id: str
+    document: DocRefOut
+    title: str
+    page: int
+    section_path: str | None
+    quote: str  # verbatim excerpt of the cited page (whitespace-normalized), never generated
+
+
+class ClaimOut(BaseModel):
+    statement: str
+    citation_id: str
+
+
+class SearchAnswerOut(BaseModel):
+    action_item_id: uuid.UUID
+    route: Literal["DOCUMENT_SEARCH", "EVIDENCE_ANSWER"]
+    route_source: Literal["jev", "fallback", "disabled"]
+    hits: list[SearchHitOut]  # identical to POST /api/v1/search for the same request
+    answer_status: Literal["NOT_REQUESTED", "ANSWERED", "NO_EVIDENCE", "UNAVAILABLE"]
+    answer_reason: str | None
+    grounded_answer: str | None
+    claims: list[ClaimOut]
+    citations: list[CitationOut]
+    notice: str
+
+
+def get_answer_service() -> AnswerService:
+    """Same search service as /search + router/generator from the environment (disabled unless configured)."""
+    router_, generator, enabled = get_answer_parts()
+    return AnswerService(get_search_service(), router_, generator, enabled)
+
+
+@router.post("/search/answer", response_model=SearchAnswerOut)
+def search_answer(body: SearchRequestIn, db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor),
+                  service: AnswerService = Depends(get_answer_service)) -> SearchAnswerOut:
+    result = _call(body, lambda q: service.answer(db, actor, q))
+    a = result.answer
+    return SearchAnswerOut(
+        action_item_id=result.action_item_id, route=result.route.route, route_source=result.route.source,
+        hits=[_hit_out(h) for h in result.hits], answer_status=a.status, answer_reason=a.reason,
+        grounded_answer=a.text, claims=[ClaimOut(statement=c.statement, citation_id=c.citation_id) for c in a.claims],
+        citations=[CitationOut(citation_id=c.citation_id, title=c.title, page=c.page, section_path=c.section_path,
+                               quote=c.quote, document=DocRefOut(document_id=c.document.document_id,
+                                                                 version=c.document.version,
+                                                                 sha256=c.document.sha256))
+                   for c in a.citations],
+        notice=ANSWER_NOTICE)

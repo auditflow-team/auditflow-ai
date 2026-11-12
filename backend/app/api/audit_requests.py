@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.action_items.extraction import PROMPT_VERSION, ExtractionError, StructuredLLM, extract_action_items
+from app.action_items.request_text import METHOD_VERSION as REQUEST_TEXT_METHOD, build_request_texts
 from sqlalchemy import func, select
 
 from app.api.action_items import add_with_display_no, ensure_business_actor, items_out
@@ -153,13 +154,20 @@ def create_audit_request(
                            "model": model, "prompt_version": PROMPT_VERSION, "corrections": []},
         }  # fmt: skip
 
+    # 자동 검색 입력 문장 (PROPOSED, contracts §3.1): v2 결과(개수·유형·범위)는 그대로 두고 Python 규칙으로만 만듦.
+    # 만들지 못한 건은 NULL → 자동 검색이 막히고 직원이 DRAFT에서 직접 적음 (fail-closed)
+    texts = build_request_texts(text, result.items)
     items = [
         ActionItem(
             audit_session_id=session.id, audit_request_id=req.id, title=x.title[:255], description=x.description,
             evidence_type_codes=list(x.evidence_type_codes), status=AIS.DRAFT.value, source="LLM",
-            product_code=x.product_code, lot_code=x.lot_code, change_number=x.change_number,
+            product_code=x.product_code, lot_code=x.lot_code, change_number=x.change_number, request_text=rt.text,
         )
-        for x in result.items
+        for x, rt in zip(result.items, texts)
+    ]  # fmt: skip
+    corrections = list(result.corrections) + [
+        f"item{n}: request_text를 만들지 않음 ({rt.reason}) — 자동 검색 전에 직접 입력 필요"
+        for n, rt in enumerate(texts, start=1) if rt.text is None
     ]  # fmt: skip
     for item in items:  # 추출 순서대로 A-01, A-02 …
         add_with_display_no(db, item, auditor.auditor_id)
@@ -167,11 +175,12 @@ def create_audit_request(
         db, event_type=EventType.ACTION_ITEMS_EXTRACTED, actor=actor, entity_type="audit_request", entity_id=req.id,
         audit_session_id=session.id,
         payload={"status": "OK", "model": result.model, "prompt_version": result.prompt_version,
-                 "corrections": result.corrections, "action_item_ids": [i.id for i in items]},
+                 "corrections": corrections, "action_item_ids": [i.id for i in items],
+                 "request_text_method": REQUEST_TEXT_METHOD, "request_text_reasons": [rt.reason for rt in texts]},
     )  # fmt: skip
     return {
         "audit_request_id": str(req.id),
         "action_items": items_out(db, items),
         "extraction": {"status": "OK", "message": None, "model": result.model, "prompt_version": result.prompt_version,
-                       "corrections": result.corrections},
+                       "corrections": corrections},
     }  # fmt: skip

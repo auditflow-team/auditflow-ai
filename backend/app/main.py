@@ -9,6 +9,7 @@
 from fastapi import FastAPI
 
 from app.api import action_items, audit_requests, errors, export, front_room, governance, health, people, schedule, search
+from app.api import action_item_evidence
 
 API_PREFIX = "/api/v1"  # contracts §2
 
@@ -16,6 +17,7 @@ ROUTERS = [
     health.router,  # 공용: 상태 확인
     governance.router,  # 신예림: 증빙·검증·Error Ticket·QA·공개 승인
     search.router,  # 최윤지: 검색 POST /search (런타임 미설정이면 503 SEARCH_UNAVAILABLE, contracts §5-A)
+    action_item_evidence.router,  # 최윤지: Action Item ID 자동 검색·참고 답변 (PROPOSED, contracts §5-K)
     action_items.router,  # 유수환: Action Item 조회·수정·확정(부서·담당자 배정)·수동 추가
     audit_requests.router,  # 유수환: 감사 요청 등록 + Action Item 추출(DRAFT)
     schedule.router,  # 유수환: 일정 배치(=확정)·취소·조회 (contracts §3.4)
