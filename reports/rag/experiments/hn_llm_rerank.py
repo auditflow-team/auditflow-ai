@@ -37,6 +37,24 @@ REPEAT_INDEX = 0  # 0 = 첫 실행(기존 캐시 재사용). 1, 2 … = 반복 �
 
 # 반복 실행 채택 기준 — 반복 결과를 보기 전에 정함 (2026-11-12). 통과해도 '운영 채택'이 아니라
 # '새 최종 시험셋에서 한 번 확인할 후보'로 확정하는 기준. 운영 채택은 새 시험셋 결과 + LLM 사용 범위(ADR-004) 합의 후.
+# ---- S7 → LLM 조합 (--s7) — 결과 확인 전 등록 (2026-11-12) ----
+PREREG_S7 = {
+    "registered_at": "2026-11-12 (결과 확인 전)",
+    "variants": {"X8-S7-LIST-PLAIN": "S7 범위·날짜 자동 필터(selfquery.py v2와 같은 규칙)로 맞지 않는 문서를 뒤로 보낸 순위의 상위 10개를 "
+                                    "LLM 목록 재정렬(메타데이터 없이, X2-LIST-PLAIN과 같은 프롬프트)로 다시 매김"},
+    "model": "gpt-4o-mini (temperature 0, seed 7, JSON 응답)",
+    "baselines": "B2, S7 단독, X2-LIST-PLAIN(3회 평균) — 같은 결과 파일에 B2·S7 문항별 값을 함께 기록",
+    "not_used": "Holdout, 정답·함정 라벨",
+}
+ADOPTION_S7 = {
+    "runs": 3,
+    "C1-정답 지키기": "3회 모두 · 4칸 모두 Recall@5가 기준선 B0 이상",
+    "C2-정답 순위": "3회 평균 MRR@5가 4칸 모두 기준선 B0 이상",
+    "C3-함정 문서": "3회 평균 함정 문서 4칸 합계가 S7 단독(54건)보다 적음",
+    "C4-안정성": "3회 사이 함정 문서 4칸 합계 차이가 S7 단독 대비 감소폭보다 작음",
+    "C5-조합 효과": "3회 평균 정답 순위(4칸 평균 MRR)가 S7 단독보다 높음 — 두 방법을 합친 의미가 있는지",
+}
+
 ADOPTION = {
     "runs": 3,
     "C1-정답 지키기": "3회 모두 · 4칸(Dev30·Challenge13 × 범위 OFF/ON) 모두 Recall@5가 기준선 B0 이상",
@@ -172,11 +190,12 @@ def main() -> int:
     ap.add_argument("--only", nargs="*", help="일부 변형만 (예: X2-LIST-META)")
     ap.add_argument("--limit", type=int, default=0, help="문항 수 제한 (시험 실행용, 0 = 전체)")
     ap.add_argument("--repeat-index", type=int, default=0, help="반복 실행 번호 (1, 2 …). 결과는 hn-llm-v1-rep{번호}.json")
+    ap.add_argument("--s7", action="store_true", help="S7 범위·날짜 필터 → LLM 목록 재정렬 조합 실험 (결과 hn-llm-s7-v1*.json)")
     a = ap.parse_args()
     global REPEAT_INDEX, OUT
     REPEAT_INDEX = a.repeat_index
-    if REPEAT_INDEX:
-        OUT = OUT.with_name(f"hn-llm-v1-rep{REPEAT_INDEX}.json")
+    stem = "hn-llm-s7-v1" if a.s7 else "hn-llm-v1"
+    OUT = OUT.with_name(f"{stem}-rep{REPEAT_INDEX}.json" if REPEAT_INDEX else f"{stem}.json")
     client, model = None, "gpt-4o-mini"
     if not a.dry_run:
         if not a.allow_external_synthetic:
@@ -191,8 +210,11 @@ def main() -> int:
     meta = base.load_meta()
     base.doc_texts(meta.keys())  # 텍스트 캐시 생성
     texts = {d: re.sub(r"\s+", " ", (base.TEXT_CACHE / f"{d}.txt").read_text(encoding="utf-8")).strip() for d in meta}  # 띄어쓰기 유지
-    variants = [v for v in PREREG["variants"] if not a.only or v in a.only]
-    per = {v: {} for v in ["B2"] + variants}
+    variants = list(PREREG_S7["variants"]) if a.s7 else [v for v in PREREG["variants"] if not a.only or v in a.only]
+    if a.s7:
+        import selfquery as sq
+        docnos = sorted({str(m["문서번호"]) for m in meta.values()})
+    per = {v: {} for v in ["B2"] + (["S7"] if a.s7 else []) + variants}
     stats = {"calls": 0, "cache_hits": 0, "retries": 0, "format_failures": 0, "partial_fills": 0,
              "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": [], "models": set()}
     t_start = time.perf_counter()
@@ -208,11 +230,18 @@ def main() -> int:
                 b2, _ = base.cerrf(r["B"]["base"]["ranking"], base.ce_rows(r), 1.0)
                 if b2 != r["B"]["cerrf"]["ranking"]:
                     raise SystemExit(f"GATE: B2 재계산 불일치 {cell} {q}")
-                cands, rest = b2[: base.TOP_N], b2[base.TOP_N:]
+                start = b2
+                if a.s7:
+                    cond = sq.extract(row["query"], docnos)
+                    start = base.demote(b2, sq.mismatched(cond, meta, "scope") | sq.mismatched(cond, meta, "date"))
+                    per["S7"][cell][q] = {**base.metrics(start, rel, hn), "top5": start[:5]}
+                cands, rest = start[: base.TOP_N], start[base.TOP_N:]
                 ref = reference_date(row["query"])
                 per["B2"][cell][q] = {**base.metrics(b2, rel, hn), "top5": b2[:5]}
                 for v in variants:
-                    if v == "X2-LIST-META":
+                    if v == "X8-S7-LIST-PLAIN":
+                        top = listwise(client, model, row["query"], ref, cands, meta, texts, False, stats)
+                    elif v == "X2-LIST-META":
                         top = listwise(client, model, row["query"], ref, cands, meta, texts, True, stats)
                     elif v == "X2-LIST-PLAIN":
                         top = listwise(client, model, row["query"], ref, cands, meta, texts, False, stats)
@@ -224,11 +253,12 @@ def main() -> int:
                     per[v][cell][q] = {**base.metrics(rk, rel, hn), "top5": rk[:5]}
             print(cell, "done", f"calls={stats['calls']} cache={stats['cache_hits']}", flush=True)
     if a.dry_run:
-        bad = [(v, c) for v in variants for c in per[v] if base.summarize(per[v][c]) != base.summarize(per["B2"][c])]
-        print("DRY-RUN", "PASS (모든 변형 == B2)" if not bad else f"FAIL {bad}")
+        ref_v = "S7" if a.s7 else "B2"
+        bad = [(v, c) for v in variants for c in per[v] if base.summarize(per[v][c]) != base.summarize(per[ref_v][c])]
+        print("DRY-RUN", f"PASS (모든 변형 == {ref_v})" if not bad else f"FAIL {bad}")
         return 1 if bad else 0
     lat = sorted(stats["latency_ms"])
-    out = {"prereg": PREREG, "adoption_criteria": ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
+    out = {"prereg": PREREG_S7 if a.s7 else PREREG, "adoption_criteria": ADOPTION_S7 if a.s7 else ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
            "run": {"finished_at": dt.datetime.now().isoformat(timespec="seconds"), "total_s": round(time.perf_counter() - t_start, 1),
                    "limit": a.limit, **{k: v for k, v in stats.items() if k not in ("latency_ms", "models")},
                    "models": sorted(stats["models"]),
