@@ -149,6 +149,10 @@ HN_META = {  # 이름, 바뀐 점, 구분, 메모
     "X6-CEW-3.0": ("B2 정밀 재정렬 비중 ×3", "반영 비율 3배", "B2 설정 변경", "민감도 확인용"),
     "X2-LISTWISE": ("B2 + LLM 목록 재정렬 (listwise)", "LLM이 후보 10개를 한 번에 보고 순서를 다시 매김", "B2 + 1개", "실행 대기: LLM API 키 필요"),
     "X3-PAIR-SET": ("B2 + LLM 쌍·묶음 비교 (pairwise·setwise)", "LLM이 문서를 2개씩 또는 몇 개씩 비교", "B2 + 1개", "실행 대기: LLM API 키 필요"),
+    "X2-LIST-META": ("B2 + LLM 목록 재정렬 (메타데이터 포함)", "LLM이 후보 10개를 문서 속성과 함께 보고 순서를 다시 매김", "B2 + 1개", "LLM 실험"),
+    "X2-LIST-PLAIN": ("B2 + LLM 목록 재정렬 (메타데이터 없이)", "같은 방식, 문서 속성 없이 — 속성 효과 비교용", "B2 + 1개", "LLM 실험 · 비교용"),
+    "X3-SET4-META": ("B2 + LLM 묶음 비교 (setwise 4개씩)", "4개씩 묶어 가장 알맞은 문서를 고르는 토너먼트", "B2 + 1개", "LLM 실험"),
+    "X3-PAIR-META": ("B2 + LLM 쌍 비교 (pairwise)", "2개씩 비교하는 토너먼트", "B2 + 1개", "LLM 실험"),
     "X7-INSTRUCT-RERANKER": ("지시문 따르는 재정렬기", "'구판·초안 제외' 같은 지시를 따르는 재정렬 모델로 교체", "모델 교체", "실행 대기: GPU 필요"),
 }
 SET_IN = {"E15": {"dev30": "dev30", "challenge13": "challenge"}, "E16": {"dev30": "dev30", "challenge13": "challenge"},
@@ -241,8 +245,9 @@ def main() -> int:
         experiments.append(rec)
 
     # ---- 신예림 HN 감소 실험 (B2 위 후처리, 결과 파일: results/hn-rerank-v1.json) ----
-    hn_path = ROOT / "results" / "hn-rerank-v1.json"
-    if hn_path.exists():
+    hn_files = [p for p in (ROOT / "results" / "hn-rerank-v1.json", ROOT / "results" / "hn-llm-v1.json") if p.exists()]
+    measured_prefixes = set()
+    for hn_path in hn_files:
         hraw = hn_path.read_bytes()
         hr = json.loads(hraw)
         hsha = hashlib.sha256(hraw).hexdigest()
@@ -250,6 +255,8 @@ def main() -> int:
             problems.append("HN 실험 입력 E16 해시 불일치")
         reg = {x["id"]: x for x in experiments}
         for v, rid in (("B0", "RAG-B0"), ("B2", "RAG-B2")):
+            if v not in hr["summary"]:
+                continue
             for cell, m in hr["summary"][v].items():
                 if m != reg[rid]["metrics"].get(cell):
                     problems.append(f"HN 실험 {v} {cell} 재계산 {m} != 등록값 {reg[rid]['metrics'].get(cell)}")
@@ -260,16 +267,22 @@ def main() -> int:
             rows = {q: {"on": {"A": hp[arm][cell][q], "Z": hp[base][cell][q]}} for q in hp[arm][cell]}
             return {k: pair_stats(rows, "on", "Z", "A", k) for k in METRICS}
 
+        if "B0" not in hp:  # LLM 결과 파일에는 B0이 없음 → v1 결과 파일의 B0 문항별 값 사용 (같은 E16 입력)
+            hp["B0"] = json.loads((ROOT / "results" / "hn-rerank-v1.json").read_text(encoding="utf-8"))["per_query"]["B0"]
+
         for v, desc in hr["prereg"]["variants"].items():
             meta = HN_META[v]
             rec = {"id": f"HN-{v}", "name": meta[0], "tech": desc, "change": "B2(기본 + 정밀 재정렬) 위에 " + meta[1], "kind": meta[2],
                    "parent": "RAG-B2", "status": "측정 완료", "note": meta[3],
-                   "source": {"experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)", "arm": v, "file": "reports/rag/results/hn-rerank-v1.json", "sha256": hsha, "ref": "experiment/rag-report-yerim"},
+                   "source": {"experiment": f"{hn_path.stem} (신예림, E16 저장값 재정렬)", "arm": v, "file": f"reports/rag/results/{hn_path.name}", "sha256": hsha, "ref": "experiment/rag-report-yerim"},
                    "also_measured_in": [], "metrics": hr["summary"][v],
                    "stats_vs_b0": {c: hstats(c, "B0", v) for c in hr["summary"][v]},
                    "stats_vs_parent": {c: hstats(c, "B2", v) for c in hr["summary"][v]}}
             experiments.append(rec)
-        for v, why in hr["prereg"]["not_run_here"].items():
+            measured_prefixes.add(v[:2])
+        for v, why in hr["prereg"].get("not_run_here", {}).items():
+            if any(h.exists() for h in hn_files if h.name == "hn-llm-v1.json") and v[:2] in ("X2", "X3"):
+                continue  # LLM 결과가 들어오면 '실행 대기' 항목 대신 실제 결과를 씀
             meta = HN_META[v]
             experiments.append({"id": f"HN-{v}", "name": meta[0], "tech": why, "change": "B2 위에 " + meta[1], "kind": meta[2], "parent": "RAG-B2",
                                 "status": "미실행", "note": meta[3], "source": {"experiment": "HN-rerank v1 사전 등록", "file": "reports/rag/experiments/hn_rerank.py", "ref": "experiment/rag-report-yerim"},

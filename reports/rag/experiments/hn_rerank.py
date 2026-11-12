@@ -125,7 +125,12 @@ def doc_texts(ids) -> dict[str, str]:
     for d in ids:
         c = TEXT_CACHE / f"{d}.txt"
         if not c.exists():
-            txt = subprocess.run(["pdftotext", "-layout", str(pdfs[d]), "-"], check=True, capture_output=True).stdout.decode("utf-8", "ignore")
+            try:  # 리눅스: poppler pdftotext (v1 결과 생성에 사용)
+                txt = subprocess.run(["pdftotext", "-layout", str(pdfs[d]), "-"], check=True, capture_output=True).stdout.decode("utf-8", "ignore")
+            except FileNotFoundError:  # Windows 등 pdftotext 없음: PyMuPDF (MMR 유사도 값이 조금 달라질 수 있음)
+                import fitz
+                with fitz.open(pdfs[d]) as pdf:
+                    txt = "".join(page.get_text() for page in pdf)
             c.write_text(txt, encoding="utf-8")
         out[d] = re.sub(r"\s+", "", c.read_text(encoding="utf-8"))
     return out

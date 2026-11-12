@@ -3054,7 +3054,7 @@
    "status": "측정 완료",
    "note": "",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X1-RULE",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -3438,7 +3438,7 @@
    "status": "측정 완료",
    "note": "",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X5-FAM-VER",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -3822,7 +3822,7 @@
    "status": "측정 완료",
    "note": "사후 설계(Dev 분석 후)",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X5-FAM-ROOT",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -4206,7 +4206,7 @@
    "status": "측정 완료",
    "note": "사전 등록 값",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X4-MMR-0.7",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -4590,7 +4590,7 @@
    "status": "측정 완료",
    "note": "민감도 확인용",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X4-MMR-0.5",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -4974,7 +4974,7 @@
    "status": "측정 완료",
    "note": "민감도 확인용",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X4-MMR-0.9",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -5358,7 +5358,7 @@
    "status": "측정 완료",
    "note": "민감도 확인용",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X6-CEW-0.5",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -5742,7 +5742,7 @@
    "status": "측정 완료",
    "note": "민감도 확인용",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X6-CEW-1.5",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -6126,7 +6126,7 @@
    "status": "측정 완료",
    "note": "민감도 확인용",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X6-CEW-2.0",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
@@ -6510,7 +6510,7 @@
    "status": "측정 완료",
    "note": "민감도 확인용",
    "source": {
-    "experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)",
+    "experiment": "hn-rerank-v1 (신예림, E16 저장값 재정렬)",
     "arm": "X6-CEW-3.0",
     "file": "reports/rag/results/hn-rerank-v1.json",
     "sha256": "762f739f149fff8287058b5f4d355c92ca8ceb685ea539c03be1dba53bce15ee",
