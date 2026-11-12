@@ -294,6 +294,15 @@ def main() -> int:
                                 "status": "미실행", "note": meta[3], "source": {"experiment": "HN-rerank v1 사전 등록", "file": "reports/rag/experiments/hn_rerank.py", "ref": "experiment/rag-report-yerim"},
                                 "also_measured_in": [], "metrics": {}, "stats_vs_b0": {}})
 
+    # 담당자·작업 구분 (보고서에서 두 작업을 나눠 보여주기 위함)
+    for x in experiments:
+        if x["id"].startswith("HN-"):
+            x["owner"], x["track"] = "신예림", "함정 문서 줄이기 (B2 기준)"
+        elif x["id"] == "RAG-B0":
+            x["owner"], x["track"] = "공통", "기준선"
+        else:
+            x["owner"], x["track"] = "최윤지", "검색 구성 비교 (B0 기준)"
+
     # 지연시간 (GPU 실험값, 운영 응답시간 아님) — E18 stages
     lat = {}
     for st in reps["E18"]["stages"]:

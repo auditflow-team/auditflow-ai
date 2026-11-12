@@ -58,6 +58,8 @@ tr.base td{font-weight:700;background:var(--eq-bg)}.up{color:var(--good);font-we
 details{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin:8px 0}summary{cursor:pointer;padding:11px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600}
 summary .id{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--sub)}details .body{padding:0 14px 14px}
 .badge{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px}.b-ok{background:var(--good-bg);color:var(--good)}.b-no{background:var(--bad-bg);color:var(--bad)}.b-wait{background:var(--warn-bg);color:var(--warn)}.b-eq{background:var(--eq-bg);color:var(--sub)}.b-acc{background:var(--acc-bg);color:var(--acc)}
+.own{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:4px;vertical-align:1px}.own.yj{background:#e6f0ff;color:#1f4fb3}.own.yr{background:#fdebf3;color:#a8336b}.own.cm{background:var(--eq-bg);color:var(--sub)}
+.track{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.track .card h3{margin:0 0 8px;font-size:15px}.track table td{white-space:normal}
 .note{background:var(--warn-bg);border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px}
 code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 @media (max-width:900px){.kpis,.qa,.groups{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
@@ -70,10 +72,11 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 <div class="verdict" id="verdict"></div>
 <div class="kpis" id="kpis"></div>
 <div class="two"><div class="card"><b>현재 가장 큰 문제</b><div id="issue"></div></div><div class="card"><b>다음 진행 방향</b><div id="next"></div></div></div>
+<div class="track" id="track"></div>
 <div class="qa" id="qa"></div>
 </section>
 
-<section id="s2"><h2><span class="n">2</span>실험별 성능 비교</h2>
+<section id="s2"><h2><span class="n">2</span><span class="own yj">최윤지</span>검색 구성 비교 — 기준선 B0 대비</h2><p class="small">어떤 검색 기술 조합이 기본 검색(B0)보다 나은지. 예림님 실험은 2-1에서 따로 봅니다.</p>
 <div class="card">
 <div class="ctl"><label>평가 문제셋</label><div class="seg" id="setSeg"></div><label>범위 필터</label><div class="seg" id="scSeg"></div><label>지표</label><div class="seg" id="mSeg"></div></div>
 <div class="small" id="setNote"></div>
@@ -90,7 +93,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 </div>
 </section>
 
-<section id="s2b"><h2><span class="n">2-1</span>함정 문서 줄이기 실험 — B2(기본 + 정밀 재정렬) 대비</h2>
+<section id="s2b"><h2><span class="n">2-1</span><span class="own yr">신예림</span>함정 문서 줄이기 — B2(기본 + 정밀 재정렬) 대비</h2><p class="small">윤지님 실험의 B2 위에 방안을 하나씩 얹어, 정답을 지키면서 함정 문서가 줄었는지 봅니다.</p>
 <div class="card"><div class="small">위에서 고른 문제셋·범위 기준. 막대 = B2보다 함정 문서가 몇 건 줄었나(초록)·늘었나(빨강). 오른쪽 = 같은 실험의 정답 순위(MRR)·놓치지 않기(Recall) 변화. 함정 문서가 줄어도 정답을 잃으면 쓸 수 없습니다.</div><div id="hnx"></div></div></section>
 <section id="s3"><h2><span class="n">3</span>최종 추천</h2><div class="groups" id="groups"></div></section>
 <section id="s4"><h2><span class="n">4</span>실험별 상세 <span class="small">(눌러서 펼치기)</span></h2><div id="details"></div></section>
@@ -116,6 +119,16 @@ function dl(m,a,b){ if(a===null||b===null) return {t:"—",c:"eq",s:0};
 const key=()=>st.set+"/"+st.sc;
 function seg(id,opts,k){const el=document.getElementById(id);el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${st[k]===v?"on":""}">${l}</button>`).join("");
   el.onclick=e=>{const v=e.target.dataset.v;if(!v)return;st[k]=v;render()}}
+const OWN=x=>`<span class="own ${x.owner==="신예림"?"yr":x.owner==="최윤지"?"yj":"cm"}">${x.owner==="공통"?"기준선":esc(x.owner)}</span>`;
+function track(){
+  const yj=X.filter(x=>x.owner==="최윤지"), yr=X.filter(x=>x.owner==="신예림"), B2=byId["RAG-B2"];
+  const best=(arr,base,k)=>arr.filter(x=>x.metrics[k]).sort((p,q)=>(val(p,k,"hn_all@5_total")-val(q,k,"hn_all@5_total"))||(val(q,k,"mrr@5")-val(p,k,"mrr@5")))[0];
+  const k="dev30/off", r=best(yr.filter(x=>val(x,k,"recall@5")>=val(B,k,"recall@5")),B2,k);
+  const row=(l,v)=>`<tr><td class="l" style="color:var(--sub);width:30%">${l}</td><td class="l">${v}</td></tr>`;
+  document.getElementById("track").innerHTML=
+   `<div class="card"><h3><span class="own yj">최윤지</span>검색 구성 비교</h3><table>${row("질문","어떤 검색 기술 조합이 기본 검색(B0)보다 나은가?")}${row("출발점","B0 기본 검색")}${row("실험",`${yj.length}개 (실측 ${yj.filter(x=>x.status==="측정 완료").length} · 인용값 ${yj.filter(x=>x.status!=="측정 완료").length})`)}${row("가장 좋았던 것","B2 정밀 재정렬 — 세 문제셋 모두 기준선 이상(정답 순위). B1은 개발용 셋 최고")}${row("남은 문제","정밀 재정렬을 넣으면 재검증 셋에서 함정 문서 6 → 8")}${row("결론","B0 유지 (윤지님 E18 결론과 같음)")}</table></div>`+
+   `<div class="card"><h3><span class="own yr">신예림</span>함정 문서 줄이기</h3><table>${row("질문","B2에서 늘어난 함정 문서를 정답을 잃지 않고 줄일 수 있나?")}${row("출발점","B2 (윤지님 실험의 기본 + 정밀 재정렬)")}${row("실험",`${yr.length}개 (실측 ${yr.filter(x=>x.status==="측정 완료").length} · 실행 대기 ${yr.filter(x=>x.status==="미실행").length})`)}${row("가장 좋았던 것",r?`${esc(r.name)} — Dev30 범위 OFF 함정 문서 B2 ${val(B2,k,"hn_all@5_total")} → ${val(r,k,"hn_all@5_total")}건, 정답 놓침 없음`:"—")}${row("남은 문제","1회 실행이라 반복 확인 필요, 날짜를 묻는 질문(G030)에서 실수")}${row("결론","추가 검증 1순위 — 아직 채택 아님")}</table></div>`;
+}
 // ---- 1. 요약
 function summary(){
   const k="dev30/on", b=B.metrics[k];
@@ -138,7 +151,7 @@ function summary(){
 // ---- 2. 막대
 function bars(){
   const k=key(), m=st.m, b=val(B,k,m);
-  const rows=X.filter(x=>val(x,k,m)!==null).sort((p,q)=>p.id===BID?-1:q.id===BID?1:(hib(m)?val(q,k,m)-val(p,k,m):val(p,k,m)-val(q,k,m)));
+  const rows=X.filter(x=>x.owner!=="신예림"&&val(x,k,m)!==null).sort((p,q)=>p.id===BID?-1:q.id===BID?1:(hib(m)?val(q,k,m)-val(p,k,m):val(p,k,m)-val(q,k,m)));
   const W=1180,L=330,R=150,rh=26,H=rows.length*rh+40;
   const vmax=m==="hn_all@5_total"?Math.max(...rows.map(x=>val(x,k,m)))*1.15:1, vmin=m==="hn_all@5_total"?0:Math.min(0.7,Math.min(...rows.map(x=>val(x,k,m)))-0.05);
   const sx=v=>L+(W-L-R)*(v-vmin)/(vmax-vmin);
@@ -152,10 +165,10 @@ function bars(){
   s+=`<line x1="${sx(b)}" x2="${sx(b)}" y1="8" y2="${H-24}" stroke="var(--base)" stroke-dasharray="4 3" stroke-width="1.5"/>`;
   document.getElementById("bar").innerHTML=s+"</svg>";
   document.getElementById("mDef").innerHTML=`<b>${esc(MN[m])}</b>: ${esc(E.metrics_def[m])} · 점선 = 기준선 · ※ = 원본 결과 파일 없이 보고서 인용값만 있음`;
-  const n=X.length-rows.length;document.getElementById("setNote").innerHTML=(st.set==="holdout18"?"* Holdout18은 이미 두 번(E5·E18) 사용된 셋이라 독립 시험이 아닙니다. 참고용. ":"")+(n?`이 조건에 수치가 없는 실험 ${n}개는 표시하지 않음(미측정).`:"");
+  const n=X.filter(x=>x.owner!=="신예림").length-rows.length;document.getElementById("setNote").innerHTML=(st.set==="holdout18"?"* Holdout18은 이미 두 번(E5·E18) 사용된 셋이라 독립 시험이 아닙니다. 참고용. ":"")+(n?`이 조건에 수치가 없는 실험 ${n}개는 표시하지 않음(미측정).`:"");
 }
 function heat(){
-  const k=key(), rows=X.filter(x=>x.id!==BID&&x.metrics[k]);
+  const k=key(), rows=X.filter(x=>x.owner==="최윤지"&&x.metrics[k]);
   let h=`<table><tr><th class="l">실험</th>${M.map(m=>`<th>${MS[m]}</th>`).join("")}</tr>`;
   h+=`<tr class="base"><td class="l">${esc(B.name)}</td>${M.map(m=>`<td>${fmt(m,val(B,k,m))}</td>`).join("")}</tr>`;
   rows.forEach(x=>{h+=`<tr><td class="l">${esc(x.name)}</td>`+M.map(m=>{const v=val(x,k,m),d=dl(m,v,val(B,k,m));return v===null?`<td class="na">미측정</td>`:`<td class="${d.s>0?"cellg":d.s<0?"cellb":""}"><span class="${d.c}">${esc(d.t.split(" (")[0])}</span></td>`}).join("")+"</tr>"});
@@ -185,7 +198,7 @@ function lat(){
   document.getElementById("latNote").innerHTML="출처 E18 (Dev30+Challenge13 실행 단계), 노트북 GPU(RTX 4070 Laptop 8GB). 운영은 CPU이고 재정렬이 없어 이 값을 운영 응답 시간으로 쓰지 않음. <b>비용</b>: 모든 모델이 로컬 실행이라 질문당 API 요금은 없음. 장비·전력 비용과 운영(CPU) 응답 시간은 <b>미측정</b>.";
 }
 function rank(){
-  const k=key(), rows=X.filter(x=>x.metrics[k]&&M.every(m=>val(x,k,m)!==null));
+  const k=key(), rows=X.filter(x=>x.owner!=="신예림"&&x.metrics[k]&&M.every(m=>val(x,k,m)!==null));
   const r=Object.fromEntries(M.map(m=>{const s=[...rows].sort((p,q)=>hib(m)?val(q,k,m)-val(p,k,m):val(p,k,m)-val(q,k,m));const out={};s.forEach(x=>{out[x.id]=1+s.filter(y=>hib(m)?val(y,k,m)>val(x,k,m):val(y,k,m)<val(x,k,m)).length});return [m,out]}));
   const tot=x=>M.reduce((a,m)=>a+r[m][x.id],0);
   let h=`<table><tr><th class="l">실험</th>${M.map(m=>`<th>${MS[m]}</th>`).join("")}<th>순위 합</th></tr>`;
@@ -207,12 +220,12 @@ function hnx(){
 }
 // ---- 3. 추천
 function groups(){
-  document.getElementById("groups").innerHTML=DEC.groups.map(g=>`<div class="card grp ${g.key}"><h3>${esc(g.title)}</h3><div>${g.ids.map(i=>`<span class="pill">${esc(byId[i].name.split(" (")[0])}</span>`).join("")}</div><p><b>이유</b> ${esc(g.reason)}</p><p class="small"><b>주의</b> ${esc(g.caution)}</p></div>`).join("");
+  document.getElementById("groups").innerHTML=DEC.groups.map(g=>`<div class="card grp ${g.key}"><h3>${esc(g.title)}</h3><div>${g.ids.map(i=>`<span class="pill">${OWN(byId[i])}${esc(byId[i].name.split(" (")[0])}</span>`).join("")}</div><p><b>이유</b> ${esc(g.reason)}</p><p class="small"><b>주의</b> ${esc(g.caution)}</p></div>`).join("");
 }
 // ---- 4. 상세
 function details(){
   const grp=Object.fromEntries(DEC.groups.flatMap(g=>g.ids.map(i=>[i,g])));const bc={best:"b-acc",balance:"b-ok",verify:"b-wait",no:"b-no",wait:"b-eq"};
-  document.getElementById("details").innerHTML=X.map(x=>{const g=grp[x.id],pe=DEC.per_experiment[x.id]||{};
+  const one=x=>{const g=grp[x.id],pe=DEC.per_experiment[x.id]||{};
     const keys=Object.keys(x.metrics);
     let t=`<table><tr><th class="l">문제셋 · 범위</th>${M.map(m=>`<th>${MS[m]}</th><th>B0 대비</th>`).join("")}<th>좋아진/나빠진 문항</th><th>p값(MRR)</th></tr>`;
     keys.forEach(k=>{const s=(x.stats_vs_b0||{})[k];t+=`<tr><td class="l">${esc(SETN[k.split("/")[0]].split(" ")[0])} · ${k.endsWith("on")?"ON":"OFF"}</td>`+M.map(m=>{const v=val(x,k,m);if(v===null)return `<td class="na">미측정</td><td></td>`;const d=x.id===BID?{t:"",c:""}:dl(m,v,val(B,k,m));return `<td>${fmt(m,v)}</td><td class="${d.c}">${esc(d.t.split(" (")[0])}</td>`}).join("")+`<td>${s?`${s["mrr@5"].better} / ${s["mrr@5"].worse}`:"—"}</td><td>${s?s["mrr@5"].sign_test_p+(s["mrr@5"].computed_here?"†":""):"—"}</td></tr>`});
@@ -223,7 +236,9 @@ function details(){
     <div class="two"><div><b>적용 기술</b><br>${esc(x.tech)}<br><b>기준선과 달라진 점</b><br>${esc(x.change)} <span class="small">(${esc(x.kind)})</span></div><div><b>성능이 달라진 이유 (추정)</b><br>${esc(pe.why||"—")}<br><b>추가 검증 필요</b><br>${esc(pe.verify||"—")}</div></div>
     <div class="tw" style="margin-top:10px">${t}</div>
     <div class="small" style="margin-top:6px">출처: ${esc(x.source.experiment)} ${esc(x.source.arm||"")} · <code>${esc(x.source.file)}</code>${x.source.sha256?` · SHA-256 <code>${x.source.sha256.slice(0,12)}…</code>`:""}${x.also_measured_in.length?` · 같은 설정 재측정: ${esc(x.also_measured_in.join(", "))} (값 일치 확인)`:""} · p값: 부호 검정, 0.05 미만이면 통계적으로 의미 있음${Object.values(x.stats_vs_b0||{}).some(s=>s["mrr@5"].computed_here)?" · † 이 보고서에서 계산(E18과 같은 방식)":""}</div>
-    </div></details>`}).join("");
+    </div></details>`};
+  const sec=(t,arr)=>`<h3 style="margin:14px 0 4px">${t}</h3>`+arr.map(one).join("");
+  document.getElementById("details").innerHTML=sec(`<span class="own cm">기준선</span>B0`,X.filter(x=>x.owner==="공통"))+sec(`<span class="own yj">최윤지</span>검색 구성 비교`,X.filter(x=>x.owner==="최윤지"))+sec(`<span class="own yr">신예림</span>함정 문서 줄이기 (B2 기준)`,X.filter(x=>x.owner==="신예림"));
 }
 // ---- 5. 검증
 function checks(){
@@ -233,7 +248,7 @@ function checks(){
   document.getElementById("log").innerHTML=`<b>보고서 갱신 이력</b><table><tr><th class="l">날짜</th><th class="l">버전</th><th class="l">변경</th><th class="l">이유</th></tr>${D.log.map(l=>`<tr><td class="l">${esc(l.date)}</td><td class="l">${esc(l.version)}</td><td class="l">${esc(l.change)}</td><td class="l">${esc(l.reason)}</td></tr>`).join("")}</table>`;
 }
 function render(){seg("setSeg",[["dev30","Dev30"],["challenge13","Challenge13"],["holdout18","Holdout18*"]],"set");seg("scSeg",[["on","ON"],["off","OFF"]],"sc");seg("mSeg",M.map(m=>[m,MS[m]]),"m");bars();heat();cons();rank();hnx()}
-summary();render();lat();groups();details();checks();
+summary();track();render();lat();groups();details();checks();
 </script></body></html>"""
 
 if __name__ == "__main__":

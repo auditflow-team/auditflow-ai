@@ -176,7 +176,9 @@
      "hn_all@5_total": 6
     }
    },
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "공통",
+   "track": "기준선"
   },
   {
    "id": "RAG-B1",
@@ -487,7 +489,9 @@
       "computed_here": false
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-B2",
@@ -797,7 +801,9 @@
       "computed_here": false
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-B3",
@@ -1107,7 +1113,9 @@
       "computed_here": false
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-B4",
@@ -1419,7 +1427,9 @@
       "computed_here": false
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-Q-RRF",
@@ -1634,7 +1644,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-Q-RRF-FP16",
@@ -1677,7 +1689,9 @@
      "hn_all@5_total": 17
     }
    },
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-CE-ONLY",
@@ -1889,7 +1903,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-DBSF-CE-ONLY",
@@ -2101,7 +2117,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-Q-RRF-CE",
@@ -2313,7 +2331,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-Q-RRF-CE-ONLY",
@@ -2525,7 +2545,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-Q-DBSF-CE",
@@ -2737,7 +2759,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-Q-DBSF-CE-ONLY",
@@ -2949,7 +2973,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-QWEN-RERANK-DEF",
@@ -2972,7 +2998,9 @@
      "mrr@5": 0.7772
     }
    },
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-QWEN-RERANK-DOM",
@@ -2995,7 +3023,9 @@
      "mrr@5": 0.9167
     }
    },
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-MINMAX",
@@ -3018,7 +3048,9 @@
      "mrr@5": 0.9833
     }
    },
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "RAG-TMM",
@@ -3042,7 +3074,9 @@
      "mrr@5": 0.9083
     }
    },
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "최윤지",
+   "track": "검색 구성 비교 (B0 기준)"
   },
   {
    "id": "HN-X1-RULE",
@@ -3426,7 +3460,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X5-FAM-VER",
@@ -3810,7 +3846,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X5-FAM-ROOT",
@@ -4194,7 +4232,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X4-MMR-0.7",
@@ -4578,7 +4618,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X4-MMR-0.5",
@@ -4962,7 +5004,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X4-MMR-0.9",
@@ -5346,7 +5390,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X6-CEW-0.5",
@@ -5730,7 +5776,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X6-CEW-1.5",
@@ -6114,7 +6162,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X6-CEW-2.0",
@@ -6498,7 +6548,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X6-CEW-3.0",
@@ -6882,7 +6934,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X7-INSTRUCT-RERANKER",
@@ -6900,7 +6954,9 @@
    },
    "also_measured_in": [],
    "metrics": {},
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X2-LIST-META",
@@ -7284,7 +7340,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X2-LIST-PLAIN",
@@ -7668,7 +7726,9 @@
       "computed_here": true
      }
     }
-   }
+   },
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X3-SET4-META",
@@ -7686,7 +7746,9 @@
    },
    "also_measured_in": [],
    "metrics": {},
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   },
   {
    "id": "HN-X3-PAIR-META",
@@ -7704,7 +7766,9 @@
    },
    "also_measured_in": [],
    "metrics": {},
-   "stats_vs_b0": {}
+   "stats_vs_b0": {},
+   "owner": "신예림",
+   "track": "함정 문서 줄이기 (B2 기준)"
   }
  ],
  "checks": [
