@@ -5,7 +5,6 @@ SEARCH_EXECUTED Audit Trail records are real rows; only the corpus (chunks / vec
 page source are in-memory doubles because no document_chunks are loaded and BGE-M3 is not run here.
 """
 
-from functools import partial
 from types import SimpleNamespace
 import uuid
 from datetime import date
@@ -60,12 +59,11 @@ def world(migrated_db):
     return migrated_db, item_id, session_id, docs, SearchRuntime(cache, pages.get)
 
 
-def _search(world, actor_id, acl=search_allowed_document_ids, item_id=None, session_id=None):
+def _search(world, actor_id, acl=search_allowed_document_ids, item_id=None, session_id=None, role="ASSIGNEE"):
     engine, real_item_id, real_session_id, _, runtime = world
     query = SearchQuery(session_id or real_session_id, item_id or real_item_id, "밸리데이션 보고서")
     with Session(engine) as s, s.begin():
-        result = SearchService(acl=acl, runtime=runtime).search(s, ActorContext(actor_id, "ASSIGNEE", "VALIDATION"),
-                                                                query)
+        result = SearchService(acl=acl, runtime=runtime).search(s, ActorContext(actor_id, role, "VALIDATION"), query)
     return result
 
 
@@ -83,39 +81,32 @@ def test_full_user_sees_every_granted_class(world):
     assert _ids(_search(world, "demo-user").hits) == {d.ref.document_id for d in docs.values()}
 
 
-def test_limited_user_sees_only_audit_disclosable_and_the_audit_record_matches(world):
+def test_former_limited_user_now_sees_every_class_and_the_audit_record_matches(world):
+    """2026-11-12: 사람별 열람 권한표 삭제 — 사내 직원은 제한·내부 문서까지 모두 검색 (외부 공개는 Release Gate가 따로)."""
     engine, _, _, docs, _ = world
     hits = _search(world, "demo-limited").hits
-    assert [h.document for h in hits] == [docs["AUDIT_DISCLOSABLE"].ref]
-    assert {h.title for h in hits} == {"보고서 AUDIT_DISCLOSABLE"}
+    assert _ids(hits) == {d.ref.document_id for d in docs.values()}
     (event,) = _search_events(engine)
     assert event.actor_id == "demo-limited"
-    assert [h["document_id"] for h in event.payload["hits"]] == [str(docs["AUDIT_DISCLOSABLE"].ref.document_id)]
+    assert {h["document_id"] for h in event.payload["hits"]} == {str(d.ref.document_id) for d in docs.values()}
 
 
-@pytest.mark.parametrize("actor_id", ["tester", "", "DEMO-USER"])
-def test_unregistered_actor_is_forbidden_and_nothing_is_recorded(world, actor_id):
+@pytest.mark.parametrize(("actor_id", "role"), [("", "ASSIGNEE"), ("admin-1", "ADMIN")])
+def test_empty_actor_and_admin_are_forbidden_and_nothing_is_recorded(world, actor_id, role):
+    """등록·활성 확인은 API 공통 요청 주체 확인(get_actor)이 하고, 검색 ACL은 빈 주체와 ADMIN(문서 권한 없음)을 막음."""
     engine = world[0]
     with pytest.raises(SearchForbidden):
-        _search(world, actor_id)
+        _search(world, actor_id, role=role)
     assert _search_events(engine) == []
 
 
-def test_registered_actor_with_no_allowed_class_gets_empty_hits(world):
-    engine = world[0]
-    acl = partial(search_allowed_document_ids, grants={"demo-user": frozenset()})
-    assert _search(world, "demo-user", acl=acl).hits == []
-    (event,) = _search_events(engine)
-    assert event.payload["hits"] == []
-
-
 @pytest.mark.parametrize("target", ["existing", "missing", "other_session"])
-def test_unregistered_actor_cannot_tell_whether_the_action_item_exists(world, target):
+def test_denied_actor_cannot_tell_whether_the_action_item_exists(world, target):
     kw = {"missing": {"item_id": uuid.uuid4()}, "other_session": {"session_id": uuid.uuid4()}}.get(target, {})
     with pytest.raises(SearchForbidden) as denied:
-        _search(world, "tester", **kw)
+        _search(world, "admin-1", role="ADMIN", **kw)
     with pytest.raises(SearchForbidden) as reference:
-        _search(world, "tester")
+        _search(world, "admin-1", role="ADMIN")
     assert str(denied.value) == str(reference.value)
     assert _search_events(world[0]) == []
 

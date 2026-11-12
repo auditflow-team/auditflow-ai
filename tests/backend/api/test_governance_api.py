@@ -248,8 +248,8 @@ def test_only_the_items_reviewer_decides_and_only_qa_approves_release(api, migra
     assert client.post(revoke, json={"reason": "재검토"}, headers=QA).status_code == 200
 
 
-def test_selecting_evidence_outside_search_acl_is_403_without_details(api, migrated_db):
-    # 증빙 선택도 미리 검사·PDF 열람과 같은 검색 ACL (범위 밖·없는 문서 구분 없이 같은 403)
+def test_any_staff_selects_restricted_documents_and_unknown_is_403(api, migrated_db):
+    # 2026-11-12: 사람별 열람 권한표 삭제 — 제한 문서도 고를 수 있음. 등록되지 않은 문서는 그대로 같은 403 (존재 여부 비노출)
     client, _ = api
     _, item = _setup(migrated_db)
     with Session(migrated_db) as s, s.begin():
@@ -259,10 +259,10 @@ def test_selecting_evidence_outside_search_acl_is_403_without_details(api, migra
     with Session(migrated_db) as s, s.begin():
         s.get(Document, uuid.UUID(restricted["document_id"])).disclosure_class = "RESTRICTED"
     unknown = {"document_id": str(uuid.uuid4()), "version": "v1.0", "sha256": "a" * 64}
-    for doc in (restricted, unknown):
-        r = client.post(url(f"/action-items/{item}/evidence"), json={"document": doc}, headers=limited)
-        assert r.status_code == 403, r.text
-        assert r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+    assert client.post(url(f"/action-items/{item}/evidence"), json={"document": restricted}, headers=limited).status_code == 201
+    r = client.post(url(f"/action-items/{item}/evidence"), json={"document": unknown}, headers=limited)
+    assert r.status_code == 403, r.text
+    assert r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
     r = client.post(url(f"/action-items/{uuid.uuid4()}/evidence"), json={"document": unknown},
                     headers={"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"})  # fmt: skip
     assert r.status_code == 403  # ADMIN은 Action Item 조회 전에 막힘
@@ -278,8 +278,8 @@ def test_read_routes_also_need_a_registered_actor(api, migrated_db):
             assert r.status_code == 403, (path, r.text)
 
 
-def test_ticket_evidence_text_is_hidden_outside_the_readers_search_acl(api, migrated_db):
-    # 본문 검사 티켓 메시지에는 본문 일부가 들어감 → 검색 허용 범위 밖 문서면 조회 응답에서 메시지만 가림
+def test_ticket_evidence_text_is_visible_to_any_staff_member(api, migrated_db):
+    # 본문 검사 티켓 메시지에는 본문 일부가 들어감. 2026-11-12부터 사내 직원은 모든 문서를 볼 수 있으므로 가리지 않음
     client, _ = api
     _, item = _setup(migrated_db)
     doc = _doc(migrated_db)
@@ -297,7 +297,5 @@ def test_ticket_evidence_text_is_hidden_outside_the_readers_search_acl(api, migr
 
     full = ctx_messages(OWNER)
     assert full and all("누락 1건" in m for m in full)  # 권한 있는 사람은 근거 문장 그대로
-    hidden = ctx_messages(limited)
-    assert hidden and all(m == "검색 허용 범위 밖 문서라 근거 문장을 표시하지 않습니다" for m in hidden)
-    body = client.get(url("/error-tickets"), params={"action_item_id": str(item)}, headers=limited).text
-    assert "누락 1건" not in body  # 응답 어디에도 본문 조각 없음 (오류 코드·상태는 그대로)
+    seen = ctx_messages(limited)  # 예전 '제한 사용자'도 근거 문장 그대로
+    assert seen and all("누락 1건" in m for m in seen)

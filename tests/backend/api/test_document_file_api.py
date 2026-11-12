@@ -74,25 +74,33 @@ def test_allowed_view_returns_verified_bytes_and_records_view(world):
     assert e.payload["document"] == {"document_id": str(docs["restricted"]), "version": "v1.0", "sha256": sha}
 
 
-@pytest.mark.parametrize(("who", "reason"), [("limited", "OUTSIDE_ACL_SCOPE"), ("stranger", "NOT_REGISTERED")])
+def test_any_staff_member_can_view_restricted_documents_internally(world):
+    """2026-11-12: 사람별 열람 권한표 삭제 — 예전 '제한 사용자'도 제한 문서를 내부 열람 (외부 공개는 Release Gate가 따로)."""
+    client, engine, (_, item), docs, sha, _ = world
+    r = _get(client, docs["restricted"], item, sha, LIMITED)
+    assert r.status_code == 200 and r.content == PDF
+    assert [e.actor_id for e in _events(engine, "DOCUMENT_VIEWED")] == ["demo-limited"]
+
+
+@pytest.mark.parametrize(("who", "reason"), [("missing_document", "OUTSIDE_ACL_SCOPE"), ("stranger", "NOT_REGISTERED")])
 def test_acl_denial_is_403_and_recorded(world, who, reason):
     client, engine, (_, item), docs, sha, _ = world
-    headers = LIMITED if who == "limited" else STRANGER
-    r = _get(client, docs["restricted"], item, sha, headers)
+    target, headers = (uuid.uuid4(), LIMITED) if who == "missing_document" else (docs["restricted"], STRANGER)
+    r = _get(client, target, item, sha, headers)
     assert r.status_code == 403 and r.json()["error"]["code"] == "ACCESS_DENIED"
     assert r.json()["error"]["details"] == {"reason": reason}
     assert PDF not in r.content
     [e] = _events(engine, "ACCESS_DENIED")  # 예외 응답이어도 거부 기록은 남음
     assert e.payload["reason"] == reason
     # 미등록 사용자는 공통 확인(get_actor)에서 먼저 막혀 요청 단위로 기록됨, 등록 사용자는 문서 열람 거부로 기록됨
-    assert e.entity_type == ("document" if who == "limited" else "api_request")
+    assert e.entity_type == ("document" if who == "missing_document" else "api_request")
     assert _events(engine, "DOCUMENT_VIEWED") == []
 
 
-def test_acl_is_checked_before_version_so_mismatch_is_not_revealed(world):
-    client, _, (_, item), docs, sha, _ = world
-    r = _get(client, docs["restricted"], item, "0" * 64, LIMITED, version="v9.9")
-    assert r.status_code == 403
+def test_missing_document_is_403_before_version_so_existence_is_not_revealed(world):
+    client, _, (_, item), _docs, _sha, _ = world
+    r = _get(client, uuid.uuid4(), item, "0" * 64, LIMITED, version="v9.9")
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
 
 
 def test_missing_actor_headers_are_403(world):

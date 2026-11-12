@@ -132,16 +132,16 @@ def test_bad_requests_are_422(api, body):
     assert _ticket_count(engine) == 0
 
 
-def test_document_outside_acl_or_unknown_is_same_403(api):
+def test_restricted_document_is_allowed_and_unknown_is_403(api):
+    """2026-11-12: 사람별 열람 권한표 삭제 — 제한 문서도 문제 보고에 붙일 수 있음. 등록되지 않은 문서는 그대로 403."""
     client, engine = api
     item = _item(engine)
-    with Session(engine) as s, s.begin():  # 담당자를 검색 범위가 좁은 사용자로 (감사 공개 가능만)
+    with Session(engine) as s, s.begin():  # 예전 '제한 사용자'를 담당자로
         s.get(ActionItem, item).assignee_id = "demo-limited"
     limited = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}
-    for doc_id in (_doc(engine, "RESTRICTED")["document_id"], str(uuid.uuid4())):
-        r = _report(client, item, headers=limited, document_id=doc_id)
-        assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
-    assert _report(client, item, headers=limited, document_id=_doc(engine)["document_id"]).status_code == 201
+    r = _report(client, item, headers=limited, document_id=str(uuid.uuid4()))
+    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
+    assert _report(client, item, headers=limited, document_id=_doc(engine, "RESTRICTED")["document_id"]).status_code == 201
     assert _ticket_count(engine) == 1
 
 
