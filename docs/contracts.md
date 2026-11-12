@@ -189,6 +189,8 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 - `DRAFT`(사용자 확인 전)의 NULL은 **미확인**입니다. 이 단계에서는 검색·검증에 쓰지 않습니다.
 - `CONFIRMED` 이후의 NULL은 **제한 없음**(범위 검사 안 함)입니다.
 - 확인 화면은 빈 칸마다 "제한 없음(범위 검사 안 함)"을 체크해야만 확정할 수 있습니다 (유수환). 서버도 같은 조건을 다시 확인합니다: 확정 요청에 빈 칸 이름을 `unrestricted_scope_fields`로 보내지 않으면 409 `INVALID_STATE_TRANSITION` (신예림, 상태 머신).
+  - **변경 제안 — PROPOSED (2026-11-11 유수환, 신예림·최윤지 확인 필요)**: 확인 화면에 범위 칸을 **보이지 않게** 하고(설명의 키워드 강조로만 표시), **요청문에서 자동 추출한 값은 그대로** 검색 필터·Rule Engine 범위로 씁니다(RAG 필터 유지). [확인] 때 **추출 값이 없는 칸만** `unrestricted_scope_fields`로 보냅니다. API·서버 검사는 그대로이고, 바뀌는 것은 "사람이 칸마다 확인·체크" 단계뿐입니다. 한계: 추출이 틀리면 화면에서 고칠 수 없음(추출은 요청문에 적힌 값만 씀), 직접 추가한 Action Item은 범위가 모두 '제한 없음'. 브랜치 `feature/back-room-unified-list`에만 반영, 합의 전 main 병합 금지
+  - **삭제 제안 — PROPOSED (2026-11-11 유수환, 신예림 합의 필요)**: 확인 대기(`DRAFT`) Action Item을 잘못 등록했을 때 지울 수 있게 합니다. 물리 삭제가 아니라 `DISCARDED` 상태(사유 포함) + Audit Trail 이벤트로 남기는 안. 필요: 상태 값·마이그레이션·상태 전이·이벤트(신예림), `POST /action-items/{id}/discard`. **지금은 화면 MOCK에서만 동작**(`[MOCK]` 표시, 실제 API 모드에서는 버튼 꺼짐)
 - 검색(최윤지)과 Rule Engine(신예림)은 같은 범위 칸을 `action_item_id`로 읽습니다. 문서 쪽 NULL(`공통`·`해당 없음`)은 통과합니다 (값 = X 또는 NULL).
 
 **부서 1개와 분리** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P1·P2)

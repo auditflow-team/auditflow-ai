@@ -24,7 +24,11 @@ function Slot({ title, owner, children }: { title: string; owner: string; childr
   );
 }
 
-export function BackRoomFrame({ context, actionList, searchPanel, evidencePanel }: Props) {
+/**
+ * 후보 보관 + 패널 공통 값(BackRoomContext)만 제공합니다. 화면 배치는 호출하는 쪽이 정합니다.
+ * Back Room 페이지(통합 목록 + 작업 창, 2026-11-11)가 쓰고, BackRoomFrame(3칸 배치)도 이것을 씁니다.
+ */
+export function BackRoomProvider({ context, children }: { context: BackRoomPanelContext; children: ReactNode }) {
   // 후보는 지금 Action Item·지금 요청 주체의 것만 보관 (합의 ④: Action Item이 바뀌면 목록을 비움).
   // 세션·역할이 바뀌어도 비웁니다 — 이전 사람이 고른 후보가 다음 사람 화면에 남지 않게.
   const [store, setStore] = useState<{ scope: string | null; list: EvidenceCandidate[] }>({ scope: null, list: [] });
@@ -59,13 +63,18 @@ export function BackRoomFrame({ context, actionList, searchPanel, evidencePanel 
     [context, candidates, addCandidate, removeCandidate],
   );
 
+  return <BackRoomContext.Provider value={value}>{children}</BackRoomContext.Provider>;
+}
+
+/** 3칸 배치 (Action Item · 검색 · 증빙). 패널 테스트들이 이 배치로 씁니다 */
+export function BackRoomFrame({ context, actionList, searchPanel, evidencePanel }: Props) {
   return (
-    <BackRoomContext.Provider value={value}>
+    <BackRoomProvider context={context}>
       <div className="grid h-full grid-cols-[minmax(260px,1fr)_1.3fr_1.3fr] gap-4">
         <Slot title="Action Item" owner="유수환">{actionList}</Slot>
         <Slot title="검색 결과" owner="최윤지">{searchPanel}</Slot>
         <Slot title="증빙 · 검증" owner="신예림">{evidencePanel}</Slot>
       </div>
-    </BackRoomContext.Provider>
+    </BackRoomProvider>
   );
 }

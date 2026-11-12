@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ScopeField } from "@/shared/contracts";
 import type { ReassignBody } from "@/mocks/server.mock";
-import { addManualActionItem, confirmActionItem, listActionItems, reassignActionItem, updateActionItem, type ActionItemPatch } from "./api";
+import { addManualActionItem, confirmActionItem, discardActionItem, listActionItems, reassignActionItem, updateActionItem, type ActionItemPatch } from "./api";
 
 const KEY = ["action-items"];
 
@@ -26,6 +26,12 @@ export function useConfirmActionItem() {
     mutationFn: (v: { id: string; unrestricted_scope_fields: ScopeField[] }) => confirmActionItem(v.id, v.unrestricted_scope_fields),
     onSuccess: invalidate,
   });
+}
+
+/** [MOCK 전용] 확인 대기 Action Item 삭제 */
+export function useDiscardActionItem() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (id: string) => discardActionItem(id), onSuccess: invalidate });
 }
 
 export function useAddManualActionItem() {

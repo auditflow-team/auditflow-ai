@@ -7,7 +7,7 @@ import { ScheduleGrid } from "@/features/schedule/ScheduleGrid";
 import { PlaceSlotPanel } from "@/features/schedule/PlaceSlotPanel";
 import { CancelSlotDialog } from "@/features/schedule/CancelSlotDialog";
 import { useScheduleItems, useSlots } from "@/features/schedule/api";
-import { dayLabel, kstDay, kstMinutes, readyToPlace, scheduleDays, slotsOnDay, type ScheduleSlot } from "@/features/schedule/logic";
+import { dayLabel, dayTabs, kstDay, kstMinutes, readyToPlace, slotsOnDay, visibleSlots, type ScheduleSlot } from "@/features/schedule/logic";
 import { useAuditors } from "@/features/front-room/hooks";
 import { useNow } from "@/features/action-items/useNow";
 import { useCurrentActorOption } from "@/app/actor";
@@ -25,10 +25,11 @@ export function ReadySchedulePage() {
   const nowIso = new Date(now).toISOString();
   const today = kstDay(nowIso);
 
-  const days = useMemo(() => scheduleDays(slots, nowIso), [slots, nowIso]);
+  const tabs = useMemo(() => dayTabs(slots, nowIso), [slots, nowIso]);
+  const days = tabs.map((t) => t.day);
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked && days.includes(picked) ? picked : days.includes(today) ? today : days[0];
-  const daySlots = slotsOnDay(slots, day);
+  const daySlots = visibleSlots(slotsOnDay(slots, day)); // 휴식은 그리지 않음
   const ready = readyToPlace(items, slots);
   const [cancelling, setCancelling] = useState<ScheduleSlot | null>(null);
 
@@ -36,15 +37,14 @@ export function ReadySchedulePage() {
     <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
       <Card className="p-4">
         <div className="mb-4 flex flex-wrap items-center gap-1">
-          {days.map((d) => (
-            <button key={d} onClick={() => setPicked(d)} className={cn("rounded-md px-3 py-1.5 text-sm", d === day ? "bg-navy text-white" : "hover:bg-canvas")}>
-              {dayLabel(d)}{d === today && " · 오늘"}
+          {tabs.map(({ day: d, no }) => (
+            <button key={d} title={dayLabel(d)} onClick={() => setPicked(d)} className={cn("rounded-md px-3 py-1.5 text-sm font-semibold", d === day ? "bg-navy text-white" : "hover:bg-canvas")}>
+              DAY{no}{d === today && <span className="ml-1 text-xs font-normal">· 오늘</span>}
             </button>
           ))}
           <div className="ml-auto flex gap-3 text-xs text-muted">
             <span className="flex items-center gap-1"><i className="size-3 rounded-sm border border-navy/30 bg-navy-soft" />고정 일정</span>
             <span className="flex items-center gap-1"><i className="size-3 rounded-sm border border-dashed border-amber bg-amber-soft" />Action Item 리뷰</span>
-            <span className="flex items-center gap-1"><i className="size-3 rounded-sm border border-line bg-canvas" />휴식</span>
           </div>
         </div>
         {isError && <p className="mb-3 text-sm text-bad" role="alert">일정을 불러오지 못했습니다. 잠시 후 다시 시도합니다.</p>}

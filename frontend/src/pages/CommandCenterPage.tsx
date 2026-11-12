@@ -1,39 +1,25 @@
-// Command Center — 전체 Action Item 관제 (담당: 유수환, 2026-11-09 개편)
-// ① 상태 파이프라인 + 주의 요약 ② 필터(감사관 → 담당자 → status → 응답 지연) + 표 ③ 최근 활동 ④ 사무실 현황 애니메이션.
-// 모두 읽기 전용, 15초마다 갱신.
-import { useMemo, useState } from "react";
-import { useNow } from "@/features/action-items/useNow";
+// Command Center — 전체 Action Item 관제 대시보드 (담당: 유수환, 2026-11-11 개편)
+// 한 화면에 스크롤 없이: ① Action Item(전체 접수 · 1시간 넘게 경과 · 막힌 Error · 재배정 필요 + 상태 7칸)
+// ② Error item(열린 Error가 있는 건 수 + 사유 7가지별 건수) ③ Front Room 결과(감사 완료·Pass·Fail 분류) ④ 사무실 현황 애니메이션.
+// 모두 읽기 전용, 15초마다 갱신. 건별 처리는 Back Room에서 합니다 (표·최근 활동은 2026-11-11에 뺌).
+// 이 화면에는 사무실 현황이 있어 공통 하단 줄(RoomStatusBar)은 숨깁니다 (AppLayout).
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Clock, OctagonX, UserRoundX } from "lucide-react";
-import { Card, CardHeader } from "@/shared/ui/card";
-import { Badge } from "@/shared/ui/badge";
+import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
-import { ACTION_ITEM_STATUSES, type ActionItemStatus, type Person } from "@/shared/contracts";
-import { ActionStatusBadge, STATUS_LABEL } from "@/features/action-items/ActionStatusBadge";
-import { elapsedMinutes, formatElapsed } from "@/features/action-items/cardLogic";
-import { personName, usePeople } from "@/features/action-items/people";
-import { departmentLabel } from "@/mocks/masterData.mock";
-import { describe } from "@/features/command-center/activity";
-import type { AuditEvent } from "@/features/notifications/rules";
-import { useActivity, useLiveActionItems, useOpenTickets } from "@/features/command-center/hooks";
-import { RESULT_LABEL, RESULT_TONE, latestByItem, useFrontRoomResults, type FrontRoomResult } from "@/features/front-room/results";
-import {
-  EMPTY_FILTERS,
-  attentionTotals,
-  auditorCodeOf,
-  buildRows,
-  filterRows,
-  pipelineCounts,
-  sortRows,
-  type Attention,
-  type Filters,
-  type Row,
-} from "@/features/command-center/logic";
-import { MOCK_SESSION } from "@/mocks";
+import { STATUS_LABEL } from "@/features/action-items/ActionStatusBadge";
+import { useNow } from "@/features/action-items/useNow";
+import { usePeople } from "@/features/action-items/people";
+import { useLiveActionItems, useOpenTickets } from "@/features/command-center/hooks";
+import { attentionTotals, buildRows, pipelineCounts, type Attention } from "@/features/command-center/logic";
+import { STATUS_HELP, errorSummary, resultSummary } from "@/features/command-center/dashboard";
+import { latestByItem, useFrontRoomResults } from "@/features/front-room/results";
 import { OfficeFloorCard } from "@/features/office-floor/OfficeFloorCard";
+import { MOCK_SESSION } from "@/mocks";
 
 const ATTENTION_META: { key: keyof Attention; label: string; icon: typeof Clock; tone: string }[] = [
-  { key: "delayed", label: "응답 지연 (1시간 초과)", icon: Clock, tone: "text-amber" },
+  { key: "delayed", label: "1시간 넘게 경과", icon: Clock, tone: "text-amber" },
   { key: "blocked", label: "막힌 Error", icon: OctagonX, tone: "text-bad" },
   { key: "reassign", label: "재배정 필요", icon: UserRoundX, tone: "text-bad" },
 ];
@@ -43,36 +29,87 @@ export function CommandCenterPage() {
   const { data: items = [] } = useLiveActionItems(session);
   const { data: tickets = [] } = useOpenTickets(session);
   const { data: people = [] } = usePeople();
-  const { data: events = [] } = useActivity(session);
-  const { data: results = [] } = useFrontRoomResults(session);
-  const latest = useMemo(() => latestByItem(results), [results]);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const navigate = useNavigate();
   const now = useNow();
 
-  const rows = useMemo(() => buildRows(items, tickets, now), [items, tickets, now]);
-  const visible = useMemo(() => sortRows(filterRows(rows, filters)), [rows, filters]);
-  const totals = attentionTotals(rows);
-  const open = (id: string) => navigate(`/back-room?item=${encodeURIComponent(id)}`);
+  const totals = attentionTotals(buildRows(items, tickets, now));
+  const counts = pipelineCounts(items);
+  const errors = useMemo(() => errorSummary(tickets), [tickets]);
+  const { data: results = [] } = useFrontRoomResults(session);
+  const outcome = useMemo(() => resultSummary(new Map([...latestByItem(results)].map(([id, r]) => [id, r.result]))), [results]);
+  const maxReason = Math.max(1, ...errors.reasons.map((r) => r.count));
+  const toBackRoom = () => navigate("/back-room");
 
   return (
-    <div className="space-y-4">
-      <PipelineSummary
-        counts={pipelineCounts(items)}
-        totals={totals}
-        filters={filters}
-        onStatus={(status) => setFilters((f) => ({ ...f, status: f.status === status ? null : status }))}
-        onAttention={(key) => setFilters((f) => ({ ...f, attention: f.attention === key ? null : key }))}
-      />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Card className="min-w-0">
-          <CardHeader title={`Action Item ${visible.length}건 / 전체 ${rows.length}건`} extra={<span className="text-xs text-muted">15초마다 갱신 · 행을 누르면 Back Room</span>} />
-          <FilterBar rows={rows} people={people} filters={filters} onChange={setFilters} />
-          <ItemTable rows={visible} people={people} now={now} results={latest} onOpen={open} />
+    <div className="flex h-full min-h-0 flex-col gap-4">
+      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+        <Card className="flex min-h-0 flex-col gap-2 p-4">
+          <Title text="Action Item" extra="15초마다 갱신 · 건별 처리는 Back Room" />
+          <div className="grid flex-1 grid-cols-4 gap-3">
+            <Hero label="전체 접수" value={items.length} tone="text-navy" className="bg-navy-soft" />
+            {ATTENTION_META.map(({ key, label, icon: Icon, tone }) => (
+              <Hero key={key} label={label} value={totals[key]} tone={totals[key] ? tone : "text-muted"} icon={<Icon className="size-5" aria-hidden />} />
+            ))}
+          </div>
+          <ol className="grid flex-1 grid-cols-7 gap-2" aria-label="상태별 건수">
+            {counts.map(({ status, count }) => (
+              <li key={status} className={cn("flex flex-col rounded-lg border border-line px-3 py-2", count === 0 && "opacity-55")}>
+                <span className="text-sm font-semibold">{STATUS_LABEL[status]}</span>
+                <span className="text-[10px] tracking-wide text-muted">{status}</span>
+                <span className="my-auto text-6xl font-bold tabular-nums leading-none">{count}</span>
+                <span className="mt-2 h-1.5 w-full overflow-hidden rounded bg-canvas" aria-hidden>
+                  <span className="block h-full rounded bg-navy" style={{ width: `${items.length ? (count / items.length) * 100 : 0}%` }} />
+                </span>
+                <span className="mt-1.5 text-[11px] leading-snug text-muted">{STATUS_HELP[status]}</span>
+              </li>
+            ))}
+          </ol>
+          {/* ③ Front Room 결과 (2026-11-11): 감사 대기 건이 감독관 앞에서 최종 어떻게 됐는지 */}
+          <div className="grid grid-cols-[1fr_1fr_4.4fr] gap-3" aria-label="Front Room 결과">
+            <Outcome label="감사 완료" hint="Pass + Fail" value={outcome.done} tone="text-navy" />
+            <Outcome label="PASS" value={outcome.pass} tone="text-ok" />
+            <div className="flex items-stretch gap-2 rounded-lg border border-bad/40 p-1.5">
+              <div className="flex items-center px-1.5 text-xs font-bold text-bad [writing-mode:vertical-rl]">FAIL</div>
+              <div className="grid flex-1 grid-cols-4 gap-2">
+                <Outcome label="ALL" value={outcome.fail} tone="text-bad" />
+                <Outcome label="CONSIDERING" hint="분류 전" value={outcome.considering} tone="text-amber" />
+                <Outcome label="MINOR" hint="분류 기능 준비 중" value={outcome.minor} tone="text-ink" />
+                <Outcome label="MAJOR" hint="분류 기능 준비 중" value={outcome.major} tone="text-bad" />
+              </div>
+            </div>
+          </div>
         </Card>
-        <Card className="min-w-0">
-          <CardHeader title="최근 활동" extra={<span className="text-xs text-muted">최근 20건</span>} />
-          <ActivityFeed events={events} rows={rows} people={people} onOpen={open} />
+        <Card className="flex min-h-0 flex-col gap-3 p-4">
+          <Title
+            text="Error item"
+            extra={
+              <button type="button" className="underline" onClick={toBackRoom}>
+                Back Room Error 탭에서 보완 →
+              </button>
+            }
+          />
+          <div className="flex items-end gap-4 rounded-lg border border-line px-4 py-2">
+            <div className={cn("text-6xl font-bold tabular-nums leading-none", errors.items ? "text-bad" : "text-muted")}>
+              {errors.items}
+              <span className="ml-1 text-base font-normal text-muted">건</span>
+            </div>
+            <div className="pb-1 text-xs text-muted">건당 대표 사유 1개로 셉니다</div>
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col rounded-lg border border-line px-4 py-3">
+            <div className="mb-2 text-sm font-medium">사유별 건수</div>
+            <ul className="flex flex-1 flex-col justify-around gap-1">
+              {errors.reasons.map(({ code, label, help, count }) => (
+                <li key={code} className={cn("grid grid-cols-[76px_minmax(0,1fr)_56px_32px] items-center gap-2", count === 0 && "opacity-55")}>
+                  <span className="text-sm font-medium">{label}</span>
+                  <span className="truncate text-[11px] text-muted" title={help}>{help}</span>
+                  <span className="h-2 overflow-hidden rounded bg-canvas" aria-hidden>
+                    <span className="block h-full rounded bg-bad" style={{ width: `${(count / maxReason) * 100}%` }} />
+                  </span>
+                  <span className="text-right text-xl font-bold tabular-nums">{count}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Card>
       </div>
       <OfficeFloorCard sessionId={session} items={items} people={people} />
@@ -80,214 +117,40 @@ export function CommandCenterPage() {
   );
 }
 
-function PipelineSummary(props: {
-  counts: { status: ActionItemStatus; count: number }[];
-  totals: Record<keyof Attention, number>;
-  filters: Filters;
-  onStatus: (s: ActionItemStatus) => void;
-  onAttention: (k: keyof Attention) => void;
-}) {
-  const { counts, totals, filters, onStatus, onAttention } = props;
+function Title({ text, extra }: { text: string; extra: React.ReactNode }) {
   return (
-    <Card className="space-y-3 p-4">
-      <ol className="flex flex-wrap items-stretch gap-1.5" aria-label="상태 파이프라인">
-        {counts.map(({ status, count }, i) => (
-          <li key={status} className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onStatus(status)}
-              aria-pressed={filters.status === status}
-              className={cn(
-                "min-w-[92px] rounded-lg border px-3 py-2 text-left",
-                filters.status === status ? "border-navy bg-navy-soft" : "border-line hover:bg-canvas",
-                count === 0 && "opacity-60",
-              )}
-            >
-              <div className="text-[11px] text-muted">{STATUS_LABEL[status]}</div>
-              <div className="text-xl font-semibold tabular-nums">{count}</div>
-            </button>
-            {i < counts.length - 1 && <span className="text-muted" aria-hidden>→</span>}
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-wrap gap-2">
-        {ATTENTION_META.map(({ key, label, icon: Icon, tone }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onAttention(key)}
-            aria-pressed={filters.attention === key}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm",
-              filters.attention === key ? "border-navy bg-navy-soft" : "border-line hover:bg-canvas",
-            )}
-          >
-            <Icon className={cn("size-4", totals[key] ? tone : "text-muted")} aria-hidden />
-            {label}
-            <span className={cn("font-semibold tabular-nums", totals[key] ? tone : "text-muted")}>{totals[key]}</span>
-          </button>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-const selectCls = "rounded-lg border border-line bg-surface px-2 py-1.5 text-sm";
-
-function FilterBar({ rows, people, filters, onChange }: { rows: Row[]; people: readonly Person[]; filters: Filters; onChange: (f: Filters) => void }) {
-  const auditors = [...new Set(rows.map((r) => auditorCodeOf(r.item)).filter((c): c is string => !!c))].sort();
-  const assignees = [...new Set(rows.map((r) => r.item.assignee_id).filter((id): id is string => !!id))].sort((a, b) =>
-    (personName(people, a) ?? a).localeCompare(personName(people, b) ?? b, "ko"),
-  );
-  const active = filters.auditor || filters.assignee || filters.status || filters.delayedOnly || filters.attention;
-  return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
-      <label className="sr-only" htmlFor="cc-auditor">감사관</label>
-      <select id="cc-auditor" className={selectCls} value={filters.auditor ?? ""} onChange={(e) => onChange({ ...filters, auditor: e.target.value || null })}>
-        <option value="">감사관 전체</option>
-        {auditors.map((c) => <option key={c} value={c}>감사관 {c}</option>)}
-      </select>
-      <label className="sr-only" htmlFor="cc-assignee">담당자</label>
-      <select id="cc-assignee" className={selectCls} value={filters.assignee ?? ""} onChange={(e) => onChange({ ...filters, assignee: e.target.value || null })}>
-        <option value="">담당자 전체</option>
-        {assignees.map((id) => <option key={id} value={id}>{personName(people, id)}</option>)}
-      </select>
-      <label className="sr-only" htmlFor="cc-status">status</label>
-      <select
-        id="cc-status"
-        className={selectCls}
-        value={filters.status ?? ""}
-        onChange={(e) => onChange({ ...filters, status: (e.target.value || null) as ActionItemStatus | null })}
-      >
-        <option value="">status 전체</option>
-        {ACTION_ITEM_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-      </select>
-      <label className="inline-flex items-center gap-1.5 text-sm">
-        <input id="cc-delayed" type="checkbox" checked={filters.delayedOnly} onChange={(e) => onChange({ ...filters, delayedOnly: e.target.checked })} />
-        응답 지연만 (1시간 초과)
-      </label>
-      {active && (
-        <button type="button" className="ml-auto text-xs text-muted underline" onClick={() => onChange(EMPTY_FILTERS)}>
-          필터 지우기
-        </button>
-      )}
+    <div className="flex items-baseline justify-between gap-2">
+      <h2 className="text-lg font-bold">{text}</h2>
+      <span className="text-xs text-muted">{extra}</span>
     </div>
   );
 }
 
-function ItemTable({ rows, people, now, results, onOpen }: { rows: Row[]; people: readonly Person[]; now: number; results: ReadonlyMap<string, FrontRoomResult>; onOpen: (id: string) => void }) {
-  if (!rows.length) return <p className="p-6 text-center text-sm text-muted">조건에 맞는 Action Item이 없습니다.</p>;
+/** value가 null이면 아직 기능이 없음 → '—' (0건으로 오해하지 않게) */
+function Outcome({ label, hint, value, tone }: { label: string; hint?: string; value: number | null; tone: string }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-sm">
-        <thead>
-          <tr className="border-b border-line text-left text-xs text-muted">
-            <th className="px-4 py-2 font-medium">번호</th>
-            <th className="px-2 py-2 font-medium">제목</th>
-            <th className="px-2 py-2 font-medium">부서</th>
-            <th className="px-2 py-2 font-medium">담당 / 책임</th>
-            <th className="px-2 py-2 font-medium">상태</th>
-            <th className="px-2 py-2 font-medium">경과</th>
-            <th className="px-2 py-2 font-medium">Error</th>
-            <th className="px-4 py-2 font-medium">주의</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ item, tickets, attention }) => {
-            const minutes = elapsedMinutes(item.status_changed_at, now);
-            return (
-              <tr
-                key={item.id}
-                onClick={() => onOpen(item.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onOpen(item.id);
-                  }
-                }}
-                tabIndex={0}
-                className="cursor-pointer border-b border-line last:border-0 hover:bg-canvas focus-visible:bg-canvas"
-              >
-                <td className="px-4 py-2 font-mono text-xs font-semibold text-front">{item.display_no ?? "—"}</td>
-                <td className="max-w-[220px] truncate px-2 py-2 font-medium">{item.title || "(제목 없음)"}</td>
-                <td className="px-2 py-2 text-xs">{item.department_codes[0] ? departmentLabel(item.department_codes[0]) : <span className="text-muted">배정 전</span>}</td>
-                <td className="px-2 py-2 text-xs">
-                  {item.assignee_id ? (
-                    <>
-                      {personName(people, item.assignee_id)} <span className="text-muted">/ {personName(people, item.reviewer_id) ?? "—"}</span>
-                    </>
-                  ) : (
-                    <span className="text-muted">—</span>
-                  )}
-                </td>
-                <td className="px-2 py-2">
-                  <div className="flex flex-wrap items-center gap-1">
-                    <ActionStatusBadge status={item.status} />
-                    {results.get(item.id) && <Badge tone={RESULT_TONE[results.get(item.id)!.result]}>FR {RESULT_LABEL[results.get(item.id)!.result]}</Badge>}
-                  </div>
-                </td>
-                <td className={cn("px-2 py-2 text-xs tabular-nums", attention.delayed ? "font-semibold text-amber" : "text-muted")}>
-                  {minutes === null ? "—" : formatElapsed(minutes)}
-                </td>
-                <td className="px-2 py-2 text-xs tabular-nums">
-                  {tickets.blocking > 0 && <span className="font-semibold text-bad">막힘 {tickets.blocking}</span>}
-                  {tickets.blocking > 0 && tickets.warning > 0 && " · "}
-                  {tickets.warning > 0 && <span className="text-muted">경고 {tickets.warning}</span>}
-                  {!tickets.blocking && !tickets.warning && <span className="text-muted">0</span>}
-                </td>
-                <td className="px-4 py-2">
-                  <div className="flex flex-wrap gap-1">
-                    {attention.reassign && <Badge tone="bad">재배정</Badge>}
-                    {attention.blocked && <Badge tone="bad">막힘</Badge>}
-                    {attention.delayed && <Badge tone="amber">지연</Badge>}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className={cn("flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5", (value === 0 || value === null) && "opacity-55")} title={hint}>
+      <span className="min-w-0 text-sm font-semibold leading-tight">
+        {label}
+        {hint && <span className="block truncate text-[10px] font-normal text-muted">{hint}</span>}
+      </span>
+      <span className={cn("text-6xl font-bold tabular-nums leading-none", value ? tone : "text-muted")}>{value ?? "—"}</span>
     </div>
   );
 }
 
-function ActivityFeed({
-  events,
-  rows,
-  people,
-  onOpen,
-}: {
-  events: readonly AuditEvent[];
-  rows: Row[];
-  people: readonly Person[];
-  onOpen: (id: string) => void;
-}) {
-  const labels = useMemo(() => new Map(rows.map((r) => [r.item.id, r.item.display_no ?? r.item.title])), [rows]);
-  const names = useMemo(() => new Map(people.map((p) => [p.person_id, p.name])), [people]);
-  if (!events.length) return <p className="p-6 text-center text-sm text-muted">아직 기록된 활동이 없습니다.</p>;
+function Hero(props: { label: string; value: number; tone: string; icon?: React.ReactNode; className?: string }) {
+  const { label, value, tone, icon, className } = props;
   return (
-    <ol className="divide-y divide-line">
-      {events.map((e) => {
-        const line = describe(e, labels, names);
-        const clickable = !!line.actionItemId && labels.has(line.actionItemId);
-        return (
-          <li key={line.id}>
-            <button
-              type="button"
-              disabled={!clickable}
-              onClick={() => clickable && onOpen(line.actionItemId!)}
-              className="flex w-full gap-3 px-4 py-2 text-left text-sm enabled:hover:bg-canvas"
-            >
-              <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{line.time}</span>
-              <span className="min-w-0">
-                <span className="block">{line.text}</span>
-                <span className="block text-xs text-muted">{line.who}</span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ol>
+    <div className={cn("flex flex-col justify-between rounded-lg border border-line px-4 py-2", className)}>
+      <span className={cn("flex items-center gap-1.5 text-sm font-medium", icon ? tone : "text-ink")}>
+        {icon}
+        {label}
+      </span>
+      <span className={cn("text-[80px] font-bold tabular-nums leading-none", tone)}>
+        {value}
+        <span className="ml-1 text-base font-normal text-muted">건</span>
+      </span>
+    </div>
   );
 }
-

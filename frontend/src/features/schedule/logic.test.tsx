@@ -3,6 +3,7 @@ import type { ActionItem, Auditor } from "@/shared/contracts";
 import { MOCK_AUDITORS, MOCK_SCHEDULE } from "@/mocks";
 import {
   dayLabel,
+  dayTabs,
   defaultAuditorId,
   findOverlap,
   gridRange,
@@ -12,6 +13,7 @@ import {
   readyToPlace,
   scheduleDays,
   slotsOnDay,
+  visibleSlots,
   type ScheduleSlot,
 } from "./logic";
 
@@ -55,9 +57,19 @@ describe("한국 시간(KST)으로 그림 — 서버는 UTC", () => {
     expect(slotsOnDay(slots, "2026-11-06")).toEqual([]);
   });
 
-  it("세로 범위 기본 10:30–14:00, 밖의 칸이 있으면 30분 단위로 넓힘", () => {
-    expect(gridRange([])).toEqual({ start: 630, end: 840 });
-    expect(gridRange([slot("x", "2026-11-05", "09:10", 30), slot("y", "2026-11-05", "15:00", 20)])).toEqual({ start: 540, end: 930 });
+  it("세로 범위 기본 06:00–21:00, 밖의 칸이 있으면 30분 단위로 넓힘 (2026-11-12)", () => {
+    expect(gridRange([])).toEqual({ start: 360, end: 1260 });
+    expect(gridRange([slot("x", "2026-11-05", "05:10", 30), slot("y", "2026-11-05", "21:00", 20)])).toEqual({ start: 300, end: 1290 });
+  });
+
+  it("DAY 탭: 일정 있는 날 + 오늘을 DAY1·DAY2…, 5개가 안 되면 다음 날로 채움 / 휴식은 그리지 않음 (2026-11-12)", () => {
+    const slots = [slot("x", "2026-11-05", "10:30", 30), slot("b", "2026-11-05", "12:00", 60, { kind: "BREAK" })];
+    expect(dayTabs(slots, "2026-11-12T02:00:00Z")).toEqual([
+      { day: "2026-11-05", no: 1 }, { day: "2026-11-12", no: 2 }, { day: "2026-11-13", no: 3 },
+      { day: "2026-11-14", no: 4 }, { day: "2026-11-15", no: 5 },
+    ]);
+    expect(dayTabs([], "2026-11-30T02:00:00Z").map((t) => t.day)).toEqual(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]);
+    expect(visibleSlots(slots).map((s) => s.id)).toEqual(["x"]);
   });
 });
 

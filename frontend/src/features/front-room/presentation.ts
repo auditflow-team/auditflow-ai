@@ -33,7 +33,8 @@ export interface PresentationBlock {
 }
 
 const REASON_TEXT: Record<string, string> = {
-  NOT_APPROVED: "QA 공개 승인 전인 문서라 제시할 수 없습니다.",
+  // 감사 대기(책임자 검토 통과) ≠ 공개 승인. 문서마다 QA가 Back Room '공개 승인'을 눌러야 감사관에게 보여 줄 수 있음 (contracts §4.4)
+  NOT_APPROVED: "공개 승인 대기 — 책임자 검토는 끝났고, QA가 Back Room '공개 승인'에서 이 문서를 승인하면 제시할 수 있습니다.",
   APPROVAL_REVOKED: "공개 승인이 무효화된 문서라 제시할 수 없습니다.",
   VERSION_MISMATCH: "공개 승인된 버전과 다른 버전입니다. 승인된 버전을 확인하세요.",
   HASH_MISMATCH: "파일이 등록된 해시와 다릅니다. 제시하지 말고 QA에 알리세요.",
@@ -47,6 +48,9 @@ const REASON_TEXT: Record<string, string> = {
   NOT_PDF: "서버가 PDF가 아닌 응답을 보냈습니다.",
   NETWORK_ERROR: "서버에 연결할 수 없습니다.",
 };
+
+/** 오류가 아니라 '아직 기다리는 중'인 사유 — 화면에서 빨간 경고 대신 안내로 보여 줍니다 */
+export const isWaitingBlock = (block: PresentationBlock) => block.reason === "NOT_APPROVED";
 
 export function blockMessage(block: PresentationBlock): string {
   return REASON_TEXT[block.reason] ?? `제시할 수 없습니다 (${block.reason}).`;

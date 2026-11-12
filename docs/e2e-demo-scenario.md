@@ -69,7 +69,7 @@
    - Action Item 하나는 **부서 1개**입니다. 증빙 유형이 서로 다른 부서로 가면 추출 직후 DRAFT 단계에서 나눕니다 (제안 P2). M1의 세 건은 각각 한 부서라 나눌 것이 없습니다.
 2. Back Room Lead(서지우)가 확인 화면에서 확정합니다.
    - 범위: 변경번호 CHG-2507은 추출되고, 제품·Lot은 비어 있습니다 (미확인). 사용자가 **P-01 / L-2507을 입력**합니다.
-   - 시연 포인트: 빈 칸을 그냥 두면 확정 버튼이 꺼져 있고, "제한 없음"을 체크해야만 확정할 수 있습니다 (contracts §3.1).
+   - 시연 포인트: 빈 칸을 그냥 두면 확정 버튼이 꺼져 있고, "제한 없음"을 체크해야만 확정할 수 있습니다 (contracts §3.1). → 2026-11-11 변경 제안(PROPOSED, contracts §3.1): 범위 칸은 화면에서 숨기고 자동 추출 값을 그대로 씀(검색 필터 유지), 추출되지 않은 칸만 [확인] 때 '제한 없음'. 설명에서 키워드(코드·연월·증빙 이름)를 강조
    - 다른 부서 증빙(예: A-01에 `변경관리`)을 같은 카드에 넣으면 저장되지 않고 "새 Action Item으로 추가"를 안내합니다 (제안 P2).
 3. 확정하면 `CONFIRMED` → 부서 매핑([master-data §3](master-data.md#3-부서-매핑--departments_forevidence_codes), 확정) → 인원 등록표(DB `people`·`default_assignees`)로 **담당자 1명·책임자 1명** 자동 배정 → `ASSIGNED`(배정 완료), 담당자에게 🔔. A-01·A-02 → 김도윤 / 이서연, A-03 → 박민준 / 이서연.
 4. 시연 포인트 — **담당자 변경**: A-02 담당자 김도윤이 "내 담당 아님"으로 같은 부서 정하은(`val-2`)에게 넘깁니다. 책임자는 새 담당자의 등록 책임자(이서연)로 자동으로 바뀝니다 (합의 P5, 현재 담당자 본인만 가능).
@@ -84,7 +84,7 @@
 
 **Audit Trail**: `AUDIT_REQUEST_CREATED`, `ACTION_ITEMS_EXTRACTED`, `ACTION_ITEM_CONFIRMED`(범위 포함), `DEPARTMENT_ASSIGNED`, `ASSIGNEE_CHANGED`
 
-> **검색이 없는 PC에서 시연할 때 (2026-11-10)**: 검색 모델·색인이 없으면 장면 2의 증빙 후보를 받을 수 없습니다. 시드 뒤 `python -m scripts.seed_demo_progress --files dummy_data`를 한 번 돌리면 A-01(Validation Report)은 **감사 대기 + 공개 승인**, A-02(Stability Test)는 **책임자 검토 대기**까지 같은 서버 함수로 미리 진행됩니다. 그러면 장면 4(책임자 승인·공개 승인, A-02)부터 장면 7까지는 화면에서 그대로 시연할 수 있습니다. 증빙은 S1 정답 증빙(DOC-036·037·056·058)이고 '직접 첨부'로 표시되며, 검색 기록은 남지 않습니다.
+> **검색이 없는 PC에서 시연할 때 (2026-11-10)**: 검색 모델·색인이 없으면 장면 2의 증빙 후보를 받을 수 없습니다. 시드 뒤 `python -m scripts.seed_demo_progress --files dummy_data`를 한 번 돌리면 A-01(Validation Report)은 **감사 대기 + 공개 승인**, A-02(Stability Test)는 **책임자 검토 대기**까지 같은 서버 함수로 미리 진행됩니다. 그러면 장면 4(책임자 승인·공개 승인, A-02)부터 장면 7까지는 화면에서 그대로 시연할 수 있습니다. 증빙은 S1 정답 증빙(DOC-036·037·056·058)이고 '직접 첨부'로 표시되며, 검색 기록은 남지 않습니다. A-03(Deviation·CAPA)은 **배정까지만** 해 두고 증빙을 붙이지 않습니다 — 검색이 있는 환경에서 장면 2-A(Top 5 확인·선택)를 직접 시연하기 위한 건입니다 (2026-11-11 추가).
 
 ### 장면 2. Back Room — 검색과 증빙 선택 (단계 5~6) · 최윤지 · 신예림
 
@@ -95,6 +95,20 @@
 3. Rule Engine(신예림)이 `WRONG_VERSION`(BLOCKING)을 냅니다. A-01은 `SUBMITTED`(검증 중) → `COLLECTING`(수집 중)으로 돌아가고, Error Ticket이 생겨 Back Room **Error 탭에 🤖 규칙 검증**으로 보입니다. 배지가 참고용이어도 최종 판정은 서버가 막는다는 것을 보여 줍니다.
 
 **Audit Trail**: `SEARCH_EXECUTED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`, `ERROR_TICKET_CREATED`
+
+### 장면 2-A. Back Room — 관련 문서 Top 5 확인·선택 (A-03 Deviation·CAPA) · 유수환 (검색: 최윤지 · 증빙: 신예림)
+
+> 2026-11-11 추가 (초안). 실제 검색 결과로만 보여 줍니다 — 검색 결과를 꾸며 넣는 Mock은 없습니다. 검색이 준비되지 않은 PC에서는 검색 패널에 "검색 결과를 불러오지 못했습니다"가 나오고, 이 장면은 건너뜁니다.
+
+**준비 (검색이 있는 E2E 스택, [infra/e2e/README.md](../infra/e2e/README.md))**: §1 스택·시드 → §2 `copy_chunks --execute`(청크 복사) → 시연 준비 `$C run --rm --no-deps -T backend python -m scripts.seed_demo_progress --files dummy_data` → `$C up -d backend frontend` → http://localhost:5174/?api=real
+
+1. 역할 전환에서 **박민준 `qa-2` / ASSIGNEE**(A-03 담당자)를 고릅니다. Back Room 목록에서 **A-03 Deviation·CAPA**(배정됨)를 클릭하면 목록이 접히고 오른쪽 작업 창 "관련 문서 Top 5"가 열립니다. "진행할 사람" 줄이 초록이면 지금 역할로 진행할 수 있습니다.
+2. 검색 패널 위 **추천 검색어**(`Deviation CAPA CHG-2507`, 제목 + 변경번호)를 [복사]해 검색 입력에 넣고 [검색]. 범위(P-01 / L-2507 / CHG-2507)는 서버가 먼저 걸러, 범위 함정(DOC-076·089·090)은 나오지 않습니다.
+3. **문서 확인**: 결과 5건마다 문서 번호·버전·미리 검사 배지를 보고, 열어서(PDF) 내용이 이 건에 맞는지 봅니다. 시연 포인트 — 검색 순위 ≠ 증빙 적격: `DEV-2507-03-DRAFT`(DOC-074, `UNAPPROVED`)·`DEV-2507-03-REDACT`(DOC-075, `RESTRICTED`)가 결과에 섞여 나올 수 있고, 미리 검사 배지가 "막는 오류"로 표시됩니다.
+4. **Top 5에서 선택**: 정답 DOC-071 `DEV-2507-03`·DOC-072 `-INV`·DOC-073 `-CAPA`를 [후보로 보내기] → 오른쪽 증빙 패널 '증빙' 탭에서 [선택] → [제출하고 검증] → 통과하면 `QA_REVIEW`(검토 대기). 함정 문서를 함께 고르면 장면 3처럼 Error 탭에 🤖로 나타납니다.
+5. 결과 5건 안에 정답 3건이 다 들어 있는지는 **검색 품질에 따라 다릅니다** (미측정, 이 시나리오의 Top 5 결과는 실행해 본 뒤 적음).
+
+**Audit Trail**: `SEARCH_EXECUTED`, `EVIDENCE_SELECTED`, `EVIDENCE_SUBMITTED`, `VALIDATION_RUN`
 
 ### 장면 3. Error Ticket — 보완과 재검증 (단계 7) · 신예림
 
@@ -132,6 +146,8 @@
 **Audit Trail**: `SCHEDULE_CONFIRMED`, `NOTIFICATION_SENT` (취소 시 `SCHEDULE_CANCELLED`)
 
 ### 장면 6. Front Room — 문서 열기와 결과 표시 · 유수환 (Release Gate: 신예림)
+
+> 2026-11-11: Front Room "문서 제시 (감사 대기 건)" 탭은 위에 필터(감사관 · 담당자 · Action Item 검색), 아래에 **감사 대기 건만** 표(번호 · 담당자 · Action Item · 📄)로 보여 줍니다. 📄 한 번 클릭 = 오른쪽에 그 건의 제출 문서 미리보기(첫 문서 자동, 탭으로 전환), 두 번 클릭 = 제출 문서 내려받기. 둘 다 서버 '문서 제시' API를 거쳐 Release Gate 판정과 제시 기록이 남습니다. 결과 기록(대응 중·Pass·Fail)은 오른쪽 아래. MOCK 모드에서는 PDF가 열리지 않습니다(`?api=real`).
 
 감독관이 직접 열지 않고, **담당자·책임자·관련인이 Front Room에서 PDF를 열어 보여줍니다.** 감독관에게 보여주는 것도 외부 공개이므로 '문서 제시' API가 Release Gate를 거칩니다 (contracts §0-9·§5-G, 합의 P7).
 
