@@ -7342,68 +7342,102 @@
     }
    },
    "repeat": {
-    "runs": 1,
+    "runs": 3,
     "required": 3,
     "per_cell": {
      "dev30/off": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
+       0.9733,
+       0.9733,
        0.9733
       ],
       "ndcg@5": [
+       0.9796,
+       0.9796,
        0.9796
       ],
       "hn_all@5_total": [
-       11
+       11,
+       12,
+       12
       ]
      },
      "dev30/on": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
+       0.9733,
+       0.9733,
        0.9733
       ],
       "ndcg@5": [
+       0.9746,
+       0.9746,
        0.9746
       ],
       "hn_all@5_total": [
+       10,
+       10,
        10
       ]
      },
      "challenge13/off": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
+       0.9615,
+       0.9615,
        0.9615
       ],
       "ndcg@5": [
+       0.9716,
+       0.9716,
        0.9716
       ],
       "hn_all@5_total": [
-       18
+       18,
+       20,
+       20
       ]
      },
      "challenge13/on": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
+       0.9615,
+       0.9615,
        0.9615
       ],
       "ndcg@5": [
+       0.9716,
+       0.9716,
        0.9716
       ],
       "hn_all@5_total": [
+       17,
+       17,
        17
       ]
      }
     },
     "hn_total_by_run": [
-     56
+     56,
+     59,
+     59
     ],
     "criteria": [
      {
@@ -7419,17 +7453,19 @@
      {
       "name": "C3-함정 문서",
       "pass": true,
-      "detail": "평균 56.0건 vs B2 64건 (회차별 [56])"
+      "detail": "평균 58.0건 vs B2 64건 (회차별 [56, 59, 59])"
      },
      {
       "name": "C4-안정성",
       "pass": true,
-      "detail": "회차 간 차이 0건 vs 감소폭 8.0건"
+      "detail": "회차 간 차이 3건 vs 감소폭 6.0건"
      }
     ],
-    "verdict": "판정 대기 (반복 1/3회)",
+    "verdict": "채택 후보 확정",
     "files": [
-     "hn-llm-v1.json"
+     "hn-llm-v1.json",
+     "hn-llm-v1-rep1.json",
+     "hn-llm-v1-rep2.json"
     ]
    },
    "owner": "신예림",
@@ -7819,68 +7855,102 @@
     }
    },
    "repeat": {
-    "runs": 1,
+    "runs": 3,
     "required": 3,
     "per_cell": {
      "dev30/off": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
-       0.94
+       0.94,
+       0.9567,
+       0.9567
       ],
       "ndcg@5": [
-       0.957
+       0.957,
+       0.9673,
+       0.9673
       ],
       "hn_all@5_total": [
+       13,
+       13,
        13
       ]
      },
      "dev30/on": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
+       0.9833,
+       0.9833,
        0.9833
       ],
       "ndcg@5": [
+       0.9877,
+       0.9877,
        0.9877
       ],
       "hn_all@5_total": [
+       9,
+       9,
        9
       ]
      },
      "challenge13/off": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "ndcg@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "hn_all@5_total": [
+       16,
+       16,
        16
       ]
      },
      "challenge13/on": {
       "recall@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "mrr@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "ndcg@5": [
+       1.0,
+       1.0,
        1.0
       ],
       "hn_all@5_total": [
-       17
+       17,
+       13,
+       14
       ]
      }
     },
     "hn_total_by_run": [
-     55
+     55,
+     51,
+     52
     ],
     "criteria": [
      {
@@ -7891,22 +7961,24 @@
      {
       "name": "C2-정답 순위",
       "pass": true,
-      "detail": "dev30/off 평균 0.940 (B0 0.933) · dev30/on 평균 0.983 (B0 0.933) · challenge13/off 평균 1.000 (B0 0.923) · challenge13/on 평균 1.000 (B0 0.923)"
+      "detail": "dev30/off 평균 0.951 (B0 0.933) · dev30/on 평균 0.983 (B0 0.933) · challenge13/off 평균 1.000 (B0 0.923) · challenge13/on 평균 1.000 (B0 0.923)"
      },
      {
       "name": "C3-함정 문서",
       "pass": true,
-      "detail": "평균 55.0건 vs B2 64건 (회차별 [55])"
+      "detail": "평균 52.7건 vs B2 64건 (회차별 [55, 51, 52])"
      },
      {
       "name": "C4-안정성",
       "pass": true,
-      "detail": "회차 간 차이 0건 vs 감소폭 9.0건"
+      "detail": "회차 간 차이 4건 vs 감소폭 11.3건"
      }
     ],
-    "verdict": "판정 대기 (반복 1/3회)",
+    "verdict": "채택 후보 확정",
     "files": [
-     "hn-llm-v1.json"
+     "hn-llm-v1.json",
+     "hn-llm-v1-rep1.json",
+     "hn-llm-v1-rep2.json"
     ]
    },
    "owner": "신예림",
@@ -7965,8 +8037,8 @@
   "통계 계산 구현 vs E18 저장값 (B1~B4 × OFF/ON × 4지표): 일치",
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
-  "LLM 반복 판정 X2-LIST-META: 판정 대기 (반복 1/3회)",
-  "LLM 반복 판정 X2-LIST-PLAIN: 판정 대기 (반복 1/3회)"
+  "LLM 반복 판정 X2-LIST-META: 채택 후보 확정",
+  "LLM 반복 판정 X2-LIST-PLAIN: 채택 후보 확정"
  ],
  "problems": []
 }
