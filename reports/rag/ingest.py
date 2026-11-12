@@ -272,6 +272,12 @@ def main() -> int:
 
         for v, desc in hr["prereg"]["variants"].items():
             meta = HN_META[v]
+            if v not in hr["summary"]:  # 사전 등록했지만 아직 실행하지 않은 변형
+                experiments.append({"id": f"HN-{v}", "name": meta[0], "tech": desc, "change": "B2 위에 " + meta[1], "kind": meta[2],
+                                    "parent": "RAG-B2", "status": "미실행", "note": "실행 대기: 로컬에서 실행 가능(스크립트 준비됨)",
+                                    "source": {"experiment": f"{hn_path.stem} 사전 등록", "file": "reports/rag/experiments/hn_llm_rerank.py", "ref": "experiment/rag-report-yerim"},
+                                    "also_measured_in": [], "metrics": {}, "stats_vs_b0": {}})
+                continue
             rec = {"id": f"HN-{v}", "name": meta[0], "tech": desc, "change": "B2(기본 + 정밀 재정렬) 위에 " + meta[1], "kind": meta[2],
                    "parent": "RAG-B2", "status": "측정 완료", "note": meta[3],
                    "source": {"experiment": f"{hn_path.stem} (신예림, E16 저장값 재정렬)", "arm": v, "file": f"reports/rag/results/{hn_path.name}", "sha256": hsha, "ref": "experiment/rag-report-yerim"},

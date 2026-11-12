@@ -120,15 +120,16 @@ function seg(id,opts,k){const el=document.getElementById(id);el.innerHTML=opts.m
 function summary(){
   const k="dev30/on", b=B.metrics[k];
   const meas=X.filter(x=>x.id!==BID), full=meas.filter(x=>x.status==="측정 완료"), wait=meas.filter(x=>x.status==="미실행");
-  const cand=full.filter(x=>x.metrics[k]).sort((p,q)=>(val(q,k,"mrr@5")-val(p,k,"mrr@5"))||(val(q,k,"ndcg@5")-val(p,k,"ndcg@5")));
-  const top=cand[0], tm=val(top,k,"mrr@5"), st0=top.stats_vs_b0[k]["mrr@5"];
+  const avg=(x,m)=>(val(x,"dev30/off",m)+val(x,"dev30/on",m))/2;  // 범위 OFF·ON 평균으로 비교 (한쪽만 좋은 결과 배제)
+  const cand=full.filter(x=>x.metrics["dev30/off"]&&x.metrics["dev30/on"]).sort((p,q)=>(avg(q,"mrr@5")-avg(p,"mrr@5"))||(avg(q,"ndcg@5")-avg(p,"ndcg@5")));
+  const top=cand[0], tm=avg(top,"mrr@5"), bm=avg(B,"mrr@5");
   const allp=X.flatMap(x=>Object.values(x.stats_vs_b0).flatMap(s=>Object.values(s).map(v=>v.sign_test_p)));
   const rec=DEC.groups.find(g=>g.key==="balance").ids.map(i=>byId[i].name).join(", ");
   document.getElementById("verdict").textContent=DEC.headline.verdict;
   const K=[["기준선 성능 (Dev30·범위 ON)",`MRR ${b["mrr@5"].toFixed(3)}`,`놓치지 않기 ${(b["recall@5"]*100).toFixed(1)}% · 함정 문서 ${b["hn_all@5_total"]}건`],
    ["비교한 신규 조합",`${meas.length-wait.length}개`,`실측 ${full.length} · 인용값만 ${meas.length-full.length-wait.length} · 실행 대기 ${wait.length}`],
-   ["가장 높은 성능 (Dev30)",esc(top.name.split(" ")[0]),`MRR ${tm.toFixed(3)} · 기준선 대비 ${dl("mrr@5",tm,b["mrr@5"]).t}`],
-   ["추천",esc(rec.split(" ")[0])+" 유지",`통계적으로 확인된 개선 없음 (최소 p = ${Math.min(...allp)}, 기준 0.05)`]];
+   ["가장 높은 정답 순위 (Dev30, 범위 OFF·ON 평균)",esc(top.name.split(" (")[0]),`MRR ${tm.toFixed(3)} · 기준선 대비 ${dl("mrr@5",tm,bm).t}`],
+   ["추천",esc(rec.split(" ")[0])+" 유지",`${esc(DEC.headline.kpi_note||"통계적으로 확인된 개선 없음")} · 최소 p = ${Math.min(...allp)}`]];
   document.getElementById("kpis").innerHTML=K.map(([l,v,s])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
   document.getElementById("issue").innerHTML=esc(DEC.headline.biggest_issue);document.getElementById("next").innerHTML=esc(DEC.headline.next);
   document.getElementById("qa").innerHTML=DEC.answers.map(a=>`<div class="card"><b>${esc(a.q)}</b>${esc(a.a)}</div>`).join("");
@@ -193,7 +194,7 @@ function rank(){
 }
 function hnx(){
   const k=key(), P=byId["RAG-B2"], rows=X.filter(x=>x.parent==="RAG-B2"&&x.metrics[k]);
-  const W=1180,L=430,rh=30,H=rows.length*rh+44,mid=L+170,u=40;
+  const W=1180,L=430,rh=30,H=rows.length*rh+44,mid=L+190,mx=Math.max(1,...rows.map(x=>Math.abs(val(x,k,"hn_all@5_total")-val(P,k,"hn_all@5_total")))),u=Math.min(40,140/mx);
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="함정 문서 실험"><line x1="${mid}" x2="${mid}" y1="20" y2="${H-6}" stroke="var(--base)"/>`;
   s+=`<text class="ax" x="${mid-8}" y="13" text-anchor="end">← 함정 문서 감소</text><text class="ax" x="${mid+8}" y="13">증가 →</text><text class="ax" x="${W-300}" y="13">MRR 변화</text><text class="ax" x="${W-150}" y="13">Recall 변화</text>`;
   rows.forEach((x,i)=>{const y=24+i*rh,d=val(x,k,"hn_all@5_total")-val(P,k,"hn_all@5_total"),dm=dl("mrr@5",val(x,k,"mrr@5"),val(P,k,"mrr@5")),dr=dl("recall@5",val(x,k,"recall@5"),val(P,k,"recall@5"));

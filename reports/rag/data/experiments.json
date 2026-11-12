@@ -6885,42 +6885,6 @@
    }
   },
   {
-   "id": "HN-X2-LISTWISE",
-   "name": "B2 + LLM 목록 재정렬 (listwise)",
-   "tech": "LLM listwise 프롬프트 — LLM API 키 필요 (이 환경: api.openai.com 차단, api.anthropic.com 키 없음)",
-   "change": "B2 위에 LLM이 후보 10개를 한 번에 보고 순서를 다시 매김",
-   "kind": "B2 + 1개",
-   "parent": "RAG-B2",
-   "status": "미실행",
-   "note": "실행 대기: LLM API 키 필요",
-   "source": {
-    "experiment": "HN-rerank v1 사전 등록",
-    "file": "reports/rag/experiments/hn_rerank.py",
-    "ref": "experiment/rag-report-yerim"
-   },
-   "also_measured_in": [],
-   "metrics": {},
-   "stats_vs_b0": {}
-  },
-  {
-   "id": "HN-X3-PAIR-SET",
-   "name": "B2 + LLM 쌍·묶음 비교 (pairwise·setwise)",
-   "tech": "LLM pairwise/setwise 프롬프트 — 위와 같음",
-   "change": "B2 위에 LLM이 문서를 2개씩 또는 몇 개씩 비교",
-   "kind": "B2 + 1개",
-   "parent": "RAG-B2",
-   "status": "미실행",
-   "note": "실행 대기: LLM API 키 필요",
-   "source": {
-    "experiment": "HN-rerank v1 사전 등록",
-    "file": "reports/rag/experiments/hn_rerank.py",
-    "ref": "experiment/rag-report-yerim"
-   },
-   "also_measured_in": [],
-   "metrics": {},
-   "stats_vs_b0": {}
-  },
-  {
    "id": "HN-X7-INSTRUCT-RERANKER",
    "name": "지시문 따르는 재정렬기",
    "tech": "지시문 따르는 재정렬기(FollowIR·Promptriever 계열 7B) — GPU 필요",
@@ -6932,6 +6896,810 @@
    "source": {
     "experiment": "HN-rerank v1 사전 등록",
     "file": "reports/rag/experiments/hn_rerank.py",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {},
+   "stats_vs_b0": {}
+  },
+  {
+   "id": "HN-X2-LIST-META",
+   "name": "B2 + LLM 목록 재정렬 (메타데이터 포함)",
+   "tech": "Listwise: 후보 10개를 한 번에 보여주고 전체 순서를 받음 (META)",
+   "change": "B2(기본 + 정밀 재정렬) 위에 LLM이 후보 10개를 문서 속성과 함께 보고 순서를 다시 매김",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "LLM 실험",
+   "source": {
+    "experiment": "hn-llm-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "X2-LIST-META",
+    "file": "reports/rag/results/hn-llm-v1.json",
+    "sha256": "ddd679e2927b831e32df14937ec97ccfc151634b1281d789aed5ae443d3493fb",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9733,
+     "ndcg@5": 0.9796,
+     "hn_all@5_total": 11
+    },
+    "dev30/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9733,
+     "ndcg@5": 0.9746,
+     "hn_all@5_total": 10
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9615,
+     "ndcg@5": 0.9716,
+     "hn_all@5_total": 18
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9615,
+     "ndcg@5": 0.9716,
+     "hn_all@5_total": 17
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 1,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.0133,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 1,
+      "sign_test_p": 0.375,
+      "bootstrap95_delta": [
+       -0.004,
+       0.0921
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 8,
+      "worse": 1,
+      "sign_test_p": 0.0391,
+      "bootstrap95_delta": [
+       -0.4,
+       -0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 1,
+      "sign_test_p": 0.625,
+      "bootstrap95_delta": [
+       -0.0133,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 1,
+      "sign_test_p": 0.375,
+      "bootstrap95_delta": [
+       -0.0042,
+       0.0857
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1667,
+       0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0769,
+       0.1538
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0568,
+       0.1136
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.7692,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0769,
+       0.1538
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0568,
+       0.1136
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.4615,
+       0.3846
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.03,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0244,
+       0.0387
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 7,
+      "worse": 2,
+      "sign_test_p": 0.1797,
+      "bootstrap95_delta": [
+       -0.3667,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.03,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0244,
+       0.0237
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1,
+       0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.6923,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.1154
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0852
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3846,
+       0.3077
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "HN-X2-LIST-PLAIN",
+   "name": "B2 + LLM 목록 재정렬 (메타데이터 없이)",
+   "tech": "Listwise, 메타데이터 없이 (PLAIN) — 메타데이터 효과 비교용",
+   "change": "B2(기본 + 정밀 재정렬) 위에 같은 방식, 문서 속성 없이 — 속성 효과 비교용",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "측정 완료",
+   "note": "LLM 실험 · 비교용",
+   "source": {
+    "experiment": "hn-llm-v1 (신예림, E16 저장값 재정렬)",
+    "arm": "X2-LIST-PLAIN",
+    "file": "reports/rag/results/hn-llm-v1.json",
+    "sha256": "ddd679e2927b831e32df14937ec97ccfc151634b1281d789aed5ae443d3493fb",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {
+    "dev30/off": {
+     "recall@5": 1.0,
+     "mrr@5": 0.94,
+     "ndcg@5": 0.957,
+     "hn_all@5_total": 13
+    },
+    "dev30/on": {
+     "recall@5": 1.0,
+     "mrr@5": 0.9833,
+     "ndcg@5": 0.9877,
+     "hn_all@5_total": 9
+    },
+    "challenge13/off": {
+     "recall@5": 1.0,
+     "mrr@5": 1.0,
+     "ndcg@5": 1.0,
+     "hn_all@5_total": 16
+    },
+    "challenge13/on": {
+     "recall@5": 1.0,
+     "mrr@5": 1.0,
+     "ndcg@5": 1.0,
+     "hn_all@5_total": 17
+    }
+   },
+   "stats_vs_b0": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0533,
+       0.0667
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 3,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0284,
+       0.0695
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 7,
+      "worse": 2,
+      "sign_test_p": 0.1797,
+      "bootstrap95_delta": [
+       -0.3667,
+       0.0333
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 3,
+      "worse": 0,
+      "sign_test_p": 0.25,
+      "bootstrap95_delta": [
+       0.0,
+       0.1
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0123,
+       0.0996
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 4,
+      "worse": 2,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.2333,
+       0.1
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.9231,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 3,
+      "worse": 3,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.3846,
+       0.3846
+      ],
+      "computed_here": true
+     }
+    }
+   },
+   "stats_vs_parent": {
+    "dev30/off": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 2,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.1133,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.0715,
+       0.0285
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 5,
+      "worse": 2,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.2667,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "dev30/on": {
+     "recall@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.05
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 1,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0387
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.1333,
+       0.0667
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/off": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       -0.9231,
+       0.0
+      ],
+      "computed_here": true
+     }
+    },
+    "challenge13/on": {
+     "recall@5": {
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ],
+      "computed_here": true
+     },
+     "mrr@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.1923
+      ],
+      "computed_here": true
+     },
+     "ndcg@5": {
+      "better": 2,
+      "worse": 0,
+      "sign_test_p": 0.5,
+      "bootstrap95_delta": [
+       0.0,
+       0.142
+      ],
+      "computed_here": true
+     },
+     "hn_all@5_total": {
+      "better": 1,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.2308,
+       0.2308
+      ],
+      "computed_here": true
+     }
+    }
+   }
+  },
+  {
+   "id": "HN-X3-SET4-META",
+   "name": "B2 + LLM 묶음 비교 (setwise 4개씩)",
+   "tech": "Setwise: 4개씩 묶어 가장 알맞은 1개를 고르는 토너먼트로 상위 5개를 차례로 뽑음 (META)",
+   "change": "B2 위에 4개씩 묶어 가장 알맞은 문서를 고르는 토너먼트",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "미실행",
+   "note": "실행 대기: 로컬에서 실행 가능(스크립트 준비됨)",
+   "source": {
+    "experiment": "hn-llm-v1 사전 등록",
+    "file": "reports/rag/experiments/hn_llm_rerank.py",
+    "ref": "experiment/rag-report-yerim"
+   },
+   "also_measured_in": [],
+   "metrics": {},
+   "stats_vs_b0": {}
+  },
+  {
+   "id": "HN-X3-PAIR-META",
+   "name": "B2 + LLM 쌍 비교 (pairwise)",
+   "tech": "Pairwise: 2개씩 비교하는 토너먼트로 상위 5개를 차례로 뽑음 (META)",
+   "change": "B2 위에 2개씩 비교하는 토너먼트",
+   "kind": "B2 + 1개",
+   "parent": "RAG-B2",
+   "status": "미실행",
+   "note": "실행 대기: 로컬에서 실행 가능(스크립트 준비됨)",
+   "source": {
+    "experiment": "hn-llm-v1 사전 등록",
+    "file": "reports/rag/experiments/hn_llm_rerank.py",
     "ref": "experiment/rag-report-yerim"
    },
    "also_measured_in": [],
@@ -6949,6 +7717,7 @@
   "E0 reference vs E18 B0 dev30/on ndcg@5: 0.9379 == 0.9379",
   "E0 reference vs E18 B0 dev30/on hn_all@5_total: 11 == 11",
   "통계 계산 구현 vs E18 저장값 (B1~B4 × OFF/ON × 4지표): 일치",
+  "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)",
   "HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)"
  ],
  "problems": []
