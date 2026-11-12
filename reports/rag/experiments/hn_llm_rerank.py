@@ -33,6 +33,17 @@ REPO = base.REPO
 OUT = REPO / "reports/rag/results/hn-llm-v1.json"
 CACHE = REPO / "reports/rag/results/.llm_cache"
 EXCERPT_CHARS = 600
+REPEAT_INDEX = 0  # 0 = 첫 실행(기존 캐시 재사용). 1, 2 … = 반복 실행 (캐시를 따로 써서 새로 호출)
+
+# 반복 실행 채택 기준 — 반복 결과를 보기 전에 정함 (2026-11-12). 통과해도 '운영 채택'이 아니라
+# '새 최종 시험셋에서 한 번 확인할 후보'로 확정하는 기준. 운영 채택은 새 시험셋 결과 + LLM 사용 범위(ADR-004) 합의 후.
+ADOPTION = {
+    "runs": 3,
+    "C1-정답 지키기": "3회 모두 · 4칸(Dev30·Challenge13 × 범위 OFF/ON) 모두 Recall@5가 기준선 B0 이상",
+    "C2-정답 순위": "3회 평균 MRR@5가 4칸 모두 기준선 B0 이상",
+    "C3-함정 문서": "3회 평균 함정 문서 4칸 합계가 B2(64건)보다 적음",
+    "C4-안정성": "3회 사이 함정 문서 4칸 합계의 차이(최대−최소)가 C3의 감소폭보다 작음 (개선이 실행 편차보다 큼)",
+}
 
 PREREG = {
     "registered_at": "2026-11-12 (결과 확인 전)",
@@ -79,7 +90,7 @@ def doc_card(i: int, d: str, meta: dict, text: str, with_meta: bool) -> str:
 
 
 def ask(client, model: str, prompt: str, schema_hint: str, stats: dict, dry_value=None) -> dict:
-    key = hashlib.sha256((model + SYSTEM + prompt).encode()).hexdigest()[:24]
+    key = hashlib.sha256((model + SYSTEM + prompt + (f"#rep{REPEAT_INDEX}" if REPEAT_INDEX else "")).encode()).hexdigest()[:24]
     cpath = CACHE / f"{key}.json"
     if cpath.exists():
         stats["cache_hits"] += 1
@@ -160,7 +171,12 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="API 없이 흐름만 검증 (B2 순서를 그대로 돌려받음)")
     ap.add_argument("--only", nargs="*", help="일부 변형만 (예: X2-LIST-META)")
     ap.add_argument("--limit", type=int, default=0, help="문항 수 제한 (시험 실행용, 0 = 전체)")
+    ap.add_argument("--repeat-index", type=int, default=0, help="반복 실행 번호 (1, 2 …). 결과는 hn-llm-v1-rep{번호}.json")
     a = ap.parse_args()
+    global REPEAT_INDEX, OUT
+    REPEAT_INDEX = a.repeat_index
+    if REPEAT_INDEX:
+        OUT = OUT.with_name(f"hn-llm-v1-rep{REPEAT_INDEX}.json")
     client, model = None, "gpt-4o-mini"
     if not a.dry_run:
         if not a.allow_external_synthetic:
@@ -212,7 +228,7 @@ def main() -> int:
         print("DRY-RUN", "PASS (모든 변형 == B2)" if not bad else f"FAIL {bad}")
         return 1 if bad else 0
     lat = sorted(stats["latency_ms"])
-    out = {"prereg": PREREG, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
+    out = {"prereg": PREREG, "adoption_criteria": ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
            "run": {"finished_at": dt.datetime.now().isoformat(timespec="seconds"), "total_s": round(time.perf_counter() - t_start, 1),
                    "limit": a.limit, **{k: v for k, v in stats.items() if k not in ("latency_ms", "models")},
                    "models": sorted(stats["models"]),

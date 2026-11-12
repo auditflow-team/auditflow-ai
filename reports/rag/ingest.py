@@ -294,6 +294,40 @@ def main() -> int:
                                 "status": "미실행", "note": meta[3], "source": {"experiment": "HN-rerank v1 사전 등록", "file": "reports/rag/experiments/hn_rerank.py", "ref": "experiment/rag-report-yerim"},
                                 "also_measured_in": [], "metrics": {}, "stats_vs_b0": {}})
 
+    # ---- LLM 반복 실행 판정 (사전 등록 기준: experiments/hn_llm_rerank.py ADOPTION) ----
+    first = ROOT / "results" / "hn-llm-v1.json"
+    rep_files = sorted((ROOT / "results").glob("hn-llm-v1-rep*.json"))
+    if first.exists():
+        runs = [json.loads(first.read_text(encoding="utf-8"))] + [json.loads(r.read_text(encoding="utf-8")) for r in rep_files]
+        reg = {x["id"]: x for x in experiments}
+        b0, b2 = reg["RAG-B0"]["metrics"], reg["RAG-B2"]["metrics"]
+        cells = ["dev30/off", "dev30/on", "challenge13/off", "challenge13/on"]
+        for r in runs[1:]:
+            if r["summary"]["B2"] != runs[0]["summary"]["B2"]:
+                problems.append("반복 실행 B2 기준값 불일치")
+        for v in ("X2-LIST-META", "X2-LIST-PLAIN"):
+            have = [r for r in runs if v in r["summary"]]
+            if f"HN-{v}" not in reg or not have:
+                continue
+            per = {c: {m: [r["summary"][v][c][m] for r in have] for m in METRICS} for c in cells}
+            n = len(have)
+            hn_tot = [sum(r["summary"][v][c]["hn_all@5_total"] for c in cells) for r in have]
+            b2_tot = sum(b2[c]["hn_all@5_total"] for c in cells)
+            mean_tot = sum(hn_tot) / n
+            crit = [
+                ("C1-정답 지키기", all(x >= b0[c]["recall@5"] for c in cells for x in per[c]["recall@5"]),
+                 " · ".join(f"{c} 최소 {min(per[c]['recall@5']):.3f} (B0 {b0[c]['recall@5']:.3f})" for c in cells)),
+                ("C2-정답 순위", all(sum(per[c]["mrr@5"]) / n >= b0[c]["mrr@5"] for c in cells),
+                 " · ".join(f"{c} 평균 {sum(per[c]['mrr@5']) / n:.3f} (B0 {b0[c]['mrr@5']:.3f})" for c in cells)),
+                ("C3-함정 문서", mean_tot < b2_tot, f"평균 {mean_tot:.1f}건 vs B2 {b2_tot}건 (회차별 {hn_tot})"),
+                ("C4-안정성", (max(hn_tot) - min(hn_tot)) < (b2_tot - mean_tot), f"회차 간 차이 {max(hn_tot) - min(hn_tot)}건 vs 감소폭 {b2_tot - mean_tot:.1f}건"),
+            ]
+            reg[f"HN-{v}"]["repeat"] = {"runs": n, "required": 3, "per_cell": per, "hn_total_by_run": hn_tot,
+                                        "criteria": [{"name": a_, "pass": bool(b_), "detail": d_} for a_, b_, d_ in crit],
+                                        "verdict": ("판정 대기 (반복 %d/3회)" % n) if n < 3 else ("채택 후보 확정" if all(c[1] for c in crit) else "채택 후보 탈락"),
+                                        "files": [first.name] + [r.name for r in rep_files]}
+            checks.append(f"LLM 반복 판정 {v}: {reg[f'HN-{v}']['repeat']['verdict']}")
+
     # 담당자·작업 구분 (보고서에서 두 작업을 나눠 보여주기 위함)
     for x in experiments:
         if x["id"].startswith("HN-"):
