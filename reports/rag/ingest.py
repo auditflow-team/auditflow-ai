@@ -136,6 +136,21 @@ CITED = [
          tech="BM25 + BGE-M3 + TMM 정규화", change="합치기 방식 변경", mrr={"off": 0.9083, "on": 0.9083}, exp="E13 실험 B (B4)",
          note="E18 보고서: 유의한 악화"),
 ]
+HN_META = {  # 이름, 바뀐 점, 구분, 메모
+    "X1-RULE": ("B2 + 규칙 필터 (미승인·구판 뒤로)", "미승인·효력 종료·구버전 문서를 순위 맨 뒤로", "B2 + 1개", ""),
+    "X5-FAM-VER": ("B2 + 문서 계열 묶기 (같은 문서번호)", "같은 문서번호의 여러 판 중 1개만 상위에", "B2 + 1개", ""),
+    "X5-FAM-ROOT": ("B2 + 문서 계열 묶기 (접미어 제거)", "같은 계열(예: STB-0107과 STB-0107-DATA) 중 1개만 상위에", "B2 + 1개", "사후 설계(Dev 분석 후)"),
+    "X4-MMR-0.7": ("B2 + 중복 억제 MMR (λ 0.7)", "비슷한 문서가 연달아 오지 않게 다시 고름", "B2 + 1개", "사전 등록 값"),
+    "X4-MMR-0.5": ("B2 + 중복 억제 MMR (λ 0.5)", "중복 억제를 더 강하게", "B2 + 1개", "민감도 확인용"),
+    "X4-MMR-0.9": ("B2 + 중복 억제 MMR (λ 0.9)", "중복 억제를 더 약하게", "B2 + 1개", "민감도 확인용"),
+    "X6-CEW-0.5": ("B2 정밀 재정렬 비중 ×0.5", "정밀 재정렬 점수의 반영 비율을 절반으로", "B2 설정 변경", "민감도 확인용"),
+    "X6-CEW-1.5": ("B2 정밀 재정렬 비중 ×1.5", "반영 비율 1.5배", "B2 설정 변경", "민감도 확인용"),
+    "X6-CEW-2.0": ("B2 정밀 재정렬 비중 ×2", "반영 비율 2배", "B2 설정 변경", "민감도 확인용"),
+    "X6-CEW-3.0": ("B2 정밀 재정렬 비중 ×3", "반영 비율 3배", "B2 설정 변경", "민감도 확인용"),
+    "X2-LISTWISE": ("B2 + LLM 목록 재정렬 (listwise)", "LLM이 후보 10개를 한 번에 보고 순서를 다시 매김", "B2 + 1개", "실행 대기: LLM API 키 필요"),
+    "X3-PAIR-SET": ("B2 + LLM 쌍·묶음 비교 (pairwise·setwise)", "LLM이 문서를 2개씩 또는 몇 개씩 비교", "B2 + 1개", "실행 대기: LLM API 키 필요"),
+    "X7-INSTRUCT-RERANKER": ("지시문 따르는 재정렬기", "'구판·초안 제외' 같은 지시를 따르는 재정렬 모델로 교체", "모델 교체", "실행 대기: GPU 필요"),
+}
 SET_IN = {"E15": {"dev30": "dev30", "challenge13": "challenge"}, "E16": {"dev30": "dev30", "challenge13": "challenge"},
           "E17": {"dev30": "dev30", "challenge13": "challenge"}, "E18": {"dev30": "dev30", "challenge13": "challenge13", "holdout18": "holdout18"}}
 
@@ -225,6 +240,41 @@ def main() -> int:
         rec["stats_vs_b0"] = {}
         experiments.append(rec)
 
+    # ---- 신예림 HN 감소 실험 (B2 위 후처리, 결과 파일: results/hn-rerank-v1.json) ----
+    hn_path = ROOT / "results" / "hn-rerank-v1.json"
+    if hn_path.exists():
+        hraw = hn_path.read_bytes()
+        hr = json.loads(hraw)
+        hsha = hashlib.sha256(hraw).hexdigest()
+        if hr["source"]["sha256"] != shas["E16"]:
+            problems.append("HN 실험 입력 E16 해시 불일치")
+        reg = {x["id"]: x for x in experiments}
+        for v, rid in (("B0", "RAG-B0"), ("B2", "RAG-B2")):
+            for cell, m in hr["summary"][v].items():
+                if m != reg[rid]["metrics"].get(cell):
+                    problems.append(f"HN 실험 {v} {cell} 재계산 {m} != 등록값 {reg[rid]['metrics'].get(cell)}")
+        checks.append("HN 실험: B0·B2 재계산 지표 == 등록값 (Dev30·Challenge13 × OFF/ON)" + ("" if not any(p.startswith("HN 실험") for p in problems) else " — 불일치"))
+        hp = hr["per_query"]
+
+        def hstats(cell, base, arm):
+            rows = {q: {"on": {"A": hp[arm][cell][q], "Z": hp[base][cell][q]}} for q in hp[arm][cell]}
+            return {k: pair_stats(rows, "on", "Z", "A", k) for k in METRICS}
+
+        for v, desc in hr["prereg"]["variants"].items():
+            meta = HN_META[v]
+            rec = {"id": f"HN-{v}", "name": meta[0], "tech": desc, "change": "B2(기본 + 정밀 재정렬) 위에 " + meta[1], "kind": meta[2],
+                   "parent": "RAG-B2", "status": "측정 완료", "note": meta[3],
+                   "source": {"experiment": "HN-rerank v1 (신예림, E16 저장값 재정렬)", "arm": v, "file": "reports/rag/results/hn-rerank-v1.json", "sha256": hsha, "ref": "experiment/rag-report-yerim"},
+                   "also_measured_in": [], "metrics": hr["summary"][v],
+                   "stats_vs_b0": {c: hstats(c, "B0", v) for c in hr["summary"][v]},
+                   "stats_vs_parent": {c: hstats(c, "B2", v) for c in hr["summary"][v]}}
+            experiments.append(rec)
+        for v, why in hr["prereg"]["not_run_here"].items():
+            meta = HN_META[v]
+            experiments.append({"id": f"HN-{v}", "name": meta[0], "tech": why, "change": "B2 위에 " + meta[1], "kind": meta[2], "parent": "RAG-B2",
+                                "status": "미실행", "note": meta[3], "source": {"experiment": "HN-rerank v1 사전 등록", "file": "reports/rag/experiments/hn_rerank.py", "ref": "experiment/rag-report-yerim"},
+                                "also_measured_in": [], "metrics": {}, "stats_vs_b0": {}})
+
     # 지연시간 (GPU 실험값, 운영 응답시간 아님) — E18 stages
     lat = {}
     for st in reps["E18"]["stages"]:
@@ -238,7 +288,7 @@ def main() -> int:
             "ndcg@5": "정답들이 위쪽에 고르게 잘 배치됐나 (높을수록 좋음)",
             "hn_all@5_total": "상위 5개 안에 들어온 '함정 문서'(정답과 비슷하지만 틀린 문서) 수 합계 (낮을수록 좋음)",
         },
-        "not_measured": ["답변 정확도", "문맥 관련성", "운영(CPU) 응답 시간", "질문당 비용", "Content v1 Dev8"],
+        "not_measured": ["답변 정확도", "문맥 관련성", "운영(CPU) 응답 시간", "질문당 비용", "Content v1 Dev8", "HN 실험의 Holdout18 (사용 안 함)"],
         "latency_gpu_e18": lat,
         "latency_note": reps["E18"]["latency_note"],
         "experiments": experiments,

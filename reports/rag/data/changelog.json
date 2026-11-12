@@ -1,5 +1,16 @@
 [
- {"date": "2026-11-12", "version": "v1", "by": "신예림 (Claude Code)",
+ {
+  "date": "2026-11-12",
+  "version": "v1",
+  "by": "신예림 (Claude Code)",
   "change": "통합 보고서 최초 작성. E15~E18 결과 파일(최윤지 experiment/rag-1110-repro-share)과 E0 기준 파일(main)에서 실험 17개(측정 13 + 인용 4)를 모아 기준선 B0와 비교.",
-  "reason": "RAG 성능 개선 연구 보고 체계 구축"}
+  "reason": "RAG 성능 개선 연구 보고 체계 구축"
+ },
+ {
+  "date": "2026-11-12",
+  "version": "v2",
+  "by": "신예림 (Claude Code)",
+  "change": "함정 문서 줄이기 실험 13개 추가(측정 10: 규칙 필터·계열 묶기 2·MMR 3·CE 비중 4 / 실행 대기 3: listwise·pairwise·지시문 재정렬기). B2 위 후처리, E16 저장값 사용, Holdout 미사용. '실행 대기' 분류 추가, 추천·다음 단계 갱신.",
+  "reason": "강사 피드백: CE 추가 시 함정 문서 증가 원인과 해결 방안 탐색"
+ }
 ]

@@ -47,12 +47,12 @@ section{margin-top:22px}h2{font-size:18px;margin:0 0 10px;display:flex;align-ite
 .ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px}.ctl label{font-size:13px;color:var(--sub)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;background:var(--paper);color:var(--ink);padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.seg button.on{background:var(--base);color:var(--paper)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--sub);margin:4px 0 8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-svg{display:block;width:100%;height:auto}svg text{fill:var(--ink);font-family:inherit}svg .ax{fill:var(--sub);font-size:11.5px}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}svg text:not([fill]){fill:var(--ink)}svg .ax{fill:var(--sub);font-size:11.5px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{color:var(--sub);font-weight:600;background:var(--bg)}td.l,th.l{text-align:left;white-space:normal}
 tr.base td{font-weight:700;background:var(--eq-bg)}.up{color:var(--good);font-weight:700}.dn{color:var(--bad);font-weight:700}.eq{color:var(--eq)}
 .cellg{background:var(--good-bg)}.cellb{background:var(--bad-bg)}.na{color:var(--eq);font-style:italic}
 .tw{overflow-x:auto}
-.groups{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.grp{border-top:5px solid var(--eq)}.grp.best{border-top-color:var(--acc)}.grp.balance{border-top-color:var(--good)}.grp.verify{border-top-color:var(--warn)}.grp.no{border-top-color:var(--bad)}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.grp{border-top:5px solid var(--eq)}.grp.best{border-top-color:var(--acc)}.grp.balance{border-top-color:var(--good)}.grp.verify{border-top-color:var(--warn)}.grp.no{border-top-color:var(--bad)}.grp.wait{border-top-color:var(--eq)}
 .grp h3{margin:0 0 6px;font-size:15px}.pill{display:inline-block;font-size:12px;font-weight:700;background:var(--eq-bg);border-radius:99px;padding:2px 8px;margin:2px 3px 2px 0}
 .small{font-size:12.5px;color:var(--sub)}
 details{background:var(--paper);border:1px solid var(--line);border-radius:10px;margin:8px 0}summary{cursor:pointer;padding:11px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:600}
@@ -64,7 +64,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 @media (max-width:560px){.kpis,.qa,.groups{grid-template-columns:1fr}.wrap{padding:16px}}
 </style></head><body><div class="wrap">
 <header><div><span class="tag">SIMULATION / NOT FOR REGULATORY USE</span><h1>RAG 검색 성능 분석 보고서</h1></div><div class="meta" id="meta"></div></header>
-<nav><a href="#s1">1 요약</a><a href="#s2">2 비교 대시보드</a><a href="#s3">3 최종 추천</a><a href="#s4">4 실험별 상세</a><a href="#s5">5 데이터 출처·검증</a></nav>
+<nav><a href="#s1">1 요약</a><a href="#s2">2 비교 대시보드</a><a href="#s2b">2-1 함정 문서 실험</a><a href="#s3">3 최종 추천</a><a href="#s4">4 실험별 상세</a><a href="#s5">5 데이터 출처·검증</a></nav>
 
 <section id="s1"><h2><span class="n">1</span>요약 — 결론부터</h2>
 <div class="verdict" id="verdict"></div>
@@ -90,6 +90,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 </div>
 </section>
 
+<section id="s2b"><h2><span class="n">2-1</span>함정 문서 줄이기 실험 — B2(기본 + 정밀 재정렬) 대비</h2>
+<div class="card"><div class="small">위에서 고른 문제셋·범위 기준. 막대 = B2보다 함정 문서가 몇 건 줄었나(초록)·늘었나(빨강). 오른쪽 = 같은 실험의 정답 순위(MRR)·놓치지 않기(Recall) 변화. 함정 문서가 줄어도 정답을 잃으면 쓸 수 없습니다.</div><div id="hnx"></div></div></section>
 <section id="s3"><h2><span class="n">3</span>최종 추천</h2><div class="groups" id="groups"></div></section>
 <section id="s4"><h2><span class="n">4</span>실험별 상세 <span class="small">(눌러서 펼치기)</span></h2><div id="details"></div></section>
 <section id="s5"><h2><span class="n">5</span>데이터 출처·검증</h2><div class="two"><div class="card" id="checks"></div><div class="card" id="sources"></div></div><div class="card" style="margin-top:12px" id="log"></div></section>
@@ -117,14 +119,14 @@ function seg(id,opts,k){const el=document.getElementById(id);el.innerHTML=opts.m
 // ---- 1. 요약
 function summary(){
   const k="dev30/on", b=B.metrics[k];
-  const meas=X.filter(x=>x.id!==BID), full=meas.filter(x=>x.status==="측정 완료");
+  const meas=X.filter(x=>x.id!==BID), full=meas.filter(x=>x.status==="측정 완료"), wait=meas.filter(x=>x.status==="미실행");
   const cand=full.filter(x=>x.metrics[k]).sort((p,q)=>(val(q,k,"mrr@5")-val(p,k,"mrr@5"))||(val(q,k,"ndcg@5")-val(p,k,"ndcg@5")));
   const top=cand[0], tm=val(top,k,"mrr@5"), st0=top.stats_vs_b0[k]["mrr@5"];
   const allp=X.flatMap(x=>Object.values(x.stats_vs_b0).flatMap(s=>Object.values(s).map(v=>v.sign_test_p)));
   const rec=DEC.groups.find(g=>g.key==="balance").ids.map(i=>byId[i].name).join(", ");
   document.getElementById("verdict").textContent=DEC.headline.verdict;
   const K=[["기준선 성능 (Dev30·범위 ON)",`MRR ${b["mrr@5"].toFixed(3)}`,`놓치지 않기 ${(b["recall@5"]*100).toFixed(1)}% · 함정 문서 ${b["hn_all@5_total"]}건`],
-   ["비교한 신규 조합",`${meas.length}개`,`실측 ${full.length} · 인용값만 ${meas.length-full.length} (원본 파일 미보유)`],
+   ["비교한 신규 조합",`${meas.length-wait.length}개`,`실측 ${full.length} · 인용값만 ${meas.length-full.length-wait.length} · 실행 대기 ${wait.length}`],
    ["가장 높은 성능 (Dev30)",esc(top.name.split(" ")[0]),`MRR ${tm.toFixed(3)} · 기준선 대비 ${dl("mrr@5",tm,b["mrr@5"]).t}`],
    ["추천",esc(rec.split(" ")[0])+" 유지",`통계적으로 확인된 개선 없음 (최소 p = ${Math.min(...allp)}, 기준 0.05)`]];
   document.getElementById("kpis").innerHTML=K.map(([l,v,s])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
@@ -189,19 +191,34 @@ function rank(){
   [...rows].sort((p,q)=>tot(p)-tot(q)).forEach(x=>h+=`<tr class="${x.id===BID?"base":""}"><td class="l">${esc(x.name.split(" (")[0])}</td>${M.map(m=>`<td>${r[m][x.id]}</td>`).join("")}<td>${tot(x)}</td></tr>`);
   document.getElementById("rank").innerHTML=h+`</table><div class="small">동점은 같은 순위. 4개 지표 모두 측정된 실험만(인용값만 있는 4개 제외). 순위 합이 작을수록 고르게 좋음.</div>`;
 }
+function hnx(){
+  const k=key(), P=byId["RAG-B2"], rows=X.filter(x=>x.parent==="RAG-B2"&&x.metrics[k]);
+  const W=1180,L=430,rh=30,H=rows.length*rh+44,mid=L+170,u=40;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="함정 문서 실험"><line x1="${mid}" x2="${mid}" y1="20" y2="${H-6}" stroke="var(--base)"/>`;
+  s+=`<text class="ax" x="${mid-8}" y="13" text-anchor="end">← 함정 문서 감소</text><text class="ax" x="${mid+8}" y="13">증가 →</text><text class="ax" x="${W-300}" y="13">MRR 변화</text><text class="ax" x="${W-150}" y="13">Recall 변화</text>`;
+  rows.forEach((x,i)=>{const y=24+i*rh,d=val(x,k,"hn_all@5_total")-val(P,k,"hn_all@5_total"),dm=dl("mrr@5",val(x,k,"mrr@5"),val(P,k,"mrr@5")),dr=dl("recall@5",val(x,k,"recall@5"),val(P,k,"recall@5"));
+    s+=`<text x="${L-10}" y="${y+15}" text-anchor="end" font-size="12.5">${esc(x.name)}${x.note?` <tspan class="ax">(${esc(x.note)})</tspan>`:""}</text>`;
+    if(d) s+=`<rect x="${d<0?mid+d*u:mid}" y="${y+3}" width="${Math.abs(d)*u}" height="${rh-10}" rx="3" fill="${d<0?"var(--good)":"var(--bad)"}"/>`;
+    s+=`<text x="${d<0?mid+d*u-6:mid+Math.max(d,0)*u+6}" y="${y+16}" font-size="12" font-weight="700" text-anchor="${d<0?"end":"start"}">${d>0?"+":""}${d}건</text>`;
+    s+=`<text x="${W-300}" y="${y+16}" font-size="12" font-weight="700" fill="${dm.s>0?"var(--good)":dm.s<0?"var(--bad)":"var(--eq)"}">${esc(dm.t.split(" (")[0])}</text><text x="${W-150}" y="${y+16}" font-size="12" font-weight="700" fill="${dr.s>0?"var(--good)":dr.s<0?"var(--bad)":"var(--eq)"}">${esc(dr.t)}</text>`});
+  const w=X.filter(x=>x.parent==="RAG-B2"&&x.status==="미실행");
+  document.getElementById("hnx").innerHTML=(rows.length?s+"</svg>":`<p class="na">이 문제셋에는 함정 문서 실험 결과가 없습니다(Holdout은 사용하지 않음).</p>`)+`<div class="small">B2 기준값: 함정 문서 ${val(P,k,"hn_all@5_total")}건 · MRR ${fmt("mrr@5",val(P,k,"mrr@5"))}. 실행 대기: ${w.map(x=>esc(x.name)+" — "+esc(x.note)).join(" · ")}</div>`;
+}
 // ---- 3. 추천
 function groups(){
   document.getElementById("groups").innerHTML=DEC.groups.map(g=>`<div class="card grp ${g.key}"><h3>${esc(g.title)}</h3><div>${g.ids.map(i=>`<span class="pill">${esc(byId[i].name.split(" (")[0])}</span>`).join("")}</div><p><b>이유</b> ${esc(g.reason)}</p><p class="small"><b>주의</b> ${esc(g.caution)}</p></div>`).join("");
 }
 // ---- 4. 상세
 function details(){
-  const grp=Object.fromEntries(DEC.groups.flatMap(g=>g.ids.map(i=>[i,g])));const bc={best:"b-acc",balance:"b-ok",verify:"b-wait",no:"b-no"};
+  const grp=Object.fromEntries(DEC.groups.flatMap(g=>g.ids.map(i=>[i,g])));const bc={best:"b-acc",balance:"b-ok",verify:"b-wait",no:"b-no",wait:"b-eq"};
   document.getElementById("details").innerHTML=X.map(x=>{const g=grp[x.id],pe=DEC.per_experiment[x.id]||{};
     const keys=Object.keys(x.metrics);
     let t=`<table><tr><th class="l">문제셋 · 범위</th>${M.map(m=>`<th>${MS[m]}</th><th>B0 대비</th>`).join("")}<th>좋아진/나빠진 문항</th><th>p값(MRR)</th></tr>`;
     keys.forEach(k=>{const s=(x.stats_vs_b0||{})[k];t+=`<tr><td class="l">${esc(SETN[k.split("/")[0]].split(" ")[0])} · ${k.endsWith("on")?"ON":"OFF"}</td>`+M.map(m=>{const v=val(x,k,m);if(v===null)return `<td class="na">미측정</td><td></td>`;const d=x.id===BID?{t:"",c:""}:dl(m,v,val(B,k,m));return `<td>${fmt(m,v)}</td><td class="${d.c}">${esc(d.t.split(" (")[0])}</td>`}).join("")+`<td>${s?`${s["mrr@5"].better} / ${s["mrr@5"].worse}`:"—"}</td><td>${s?s["mrr@5"].sign_test_p+(s["mrr@5"].computed_here?"†":""):"—"}</td></tr>`});
     t+="</table>";
-    return `<details><summary><span class="id">${esc(x.id)}</span>${esc(x.name)}${g?`<span class="badge ${bc[g.key]}">${esc(g.title.split(" (")[0])}</span>`:`<span class="badge b-eq">기준선</span>`}<span class="badge ${x.status==="측정 완료"?"b-eq":"b-wait"}">${esc(x.status)}</span>${x.note?`<span class="badge b-wait">${esc(x.note)}</span>`:""}</summary><div class="body">
+    if(!keys.length) t=`<p class="na">측정 값 없음 — ${esc(x.status)}. ${esc(x.note||"")}</p>`;
+    if(x.parent&&keys.length){const P=byId[x.parent];t+=`<div class="small" style="margin-top:8px"><b>${esc(P.name.split(" (")[0])} 대비</b> — `+keys.map(k=>{const sp=(x.stats_vs_parent||{})[k];return `${esc(k)}: 함정 ${val(x,k,"hn_all@5_total")-val(P,k,"hn_all@5_total")>0?"+":""}${val(x,k,"hn_all@5_total")-val(P,k,"hn_all@5_total")}건, MRR ${esc(dl("mrr@5",val(x,k,"mrr@5"),val(P,k,"mrr@5")).t.split(" (")[0])}${sp?` (함정 문서 p=${sp["hn_all@5_total"].sign_test_p})`:""}`}).join(" · ")+`</div>`}
+    return `<details><summary><span class="id">${esc(x.id)}</span>${esc(x.name)}${g?`<span class="badge ${bc[g.key]}">${esc(g.title.split(" (")[0])}</span>`:`<span class="badge b-eq">기준선</span>`}<span class="badge ${x.status==="측정 완료"?"b-eq":x.status==="미실행"?"b-no":"b-wait"}">${esc(x.status)}</span>${x.note?`<span class="badge b-wait">${esc(x.note)}</span>`:""}</summary><div class="body">
     <div class="two"><div><b>적용 기술</b><br>${esc(x.tech)}<br><b>기준선과 달라진 점</b><br>${esc(x.change)} <span class="small">(${esc(x.kind)})</span></div><div><b>성능이 달라진 이유 (추정)</b><br>${esc(pe.why||"—")}<br><b>추가 검증 필요</b><br>${esc(pe.verify||"—")}</div></div>
     <div class="tw" style="margin-top:10px">${t}</div>
     <div class="small" style="margin-top:6px">출처: ${esc(x.source.experiment)} ${esc(x.source.arm||"")} · <code>${esc(x.source.file)}</code>${x.source.sha256?` · SHA-256 <code>${x.source.sha256.slice(0,12)}…</code>`:""}${x.also_measured_in.length?` · 같은 설정 재측정: ${esc(x.also_measured_in.join(", "))} (값 일치 확인)`:""} · p값: 부호 검정, 0.05 미만이면 통계적으로 의미 있음${Object.values(x.stats_vs_b0||{}).some(s=>s["mrr@5"].computed_here)?" · † 이 보고서에서 계산(E18과 같은 방식)":""}</div>
@@ -214,7 +231,7 @@ function checks(){
   document.getElementById("sources").innerHTML=`<b>원본 결과 파일 (읽기 전용)</b><table>${Object.entries(E.generated_from).map(([k,v])=>`<tr><td class="l">${k}</td><td class="l"><code>${esc(v.ref)}:${esc(v.file)}</code></td><td><code>${v.sha256.slice(0,12)}…</code></td></tr>`).join("")}</table><p class="small">E1~E14 중 원본 파일이 없는 4개 실험은 E18 보고서(FINAL-REPORT.md §4.2)의 Dev30 MRR 인용값만 넣었습니다. E4·E11은 결과 파일이 확인되지 않아 제외.</p>`;
   document.getElementById("log").innerHTML=`<b>보고서 갱신 이력</b><table><tr><th class="l">날짜</th><th class="l">버전</th><th class="l">변경</th><th class="l">이유</th></tr>${D.log.map(l=>`<tr><td class="l">${esc(l.date)}</td><td class="l">${esc(l.version)}</td><td class="l">${esc(l.change)}</td><td class="l">${esc(l.reason)}</td></tr>`).join("")}</table>`;
 }
-function render(){seg("setSeg",[["dev30","Dev30"],["challenge13","Challenge13"],["holdout18","Holdout18*"]],"set");seg("scSeg",[["on","ON"],["off","OFF"]],"sc");seg("mSeg",M.map(m=>[m,MS[m]]),"m");bars();heat();cons();rank()}
+function render(){seg("setSeg",[["dev30","Dev30"],["challenge13","Challenge13"],["holdout18","Holdout18*"]],"set");seg("scSeg",[["on","ON"],["off","OFF"]],"sc");seg("mSeg",M.map(m=>[m,MS[m]]),"m");bars();heat();cons();rank();hnx()}
 summary();render();lat();groups();details();checks();
 </script></body></html>"""
 
