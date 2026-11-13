@@ -182,7 +182,7 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm migrat
 
 > 시연 준비 스크립트는 검색·증빙 후보 구간만 화면 대신 **같은 서버 함수**(증빙 선택·제출·Rule Engine·책임자 검토·공개 승인)로 진행합니다. 이후 일정·제시·결과·종료·ZIP은 화면으로 진행한 것과 똑같이 동작합니다. 검색 기록은 남지 않고, 증빙은 '직접 첨부'로 표시됩니다. A-03(Deviation·CAPA)은 검색이 있는 환경에서 관련 문서 Top 5 확인·선택을 직접 보여 주기 위한 건입니다 ([e2e-demo-scenario.md 장면 2-A](docs/e2e-demo-scenario.md)).
 
-- 화면: http://localhost:5173 (기본 MOCK) · 실제 API로 보기: http://localhost:5173/?api=real
+- 화면: http://localhost:5173 (compose로 띄우면 실제 API가 기본, 2026-11-12) · MOCK으로 보기: http://localhost:5173/?api=mock
 - API 문서: http://localhost:8000/docs
 
 ### 테스트
