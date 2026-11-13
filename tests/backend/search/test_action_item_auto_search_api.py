@@ -1,7 +1,8 @@
 """POST /api/v1/action-items/{id}/auto-search (PROPOSED §5-K) — DB·네트워크·API 키 없음.
 
-검색 부분은 실제 SearchService, 라우터는 가짜, 답변기는 실제 AnswerGenerator(OpenAI 형식 MockTransport) — PR #154
-test_search_answer_api.py와 같은 test double을 씁니다. 확인: 검색어는 저장된 request_text, /search와 같은 Top5, 순서
+검색 부분은 실제 SearchService, 라우터는 가짜, 답변기는 실제 LocalAnswerGenerator(로컬 백엔드 Fake) — main(PR #154)
+test_search_answer_api.py와 같은 test double을 씁니다. EVIDENCE_ANSWER_GENERATED는 AnswerService가 기록하므로
+(contracts §6.1) 이벤트는 AnswerService의 기록 함수로 받습니다(EvidenceService는 기록하지 않음 — 중복 방지). 확인: 검색어는 저장된 request_text, /search와 같은 Top5, 순서
 (ACL → 상태 → 게이트 → 외부 호출), 게이트 차단 시 아무것도 보내지 않음, 인용(문서 ID·페이지·section_path),
 EVIDENCE_ANSWER_GENERATED 기록 형식, NO_EVIDENCE, 기존 governance POST .../evidence와 경로 충돌 없음.
 """
@@ -21,7 +22,7 @@ from app.governance.acl import AclDenied
 from app.search.answer_service import AnswerService
 from app.search.evidence_service import EvidenceService
 
-from test_search_answer_api import (A, FACT, HEADERS, SESSION, FakeRouter, header_actor, openai_generator,  # noqa: F401
+from test_search_answer_api import (A, FACT, HEADERS, SESSION, FakeRouter, header_actor, local_generator,  # noqa: F401
                                     search_service)
 
 REQ = "CHG-2507 변경 승인일과 적용 가능일을 알려주세요."
@@ -54,8 +55,8 @@ def post(c, it, **body):
 def service(it, route="EVIDENCE_ANSWER", acl=None, enabled=True, calls=None, searched=None):
     events, router = [], FakeRouter(route)
     svc = search_service(it, **({"acl": acl} if acl else {}), recorded=searched if searched is not None else [])
-    ev = EvidenceService(AnswerService(svc, router, openai_generator(calls=calls), enabled),
-                         recorder=lambda s, actor, i, payload: events.append(payload))
+    ev = EvidenceService(AnswerService(svc, router, local_generator(calls=calls), enabled,
+                                       recorder=lambda s, actor, q, payload: events.append(payload)))
     return ev, router, events
 
 
@@ -181,3 +182,39 @@ def test_route_does_not_shadow_governance_evidence_selection():
     assert "post" in paths["/api/v1/action-items/{action_item_id}/auto-search"]
     gov = paths["/api/v1/action-items/{action_item_id}/evidence"]["post"]
     assert gov["operationId"].startswith("select_evidence") or "governance" in "".join(gov.get("tags", []))
+
+
+# --- Audit Trail: 자동 검색도 EVIDENCE_ANSWER_GENERATED는 정확히 1건 (AnswerService 한 곳에서만) ---------------
+
+
+def test_auto_search_writes_exactly_one_answer_event_through_the_real_recorder():
+    """실제 record_event(기본 기록 함수)로 확인: EvidenceService가 따로 기록하지 않아 EA 1회 = 이벤트 1건."""
+    from app.db.models import AuditEvent
+
+    it, added, other = item(), [], []
+
+    class Session:  # record_event의 add·flush만 허용
+        def add(self, obj):
+            added.append(obj)
+
+        def flush(self):
+            pass
+
+        def __getattr__(self, name):
+            other.append(name)
+            raise AssertionError(f"unexpected DB session use: {name}")
+    ev = EvidenceService(AnswerService(search_service(it), FakeRouter(), local_generator()))
+    c = client(ev)
+    c.app.dependency_overrides[get_db] = lambda: Session()
+    r = post(c, it)
+    assert r.status_code == 200 and r.json()["answer_status"] == "ANSWERED"
+    assert other == [] and [e.event_type for e in added] == ["EVIDENCE_ANSWER_GENERATED"]
+    assert isinstance(added[0], AuditEvent) and added[0].entity_id == str(it.id)
+
+
+def test_evidence_service_has_no_recorder_of_its_own():
+    import inspect
+
+    from app.search import evidence_service as ES
+    assert "recorder" not in inspect.signature(EvidenceService.__init__).parameters
+    assert not hasattr(ES, "record_answer_event") and not hasattr(ES, "answer_event_payload")
