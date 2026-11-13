@@ -22,14 +22,9 @@
 **로컬 모델**만 만들 수 있습니다: ``LocalAnswerGenerator``는 ``runs_locally is True``인 ``LocalAnswerBackend``만 받고(그 외는
 생성 시 거부), 백엔드가 없으면 운영 경로는 ``UNAVAILABLE``(``LOCAL_ANSWER_NOT_CONFIGURED``)로 닫힙니다(fail-closed).
 
-후속 작업 (로컬 Qwen3-8B 백엔드, 이번 변경에서 구현하지 않음):
-- Ollama 기본 API ``POST /api/chat``: ``stream:false``, ``think:false``, ``format:"json"``,
-  ``options.num_ctx=8192``, ``options.num_predict=512``. 참고 구현: ``reports/rag/experiments/hn_llm_rerank.py``의
-  ``OllamaNative`` (origin/experiment/rag-report-yerim, 신예림). Qwen3는 ``<think>…</think>``를 지우고 JSON만 읽음.
-- 백엔드는 ``model``에 정확한 모델 태그를 둡니다. 가중치 digest를 서버에서 확인할 수 있을 때만 ``태그@sha256:…``로 붙이고,
-  확인하지 못하면 digest를 만들어 넣지 않습니다.
-- 연결 대상은 허용 목록의 로컬 엔드포인트만(fail-closed). Docker 컨테이너 안의 ``localhost``는 호스트가 아니므로,
-  실제 배포 구조를 확인한 뒤 네트워크·보안을 따로 설계합니다. 이 모듈의 차단 규칙을 완화하지 않습니다.
+운영 백엔드는 ``rag_service.local_backend.OllamaBackend`` (Ollama Native ``POST /api/chat``, ``qwen3:8b``만)이며
+``answer_generator_from_env``에서만 만듭니다. 허용 호스트(``127.0.0.1``·``localhost``·``::1``·``host.docker.internal``)·
+실제 연결 주소·로컬 모델 확인, 프록시·리다이렉트 차단은 그 모듈 설명을 보세요. 이 모듈의 차단 규칙은 완화하지 않습니다.
 """
 
 from __future__ import annotations
@@ -260,10 +255,29 @@ class LocalAnswerGenerator:
         return GroundedAnswer(checked.status, checked.reason, checked.claims, checked.citations, **common)
 
 
-def answer_generator_from_env(environ=None) -> LocalAnswerGenerator | None:
-    """운영 경로의 답변 생성기. 로컬 백엔드(Qwen3-8B)는 아직 없으므로 항상 ``None`` → ``UNAVAILABLE``.
+LOCAL_URL_ENV = "EVIDENCE_ANSWER_LOCAL_URL"
+LOCAL_TIMEOUT_ENV = "EVIDENCE_ANSWER_LOCAL_TIMEOUT_S"
 
+
+def answer_generator_from_env(environ=None) -> LocalAnswerGenerator | None:
+    """운영 경로의 답변 생성기: ``EVIDENCE_ANSWER_LOCAL_URL``이 허용 로컬 엔드포인트일 때만 Ollama ``qwen3:8b`` 생성기.
+
+    URL이 없거나 허용 조건 밖이거나 타임아웃 값이 잘못되면 ``None`` → ``UNAVAILABLE`` (fail-closed). 여기서는 네트워크에
+    연결하지 않으며, 실제 목적지·로컬 모델 확인은 호출할 때마다 백엔드가 합니다 (``rag_service.local_backend``).
     외부 API 키·모델 변수(이전 ``EVIDENCE_ANSWER_OPENAI_API_KEY``·``EVIDENCE_ANSWER_MODEL``)는 읽지 않습니다.
-    로컬 백엔드를 붙일 때 이 함수에서 허용 목록 엔드포인트만 연결합니다 (후속 작업).
     """
-    return None
+    import os
+
+    from rag_service.local_backend import DEFAULT_TIMEOUT_S, OllamaBackend
+
+    env = os.environ if environ is None else environ
+    url = (env.get(LOCAL_URL_ENV) or "").strip()
+    if not url:
+        return None
+    raw_timeout = (env.get(LOCAL_TIMEOUT_ENV) or "").strip()
+    try:
+        timeout_s = float(raw_timeout) if raw_timeout else DEFAULT_TIMEOUT_S
+        return LocalAnswerGenerator(OllamaBackend(url, timeout_s=timeout_s))
+    except (LocalModelError, ValueError):
+        logger.warning("evidence answer local backend not configured: rejected settings")
+        return None
