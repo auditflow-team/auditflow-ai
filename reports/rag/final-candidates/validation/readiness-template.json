@@ -1,0 +1,12 @@
+{
+  "runtime_commit": null,
+  "config_sha256": null,
+  "preregistration_committed": false,
+  "development_validation_passed": true,
+  "gpu_session_isolated": false,
+  "corpus_verified": false,
+  "security_verified": false,
+  "raw_source_contract_verified": false,
+  "raw_source_sha256": null,
+  "note": "Template only. Attach actual evidence before setting any condition true."
+}
