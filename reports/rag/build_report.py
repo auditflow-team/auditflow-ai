@@ -77,7 +77,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 </section>
 
 <section id="s1f"><h2><span class="n">1-1</span>최종 시험셋 판정 — 결론의 근거</h2>
-<p class="small">개발용 셋(Dev30·Challenge13)에서 고른 후보를, 결과를 보기 전에 기준을 정해 두고(사전 등록), 한 번도 쓰지 않은 50문항(G061–G110, 해시 봉인)으로 <b>한 번만</b> 확인했습니다. 근거: <code>reports/rag/prereg/final-v1-prereg.md</code> + addendum A1~A7.</p>
+<p class="small">개발용 셋(Dev30·Challenge13)에서 고른 후보를, 결과를 보기 전에 기준을 정해 두고(사전 등록), 한 번도 쓰지 않은 50문항(G061–G110, 해시 봉인)으로 <b>한 번만</b> 확인했습니다. 근거: <code>reports/rag/prereg/final-v1-prereg.md</code> + addendum A1~A12.</p>
 <div id="finalv1"></div>
 </section>
 
@@ -260,8 +260,21 @@ function finalSec(){
   <li><b>S7</b>: 함정 문서 감소는 Scope OFF에서만(41 → 36). Scope ON에서는 B2와 같음.</li>
   <li><b>사후 관찰</b>: S7 규칙을 B0에 바로 적용한 값(B0+S7)은 Recall 1.00·함정 68건이었지만 <b>사전 등록 후보가 아니므로 채택 근거가 아님</b> — 새 시험셋·새 사전 등록이 필요한 다음 과제.</li></ul></div>
   <div class="card"><b>한계와 남은 것</b><ul class="small"><li>50문항·합성 문서 109건. 차이가 몇 문항에 몰려 통계적으로 확실한 차이는 없음(유의수준 미설정, 보고만).</li>
-  <li><b>2차 트랙(운영 입력)</b>: 실제 Action Item 추출 → request_text → 게이트를 거친 입력으로 같은 후보를 비교 — <span class="badge b-wait">진행 중</span> (보고용, 채택 판정에 쓰지 않음, addendum A4·A6).</li>
-  <li>근거 파일: 판정 <code>${esc(F.file)}</code> (sha256 ${F.sha256.slice(0,12)}…), 후보 ${F.candidates_sha256.slice(0,12)}…, 봉인 시험셋 ${F.sealed_gold_sha256.slice(0,12)}…</li></ul></div></div>`;
+  <li><b>2차 트랙(운영 입력)</b>: ${F.secondary?`완료 — 아래 표 (보고용, 채택 판정에 쓰지 않음)`:`<span class="badge b-wait">진행 중</span>`}</li>
+  <li>근거 파일: 판정 <code>${esc(F.file)}</code> (sha256 ${F.sha256.slice(0,12)}…), 후보 ${F.candidates_sha256.slice(0,12)}…, 봉인 시험셋 ${F.sealed_gold_sha256.slice(0,12)}…</li></ul></div></div>`+secSec(F.secondary,bd,cr);
+}
+function secSec(S,bd,cr){
+  if(!S)return "";
+  let t=`<h3 style="margin-top:18px">2차 트랙 — 실제 운영 입력으로 같은 후보 비교 (보고용)</h3>
+  <p class="small">같은 50문항을 운영 경로(Action Item 추출 → 범위 보정 → request_text → 게이트)에 넣은 입력으로 검색. 범위 칸은 자동 추출 1칸. 추출 실패 ${S.failed.length}문항(${S.failed.map(esc).join("·")})은 모든 방법에서 '검색 결과 없음'으로 셈.</p>
+  <div class="tw"><table><tr><th class="l">방법</th><th>Recall@5</th><th>MRR@5</th><th>함정 문서 합계</th><th>성공 ${S.n_success}문항만 MRR (참고)</th><th class="l">기준</th><th>판정</th></tr>`;
+  S.rows.forEach(r=>{const o=S.success_only[r.code];t+=`<tr><td class="l"><b>${esc(r.code)}</b></td><td>${r.recall.toFixed(2)}</td><td>${r.mrr.toFixed(3)}</td><td>${r.hn}</td><td>${o.mrr.toFixed(3)}</td><td class="l">${cr(r)}</td><td>${r.verdict?bd(r.verdict):'<span class="badge b-eq">유지</span>'}</td></tr>`});
+  t+=`</table></div><div class="card" style="margin-top:10px"><ul class="small">
+  <li><b>결론</b>: 2차에서도 기준을 넘은 후보 없음 → 1차 결론(B0 유지)과 같은 방향.</li>
+  <li><b>입력의 성격</b>: 성공 ${S.n_success}문항 모두 request_text가 원문 질문과 글자 단위로 같았고, 추출 범위로 만든 후보도 1차 OFF/ON 중 하나와 같음 → 2차는 '운영 입력 단계 실패(${S.failed.length}/50)의 영향'을 주로 보여 줌.</li>
+  <li><b>L2</b>: 1차와 프롬프트가 완전히 같아 저장된 응답을 재사용(LLM 호출 ${S.l2_calls.join("·")}회) — 2차 지연 미측정. <b>S7</b>: 범위가 이미 걸린 상태라 순위 변화 0.</li>
+  <li>근거: <code>${esc(S.file)}</code> (sha256 ${S.sha256.slice(0,12)}…), 입력 ${S.inputs_sha256.slice(0,12)}…, 후보 ${S.candidates_sha256.slice(0,12)}… · addendum A10~A12</li></ul></div>`;
+  return t;
 }
 function groups(){
   document.getElementById("groups").innerHTML=DEC.groups.map(g=>`<div class="card grp ${g.key}"><h3>${esc(g.title)}</h3><div>${g.ids.map(i=>`<span class="pill">${OWN(byId[i])}${esc(byId[i].name.split(" (")[0])}</span>`).join("")}</div><p><b>이유</b> ${esc(g.reason)}</p><p class="small"><b>주의</b> ${esc(g.caution)}</p></div>`).join("");

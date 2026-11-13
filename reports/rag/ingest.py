@@ -494,6 +494,28 @@ def main() -> int:
             problems.append("최종 판정 파일에 문제 기록이 있음")
         checks.append("최종 시험셋 1차 판정: " + ", ".join(f"{r['code']} {r['verdict']}" for r in rows if r["verdict"]))
 
+        # 2차(운영 입력) 트랙 — 보고용 (addendum A4·A6·A10~A12)
+        sj = ROOT / "results" / "final-v1-secondary-judgment.json"
+        if sj.exists():
+            sd = json.loads(sj.read_text(encoding="utf-8"))
+            c = sd["cells"][0]
+            def sec_row(name):
+                if name == "B0":
+                    b = sd["B0"][c]
+                    return {"code": "B0", "recall": b["recall@5"], "mrr": b["mrr@5"], "hn": b["hn_all@5_total"], "verdict": None, "criteria": None}
+                r = sd["results"][name]; runs = r["summary_by_run"]
+                return {"code": name, "recall": min(x[c]["recall@5"] for x in runs), "mrr": round(sum(x[c]["mrr@5"] for x in runs) / len(runs), 4),
+                        "hn": round(sum(r["hn_total_by_run"]) / len(runs), 1), "verdict": r["verdict"], "criteria": r["criteria"]}
+            ok = sd["success_only_reference"]
+            final_v1["secondary"] = {"file": "reports/rag/results/final-v1-secondary-judgment.json", "sha256": hashlib.sha256(sj.read_bytes()).hexdigest(),
+                                     "inputs_sha256": sd["secondary_inputs_sha256"], "candidates_sha256": sd["candidates_sha256"],
+                                     "rows": [sec_row(n) for n in ("B0", "B2", "S7", "L2")], "failed": ok["failed"], "n_success": ok["n"],
+                                     "success_only": {a: {"recall": ok[a][0][c]["recall@5"], "mrr": ok[a][0][c]["mrr@5"], "hn": ok[a][0][c]["hn_all@5_total"]} for a in ("B0", "B2", "S7", "L2")},
+                                     "l2_calls": [x.get("calls") for x in sd["l2_latency_reference"]], "problems": sd["problems"]}
+            if sd["problems"]:
+                problems.append("2차 판정 파일에 문제 기록이 있음")
+            checks.append("최종 시험셋 2차(운영 입력, 보고용): " + ", ".join(f"{r['code']} {r['verdict']}" for r in final_v1["secondary"]["rows"] if r["verdict"]))
+
     # 담당자·작업 구분 (보고서에서 두 작업을 나눠 보여주기 위함)
     for x in experiments:
         if x["id"].startswith("HN-"):

@@ -13058,6 +13058,134 @@
      }
     }
    }
+  },
+  "secondary": {
+   "file": "reports/rag/results/final-v1-secondary-judgment.json",
+   "sha256": "cb9352e9e6620cda2dc035ba1f9b36abcf78870193c282e8373dd43398b742d3",
+   "inputs_sha256": "314cdb9cb3436d6b2547036d19067a4ae5dc038b164046a042d85bd6eb177f3a",
+   "candidates_sha256": "4d1f9242bfdb698f2c78c7af9e6f3e339776299bda3d4b74833daa2f49193559",
+   "rows": [
+    {
+     "code": "B0",
+     "recall": 0.92,
+     "mrr": 0.8017,
+     "hn": 29,
+     "verdict": null,
+     "criteria": null
+    },
+    {
+     "code": "B2",
+     "recall": 0.92,
+     "mrr": 0.8217,
+     "hn": 30.0,
+     "verdict": "미통과",
+     "criteria": [
+      {
+       "name": "C1-정답 지키기",
+       "pass": true,
+       "detail": "final50/extracted 최소 0.9200 (B0 0.9200)"
+      },
+      {
+       "name": "C2-정답 순위",
+       "pass": true,
+       "detail": "final50/extracted 0.8217 (B0 0.8017)"
+      },
+      {
+       "name": "C3-함정 문서",
+       "pass": false,
+       "detail": "1칸 합계 30.0 vs B0 29 (회차별 [30])"
+      }
+     ]
+    },
+    {
+     "code": "S7",
+     "recall": 0.92,
+     "mrr": 0.8217,
+     "hn": 30.0,
+     "verdict": "미통과",
+     "criteria": [
+      {
+       "name": "C1-정답 지키기",
+       "pass": true,
+       "detail": "final50/extracted 최소 0.9200 (B0 0.9200)"
+      },
+      {
+       "name": "C2-정답 순위",
+       "pass": true,
+       "detail": "final50/extracted 0.8217 (B0 0.8017)"
+      },
+      {
+       "name": "C3-함정 문서",
+       "pass": false,
+       "detail": "1칸 합계 30.0 vs B0 29 (회차별 [30])"
+      }
+     ]
+    },
+    {
+     "code": "L2",
+     "recall": 0.92,
+     "mrr": 0.849,
+     "hn": 33.0,
+     "verdict": "미통과",
+     "criteria": [
+      {
+       "name": "C1-정답 지키기",
+       "pass": true,
+       "detail": "final50/extracted 최소 0.9200 (B0 0.9200)"
+      },
+      {
+       "name": "C2-정답 순위",
+       "pass": true,
+       "detail": "final50/extracted 0.8490 (B0 0.8017)"
+      },
+      {
+       "name": "C3-함정 문서",
+       "pass": false,
+       "detail": "1칸 합계 33.0 vs B0 29 (회차별 [33, 33, 33])"
+      },
+      {
+       "name": "C4-안정성",
+       "pass": false,
+       "detail": "표준편차×2 = 0.00 vs 감소폭 -4.0 — 3회 문항별 결과 동일"
+      }
+     ]
+    }
+   ],
+   "failed": [
+    "G078",
+    "G083",
+    "G100",
+    "G109"
+   ],
+   "n_success": 46,
+   "success_only": {
+    "B0": {
+     "recall": 1.0,
+     "mrr": 0.8714,
+     "hn": 29
+    },
+    "B2": {
+     "recall": 1.0,
+     "mrr": 0.8931,
+     "hn": 30
+    },
+    "S7": {
+     "recall": 1.0,
+     "mrr": 0.8931,
+     "hn": 30
+    },
+    "L2": {
+     "recall": 1.0,
+     "mrr": 0.9228,
+     "hn": 33
+    }
+   },
+   "l2_calls": [
+    0,
+    0,
+    0
+   ],
+   "problems": []
   }
  },
  "checks": [
@@ -13083,7 +13211,8 @@
   "LLM 반복 판정 X9-S7-LIST-PLAIN-R5: 채택 후보 확정",
   "로컬 LLM 반복 판정 L2-LIST-PLAIN: 채택 후보 확정",
   "로컬 LLM 반복 판정 L9-S7-LIST-PLAIN: 채택 후보 탈락",
-  "최종 시험셋 1차 판정: B2 미통과, S7 미통과, L2 미통과"
+  "최종 시험셋 1차 판정: B2 미통과, S7 미통과, L2 미통과",
+  "최종 시험셋 2차(운영 입력, 보고용): B2 미통과, S7 미통과, L2 미통과"
  ],
  "problems": []
 }
