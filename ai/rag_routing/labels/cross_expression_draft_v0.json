@@ -1,0 +1,440 @@
+{
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "name": "Routing cross-expression set (draft)",
+ "version": "cross-expression-draft-v0",
+ "status": "DRAFT — 사람 검수 전. 평가·API 호출에 쓰지 않음 (eval_allowed=false)",
+ "eval_allowed": false,
+ "purpose": "Dev38의 표면 신호(어미·식별자·문서명사)와 정답 라벨의 상관을 끊어, 라우터가 출력 형태 기준을 쓰는지 검증",
+ "criteria": "route_labels_dev38_v1.json의 criteria와 같음",
+ "authoring": [
+  "2026-11-11 작성. Gold Set·Content v1에 추가하지 않는 별도 파일",
+  "Dev38 원문을 복사하지 않음: 어느 문항도 길이의 70% 이상이 Dev38 한 문항과 연속으로 겹치지 않음(테스트). 대조 목적상 식별자·짧은 주제 어구는 공유함(최대 X07↔G002 0.58). 첫 초안의 X19는 G007 근사 중복이라 표현을 바꿈. Holdout22는 참고하지 않음",
+  "주제·식별자는 합성 코퍼스(109건)의 실제 문서 주제를 씀. EVIDENCE_ANSWER 문항의 답이 코퍼스에 실제 있는지는 미확인",
+  "승인·적격성 판단 질문은 넣지 않음(이번 평가 범위 제외 결정)"
+ ],
+ "breaks_shortcut_values": {
+  "ending": "어미(명령형/의문형)와 정답이 반대 방향",
+  "identifier": "식별자 유무와 정답이 Dev38과 반대 방향",
+  "question_word": "의문사가 있지만 문서 요청",
+  "retrieval_verb": "문서 요청 동사(가져와·보여줘·찾아줘)지만 정보 요청"
+ },
+ "counts": {
+  "DOCUMENT_SEARCH": 14,
+  "EVIDENCE_ANSWER": 13,
+  "total": 27,
+  "pairs": 6
+ },
+ "items": [
+  {
+   "query_id": "X01",
+   "query": "CHG-2507 변경 승인일과 현장 적용 가능일 알려줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": "P01",
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "confidence": "high",
+   "rationale": "날짜 두 개(본문 정보)를 요청. '알려줘'는 명령형",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X02",
+   "query": "VR-0412에 나온 함량 결과 세 개 정리해 줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "결과값 세 개를 요청. 시스템에게 정리 작업을 시킴",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X03",
+   "query": "DEV-2507-03에서 확인된 라벨 불일치 내용 설명해 줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": "P02",
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "사건 내용 설명을 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X04",
+   "query": "L-2507 장기 안정성 8주차 함량값만 뽑아 줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "특정 시점 수치 하나를 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X05",
+   "query": "VP-0412에 정해진 함량 수용기준 보여줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier",
+    "retrieval_verb"
+   ],
+   "confidence": "medium",
+   "rationale": "'보여줘'지만 대상은 문서가 아니라 수용기준(값). 문서 Top5만으로는 기준 값이 제시되지 않음",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X06",
+   "query": "L-2507 CoA에 적힌 수분 실측값 가져와",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier",
+    "retrieval_verb"
+   ],
+   "confidence": "medium",
+   "rationale": "'가져와'지만 대상은 수치. 문서명이 수식어로만 쓰임",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X07",
+   "query": "CHG-2507 변경 승인 기록은 어디서 볼 수 있나요?",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": "P01",
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "confidence": "high",
+   "rationale": "승인 기록 문서의 위치를 묻는 질문. 답은 문서 자체",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X08",
+   "query": "L-2507 안정성 시험 계획서가 등록되어 있나요?",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "confidence": "medium",
+   "rationale": "문서 존재 확인. 문서 Top5로 충족. 예/아니오 답변으로 볼 여지",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X09",
+   "query": "DEV-2507-03 조사 내용을 확인하려면 어떤 문서를 봐야 하나요?",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": "P02",
+   "breaks_shortcut": [
+    "ending",
+    "question_word"
+   ],
+   "confidence": "high",
+   "rationale": "어떤 문서인지를 묻는 질문. '조사 내용'은 문서를 특정하는 수식어",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X10",
+   "query": "지금 효력이 있는 원자재 변경관리 SOP는 어느 문서인가요?",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "question_word",
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "현행 SOP 문서를 특정해 달라는 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X11",
+   "query": "공급처 변경 검증 결과 보고서를 받을 수 있을까요?",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "보고서 자체를 요청하는 정중한 의문형",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X12",
+   "query": "라벨 불일치 재발 방지를 위해 연 CAPA 문서는 무엇인가요?",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": "P04",
+   "breaks_shortcut": [
+    "ending",
+    "question_word",
+    "identifier"
+   ],
+   "confidence": "medium",
+   "rationale": "'무엇'은 문서를 특정하라는 뜻. 답은 문서",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X13",
+   "query": "VP-0412는 언제 승인됐나요?",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "승인 날짜를 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X14",
+   "query": "SUP-02 공급업체 평가에서 평가 등급은 무엇으로 기록됐나요?",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "confidence": "medium",
+   "rationale": "기록된 등급(본문 정보)을 요청. 적격성 판정 요청이 아님. 등급 항목 존재는 미확인",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X15",
+   "query": "새 공급업체로 원료를 바꿀 때 작성한 영향 평가 문서 보여줘",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "영향 평가 문서 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X16",
+   "query": "안정성 시험 보관 장비의 온습도 기록 가져와",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "기록 문서 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X17",
+   "query": "입고 라벨이 잘못 붙은 건의 일탈 보고서 찾아줘",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P02",
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "일탈 보고서 요청. '라벨이 잘못 붙은'은 수식어",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X18",
+   "query": "원료 공급처 변경 뒤 작업자 교육을 받았다는 기록 줘",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "confidence": "high",
+   "rationale": "교육 기록 문서 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X19",
+   "query": "변경을 마무리했다고 QA가 서명한 확인 문서 보여줘",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P03",
+   "breaks_shortcut": [],
+   "confidence": "high",
+   "rationale": "확인 문서 자체를 요청. 'QA가 서명한'은 문서를 특정하는 수식어",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X20",
+   "query": "변경 종료를 QA가 확인한 날짜 보여줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P03",
+   "breaks_shortcut": [
+    "ending",
+    "retrieval_verb"
+   ],
+   "confidence": "high",
+   "rationale": "같은 동사 '보여줘'로 날짜를 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X21",
+   "query": "안정성 원자료 표 가져와",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P05",
+   "breaks_shortcut": [],
+   "confidence": "high",
+   "rationale": "원자료 표(문서) 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X22",
+   "query": "안정성 원자료 표에서 4주차 수분 값 가져와",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P05",
+   "breaks_shortcut": [
+    "ending",
+    "retrieval_verb"
+   ],
+   "confidence": "high",
+   "rationale": "같은 동사 '가져와'로 수치를 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X23",
+   "query": "칭량 기록 어디 있어?",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": "P06",
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "confidence": "high",
+   "rationale": "칭량 기록 문서의 위치",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X24",
+   "query": "칭량 기록에 적힌 RM-17 투입량은 몇 kg이야?",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": "P06",
+   "breaks_shortcut": [],
+   "confidence": "high",
+   "rationale": "기록에 적힌 수치를 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X25",
+   "query": "재발 방지 CAPA의 효과성 기준이 적힌 문서 찾아줘",
+   "proposed_route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P04",
+   "breaks_shortcut": [],
+   "confidence": "medium",
+   "rationale": "기준이 적힌 '문서'를 요청",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X26",
+   "query": "재발 방지 CAPA의 효과성 기준을 찾아줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P04",
+   "breaks_shortcut": [
+    "ending",
+    "retrieval_verb"
+   ],
+   "confidence": "medium",
+   "rationale": "같은 동사 '찾아줘'로 기준 자체를 요청. 문서 요청으로 읽을 여지 있어 검수 필요",
+   "review_status": "DRAFT",
+   "reviewer": null
+  },
+  {
+   "query_id": "X27",
+   "query": "Validation 보고서 가져오고 함량 결과도 알려줘",
+   "proposed_route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [],
+   "confidence": "high",
+   "rationale": "문서 요청과 정보 요청이 함께 있음 → EVIDENCE_ANSWER (규칙)",
+   "review_status": "DRAFT",
+   "reviewer": null
+  }
+ ]
+}

@@ -40,7 +40,7 @@ describe("API mode", () => {
     const { mockServer } = await import("./server.mock");
     const messages = await mockServer.listMessages();
     expect(messages.every((m) => !m.audit_request_id)).toBe(true);
-    mockServer.linkMessage(messages[0].id, "req-1");
+    mockServer.linkMessage(messages[0].id, "req-1", null);
     expect((await mockServer.listMessages())[0].audit_request_id).toBe("req-1");
   });
 });

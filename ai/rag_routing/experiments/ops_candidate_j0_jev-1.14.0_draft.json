@@ -1,0 +1,53 @@
+{
+ "confidence_note": "임계값 미설정(결정 보류). confidence는 기록만 하고 경로 결정에 쓰지 않음",
+ "confidence_threshold": null,
+ "derived_from": {
+  "config": "ai/rag_routing/experiments/r1_dev38_j0_j1_v1.json",
+  "config_sha256_lf": "be1810bb8bf904815957c054690b5ed4d2346f5c7fb4abfa94ebd89587ef488f",
+  "experiment": "J0"
+ },
+ "fallback": {
+  "on": [
+   "TIMEOUT",
+   "CONNECTION_ERROR",
+   "API_ERROR",
+   "PARSE_ERROR",
+   "label outside labels"
+  ],
+  "reason": "DOCUMENT_SEARCH는 기존 B0 Top5 그대로라 라우터 없이도 안전한 기본 동작. 실패를 답변 경로로 보내지 않음",
+  "route": "DOCUMENT_SEARCH"
+ },
+ "labels": [
+  "DOCUMENT_SEARCH",
+  "EVIDENCE_ANSWER"
+ ],
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "model": {
+  "pinning_source": "https://docs.typesafe.ai/models — 버전 ID를 model 값으로 보내면 그 버전으로 처리 (2026-11-11 확인)",
+  "pinning_verified_by_call": false,
+  "reason": "실험에서 jev-latest가 모두 jev-1.14.0으로 해석됨(Dev38 38회·교차 26회). 별칭은 새 릴리스 때 이동하므로 고정",
+  "requested": "jev-1.14.0"
+ },
+ "prompt": {
+  "criteria": {
+   "DOCUMENT_SEARCH": "문서 검색 결과 상위 5건만 보여 주면 사용자 요청이 충족되는 질문. 사용자가 원하는 것이 문서·기록·보고서·자료 그 자체(열람·확인할 대상)인 경우.",
+   "EVIDENCE_ANSWER": "문서 상위 5건 외에, 문서 본문에 적힌 사실·수치·날짜·기준·순서·원인 등에 대한 답을 함께 제시해야 요청이 충족되는 질문."
+  },
+  "instructions": "감사 대응 시스템(합성 데이터 시뮬레이션)에 들어온 사용자 질문입니다. 시스템은 모든 질문에 대해 같은 문서 검색을 실행해 관련 문서 상위 5건(문서 제목, 페이지, 짧은 원문 발췌)을 보여 줍니다. 이 질문은 문서 5건만 보여 주면 충분한지, 아니면 문서 본문을 읽고 질문에 대한 답도 함께 제시해야 하는지 고르세요.\n\n판단 방법:\n1. 사용자가 최종적으로 받고 싶은 것이 무엇인지로 판단합니다. 질문의 말투(명령형·의문형), 문서번호가 들어 있는지, 특정 단어가 있는지만으로 판단하지 않습니다.\n2. 사용자가 문서·기록·보고서·자료 그 자체를 열람하거나 확인하려는 것이면 문서 5건으로 충분합니다. 질문 속의 내용 표현(결과, 기준, 날짜 등)이 어떤 문서인지를 설명하는 수식어일 뿐이면 여기에 해당합니다.\n3. '요약', '비교', '목록' 같은 말이 시스템에게 시키는 작업이 아니라 문서의 이름이나 종류를 가리키면 문서 5건으로 충분합니다.\n4. 사용자가 문서 안에 적힌 사실, 수치, 날짜, 기준, 순서, 원인 같은 정보 자체를 알고 싶어 하면 답이 필요합니다. 문서만 보여 주고 답을 주지 않으면 요청이 끝나지 않는 경우입니다.\n5. 문서를 찾아 달라는 요청과 본문 내용에 대한 질문이 함께 있으면 답이 필요한 쪽을 고릅니다.",
+  "prompt_sha256": "ed78300abb05072e2c80ba6dc751c1ab6c0e7689c169d1b5048c68c60bf76fd1",
+  "question_name": "route"
+ },
+ "retry": "disabled (RetryPolicy max_retries=0, connection/timeout retry off)",
+ "scope_out": [
+  "승인·적격성·공개 판단 질문은 라우터가 판단하지 않음 — 별도 안전 처리(TBD)",
+  "라우터 결과는 검색 결과·Rule Engine·Release Gate·QA 판단에 쓰지 않음 (contracts §0-6)"
+ ],
+ "sdk": {
+  "base_url": "https://api.typesafe.ai",
+  "name": "typesafe-sdk",
+  "version": "0.7.5"
+ },
+ "status": "DRAFT — 운영 미연결. 팀 합의(ADR) 전 운영 코드에서 사용 금지",
+ "timeout_s": 30.0,
+ "version": "ops-candidate-j0-jev-1.14.0-draft"
+}

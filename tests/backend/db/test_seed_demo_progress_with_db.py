@@ -31,7 +31,7 @@ def test_planned_documents_are_s1_relevant_evidence():
     """고른 문서 = 시나리오 S1의 정답 증빙 (Rule Engine 기대값 PASS)."""
     s1 = next(s for s in json.loads(SCENARIOS.read_text(encoding="utf-8"))["scenarios"] if s["id"] == "S1")
     relevant = {tuple(a["evidence_type_codes"]): set(a["relevant"]) for a in s1["action_items"]}
-    for plan in prep.PLANS:
+    for plan in (p for p in prep.PLANS if p.doc_keys):
         assert set(plan.doc_keys) <= relevant[plan.evidence_type_codes], plan.title
 
 
@@ -43,11 +43,20 @@ def seeded(api_people):
     return api_people
 
 
+def test_top5_plan_matches_s1_deviation_item():
+    """A-03은 S1 AI-03(확인 후 유형 DEVIATION·CAPA)과 같고 증빙 없이 배정까지만."""
+    s1 = next(s for s in json.loads(SCENARIOS.read_text(encoding="utf-8"))["scenarios"] if s["id"] == "S1")
+    ai03 = next(a for a in s1["action_items"] if a["key"] == "AI-03")
+    plan = prep.PLANS[2]
+    assert plan.evidence_type_codes == tuple(ai03["confirmed_evidence_type_codes"]) and plan.doc_keys == ()
+
+
 def test_prepares_a01_audit_ready_released_and_a02_in_review(seeded):
     assert prep.main(["--files", str(DUMMY)]) == 0
     with Session(seeded) as s:
         items = {i.display_no: i for i in s.scalars(select(ActionItem).where(ActionItem.audit_session_id == DEMO_SESSION_ID))}
         assert items["A-01"].status == "AUDIT_READY" and items["A-02"].status == "QA_REVIEW"
+        assert items["A-03"].status == "ASSIGNED" and items["A-03"].assignee_id  # Top 5 시연용: 배정까지만
         assert items["A-01"].assignee_id and items["A-01"].reviewer_id  # 배정 규칙으로 정해짐
         sels = s.scalars(select(EvidenceSelection).where(EvidenceSelection.action_item_id.in_([i.id for i in items.values()]))).all()
         assert len(sels) == 4 and all(x.status == "SUBMITTED" and x.attached_manually for x in sels)
@@ -66,7 +75,7 @@ def test_running_twice_changes_nothing(seeded):
     assert prep.main(["--files", str(DUMMY)]) == 0
     with Session(seeded) as s:
         assert s.scalar(select(func.count()).select_from(AuditRequest)) == 1
-        assert s.scalar(select(func.count()).select_from(ActionItem)) == 2
+        assert s.scalar(select(func.count()).select_from(ActionItem)) == 3
 
 
 def test_next_steps_work_like_ui_progress_zip_export(seeded):

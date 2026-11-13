@@ -1,0 +1,128 @@
+{
+ "data": {
+  "excluded": [
+   "Holdout22 (Gold v2 holdout 18, Content v1 holdout 4): 사용하지 않음",
+   "승인·적격성 판단 질문: 이번 평가 범위에서 제외 (Dev38에 해당 문항 없음). 운영에서는 별도 안전 처리 대상이며 EVIDENCE_ANSWER로 보내는 것을 기본값으로 삼지 않음 (TBD)"
+  ],
+  "items": "Dev38 (DS 30 / EA 8)",
+  "labels_file": "ai/rag_routing/labels/route_labels_dev38_v1.json",
+  "labels_sha256_lf": "7aa8a6ff4b0381a4ef1f139075898787136a960e049e142c2ef5cd4915d0ba94"
+ },
+ "g0": {
+  "api": "chat.completions",
+  "cost_note": "cost_usd = 입력 토큰 × 입력 단가 + 출력 토큰 × 출력 단가 (캐시 할인 미반영 = 상한). API 응답에 비용 필드 없음",
+  "instructions_source": "Jev J0 고정 설정의 experiments.J0.instructions 와 common.criteria 원문",
+  "max_retries": 0,
+  "max_tokens": 20,
+  "model": "gpt-4o-mini-2024-07-18",
+  "model_status": "Deprecated (default snapshot of gpt-4o-mini). Shutdown 2027-01-14, replacement gpt-6-luna (https://developers.openai.com/api/docs/deprecations, checked 2026-11-11)",
+  "price": {
+   "cached_input_per_mtok": 0.075,
+   "checked": "2026-11-11",
+   "currency": "USD",
+   "input_per_mtok": 0.15,
+   "output_per_mtok": 0.6,
+   "source": "https://developers.openai.com/api/docs/pricing",
+   "tier": "Standard"
+  },
+  "provider": "openai",
+  "provider_format_difference": [
+   "criteria를 system 메시지 안에 '- LABEL: 설명' 목록으로 나열",
+   "출력 안내 1문장 추가: 답변은 질문에 답하지 말고, 위 두 값 중 하나를 route 값으로만 출력합니다.",
+   "Jev는 Choice(instructions, criteria) 필드로 전달, 확률·confidence 제공. G0는 JSON Schema enum으로 강제하고 confidence 없음"
+  ],
+  "response_format": {
+   "json_schema": {
+    "name": "route_decision",
+    "schema": {
+     "additionalProperties": false,
+     "properties": {
+      "route": {
+       "enum": [
+        "DOCUMENT_SEARCH",
+        "EVIDENCE_ANSWER"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "route"
+     ],
+     "type": "object"
+    },
+    "strict": true
+   },
+   "type": "json_schema"
+  },
+  "sdk": "openai",
+  "sdk_version": "1.109.1",
+  "system_prompt": "감사 대응 시스템(합성 데이터 시뮬레이션)에 들어온 사용자 질문입니다. 시스템은 모든 질문에 대해 같은 문서 검색을 실행해 관련 문서 상위 5건(문서 제목, 페이지, 짧은 원문 발췌)을 보여 줍니다. 이 질문은 문서 5건만 보여 주면 충분한지, 아니면 문서 본문을 읽고 질문에 대한 답도 함께 제시해야 하는지 고르세요.\n\n판단 방법:\n1. 사용자가 최종적으로 받고 싶은 것이 무엇인지로 판단합니다. 질문의 말투(명령형·의문형), 문서번호가 들어 있는지, 특정 단어가 있는지만으로 판단하지 않습니다.\n2. 사용자가 문서·기록·보고서·자료 그 자체를 열람하거나 확인하려는 것이면 문서 5건으로 충분합니다. 질문 속의 내용 표현(결과, 기준, 날짜 등)이 어떤 문서인지를 설명하는 수식어일 뿐이면 여기에 해당합니다.\n3. '요약', '비교', '목록' 같은 말이 시스템에게 시키는 작업이 아니라 문서의 이름이나 종류를 가리키면 문서 5건으로 충분합니다.\n4. 사용자가 문서 안에 적힌 사실, 수치, 날짜, 기준, 순서, 원인 같은 정보 자체를 알고 싶어 하면 답이 필요합니다. 문서만 보여 주고 답을 주지 않으면 요청이 끝나지 않는 경우입니다.\n5. 문서를 찾아 달라는 요청과 본문 내용에 대한 질문이 함께 있으면 답이 필요한 쪽을 고릅니다.\n\n선택지:\n- DOCUMENT_SEARCH: 문서 검색 결과 상위 5건만 보여 주면 사용자 요청이 충족되는 질문. 사용자가 원하는 것이 문서·기록·보고서·자료 그 자체(열람·확인할 대상)인 경우.\n- EVIDENCE_ANSWER: 문서 상위 5건 외에, 문서 본문에 적힌 사실·수치·날짜·기준·순서·원인 등에 대한 답을 함께 제시해야 요청이 충족되는 질문.\n\n답변은 질문에 답하지 말고, 위 두 값 중 하나를 route 값으로만 출력합니다.",
+  "system_prompt_sha256": "5889d2a7a8a26f884a63819eca657341e6d8687d563afb5389afa3abc5b160b2",
+  "temperature": 0,
+  "timeout_s": 30.0
+ },
+ "jev_baseline": {
+  "config": "ai/rag_routing/experiments/r1_dev38_j0_j1_v1.json",
+  "config_sha256_lf": "be1810bb8bf904815957c054690b5ed4d2346f5c7fb4abfa94ebd89587ef488f",
+  "price": {
+   "checked": "2026-11-11",
+   "input_per_btok": 42.0,
+   "output": 0.0,
+   "source": "https://docs.typesafe.ai/models"
+  },
+  "representative": "J0",
+  "representative_note": "J0 37/38 · Macro-F1 0.9622로 J1(36/38)보다 단순·저비용이라 대표 후보로 선정. J0·J1 차이는 1문항(G004)이며 McNemar 정확검정 p = 1.0으로 통계적으로 유의한 우위가 아님",
+  "results": "storage/rag/query-routing/r1-dev38-20261111T052008Z/results.json",
+  "results_sha256": "ba603717a89b52465fa8b7f85d96d4d89e6b01bcd2dd679c231a044b1325082e",
+  "run_at_utc": "2026-11-11T05:20Z"
+ },
+ "latency_conditions": [
+  "J0/J1: 2026-11-11 05:20Z 실행, G0: 별도 시점 실행 — 시간대·네트워크 상태·제공자 부하가 다름",
+  "모두 같은 PC·같은 네트워크(Windows 11)에서 실행. 클라이언트 1개를 재사용하고 호출 1회 전후로만 측정",
+  "제공자·엔드포인트가 다름(api.typesafe.ai vs api.openai.com): 지연 차이는 모델 속도만이 아님",
+  "J0/J1은 두 실험군을 번갈아 호출, G0는 단독 순차 호출",
+  "R0는 프로세스 안 정규식 실행(네트워크 없음) — 원격 호출 지연과 비교 대상 아님",
+  "1회 측정, 반복 없음. 운영 응답 시간이 아님"
+ ],
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "metrics": "evaluate.summarize와 동일 (strict: 실패 = 오답). 대응표본: McNemar 정확검정(이항, 양측)",
+ "purpose": "Dev38 라우팅: 규칙 기준선(R0)·GPT-4o-mini(G0)를 Jev J0/J1 기존 결과와 같은 지표로 비교",
+ "r0": {
+  "note": "외부 API 없음. 문항 ID·정답 라벨·오류 문항 참조 규칙 없음. 작성자는 Dev38을 본 상태(점수 낙관 가능)",
+  "rules": [
+   {
+    "pattern": "어디(?:에|서)?\\s*(?:있|볼|확인|찾|받)|(?:어느|어떤)\\s*(?:문서|기록|보고서|자료|파일|계획서|성적서|확인서|SOP|절차서|로그)|(?:문서|기록|보고서|자료|파일|계획서|성적서|확인서|SOP|절차서|로그)\\s*(?:가|이|은|는)?\\s*(?:있나요|있어|있습니까|있을까요|등록되어\\s*있)",
+    "priority": 1,
+    "route": "DOCUMENT_SEARCH",
+    "rule": "DOC_LOCATION"
+   },
+   {
+    "pattern": "알려|설명해|말해|답해|정리해|요약해|비교해|계산해|뽑아",
+    "priority": 2,
+    "route": "EVIDENCE_ANSWER",
+    "rule": "ANSWER_VERB"
+   },
+   {
+    "pattern": "언제|얼마|몇|무엇|뭐|어떤|어떻게|왜|누가|누구|어느|[나까]요\\s*\\?|니까\\s*\\?|\\?\\s*$",
+    "priority": 3,
+    "route": "EVIDENCE_ANSWER",
+    "rule": "INFO_QUESTION"
+   },
+   {
+    "pattern": "가져와|가져다|보여\\s*줘|보여\\s*주|찾아\\s*줘|찾아\\s*주|줘\\s*$|주세요\\s*$|열어",
+    "priority": 4,
+    "route": "DOCUMENT_SEARCH",
+    "rule": "RETRIEVAL_VERB"
+   },
+   {
+    "pattern": null,
+    "priority": 5,
+    "route": "DOCUMENT_SEARCH",
+    "rule": "DEFAULT"
+   }
+  ],
+  "source_sha256_lf": "6cdc6fe6829f8c651718bf92bfef06c21a152fdee5480146c7189fde771b0f6f",
+  "version": "rule-router-v1"
+ },
+ "version": "r1-dev38-baselines-v1"
+}

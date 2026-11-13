@@ -43,6 +43,25 @@ export function scheduleDays(slots: readonly ScheduleSlot[], nowIso: string): st
   return [...days].sort();
 }
 
+/** 탭 수 (2026-11-12: 요일 대신 DAY1~DAY5) */
+export const DAY_TAB_COUNT = 5;
+
+/**
+ * DAY 탭 — 일정이 있는 날 + 오늘을 순서대로 DAY1, DAY2 … 로 붙이고, 5개가 안 되면 마지막 날 다음 날짜로 채웁니다.
+ * (감사 날짜가 이어지지 않아도 '몇 번째 감사일'로 보이게. 날짜는 탭에 마우스를 올리면 보임)
+ */
+export function dayTabs(slots: readonly ScheduleSlot[], nowIso: string): { day: string; no: number }[] {
+  const days = scheduleDays(slots, nowIso);
+  while (days.length < DAY_TAB_COUNT) {
+    const [y, m, d] = days[days.length - 1].split("-").map(Number);
+    days.push(new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10));
+  }
+  return days.map((day, i) => ({ day, no: i + 1 }));
+}
+
+/** 휴식(BREAK)은 화면에 그리지 않음 (2026-11-12). 겹침은 서버가 그대로 막습니다 */
+export const visibleSlots = (slots: readonly ScheduleSlot[]) => slots.filter((s) => s.kind !== "BREAK");
+
 /** "11/05 (목)" */
 export function dayLabel(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
@@ -54,10 +73,10 @@ export function dayLabel(day: string): string {
 export const slotsOnDay = (slots: readonly ScheduleSlot[], day: string) =>
   slots.filter((s) => s.status === "CONFIRMED" && kstDay(s.starts_at) === day);
 
-/** 세로 범위: 기본 10:30–14:00, 칸이 밖에 있으면 30분 단위로 넓힘 */
+/** 세로 범위: 기본 06:00–21:00 (2026-11-12), 칸이 밖에 있으면 30분 단위로 넓힘 */
 export function gridRange(slots: readonly ScheduleSlot[]): { start: number; end: number } {
-  let start = 10 * 60 + 30;
-  let end = 14 * 60;
+  let start = 6 * 60;
+  let end = 21 * 60;
   for (const s of slots) {
     start = Math.min(start, Math.floor(kstMinutes(s.starts_at) / 30) * 30);
     end = Math.max(end, Math.ceil((kstMinutes(s.starts_at) + slotMinutes(s)) / 30) * 30);

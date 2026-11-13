@@ -13,7 +13,7 @@ export function useAuditors() {
 export function useSendMessage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { author: string; text: string }) => sendMessage(v.author, v.text),
+    mutationFn: (v: { text: string; auditor_code: string | null }) => sendMessage(v.text, v.auditor_code),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["messages"] }),
   });
 }
@@ -21,7 +21,7 @@ export function useSendMessage() {
 export function useCreateAuditRequest() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { message: MockMessage; auditor_id: string }) => createAuditRequest(v.message, v.auditor_id),
+    mutationFn: (v: { message: MockMessage; auditor_id: string; auditor_code: string | null }) => createAuditRequest(v.message, v.auditor_id, v.auditor_code),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["messages"] });
       qc.invalidateQueries({ queryKey: ["action-items"] });

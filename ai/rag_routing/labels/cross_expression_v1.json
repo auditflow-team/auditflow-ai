@@ -1,0 +1,757 @@
+{
+ "marker": "SIMULATION / NOT FOR REGULATORY USE",
+ "name": "Routing cross-expression set",
+ "version": "cross-expression-v1",
+ "status": "REVIEWED 2026-11-11 (검수: 최윤지). X14는 근거 없음으로 HOLD — 사용자 결정 전까지 평가 제외",
+ "eval_allowed": true,
+ "frozen": "이 파일의 질문·라벨은 평가 결과를 보고 바꾸지 않음. 변경은 새 버전 파일로만",
+ "criteria": "route_labels_dev38_v1.json의 criteria와 같음 (최종 출력 형태 기준)",
+ "source": {
+  "file": "ai/rag_routing/labels/cross_expression_draft_v0.json",
+  "sha256_lf": "fee037f3f928782e86fc9d464ce9be14de9e637306e70e829e9f6172a01c6aef",
+  "version": "cross-expression-draft-v0"
+ },
+ "changes_from_v0": [
+  {
+   "query_id": "X08",
+   "field": "query",
+   "from": "L-2507 안정성 시험 계획서가 등록되어 있나요?",
+   "to": "안정성 시험 계획서는 어디서 확인할 수 있나요?",
+   "reason": "사용자 결정: 문서 위치 질문으로 명확화(존재 여부 예/아니오 해석 제거)"
+  },
+  {
+   "query_id": "X08",
+   "field": "breaks_shortcut/has_identifier",
+   "from": [
+    [
+     "ending"
+    ],
+    true
+   ],
+   "to": [
+    [
+     "ending"
+    ],
+    false
+   ],
+   "reason": "수정된 질문 원문에 맞춰 표면 특징 재기록"
+  },
+  {
+   "query_id": "X26",
+   "field": "query",
+   "from": "재발 방지 CAPA의 효과성 기준을 찾아줘",
+   "to": "재발 방지 CAPA에 기록된 효과성 기준을 알려줘",
+   "reason": "사용자 결정: '찾아줘'의 문서 요청 해석을 제거하고 기준 자체 요청으로 명확화"
+  },
+  {
+   "query_id": "X26",
+   "field": "breaks_shortcut/has_identifier",
+   "from": [
+    [
+     "ending",
+     "retrieval_verb"
+    ],
+    false
+   ],
+   "to": [
+    [
+     "ending"
+    ],
+    false
+   ],
+   "reason": "수정된 질문 원문에 맞춰 표면 특징 재기록"
+  }
+ ],
+ "exploration_history": [
+  {
+   "when": "2026-11-11 (v0 작성 직후, 검수 전)",
+   "what": "R0 규칙 라우터 로컬 사전 점검 (외부 API 없음, 평가 아님)",
+   "result": "27문항 중 20개 일치, 불일치 7개: X05, X06, X11, X12, X20, X22, X26",
+   "note": "검수자는 이 결과를 본 상태에서 검수함. X08·X26 수정은 문장 모호성 해소를 위한 사용자 결정. X26 수정으로 문장에 '알려'가 들어가 R0의 ANSWER_VERB 규칙과 표면이 맞게 되었고, '문서 요청 동사로 정보 요청' 유형(retrieval_verb)은 X05·X06·X20·X22 4개로 줄어듦"
+  },
+  {
+   "when": "2026-11-11",
+   "what": "R0·Jev·GPT-4o-mini 어느 것도 v1로 실행하지 않음 (이 파일 고정 시점 기준)"
+  }
+ ],
+ "reference_docs_note": "reference_docs는 검수 참고용이며 검색 정답 라벨(relevant_doc_ids)이 아님",
+ "evidence_check": "EVIDENCE_ANSWER 문항의 quote는 backend/dummy_data PDF(pdf_parser.extract, 공백 정규화)의 해당 페이지에 그대로 있음을 생성 시 확인",
+ "counts": {
+  "all": {
+   "DOCUMENT_SEARCH": 14,
+   "EVIDENCE_ANSWER": 13,
+   "total": 27
+  },
+  "include": {
+   "DOCUMENT_SEARCH": 14,
+   "EVIDENCE_ANSWER": 12,
+   "total": 26
+  },
+  "hold": [
+   "X14"
+  ],
+  "pairs": 6
+ },
+ "breaks_shortcut_values": {
+  "ending": "어미(명령형/의문형)와 정답이 반대 방향",
+  "identifier": "식별자 유무와 정답이 Dev38과 반대 방향",
+  "question_word": "의문사가 있지만 문서 요청",
+  "retrieval_verb": "문서 요청 동사(가져와·보여줘·찾아줘)지만 정보 요청"
+ },
+ "items": [
+  {
+   "query_id": "X01",
+   "query": "CHG-2507 변경 승인일과 현장 적용 가능일 알려줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": "P01",
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "label_basis": "승인일·적용 가능일이라는 두 날짜 값을 요청. 문서 목록만으로는 날짜가 제시되지 않음",
+   "reference_docs": [
+    "DOC-021",
+    "DOC-023"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-021",
+     "page": 1,
+     "quote": "변경 승인일 2025-07-18 적용 가능일 2025-08-04"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X02",
+   "query": "VR-0412에 나온 함량 결과 세 개 정리해 줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "label_basis": "함량 결과 세 값을 정리해 달라는 요청(값 + 가공)",
+   "reference_docs": [
+    "DOC-036"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-036",
+     "page": 2,
+     "quote": "함량 98.0–102.0 % 99.2 / 100.1 / 99.6 % 적합"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X03",
+   "query": "DEV-2507-03에서 확인된 라벨 불일치 내용 설명해 줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": "P02",
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "label_basis": "불일치 내용의 설명을 요청. 보고서 자체가 아니라 사실 설명이 산출물",
+   "reference_docs": [
+    "DOC-071"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-071",
+     "page": 1,
+     "quote": "공급자 Lot S250806-10과 외부 원라벨·출하자료의 S250806-01 간 불일치다"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X04",
+   "query": "L-2507 장기 안정성 8주차 함량값만 뽑아 줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "label_basis": "특정 시점(장기 8주) 함량 수치 하나를 요청",
+   "reference_docs": [
+    "DOC-058"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-058",
+     "page": 2,
+     "quote": "장기 8주 LT-2507-T08 6.3 99.4 / 1.7"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X05",
+   "query": "VP-0412에 정해진 함량 수용기준 보여줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier",
+    "retrieval_verb"
+   ],
+   "label_basis": "'보여줘'의 대상이 문서가 아니라 수용기준 값. 사용자 확인(EA 유지)",
+   "reference_docs": [
+    "DOC-037"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-037",
+     "page": 2,
+     "quote": "함량 98.0–102.0 % 각 시료 개별값"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "사용자 확인",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X06",
+   "query": "L-2507 CoA에 적힌 수분 실측값 가져와",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier",
+    "retrieval_verb"
+   ],
+   "label_basis": "'가져와'의 대상이 수분 실측값. 'CoA에 적힌'은 수식어. 사용자 확인(EA 유지)",
+   "reference_docs": [
+    "DOC-094"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-094",
+     "page": 2,
+     "quote": "수분 NMT 0.50% 0.18% Pass"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "사용자 확인",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X07",
+   "query": "CHG-2507 변경 승인 기록은 어디서 볼 수 있나요?",
+   "route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": "P01",
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "label_basis": "승인 기록 문서의 위치를 묻는 질문. 답은 문서 자체",
+   "reference_docs": [
+    "DOC-023"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X08",
+   "query": "안정성 시험 계획서는 어디서 확인할 수 있나요?",
+   "route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "label_basis": "계획서 문서의 위치를 묻는 질문. 사용자 확인(DS 유지)",
+   "reference_docs": [
+    "DOC-057"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "사용자 확인",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X09",
+   "query": "DEV-2507-03 조사 내용을 확인하려면 어떤 문서를 봐야 하나요?",
+   "route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": "P02",
+   "breaks_shortcut": [
+    "ending",
+    "question_word"
+   ],
+   "label_basis": "'어떤 문서를 봐야'는 문서를 특정해 달라는 뜻. '조사 내용'은 수식어",
+   "reference_docs": [
+    "DOC-072"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X10",
+   "query": "지금 효력이 있는 원자재 변경관리 SOP는 어느 문서인가요?",
+   "route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "question_word",
+    "identifier"
+   ],
+   "label_basis": "현행 SOP가 어느 문서인지 특정해 달라는 요청. 산출물은 문서",
+   "reference_docs": [
+    "DOC-002",
+    "DOC-001"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": "현행본 판별(버전·효력일)은 Rule Engine·메타데이터 영역. 라우팅상 문서 목록 제시로 충족하지만, 버전 판별 자체를 답으로 기대하는 해석 가능",
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X11",
+   "query": "공급처 변경 검증 결과 보고서를 받을 수 있을까요?",
+   "route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "ending",
+    "identifier"
+   ],
+   "label_basis": "보고서 자체를 받기를 요청하는 정중한 의문형",
+   "reference_docs": [
+    "DOC-036"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X12",
+   "query": "라벨 불일치 재발 방지를 위해 연 CAPA 문서는 무엇인가요?",
+   "route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": "P04",
+   "breaks_shortcut": [
+    "ending",
+    "question_word",
+    "identifier"
+   ],
+   "label_basis": "'무엇인가요'는 문서를 특정하라는 뜻. 산출물은 CAPA 문서. 사용자 확인(DS 유지)",
+   "reference_docs": [
+    "DOC-073",
+    "DOC-077"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": "해당 CAPA가 2건(DEV-2507-03 CAPA, 공급업체 관리 CAPA)일 수 있으나 라우팅 라벨에는 영향 없음",
+   "review_status": "APPROVED",
+   "review_decision": "사용자 확인",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X13",
+   "query": "VP-0412는 언제 승인됐나요?",
+   "route": "EVIDENCE_ANSWER",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "label_basis": "승인 날짜 값을 요청",
+   "reference_docs": [
+    "DOC-023",
+    "DOC-037"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-023",
+     "page": 1,
+     "quote": "2025-07-20 VP-0412 사전 승인"
+    },
+    {
+     "doc_id": "DOC-037",
+     "page": 1,
+     "quote": "효력 시작일 2025-07-20"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X14",
+   "query": "SUP-02 공급업체 평가에서 평가 등급은 무엇으로 기록됐나요?",
+   "route": "EVIDENCE_ANSWER",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "label_basis": "기록된 평가 등급(값)을 요청하는 형태라 출력 형태 기준으로는 EA",
+   "reference_docs": [
+    "DOC-028"
+   ],
+   "evidence_status": "NOT_FOUND",
+   "evidence": [],
+   "ambiguity_note": "코퍼스에 SUP-02 평가 등급 값이 없음. DOC-028 p3·p4에는 '위험 등급은 품질 영향과 자료 충분성을 함께 고려한다'는 판정 규칙만 있음. 근거 없는 사실 질문(NO_EVIDENCE)이 되므로 사용자 결정 전까지 보류",
+   "review_status": "HOLD",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "hold"
+  },
+  {
+   "query_id": "X15",
+   "query": "새 공급업체로 원료를 바꿀 때 작성한 영향 평가 문서 보여줘",
+   "route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "label_basis": "영향 평가 문서 자체를 요청. 식별자 없음",
+   "reference_docs": [
+    "DOC-022"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X16",
+   "query": "안정성 시험 보관 장비의 온습도 기록 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "label_basis": "온습도 기록(로그) 문서를 요청",
+   "reference_docs": [
+    "DOC-065"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X17",
+   "query": "입고 라벨이 잘못 붙은 건의 일탈 보고서 찾아줘",
+   "route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P02",
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "label_basis": "일탈 보고서를 요청. '라벨이 잘못 붙은 건의'는 수식어",
+   "reference_docs": [
+    "DOC-071"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X18",
+   "query": "원료 공급처 변경 뒤 작업자 교육을 받았다는 기록 줘",
+   "route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [
+    "identifier"
+   ],
+   "label_basis": "교육 기록 문서를 요청",
+   "reference_docs": [
+    "DOC-024",
+    "DOC-093"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X19",
+   "query": "변경을 마무리했다고 QA가 서명한 확인 문서 보여줘",
+   "route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P03",
+   "breaks_shortcut": [],
+   "label_basis": "확인 문서 자체를 요청. 'QA가 서명한'은 문서를 특정하는 수식어",
+   "reference_docs": [
+    "DOC-033"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X20",
+   "query": "변경 종료를 QA가 확인한 날짜 보여줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P03",
+   "breaks_shortcut": [
+    "ending",
+    "retrieval_verb"
+   ],
+   "label_basis": "같은 동사 '보여줘'로 날짜 값을 요청 (X19와 대조)",
+   "reference_docs": [
+    "DOC-033"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-033",
+     "page": 1,
+     "quote": "기록일 메타데이터 2025-10-10 책임 부서 QA"
+    }
+   ],
+   "ambiguity_note": "근거 문장은 문서 메타데이터 행(기록일). 본문은 '카탈로그상 종료 확인일은 2025-10-…'로 줄이 나뉨",
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X21",
+   "query": "안정성 원자료 표 가져와",
+   "route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P05",
+   "breaks_shortcut": [],
+   "label_basis": "원자료 표(문서)를 요청",
+   "reference_docs": [
+    "DOC-058"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X22",
+   "query": "안정성 원자료 표에서 4주차 수분 값 가져와",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P05",
+   "breaks_shortcut": [
+    "ending",
+    "retrieval_verb"
+   ],
+   "label_basis": "같은 동사 '가져와'로 4주차 수분 값을 요청 (X21과 대조)",
+   "reference_docs": [
+    "DOC-058"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-058",
+     "page": 2,
+     "quote": "장기 4주 LT-2507-T04 6.3 99.7 / 1.6"
+    }
+   ],
+   "ambiguity_note": "표 머리 'pH 함량 % / 수분 %'에 따라 수분은 1.6%",
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X23",
+   "query": "칭량 기록 어디 있어?",
+   "route": "DOCUMENT_SEARCH",
+   "form": "interrogative",
+   "has_identifier": false,
+   "pair_id": "P06",
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "label_basis": "칭량 기록 문서의 위치를 묻는 질문",
+   "reference_docs": [
+    "DOC-106"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X24",
+   "query": "칭량 기록에 적힌 RM-17 투입량은 몇 kg이야?",
+   "route": "EVIDENCE_ANSWER",
+   "form": "interrogative",
+   "has_identifier": true,
+   "pair_id": "P06",
+   "breaks_shortcut": [],
+   "label_basis": "기록에 적힌 투입 수치(kg)를 요청 (X23과 대조)",
+   "reference_docs": [
+    "DOC-106"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-106",
+     "page": 2,
+     "quote": "실제량 칭량 결과 12.498 kg"
+    }
+   ],
+   "ambiguity_note": "문서에는 목표량 12.500 kg과 실제량 12.498 kg이 있고 '투입량'이 어느 쪽인지 질문이 특정하지 않음. 라우팅 라벨에는 영향 없음",
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X25",
+   "query": "재발 방지 CAPA의 효과성 기준이 적힌 문서 찾아줘",
+   "route": "DOCUMENT_SEARCH",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P04",
+   "breaks_shortcut": [],
+   "label_basis": "기준이 적힌 '문서'를 요청 (X26과 대조)",
+   "reference_docs": [
+    "DOC-073"
+   ],
+   "evidence_status": "NOT_APPLICABLE",
+   "evidence": [],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X26",
+   "query": "재발 방지 CAPA에 기록된 효과성 기준을 알려줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": "P04",
+   "breaks_shortcut": [
+    "ending"
+   ],
+   "label_basis": "기록된 효과성 기준 자체를 요청 (X25와 대조). 사용자 수정·확인(EA 유지)",
+   "reference_docs": [
+    "DOC-073"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-073",
+     "page": 2,
+     "quote": "효과성은 후속 3개 RM-17 입고 Lot에 대한 라벨 대조 기록 완전성 및 불일치 발생 시 격리·QA 통보 적시성을 기준으로 확인한다."
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "사용자 확인",
+   "eval_status": "include"
+  },
+  {
+   "query_id": "X27",
+   "query": "Validation 보고서 가져오고 함량 결과도 알려줘",
+   "route": "EVIDENCE_ANSWER",
+   "form": "imperative",
+   "has_identifier": false,
+   "pair_id": null,
+   "breaks_shortcut": [],
+   "label_basis": "문서 요청과 결과값 요청이 함께 있음 → 혼합 규칙에 따라 EA",
+   "reference_docs": [
+    "DOC-036"
+   ],
+   "evidence_status": "FOUND",
+   "evidence": [
+    {
+     "doc_id": "DOC-036",
+     "page": 2,
+     "quote": "함량 98.0–102.0 % 99.2 / 100.1 / 99.6 % 적합"
+    }
+   ],
+   "ambiguity_note": null,
+   "review_status": "APPROVED",
+   "review_decision": "출력 형태 기준 검토 후 v0 라벨 유지",
+   "eval_status": "include"
+  }
+ ]
+}

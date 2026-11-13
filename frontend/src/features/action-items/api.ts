@@ -5,7 +5,8 @@ import { USE_MOCK } from "@/mocks";
 import { mockServer, type ReassignBody } from "@/mocks/server.mock";
 import { jsonActorHeaders } from "@/app/actor";
 
-export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes" | ScopeField>;
+/** DRAFT 수정. 범위 칸은 선택 — 보내지 않으면 서버의 추출 값 유지 (2026-11-11 확인 화면에서 범위 칸 숨김) */
+export type ActionItemPatch = Pick<ActionItem, "title" | "description" | "evidence_type_codes"> & Partial<Pick<ActionItem, ScopeField>>;
 
 export async function listActionItems(audit_session_id: string): Promise<ActionItem[]> {
   if (USE_MOCK) return mockServer.listActionItems();
@@ -25,6 +26,16 @@ export async function updateActionItem(id: string, patch: ActionItemPatch): Prom
 export async function confirmActionItem(id: string, unrestricted_scope_fields: ScopeField[]): Promise<ActionItem> {
   if (USE_MOCK) return mockServer.confirmActionItem(id, unrestricted_scope_fields);
   return apiFetch(`/action-items/${id}/confirm`, { method: "POST", headers: jsonActorHeaders(), body: JSON.stringify({ unrestricted_scope_fields }) });
+}
+
+/**
+ * [MOCK 전용] 확인 대기 Action Item 삭제. 실제 서버 기능이 아직 없어 실제 API 모드에서는 부르지 않습니다
+ * (화면에서 버튼을 끔). 서버 구현은 신예림 합의 후 — contracts §3.1 PROPOSED
+ */
+export const DISCARD_SUPPORTED = USE_MOCK;
+export async function discardActionItem(id: string): Promise<void> {
+  if (USE_MOCK) return mockServer.discardActionItem(id);
+  throw new Error("Action Item 삭제는 아직 서버 기능이 없습니다 (MOCK에서만 동작)");
 }
 
 /** 수동 추가 (source: MANUAL) */
