@@ -233,3 +233,35 @@
 | 잘못된 입력 파일을 `--secondary-inputs`로 줌 | 해시 불일치로 실행 거부 — 의도대로 |
 
 다음 (이 기록 커밋 후): S7 1회(클라우드) `selfquery.py --v2 --input <2차 후보> --set final50=secondary --scopes extracted --out reports/rag/results/final-v1-secondary-s7.json`, L2 3회(사용자 PC, 1차와 같은 모델·설정) `hn_llm_rerank.py --local --local-model qwen3.5:9b --only L2-LIST-PLAIN --input <2차 후보> --set final50=secondary --scopes extracted --repeat-index N --out reports/rag/results/final-v1-secondary-l2-repN.json`, 그다음 `final_judge.py --secondary-inputs <A10 입력> --set-key secondary …`. 오류 재실행은 본 문서 §7 범위에서만.
+
+## A12. 2차 트랙 실행·판정 결과 (보고용) — 2026-11-13
+
+실행은 A11 코드(`b5982c8`)·설정 그대로. 판정 코드 `final_judge.py --secondary-inputs`(A11 해시) 그대로. 1차 판정(A7, B0 유지)은 바꾸지 않습니다.
+
+| 단계 | 실행 | 결과 파일 |
+|---|---|---|
+| S7 | 클라우드 세션, 1회 (`selfquery.py --v2 --input <2차 후보> --set final50=secondary --scopes extracted`) | `final-v1-secondary-s7.json` |
+| L2 | 사용자 PC(1차 L2와 같은 폴더 `Desktop\auditflow-ai`·같은 `.venv`·같은 본문 텍스트 캐시 109개), 3회, 형식 오류 0 | `final-v1-secondary-l2-rep1~3.json` (sha256 `e1d8ae28…` · `a8b989ad…` · `b97ecdf5…`) |
+| 판정 | 문제 0건 · 성공 46 / 실패 4 인식 | `final-v1-secondary-judgment.json` |
+
+### 실행 중 있었던 일 (사실 기록)
+
+- **L2 첫 시도 중단:** PC의 다른 폴더(`auditflow-ai-rr`)에서 시스템 Python으로 실행 → `openpyxl` 없음 오류로 **문서 메타데이터를 읽기 전, LLM 호출·결과 파일 생성 전에** 중단. 1차 L2를 실행한 폴더·환경을 PowerShell 기록으로 확인해 그 폴더에서 다시 실행(본 문서 §7 — 인프라 오류, 같은 설정).
+- **L2 응답 캐시 재사용:** 3회 모두 `calls 0 · cache_hits 46`. 캐시 키 = 모델 + 시스템 프롬프트 + 질문 전체 프롬프트(질문·기준일·후보 10개 본문) + 회차 태그 → 1차와 **완전히 같은 프롬프트**가 있을 때만 재사용됨. 확인 결과 성공 46문항 모두 ① request_text = 봉인 Gold 질문(글자 단위 동일) ② 추출 Scope로 만든 B2 상위 10개 = 1차 Scope OFF 또는 ON 상위 10개. 따라서 2차 L2는 같은 입력에 대한 1차 회차별 응답의 재사용이며, 2차의 L2 **호출 지연은 측정되지 않았습니다**. 새 호출로 다시 확인하지 않았습니다(필요하면 회차 태그를 바꾼 새 등록으로만).
+- **S7 효과 없음:** 성공 46문항 모두 S7 상위 5개 = B2 상위 5개. 질문에서 조건을 뽑은 문항은 26개였으나 순위 변화 0 — 추출 Scope로 이미 범위가 걸린 상태(1차 Scope ON과 같은 상황).
+
+### 판정 (extracted 1칸, 비교 = 같은 2차 입력의 B0: Recall 0.92 · MRR 0.8017 · HN 29, 실패 4문항 = 결과 없음)
+
+| 후보 | Recall@5 | MRR@5 | HN | C1 | C2 | C3 | C4 | 판정 |
+|---|---|---|---|---|---|---|---|---|
+| B2 | 0.92 | 0.8217 | 30 | ✓ | ✓ | ✗ | — | **미통과** |
+| S7 | 0.92 | 0.8217 | 30 | ✓ | ✓ | ✗ | — | **미통과** |
+| L2 | 0.92 (3회) | 0.8490 | 33 (3회 동일) | ✓ | ✓ | ✗ | ✗ (감소폭 −4) | **미통과** |
+
+→ 2차(운영 입력)에서도 기준을 통과한 후보 없음. 1차 결론(B0 유지)과 같은 방향입니다.
+
+참고(판정에 쓰지 않음)
+- 성공 46문항만: B0 Recall 1.00 · MRR 0.8714 · HN 29 / B2·S7 1.00 · 0.8931 · 30 / L2 1.00 · 0.9228 · 33.
+- B0 대비 문항별: B2·S7 MRR 개선 5 · 악화 1(부호검정 p 0.22), HN 개선 1 · 악화 2. L2 MRR 개선 8 · 악화 3(p 0.23), HN 개선 1 · 악화 5(p 0.22).
+- 실패 4문항(G078·G083·G100·G109)은 모든 후보에서 결과 없음이라 후보 간 차이를 만들지 않음. G100(1차에서 B2·S7이 정답을 놓친 문항)이 실패로 빠져 2차에서는 B2·S7의 C1이 통과했습니다.
+- 이번 시험셋에서 운영 입력은 사실상 1차 입력과 같았습니다(request_text = 원문, 추출 Scope는 1차 OFF/ON 중 하나와 같은 후보). 2차는 "운영 입력 경로의 실패(4/50) 영향"을 보여 주는 의미가 큽니다.
