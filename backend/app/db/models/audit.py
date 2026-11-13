@@ -88,6 +88,9 @@ class ActionItem(Base):
     product_code: Mapped[str | None] = mapped_column(String(32))
     lot_code: Mapped[str | None] = mapped_column(String(32))
     change_number: Mapped[str | None] = mapped_column(String(32))
+    # 자동 검색 입력이 되는 독립 요청 문장 (contracts §3.1 PROPOSED, 마이그레이션 61f1299135a9 초안 — 신예림 검토 전).
+    # v2 추출 직후 app.action_items.request_text가 채움(못 정하면 NULL). 기존 행·수동 추가는 NULL. NULL이면 자동 검색을 하지 않습니다.
+    request_text: Mapped[str | None] = mapped_column(Text)
     # 담당자·책임자 (contracts §3.1). 배정할 때 등록표 값을 그대로 저장 → 등록표가 바뀌어도 자동으로 바뀌지 않음
     assignee_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("people.person_id"), index=True)
     reviewer_id: Mapped[str | None] = mapped_column(String(64), ForeignKey("people.person_id"), index=True)
