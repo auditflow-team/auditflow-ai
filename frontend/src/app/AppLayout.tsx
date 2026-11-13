@@ -45,9 +45,9 @@ function SessionInfo() {
   return (
     <>
       <div className="font-semibold">
-        {MOCK_SESSION.name} <span className={USE_MOCK ? "text-amber" : "text-ok"}>{USE_MOCK ? "MOCK" : "실제 API"}</span>
+        {MOCK_SESSION.name} <span className={USE_MOCK ? "text-sun" : "text-mint"}>{USE_MOCK ? "MOCK" : "실제 API"}</span>
       </div>
-      <div className="text-muted">{USE_MOCK ? `Day ${MOCK_SESSION.day} · ${MOCK_SESSION.now} (시연 시각)` : `지금 ${KST_TIME.format(now)} (한국 시각)`}</div>
+      <div className="text-canvas/70">{USE_MOCK ? `Day ${MOCK_SESSION.day} · ${MOCK_SESSION.now} (시연 시각)` : `지금 ${KST_TIME.format(now)} (한국 시각)`}</div>
     </>
   );
 }
@@ -68,10 +68,13 @@ export function AppLayout() {
     <div className="flex h-screen flex-col">
       <SimulationBanner />
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-surface">
+        <aside className="flex w-56 shrink-0 flex-col bg-navy text-canvas">
+          {/* 디자인 B: PPT 표지처럼 '감사'만 붉게 */}
           <div className="px-5 py-5">
-            <div className="text-lg font-bold tracking-tight text-navy">AuditFlow AI</div>
-            <div className="text-xs text-muted">감사합니다</div>
+            <div className="text-[28px] font-black leading-tight tracking-tight">
+              <span className="text-[#f08a6e]">감사</span>합니다
+            </div>
+            <div className="text-xs text-canvas/70">AuditFlow AI</div>
           </div>
           <nav className="flex flex-col gap-1 px-3">
             {NAV.map(({ to, label, icon: Icon }) => (
@@ -79,7 +82,7 @@ export function AppLayout() {
                 key={to}
                 to={to}
                 className={({ isActive }: { isActive: boolean }) =>
-                  cn("flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm", isActive ? "bg-navy text-white" : "text-ink hover:bg-canvas")
+                  cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm", isActive ? "bg-canvas font-bold text-navy" : "text-canvas hover:bg-white/10")
                 }
               >
                 <Icon className="size-4" />
@@ -87,12 +90,12 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="mt-auto border-t border-line px-5 py-4 text-xs">
+          <div className="mt-auto border-t border-white/15 px-5 py-4 text-xs">
             <SessionInfo />
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-end gap-3 border-b border-line bg-surface px-6 py-2">
+          <header className="flex items-center justify-end gap-3 bg-mint px-6 py-2.5">
             <NotificationBell />
             <RoleSwitcher />
           </header>

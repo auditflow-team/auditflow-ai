@@ -1,5 +1,5 @@
 // Command Center — 전체 Action Item 관제 대시보드 (담당: 유수환, 2026-11-11 개편)
-// 한 화면에 스크롤 없이: ① Action Item(전체 접수 · 1시간 넘게 경과 · 막힌 Error · 재배정 필요 + 상태 7칸)
+// 넓은 화면에서는 한 화면에 (낮은 화면은 겹치지 않고 스크롤, 2026-11-13): ① Action Item(전체 접수 · 1시간 넘게 경과 · 막힌 Error · 재배정 필요 + 상태 7칸)
 // ② Error item(열린 Error가 있는 건 수 + 사유 7가지별 건수) ③ Front Room 결과(감사 완료·Pass·Fail 분류) ④ 사무실 현황 애니메이션.
 // 모두 읽기 전용, 15초마다 갱신. 건별 처리는 Back Room에서 합니다 (표·최근 활동은 2026-11-11에 뺌).
 // 이 화면에는 사무실 현황이 있어 공통 하단 줄(RoomStatusBar)은 숨깁니다 (AppLayout).
@@ -15,6 +15,7 @@ import { useLiveActionItems, useOpenTickets } from "@/features/command-center/ho
 import { attentionTotals, buildRows, pipelineCounts, type Attention } from "@/features/command-center/logic";
 import { STATUS_HELP, errorSummary, resultSummary } from "@/features/command-center/dashboard";
 import { latestByItem, useFrontRoomResults } from "@/features/front-room/results";
+import { Figure } from "@/features/office-floor/OfficeFloor";
 import { OfficeFloorCard } from "@/features/office-floor/OfficeFloorCard";
 import { MOCK_SESSION } from "@/mocks";
 
@@ -42,21 +43,29 @@ export function CommandCenterPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
+      <div className="grid shrink-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(340px,1fr)]">
         <Card className="flex min-h-0 flex-col gap-2 p-4">
           <Title text="Action Item" extra="15초마다 갱신 · 건별 처리는 Back Room" />
           <div className="grid flex-1 grid-cols-4 gap-3">
-            <Hero label="전체 접수" value={items.length} tone="text-navy" className="bg-navy-soft" />
+            <Hero label="전체 접수" value={items.length} tone="text-sun" dark />
             {ATTENTION_META.map(({ key, label, icon: Icon, tone }) => (
               <Hero key={key} label={label} value={totals[key]} tone={totals[key] ? tone : "text-muted"} icon={<Icon className="size-5" aria-hidden />} />
             ))}
           </div>
           <ol className="grid flex-1 grid-cols-7 gap-2" aria-label="상태별 건수">
             {counts.map(({ status, count }) => (
-              <li key={status} className={cn("flex flex-col rounded-lg border border-line px-3 py-2", count === 0 && "opacity-55")}>
-                <span className="text-sm font-semibold">{STATUS_LABEL[status]}</span>
+              <li key={status} className={cn("flex flex-col rounded-xl border-2 border-line px-3 py-2", count === 0 && "opacity-55")}>
+                <span className="text-sm font-bold">{STATUS_LABEL[status]}</span>
                 <span className="text-[10px] tracking-wide text-muted">{status}</span>
-                <span className="my-auto text-6xl font-bold tabular-nums leading-none">{count}</span>
+                <span className="my-auto flex items-end justify-between gap-1">
+                  <span className="text-6xl font-black tabular-nums leading-none">{count}</span>
+                  {/* 디자인 B: 그 단계에 건이 있으면 일하는 사람, 수집 단계는 서류를 듦 */}
+                  <span className="h-11 w-7 shrink-0">
+                    <span className="block origin-top-left scale-75">
+                      <Figure actor={{ kind: "STAFF", look: count ? "WORKING" : "WAITING", carrying: count > 0 && (status === "ASSIGNED" || status === "COLLECTING") }} />
+                    </span>
+                  </span>
+                </span>
                 <span className="mt-2 h-1.5 w-full overflow-hidden rounded bg-canvas" aria-hidden>
                   <span className="block h-full rounded bg-navy" style={{ width: `${items.length ? (count / items.length) * 100 : 0}%` }} />
                 </span>
@@ -79,7 +88,7 @@ export function CommandCenterPage() {
             </div>
           </div>
         </Card>
-        <Card className="flex min-h-0 flex-col gap-3 p-4">
+        <Card className="flex min-h-0 flex-col gap-3 border-mint bg-mint p-4">
           <Title
             text="Error item"
             extra={
@@ -88,15 +97,15 @@ export function CommandCenterPage() {
               </button>
             }
           />
-          <div className="flex items-end gap-4 rounded-lg border border-line px-4 py-2">
+          <div className="flex items-end gap-4 rounded-xl bg-surface px-4 py-2">
             <div className={cn("text-6xl font-bold tabular-nums leading-none", errors.items ? "text-bad" : "text-muted")}>
               {errors.items}
               <span className="ml-1 text-base font-normal text-muted">건</span>
             </div>
             <div className="pb-1 text-xs text-muted">건당 대표 사유 1개로 셉니다</div>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col rounded-lg border border-line px-4 py-3">
-            <div className="mb-2 text-sm font-medium">사유별 건수</div>
+          <div className="flex min-h-0 flex-1 flex-col rounded-xl bg-surface px-4 py-3">
+            <div className="mb-2 text-sm font-bold">사유별 건수</div>
             <ul className="flex flex-1 flex-col justify-around gap-1">
               {errors.reasons.map(({ code, label, help, count }) => (
                 <li key={code} className={cn("grid grid-cols-[76px_minmax(0,1fr)_56px_32px] items-center gap-2", count === 0 && "opacity-55")}>
@@ -120,7 +129,7 @@ export function CommandCenterPage() {
 function Title({ text, extra }: { text: string; extra: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <h2 className="text-lg font-bold">{text}</h2>
+      <h2 className="text-lg font-black">{text}</h2>
       <span className="text-xs text-muted">{extra}</span>
     </div>
   );
@@ -129,27 +138,27 @@ function Title({ text, extra }: { text: string; extra: React.ReactNode }) {
 /** value가 null이면 아직 기능이 없음 → '—' (0건으로 오해하지 않게) */
 function Outcome({ label, hint, value, tone }: { label: string; hint?: string; value: number | null; tone: string }) {
   return (
-    <div className={cn("flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5", (value === 0 || value === null) && "opacity-55")} title={hint}>
-      <span className="min-w-0 text-sm font-semibold leading-tight">
+    <div className={cn("flex min-w-0 flex-col justify-between gap-1 rounded-xl border-2 border-line px-3 py-1.5", (value === 0 || value === null) && "opacity-55")} title={hint}>
+      <span className="min-w-0 truncate text-sm font-bold leading-tight">
         {label}
         {hint && <span className="block truncate text-[10px] font-normal text-muted">{hint}</span>}
       </span>
-      <span className={cn("text-6xl font-bold tabular-nums leading-none", value ? tone : "text-muted")}>{value ?? "—"}</span>
+      <span className={cn("self-end text-5xl font-black tabular-nums leading-none", value ? tone : "text-muted")}>{value ?? "—"}</span>
     </div>
   );
 }
 
-function Hero(props: { label: string; value: number; tone: string; icon?: React.ReactNode; className?: string }) {
-  const { label, value, tone, icon, className } = props;
+function Hero(props: { label: string; value: number; tone: string; icon?: React.ReactNode; dark?: boolean }) {
+  const { label, value, tone, icon, dark } = props;
   return (
-    <div className={cn("flex flex-col justify-between rounded-lg border border-line px-4 py-2", className)}>
-      <span className={cn("flex items-center gap-1.5 text-sm font-medium", icon ? tone : "text-ink")}>
+    <div className={cn("flex flex-col justify-between rounded-xl border-2 px-4 py-2", dark ? "border-navy bg-navy text-canvas" : "border-line")}>
+      <span className={cn("flex items-center gap-1.5 text-sm font-bold", icon ? tone : dark ? "text-canvas" : "text-ink")}>
         {icon}
         {label}
       </span>
-      <span className={cn("text-[80px] font-bold tabular-nums leading-none", tone)}>
+      <span className={cn("text-[80px] font-black tabular-nums leading-none", tone)}>
         {value}
-        <span className="ml-1 text-base font-normal text-muted">건</span>
+        <span className={cn("ml-1 text-base font-normal", dark ? "text-canvas/80" : "text-muted")}>건</span>
       </span>
     </div>
   );
