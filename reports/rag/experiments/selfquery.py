@@ -129,14 +129,19 @@ def main() -> int:
     variants = ["B0", "B2"] + list(parts) + [f"B0+{v}" for v in parts]
     per = {v: {} for v in variants}
     conds = {}
+    scopes = tuple(_opt("--scopes")[0].split(",")) if _opt("--scopes") else ("off", "on")  # 2차 트랙: --scopes extracted (addendum A11)
     for skey, src in sets.items():
-        for sc in ("off", "on"):
+        for sc in scopes:
             cell = f"{skey}/{sc}"
             for v in variants:
                 per[v][cell] = {}
             for q, row in rep["per_query"][src].items():
                 rel, hn = set(row["relevant"]), set(row["hard_negatives"])
                 r = row[sc]
+                if r is None:  # 2차 트랙 추출 실패 문항: 검색 결과 없음으로 셈 (addendum A6·A10 — 지표 0, HN 0)
+                    for v in variants:
+                        per[v][cell][q] = {**base.metrics([], rel, hn), "top5": []}
+                    continue
                 b0 = r["B"]["base"]["ranking"]
                 b2, _ = base.cerrf(b0, base.ce_rows(r), 1.0)
                 if b2 != r["B"]["cerrf"]["ranking"]:

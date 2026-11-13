@@ -38,6 +38,29 @@ CELL = "final50"
 SCOPES = ("off", "on")
 CANDS = ("B2", "S7", "L2")
 OUT_DEFAULT = base.REPO / "reports/rag/results/final-v1-judgment.json"
+# 2차(운영 입력) 트랙 — addendum A4·A6·A10·A11. 판정 계산은 1차와 같고, 질문 대조 기준과 칸만 다름
+SECONDARY_INPUTS_SHA256 = "314cdb9cb3436d6b2547036d19067a4ae5dc038b164046a042d85bd6eb177f3a"  # addendum A10
+SECONDARY_SCOPES = ("extracted",)
+OUT_SECONDARY = base.REPO / "reports/rag/results/final-v1-secondary-judgment.json"
+
+
+def load_secondary_inputs(path: Path) -> dict:
+    """A10 고정 입력 파일 → 문항별 request_text (성공) 또는 None (추출 실패)."""
+    raw = path.read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    if sha != SECONDARY_INPUTS_SHA256:
+        raise SystemExit(f"GATE: 2차 입력 파일 해시 불일치 {sha} != A10 값 {SECONDARY_INPUTS_SHA256}")
+    d = json.loads(raw)
+    items = {}
+    for ai in d["action_items"]:
+        items.setdefault(ai["question_id"], []).append(ai)
+    out = {}
+    for q in d["questions"]:
+        qid = q["question_id"]
+        out[qid] = None if q["failure_reasons"] else items[qid][0]["request_text"]
+    if sorted(out) != EXPECTED_IDS:
+        raise SystemExit("GATE: 2차 입력 파일 문항이 G061–G110 50개가 아님")
+    return out
 
 
 # ---------- 통계 (ingest.py · fusion.py와 같은 방식) ----------
@@ -88,7 +111,7 @@ def load_gold(path: Path) -> dict:
     return gold
 
 
-def check_candidates(rep: dict, key: str, gold: dict) -> list[str]:
+def check_candidates(rep: dict, key: str, gold: dict, scopes: tuple = SCOPES, secondary: dict | None = None) -> list[str]:
     pq = rep["per_query"].get(key)
     if pq is None:
         raise SystemExit(f"GATE: 후보 파일에 per_query['{key}']가 없음 (있는 키: {list(rep['per_query'])})")
@@ -99,11 +122,21 @@ def check_candidates(rep: dict, key: str, gold: dict) -> list[str]:
     problems = []
     for q, row in pq.items():
         g = gold[q]
-        if row["query"] != g["query"]:
-            problems.append(f"{q} 질문 문장 다름")
+        if secondary is None:
+            if row["query"] != g["query"]:
+                problems.append(f"{q} 질문 문장 다름")
+        else:  # 2차: 질문 = 고정 입력의 request_text (실패 문항은 None), 원문 = 봉인 질문
+            if row["query"] != secondary[q]:
+                problems.append(f"{q} 질문이 2차 입력 파일의 request_text와 다름")
+            if row.get("gold_query") != g["query"]:
+                problems.append(f"{q} gold_query가 봉인 질문과 다름")
+            if (secondary[q] is None) != all(row[sc] is None for sc in scopes):
+                problems.append(f"{q} 추출 실패 여부가 2차 입력 파일과 다름")
         if sorted(row["relevant"]) != g["relevant"] or sorted(row["hard_negatives"]) != g["hard_negatives"]:
             problems.append(f"{q} 정답·함정 라벨이 봉인본과 다름")
-        for sc in SCOPES:
+        for sc in scopes:
+            if row[sc] is None:
+                continue
             b2, _ = base.cerrf(row[sc]["B"]["base"]["ranking"], base.ce_rows(row[sc]), 1.0)
             if b2 != row[sc]["B"]["cerrf"]["ranking"]:
                 problems.append(f"{q}/{sc} B2 재계산 != 저장 B.cerrf")
@@ -111,8 +144,8 @@ def check_candidates(rep: dict, key: str, gold: dict) -> list[str]:
 
 
 # ---------- 판정 ----------
-def judge(rep: dict, key: str, gold: dict, s7: dict, l2s: list[dict], cand_sha: str) -> dict:
-    problems = check_candidates(rep, key, gold)
+def judge(rep: dict, key: str, gold: dict, s7: dict, l2s: list[dict], cand_sha: str, scopes: tuple = SCOPES, secondary: dict | None = None) -> dict:
+    problems = check_candidates(rep, key, gold, scopes, secondary)
     pq = rep["per_query"][key]
     for name, f in [("S7", s7)] + [(f"L2 rep{x.get('repeat_index')}", x) for x in l2s]:
         if f["source"]["sha256"] != cand_sha:
@@ -127,11 +160,14 @@ def judge(rep: dict, key: str, gold: dict, s7: dict, l2s: list[dict], cand_sha: 
 
     # 문항별 지표: B0·B2는 후보 파일에서 직접 계산, S7·L2는 각 결과 파일
     per = {"B0": {}, "B2": {}, "S7": {}, "L2": [{} for _ in l2s]}
-    for sc in SCOPES:
+    for sc in scopes:
         c = f"{CELL}/{sc}"
         per["B0"][c], per["B2"][c] = {}, {}
         for q, row in pq.items():
             rel, hn = set(row["relevant"]), set(row["hard_negatives"])
+            if row[sc] is None:  # 2차 추출 실패: 검색 결과 없음 (A6·A10)
+                per["B0"][c][q] = per["B2"][c][q] = base.metrics([], rel, hn)
+                continue
             b0 = row[sc]["B"]["base"]["ranking"]
             b2, _ = base.cerrf(b0, base.ce_rows(row[sc]), 1.0)
             per["B0"][c][q] = base.metrics(b0, rel, hn)
@@ -144,7 +180,7 @@ def judge(rep: dict, key: str, gold: dict, s7: dict, l2s: list[dict], cand_sha: 
         if any(s7["per_query"]["B2"][c][q]["mrr@5"] != per["B2"][c][q]["mrr@5"] for q in pq):
             problems.append(f"S7 파일의 B2 값이 후보 파일 재계산과 다름 ({c})")
 
-    cells = [f"{CELL}/{sc}" for sc in SCOPES]
+    cells = [f"{CELL}/{sc}" for sc in scopes]
     summ = lambda qs: base.summarize(qs)
     b0s = {c: summ(per["B0"][c]) for c in cells}
     b0_hn = sum(b0s[c]["hn_all@5_total"] for c in cells)
@@ -161,7 +197,7 @@ def judge(rep: dict, key: str, gold: dict, s7: dict, l2s: list[dict], cand_sha: 
              " · ".join(f"{c} 최소 {min(s[c]['recall@5'] for s in sums):.4f} (B0 {b0s[c]['recall@5']:.4f})" for c in cells)),
             ("C2-정답 순위", all(mrr_mean[c] >= b0s[c]["mrr@5"] for c in cells),
              " · ".join(f"{c} {mrr_mean[c]:.4f} (B0 {b0s[c]['mrr@5']:.4f})" for c in cells)),
-            ("C3-함정 문서", mean_hn < b0_hn, f"2칸 합계 {mean_hn:.1f} vs B0 {b0_hn} (회차별 {hn_tot})"),
+            ("C3-함정 문서", mean_hn < b0_hn, f"{len(cells)}칸 합계 {mean_hn:.1f} vs B0 {b0_hn} (회차별 {hn_tot})"),
         ]
         if cand == "L2":
             sd = statistics.stdev(hn_tot) if n > 1 else 0.0
@@ -189,11 +225,20 @@ def judge(rep: dict, key: str, gold: dict, s7: dict, l2s: list[dict], cand_sha: 
                             "hn_all@5_total": round(sum(r[c][q]["hn_all@5"] for r in runs for q in qs) / len(runs), 1)} for c in cells}
         by_group[gname] = row
 
+    # 참고: 2차 — 추출 성공 문항만 (판정에 쓰지 않음, A6)
+    ok_ref = None
+    if secondary is not None:
+        ok_q = [q for q in pq if secondary[q] is not None]
+        ok_ref = {"n": len(ok_q), "failed": [q for q in pq if secondary[q] is None]}
+        for arm in ("B0", "B2", "S7", "L2"):
+            runs = per["L2"] if arm == "L2" else [per[arm]]
+            ok_ref[arm] = [{c: summ({q: r[c][q] for q in ok_q}) for c in cells} for r in runs]
     lat = [{"repeat": x.get("repeat_index"), "p50_ms": x["run"].get("latency_ms_p50"), "p95_ms": x["run"].get("latency_ms_p95"),
             "calls": x["run"].get("calls"), "cache_hits": x["run"].get("cache_hits"), "models": x["run"].get("models")} for x in l2s]
     return {"prereg": "reports/rag/prereg/final-v1-prereg.md (+ addendum)", "sealed_gold_sha256": SEALED_SHA256,
             "candidates_sha256": cand_sha, "cells": cells, "B0": b0s, "B0_hn_total": b0_hn,
-            "results": results, "by_group_reference": by_group, "l2_latency_reference": lat, "problems": problems}
+            "results": results, "by_group_reference": by_group, "l2_latency_reference": lat, "problems": problems,
+            **({"track": "secondary", "secondary_inputs_sha256": SECONDARY_INPUTS_SHA256, "success_only_reference": ok_ref} if secondary is not None else {})}
 
 
 def print_table(out: dict) -> None:
@@ -258,7 +303,8 @@ def main() -> int:
     ap.add_argument("--gold", type=Path)
     ap.add_argument("--s7", type=Path)
     ap.add_argument("--l2", type=Path, nargs="*")
-    ap.add_argument("--out", type=Path, default=OUT_DEFAULT)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--secondary-inputs", type=Path, help="2차 트랙: A10 고정 입력 파일 (주면 칸 = extracted, 질문 대조 = request_text)")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:
@@ -266,8 +312,11 @@ def main() -> int:
     if not (a.candidates and a.gold and a.s7 and a.l2):
         ap.error("--candidates --gold --s7 --l2 모두 필요")
     raw = a.candidates.read_bytes()
+    sec = load_secondary_inputs(a.secondary_inputs) if a.secondary_inputs else None
     out = judge(json.loads(raw), a.set_key, load_gold(a.gold), json.loads(a.s7.read_text(encoding="utf-8")),
-                [json.loads(p.read_text(encoding="utf-8")) for p in a.l2], hashlib.sha256(raw).hexdigest())
+                [json.loads(p.read_text(encoding="utf-8")) for p in a.l2], hashlib.sha256(raw).hexdigest(),
+                SECONDARY_SCOPES if sec is not None else SCOPES, sec)
+    a.out = a.out or (OUT_SECONDARY if sec is not None else OUT_DEFAULT)
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print_table(out)
     return 1 if out["problems"] else 0

@@ -188,3 +188,48 @@
 - 메모: G100은 1차에서 B2·S7이 정답을 놓친 문항입니다(A7). 2차에서는 입력 단계 실패라 후보 간 차이가 생기지 않습니다. 판정 규칙은 바꾸지 않습니다.
 
 다음: 최윤지 2차 B0·B2 후보 생성(질문 = request_text, Scope = 추출 Scope 1칸, A4 후보 파일 형식) → 신예림 수령·해시 기록 → `final_judge.py` 2차 모드 추가와 1차 모드 회귀 확인 → S7 1회 · L2 3회 → 보고. 1차 판정(A7, B0 유지)은 바꾸지 않습니다.
+
+## A11. 2차 후보 파일 수령·확인과 2차 판정 코드 — 2026-11-13 (2차 S7·L2 실행 전)
+
+| 항목 | 값 |
+|---|---|
+| 생성 | 최윤지 — A10 고정 입력(`314cdb9c…`)으로 1회 실행. 검색 설정·코퍼스 지문 E16과 동일, 외부 API 호출 0, DB 쓰기·재색인 없음 |
+| 위치 | `experiment/rag-final-candidates` 커밋 `36fc81d`, `reports/rag/final-candidates/secondary/secondary-candidates.json` (PR #164) · 실행 커밋 `a284eda` |
+| **SHA-256** | **`4d1f9242bfdb698f2c78c7af9e6f3e339776299bda3d4b74833daa2f49193559`** (받은 파일로 다시 계산해 일치, 217,162 bytes) |
+| 구성 | `per_query['secondary']` 50문항 · Scope 칸 `extracted` 1개 · B0 = `extracted.B.base`, B2 = `extracted.B.cerrf` · 추출 실패 4문항(G078·G083·G100·G109)은 `extracted = null`, 검색하지 않음 |
+| 바뀌지 않은 파일 | 1차 후보 `05d50c88…`, A10 입력 `314cdb9c…`, 첫 실행 기록 `3c101f27…` (파일 안에 기록, 신예림 재계산 일치) |
+
+### 판정 전 확인 (`final_judge.py` 2차 모드의 입력 검사 — S7·L2 결과 없이)
+
+| 확인 | 결과 |
+|---|---|
+| 봉인 시험셋 `be1ed7a6…` · A10 입력 `314cdb9c…` 해시 | 통과 |
+| 문항 50개 = G061–G110 | 통과 |
+| `query` = A10 입력의 request_text (실패 4문항은 null) | 통과 (불일치 0) |
+| `gold_query` = 봉인 질문 · 정답·함정 라벨 = 봉인본 | 통과 (불일치 0) |
+| 추출 실패 여부 = A10 입력 | 통과 |
+| 성공 46문항 B2 재계산(CE-RRF@10) = 저장 `B.cerrf` | 통과 |
+| B0·B2 재계산 요약 = 후보 파일 요약 | 일치 — 50문항 기준 B0 Recall 0.92 · MRR 0.8017 · HN 29 / B2 0.92 · 0.8217 · 30 (후보 파일에 이미 있던 값) |
+
+### 코드 변경 (2차 칸과 실패 행 처리만 — 규칙·프롬프트·모델 설정·지표 계산은 그대로)
+
+| 파일 | 변경 | SHA-256 |
+|---|---|---|
+| `selfquery.py` | `--scopes` 옵션(기본 `off,on`) · `extracted = null` 행은 모든 변형에서 검색 결과 없음(지표 0, HN 0) | `db849ce7…` |
+| `hn_llm_rerank.py` | `--scopes` 옵션(기본 `off,on`) · null 행은 LLM 호출 없이 결과 없음 | `09865341…` |
+| `final_judge.py` | `--secondary-inputs` 옵션: A10 해시 확인 → 칸 `extracted`, 질문 대조 = request_text, `gold_query` = 봉인 질문, null 행 = 결과 없음, 성공 46문항 참고값 추가. 출력 `final-v1-secondary-judgment.json`. C3 설명 문구 "2칸" → "칸 수" | `6e1a4439…` |
+
+판정 기준(C1~C4)은 1차와 같고, 2차는 칸이 1개라 "2칸 모두/합계"가 "extracted 1칸"이 됩니다. 2차 결과는 보고용이며 1차 판정(A7, B0 유지)을 바꾸지 않습니다.
+
+### 1차 모드 회귀 확인 (변경 후)
+
+| 확인 | 결과 |
+|---|---|
+| `final_judge.py --selftest` | PASS |
+| S7 1차 재실행(`selfquery.py --v2 --input <1차 후보> --set final50=final`) vs `final-v1-s7.json` | 문항별·요약·조건 추출 모두 같음 — PASS |
+| 1차 판정 재실행 vs `final-v1-judgment.json` | 바이트 단위 동일 — PASS |
+| L2 흐름(`--dry-run`, LLM 호출 0) 1차 · 2차(`--scopes extracted`) | 둘 다 DRY-RUN PASS |
+| 2차 판정 흐름(S7·L2 자리에 B2를 넣은 가짜 입력) | 문제 0건 · 성공 46 / 실패 4 인식 |
+| 잘못된 입력 파일을 `--secondary-inputs`로 줌 | 해시 불일치로 실행 거부 — 의도대로 |
+
+다음 (이 기록 커밋 후): S7 1회(클라우드) `selfquery.py --v2 --input <2차 후보> --set final50=secondary --scopes extracted --out reports/rag/results/final-v1-secondary-s7.json`, L2 3회(사용자 PC, 1차와 같은 모델·설정) `hn_llm_rerank.py --local --local-model qwen3.5:9b --only L2-LIST-PLAIN --input <2차 후보> --set final50=secondary --scopes extracted --repeat-index N --out reports/rag/results/final-v1-secondary-l2-repN.json`, 그다음 `final_judge.py --secondary-inputs <A10 입력> --set-key secondary …`. 오류 재실행은 본 문서 §7 범위에서만.

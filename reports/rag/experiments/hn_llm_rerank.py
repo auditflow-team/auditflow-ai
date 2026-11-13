@@ -286,6 +286,7 @@ def main() -> int:
     ap.add_argument("--input", type=Path, help="후보 순위 파일(E16 ce5-report.json 형식). 없으면 E16 원본 (최종 시험셋용, final-v1-prereg §6)")
     ap.add_argument("--set", action="append", default=[], help="셀 이름=per_query 키 (예: final50=final). 없으면 dev30·challenge13")
     ap.add_argument("--out", type=Path, help="결과 파일 경로 (없으면 기본 이름)")
+    ap.add_argument("--scopes", default="off,on", help="Scope 칸 (기본 off,on). 2차 트랙은 extracted (addendum A11)")
     a = ap.parse_args()
     global REPEAT_INDEX, OUT, CACHE_TAG
     REPEAT_INDEX = a.repeat_index
@@ -337,7 +338,7 @@ def main() -> int:
              "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": [], "models": set()}
     t_start = time.perf_counter()
     for skey, src in (dict(x.split("=", 1) for x in a.set) or {"dev30": "dev30", "challenge13": "challenge"}).items():
-        for sc in ("off", "on"):
+        for sc in a.scopes.split(","):
             cell = f"{skey}/{sc}"
             for v in per:
                 per[v][cell] = {}
@@ -345,6 +346,10 @@ def main() -> int:
             for q, row in items:
                 rel, hn = set(row["relevant"]), set(row["hard_negatives"])
                 r = row[sc]
+                if r is None:  # 2차 트랙 추출 실패 문항: LLM 호출 없이 검색 결과 없음으로 셈 (addendum A6·A10 — 지표 0, HN 0)
+                    for v in per:
+                        per[v][cell][q] = {**base.metrics([], rel, hn), "top5": []}
+                    continue
                 b2, _ = base.cerrf(r["B"]["base"]["ranking"], base.ce_rows(r), 1.0)
                 if b2 != r["B"]["cerrf"]["ranking"]:
                     raise SystemExit(f"GATE: B2 재계산 불일치 {cell} {q}")
