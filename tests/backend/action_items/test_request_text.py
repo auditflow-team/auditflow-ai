@@ -63,6 +63,24 @@ def test_paraphrased_description_uses_the_closest_sentence_only_when_clear():
     assert out[0] == "P-01 Lot L-2507 제조기록서 가져와."
 
 
+def test_identifier_referred_to_by_a_demonstrative_is_kept_from_the_original():
+    """'그 건의 …'처럼 지시어로 가리킨 대상: description의 식별자가 원문에 있으면 앞에 붙임 (범위 칸이 아닌 문서번호도)."""
+    raw = "DEV-2507-03 Deviation 보고서 가져와. 그 건의 조사·원인분석 기록도 가져와."
+    out = texts(raw, Item("보고서", "DEV-2507-03 Deviation 보고서 가져와."), Item("조사", "DEV-2507-03 건의 조사·원인분석 기록"))
+    assert out == ["DEV-2507-03 Deviation 보고서 가져와.", "DEV-2507-03 그 건의 조사·원인분석 기록도 가져와."]
+    # 원문에 없는 식별자는 description에 있어도 붙이지 않음
+    out = texts(raw, Item("보고서", "DEV-2507-03 Deviation 보고서 가져와."), Item("조사", "DEV-9999 그 건의 조사·원인분석 기록도 가져와."))
+    assert out[1] == "그 건의 조사·원인분석 기록도 가져와."
+
+
+def test_consecutive_requests_with_a_shared_prefix_are_not_mixed():
+    """각 업무가 자기 문장을 찾았으면, description끼리 식별자·단어가 겹쳐도 '섞인 문장'으로 보지 않음."""
+    raw = "L-2507 RM-17 Stability 시험 계획서 가져와. L-2507 RM-17 Stability 원자료와 시점별 결과표도 가져와."
+    out = texts(raw, Item("계획서", "L-2507 RM-17 Stability 시험 계획서 가져와.", lot_code="L-2507"),
+                Item("원자료", "L-2507 RM-17 Stability 원자료와 시점별 결과표도 가져와.", lot_code="L-2507"))
+    assert out == ["L-2507 RM-17 Stability 시험 계획서 가져와.", "L-2507 RM-17 Stability 원자료와 시점별 결과표도 가져와."]
+
+
 @pytest.mark.parametrize("descs", [("Validation Report", "Stability 자료"), ("전혀 다른 문장 A", "전혀 다른 문장 B")])
 def test_ambiguous_mapping_returns_none_not_a_guess(descs):
     raw = "CHG-2507 Validation Report와 Stability 자료를 보여주세요."

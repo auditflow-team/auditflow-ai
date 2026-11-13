@@ -11,7 +11,7 @@ from sqlalchemy import inspect, select
 from sqlalchemy.orm import Session
 
 from app.action_items.assignment import resolve_assignment
-from app.action_items.extraction import ExtractionError, LlmActionItem, LlmExtraction
+from app.action_items.extraction import PROMPT_VERSION, ExtractionError, LlmActionItem, LlmExtraction
 from app.api.audit_requests import get_llm
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor, DepartmentAssignment
 from app.main import API_PREFIX, create_app
@@ -235,8 +235,9 @@ def test_single_item_gets_the_original_text_unchanged(api):
     llm = FakeLLM(_v2(("승인 기록", "CHG-2507 변경 승인 기록", ["CHANGE_CONTROL"], "CHG-2507")))
     r = _register(app, llm, ids, raw)
     body = r.json()
-    assert r.status_code == 201 and llm.schemas == [LlmExtraction]  # v2 스키마·프롬프트 그대로, 추가 LLM 호출 없음
-    assert body["extraction"]["prompt_version"] == "action-item-extraction/v2"
+    assert r.status_code == 201 and llm.schemas == [LlmExtraction]  # v2 스키마 그대로, 추가 LLM 호출 없음
+    # 프롬프트 버전: 추출 모듈의 현재 값이 응답에 그대로 기록됨 (STEP 10·11에서 v2.1 계열로 의도적으로 올림)
+    assert body["extraction"]["prompt_version"] == PROMPT_VERSION and PROMPT_VERSION.startswith("action-item-extraction/v2")
     [item] = body["action_items"]
     assert item["request_text"] == raw  # 어미·마침표 그대로
     assert (item["evidence_type_codes"], item["change_number"]) == (["CHANGE_CONTROL"], "CHG-2507")  # v2 결과 그대로
