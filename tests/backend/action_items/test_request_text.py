@@ -101,3 +101,120 @@ def test_too_long_is_none_and_limit_matches_the_api():
     assert MAX_LENGTH == REQUEST_TEXT_MAX_LENGTH
     assert texts("가" * (MAX_LENGTH + 1), Item("a", "가")) == [None]
     assert build_request_texts("", [Item("a", "x")])[0].reason == "EMPTY" and build_request_texts("x", []) == []
+
+
+# --- v2.2: 한 문장 복합 요청의 업무별 원문 구절 (CLAUSE_SPAN) --------------------------------
+
+
+def test_clause_span_for_one_sentence_two_tasks_keeps_each_scope():
+    """R09 유형: 'A와 B를 보여 주세요' — 업무별 원문 구절 + 같은 문장의 요청 표현. 다른 업무의 식별자는 섞이지 않음."""
+    raw = "[요청] P-02 Lot L-2602 포장 규격 변경 기록과 P-01 Lot L-2508 Stability Test Report를 보여 주세요."
+    out = build_request_texts(raw, [Item("a", "P-02 Lot L-2602 포장 규격 변경 기록", product_code="P-02", lot_code="L-2602"),
+                                    Item("b", "P-01 Lot L-2508 Stability Test Report", product_code="P-01", lot_code="L-2508")])
+    assert [r.text for r in out] == ["P-02 Lot L-2602 포장 규격 변경 기록 보여 주세요.", "P-01 Lot L-2508 Stability Test Report 보여 주세요."]
+    assert {r.reason for r in out} == {"CLAUSE_SPAN"}
+    for r in out:  # 기록한 원문 위치를 이으면 결과 문장과 같음 (원문에 없는 글자 없음)
+        assert " ".join(raw[a:b] for a, b in r.spans) == r.text
+
+
+def test_clause_span_adds_only_the_units_own_scope_from_the_original():
+    """공통 앞부분의 변경번호는 각 업무 범위 값으로만 붙음 (원문에 있는 값)."""
+    raw = "CHG-2507 건으로 Validation Report와 Stability 자료를 보여주세요."
+    out = texts(raw, Item("a", "Validation Report", change_number="CHG-2507"), Item("b", "Stability 자료", change_number="CHG-2507"))
+    assert out == ["CHG-2507 Validation Report 보여주세요.", "CHG-2507 Stability 자료 보여주세요."]
+
+
+def test_clause_with_its_own_request_cue_is_used_verbatim():
+    raw = "[요청] RM-17 Lot L-2507 CoA를 제출해 주시고, RM-17 공급업체 평가 기록도 보여 주세요."
+    out = texts(raw, Item("a", "RM-17 Lot L-2507 CoA를 제출해 주시고", lot_code="L-2507"), Item("b", "RM-17 공급업체 평가 기록도 보여 주세요."))
+    assert out == ["RM-17 Lot L-2507 CoA를 제출해 주시고", "RM-17 공급업체 평가 기록도 보여 주세요."]
+
+
+@pytest.mark.parametrize("items", [
+    # 구절 속 Lot이 그 업무의 범위 값과 다름 (다른 업무 식별자 혼입)
+    (Item("a", "P-02 Lot L-2602 포장 규격 변경 기록", product_code="P-02", lot_code="L-2508"),
+     Item("b", "P-01 Lot L-2508 Stability Test Report", product_code="P-01", lot_code="L-2508")),
+    # 범위 값이 요청 원문에 없음
+    (Item("a", "P-02 Lot L-2602 포장 규격 변경 기록", product_code="P-02", lot_code="L-2602", change_number="CHG-9999"),
+     Item("b", "P-01 Lot L-2508 Stability Test Report", product_code="P-01", lot_code="L-2508")),
+    # 두 업무의 구절이 겹침
+    (Item("a", "P-02 Lot L-2602 포장 규격 변경 기록과 P-01", product_code="P-02", lot_code="L-2602"),
+     Item("b", "P-01 Lot L-2508 Stability Test Report", product_code="P-01", lot_code="L-2508")),
+    # 한 업무의 description이 원문에 그대로 없음
+    (Item("a", "포장 규격 변경 관련 기록 전부", product_code="P-02", lot_code="L-2602"),
+     Item("b", "P-01 Lot L-2508 Stability Test Report", product_code="P-01", lot_code="L-2508")),
+])
+def test_clause_span_stays_none_when_not_verifiable(items):
+    raw = "[요청] P-02 Lot L-2602 포장 규격 변경 기록과 P-01 Lot L-2508 Stability Test Report를 보여 주세요."
+    out = build_request_texts(raw, list(items))
+    assert [r.text for r in out] == [None, None] and {r.reason for r in out} <= {"SHARED_SENTENCE", "UNRESOLVED"}
+
+
+def test_clause_span_does_not_change_other_sentences_or_single_unit():
+    raw = "CHG-2507 변경 승인 기록을 보여 주세요. 안정성 시험 시료 관리 절차서와 CAPA 절차서를 보내 주세요."
+    out = build_request_texts(raw, [Item("a", "CHG-2507 변경 승인 기록을 보여 주세요.", change_number="CHG-2507"),
+                                    Item("b", "안정성 시험 시료 관리 절차서"), Item("c", "CAPA 절차서")])
+    assert [(r.text, r.reason) for r in out] == [("CHG-2507 변경 승인 기록을 보여 주세요.", "ORIGINAL_SPAN"),
+                                                 ("안정성 시험 시료 관리 절차서 보내 주세요.", "CLAUSE_SPAN"),
+                                                 ("CAPA 절차서 보내 주세요.", "CLAUSE_SPAN")]
+    single = build_request_texts("Validation Report를 보여 주세요.", [Item("a", "Validation Report를 보여 주세요.")])
+    assert (single[0].text, single[0].reason, single[0].spans) == ("Validation Report를 보여 주세요.", "ORIGINAL_SINGLE", ((0, 26),))
+
+
+def test_method_version_is_v2_2():
+    from app.action_items.request_text import METHOD_VERSION
+    assert METHOD_VERSION == "request-text/v2.2.3-context-safe"
+
+
+
+def test_shared_identifier_prefix_is_reused_only_with_verified_original_spans():
+    raw = "RM-42 Stability 시료 인수인계 기록과 시료 보관 기록 가져와"
+    out = build_request_texts(raw, [Item("transfer", "RM-42 Stability 시료 인수인계 기록"),
+                                    Item("storage", "RM-42 Stability 시료 보관 기록")])
+    assert [r.text for r in out] == ["RM-42 Stability 시료 인수인계 기록 가져와", "RM-42 Stability 시료 보관 기록 가져와"]
+    for r in out:
+        assert r.reason == "CLAUSE_SPAN"
+        assert " ".join(raw[a:b] for a, b in r.spans) == r.text
+
+
+@pytest.mark.parametrize("desc,scope", [
+    ("RM-43 Stability 시료 보관 기록", None),
+    ("RM-42 Stability 시료 존재하지 않는 기록", None),
+    ("RM-42 Stability 시료 보관 기록", "L-9999"),
+])
+def test_shared_prefix_does_not_guess_subject_suffix_or_scope(desc, scope):
+    raw = "RM-42 Stability 시료 인수인계 기록과 시료 보관 기록 가져와"
+    out = build_request_texts(raw, [Item("transfer", "RM-42 Stability 시료 인수인계 기록"),
+                                    Item("storage", desc, lot_code=scope)])
+    assert all(r.text is None for r in out)
+
+
+
+def test_shared_prefix_rejects_an_unverified_subject_between_original_clauses():
+    raw = "RM-42 Stability 시료 인수인계 기록과 다른 시료 보관 기록 가져와"
+    out = build_request_texts(raw, [Item("transfer", "RM-42 Stability 시료 인수인계 기록"),
+                                    Item("storage", "RM-42 Stability 시료 보관 기록")])
+    assert all(r.text is None for r in out)
+
+
+
+def test_exact_parent_and_first_clause_use_unique_original_remainder_without_merging():
+    raw = "RM-42 Stability 시료 인수인계 기록과 시료 보관 기록 가져와"
+    out = build_request_texts(raw, [Item("RM-42 인수인계 기록", "RM-42 Stability 시료 인수인계 기록", ("STABILITY",)),
+                                    Item("RM-42 보관 기록", raw, ("STABILITY",))])
+    assert len(out) == 2
+    assert [r.text for r in out] == ["RM-42 Stability 시료 인수인계 기록 가져와", "RM-42 시료 보관 기록 가져와"]
+    assert all(r.reason == "CLAUSE_SPAN" for r in out)
+    assert raw[out[1].spans[0][0]:out[1].spans[0][1]] == "시료 보관 기록 가져와"
+
+
+@pytest.mark.parametrize("title,codes,scope", [
+    ("RM-99 보관 기록", ("STABILITY",), None),
+    ("RM-42 보관 기록", ("VALIDATION",), None),
+    ("RM-42 보관 기록", ("STABILITY",), "L-9999"),
+])
+def test_parent_clause_complement_rejects_different_identifiers_codes_or_scope(title,codes,scope):
+    raw = "RM-42 Stability 시료 인수인계 기록과 시료 보관 기록 가져와"
+    out = build_request_texts(raw, [Item("RM-42 인수인계 기록", "RM-42 Stability 시료 인수인계 기록", ("STABILITY",)),
+                                    Item(title, raw, codes, lot_code=scope)])
+    assert all(r.text is None for r in out)
