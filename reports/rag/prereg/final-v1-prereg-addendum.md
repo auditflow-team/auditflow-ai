@@ -86,3 +86,36 @@
 | 함께 보고 | 문항별 Gold 질문 ↔ request_text, 1차 대비 차이(질문이 바뀐 영향 vs 검색 단계 실패 구분). G050은 Gold 원문으로도 26위인 검색 단계 실패로 따로 표시(1차·2차 공통 메모, 최윤지 보고) |
 | 코드 변경 | `final_judge.py`에 2차 모드 추가: 질문 대조 기준을 봉인 Gold 질문 대신 **고정된 2차 입력 파일의 request_text**로 바꾸는 옵션만. 판정 계산은 그대로. 추가 후 1차 모드 회귀(자체 시험·흐름 시험) 결과를 A5에 기록 |
 | 쓰지 않는 것 | Dev38 `e2e_input.json`(E2E strict 111/114, 반복 튜닝에 쓴 개발 데이터) — 스크립트 동작 확인용으로만 사용, 판정·보고 수치에 넣지 않음 |
+
+## A5. 1차 후보 파일 수령·확인 — 2026-11-13 (S7·L2 실행 전, 판정 전)
+
+| 항목 | 값 |
+|---|---|
+| 생성 | 최윤지 (본 문서 §5-③ 그대로 — 실행 담당 변경 없음) |
+| 위치 | `experiment/rag-final-candidates` 커밋 `256be9c`, `reports/rag/final-candidates/primary/primary-candidates.json` (Draft PR #164) |
+| **SHA-256** | **`05d50c882b69ab32e59197c064897bedb269ec04f48cdc8e7c8b867b90fb7f58`** (받은 파일로 다시 계산해 일치) |
+| 생성 코드·데이터 | `code_commit 7542894`, `data_commit f7b8226` |
+| 코퍼스 | `auditflow_rag_structure`, `structure-v1-800`, 109문서 · 1,393청크 (input_fingerprint `b4569310…`) |
+| 사용 안 함 | `holdout_used=false`, `holdout22_used=false`, DB 쓰기·재색인 없음 |
+
+판정 전 확인 (`final_judge.check_candidates` — 지표는 계산하지 않음)
+
+| 확인 | 결과 |
+|---|---|
+| 봉인 시험셋 해시 `be1ed7a6…` · G061–G110 50문항 | 통과 |
+| 후보 파일 `per_query['final']` 50문항 = 시험셋 50문항 | 통과 |
+| 문항마다 질문 문장·정답·함정 라벨 = 봉인본 | 통과 (불일치 0) |
+| Scope OFF/ON 각각 B2 재계산(CE-RRF@10) = 저장된 `B.cerrf` | 통과 (불일치 0) |
+
+다음: S7 1회(`selfquery.py --v2 --input <후보 파일> --set final50=final`), L2 3회(사용자 PC, `--local --local-model qwen3.5:9b --only L2-LIST-PLAIN --input … --set final50=final --repeat-index 1~3`), `final_judge.py` 판정. 설정·기준은 본 문서와 A2 그대로.
+
+## A6. 2차 입력 생성 규칙 — 2026-11-13 (2차 입력 생성 전)
+
+| 항목 | 내용 |
+|---|---|
+| 감사 요청 원문 | 봉인 시험셋 G061–G110의 `query` 문장 하나 = 감사 요청 1건 (문장을 고치지 않음) |
+| 실행 | main `7542894` 운영 로직(Action Item 추출 GPT-5.4-mini → Scope 보정 → request_text → 확정 전 게이트)을 문항당 1회. 감사관·세션 값은 고정 1개 |
+| 성공 | Action Item이 정확히 1개이고 게이트 BLOCKING이 없으며 request_text가 있음 |
+| 실패 (빼지 않음) | Action Item 0개(누락) · 2개 이상(과분할) · 게이트 BLOCKING · request_text 없음 → 그 문항은 검색 결과 없음으로 셈(Recall·MRR·nDCG 0, HN 0)하고 사유를 기록 |
+| 함께 보고 | 실패 문항 수와 사유, 성공 문항만으로 계산한 값(참고) |
+| Gold 정보 | 추출·Scope 보정에 Gold Scope·정답 라벨을 넣지 않음. Gold 질문은 원문으로만 씀 |
