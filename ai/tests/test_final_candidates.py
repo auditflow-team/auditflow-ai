@@ -190,6 +190,23 @@ def test_frozen_operational_sources_unchanged():
     fc.verify_base_code()
 
 
+def test_nonempty_gold_scope_adapter_uses_existing_pair_contract(corpus):
+    from rag_step2.scope import scope_from_gold
+    rows = fc.parse_final_records([gold_record(metadata_filters=json.dumps({"product_id": "P-01", "document_type": "SOP"}))], ("FIX-1",))
+    retr = Retriever(corpus, lambda _: corpus.vectors[0])
+    scopes = []
+    def search(query, scope):
+        scopes.append(scope)
+        base = fc.rank_inputs(retr, query, scope)
+        return base, [0.] * len(base["ranking"][:10])
+    docs = {c.document.doc_key: c.document for c in corpus.chunks}
+    report = fc.primary_report(rows, search, docs)
+    expected, excluded = scope_from_gold(tuple(rows[0]["gold_filters"].items()))
+    assert scopes == [Scope(), expected]
+    assert len(report["per_query"]["final"]["FIX-1"]["on"]["A"]["base"]["ranking"]) == 10
+    assert report["per_query"]["final"]["FIX-1"]["excluded_gold_filter_keys"] == list(excluded)
+
+
 def test_snapshot_capture_reuses_operational_payload(monkeypatch):
     from app.action_items import openai_client
     from app.action_items.extraction import LlmExtraction

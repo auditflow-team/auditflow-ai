@@ -230,7 +230,7 @@ def primary_report(rows, search, documents) -> dict:
     from rag_step2.scope import UNRESTRICTED, scope_from_gold
     pq = {}
     for row in rows:
-        gs, excluded = scope_from_gold(row["gold_filters"])
+        gs, excluded = scope_from_gold(tuple(row["gold_filters"].items()))
         entry = {"query": row["query"], "relevant": row["relevant"], "hard_negatives": row["hard_negatives"],
                  "gold_scope": gs.as_dict(), "excluded_gold_filter_keys": list(excluded)}
         for name, scope in (("off", UNRESTRICTED), ("on", gs)):
@@ -269,7 +269,7 @@ def secondary_report(inputs, gold_rows, search, documents):
                "relevant": gold[qid]["relevant"], "hard_negatives": gold[qid]["hard_negatives"]}
         if item["status"] == "READY":
             base, scores = search(item["request_text"], Scope(**item["scope"]))
-            gs = scope_from_gold(gold[qid]["gold_filters"])[0]
+            gs = scope_from_gold(tuple(gold[qid]["gold_filters"].items()))[0]
             row["extracted"] = finish_cell(base, scores, gold[qid], documents, gs)
         else:
             row.update(extracted=None, failure_reasons=item["search_findings"] + item["confirm_findings"])
@@ -491,7 +491,7 @@ def main(argv=None):
             raise GateError("Evaluation label references unknown corpus document")
         from rag_step2.scope import Scope, UNRESTRICTED, scope_from_gold
         if args.command == "primary":
-            requests = [(r["query"], sc) for r in rows for sc in (UNRESTRICTED, scope_from_gold(r["gold_filters"])[0])]
+            requests = [(r["query"], sc) for r in rows for sc in (UNRESTRICTED, scope_from_gold(tuple(r["gold_filters"].items()))[0])]
         else:
             if sha(args.inputs.read_bytes()) != args.inputs_sha256:
                 raise GateError("Frozen operational input hash mismatch")
