@@ -472,14 +472,14 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 - **상태**: 검토 중 (최윤지 작성, 유수환 Action Item 코드 수정 동의, 신예림 검토 필요)
 - **날짜**: 2026-11-13
 - **관련 PR**: # (미생성)
-- 참고: 이 브랜치 기준(`cba131c`) 이후 main에 ADR-014·015가 병합되어 번호를 016으로 둡니다.
+- 참고: main(`655b152`)에 ADR-014·015가 있어 번호를 016으로 둡니다.
 
 ### 내용
 
 - Action Item 추출의 `LLM_MODEL` 기본값을 `gpt-4o-mini` → **`gpt-5.4-mini`**로 바꿉니다(`app.action_items.openai_client.DEFAULT_MODEL`). `LLM_MODEL=gpt-4o-mini`로 이전 모델을 계속 쓸 수 있습니다.
 - 추출기는 `action-item-extraction/v2.1.1`: 프롬프트 문구는 v2.1(sha256 `eb8637ed…`)과 같고, Python 후처리에 범위 칸 형식 보정(STEP 10)과 같은 업무 중복 항목 합치기(같은 문장·같은 증빙 유형·같은 범위, STEP 11)가 있습니다. request_text는 원문 보존 규칙(contracts §3.1) 그대로입니다.
-- 근거 답변 모델(`EVIDENCE_ANSWER_MODEL`, 기본 `gpt-4o-mini-2024-07-18`)과 Jev 라우팅은 바꾸지 않습니다.
-- 보안: 추출 호출에는 시스템 프롬프트와 감사관 요청문만 보냅니다. 사내 문서 본문·검색 결과는 보내지 않습니다(테스트 `test_openai_client.py`). 문서 본문 외부 전송 정책(`EXTERNAL_LLM_TRANSFER`)은 그대로입니다.
+- 이 결정은 Action Item 추출 모델만 다룹니다. Jev 라우팅과 근거 답변(PR #154·#152로 main 병합: 외부 답변 생성 없음, 로컬 모델 전용 — ADR-004 확장 제안, contracts §0-3·§5-J)은 바꾸지 않습니다.
+- 보안: 추출 호출에는 시스템 프롬프트와 감사관 요청문만 보냅니다(contracts §0-3의 외부 전송 허용 항목 "감사 요청문 → 외부 GPT"). 사내 문서 본문·검색 결과는 보내지 않습니다(테스트 `test_openai_client.py`).
 
 ### 배경
 
