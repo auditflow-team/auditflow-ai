@@ -73,6 +73,10 @@ services:
       # and re-checks the SHA-256. The 109 dummy PDFs are already in the image: infra/backend.Dockerfile copies
       # backend/ to /app/backend, so no volume is mounted. A PDF changed on the host needs an image rebuild.
       DOCUMENT_STORAGE_PATH: /app/backend/dummy_data
+      # Action Item extraction (backend/app/action_items/openai_client.py). Values come from infra/.env only (never commit a key).
+      # Empty key: extraction fails closed (request saved, items added by hand); every other API works.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
       # Search runtime (backend/app/search/runtime.py): the STORED corpus to serve. Defaults = the STEP 1
       # structure-v1-800 corpus built with BGE-M3 5617a9f6 (PR #73: reused by the CPU encoder, no re-index).
       SEARCH_CORPUS_MODEL_TAG: ${SEARCH_CORPUS_MODEL_TAG:-BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181:a294c9f1611c0820}
