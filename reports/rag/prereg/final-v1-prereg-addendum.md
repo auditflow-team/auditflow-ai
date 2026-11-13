@@ -159,3 +159,35 @@ A5는 2차 고정 입력 해시 인계 조건이고 1차 생성의 선행 조건
 - 임베딩 호환성 probe 최소 cosine: 0.9999997615814209 (기준 0.9999).
 - 결과 확인 후 알고리즘·설정 변경이나 재생성 없음. 출력 파일 해시 계산 후 수정 없음.
 - 2차 원문 계약은 아직 확인되지 않았으며, 2차 입력·후보와 A5는 미완료. A5를 1차 실행 조건으로 쓰지 않았음.
+
+## A9. STEP 3 확정 2차 원문·문항 성공 계약 — 2026-11-13 (최종 추출 전)
+
+사용자 STEP 3에서 전달한 신예림 확인에 따라 다음 계약을 확정합니다. A4/A6/A8의 과거 상태 기록은 고치지 않습니다.
+
+- PR #163 데이터 커밋 `f7b82267e35c522c9e046f5f5f4ef921f1e438ed`의
+  `backend/dummy_data/gold_final_v1/AuditFlow_AI_GoldSet_final_G061_G110.xlsx`,
+  SHA-256 `c9328cf3ab1c0cbc3681dee0bd9c715c7f766fffb3765a9692afab1bc92d85d2` 사용.
+- query_id와 query 두 열만 읽어 G061~G110 순서대로 분리. query 50개를 감사 요청 원문으로 그대로 사용.
+  문항 1개=요청 1건. 문장 수정/재작성/정답 기반 보정 없음.
+- Gold Scope·정답·함정·answer·evidence는 외부 payload와 추출/Scope 보정 입력에서 제외.
+- 순수 운영 함수는 `754289434986b7e7dfc4d5a32ee89f139d137f17` 내용 그대로 사용.
+  GPT-5.4-mini → Python Scope 보정 → 중복/부서 처리 → request_text → 기존 두 게이트.
+- 전체 공통 auditor_id: `bae88871-8402-5b92-8dcb-2c0a09686555`.
+- 전체 공통 audit_session_id: `01f494c3-a3b7-503f-a8fa-3b22fd410754`.
+  고정 UUIDv5 평가 메타데이터이며 공유 DB에 요청·세션·감사관 레코드를 만들지 않음.
+- 성공=Action Item 정확히 1개 AND 두 게이트 BLOCKING 없음 AND request_text 존재.
+- 0개/2개 이상/BLOCKING/NULL request_text/모델·파싱 오류는 모두 실패.
+  한 문항에 실패 사유가 여럿이면 모두 보존하며 유형별 합계는 실패 문항 수보다 클 수 있음.
+- 실패·미실행 포함 50행 보존. SDK 자동 retry=0, 문항별 최대 1회, 실패 수동 수정·재호출 없음.
+  인증/권한/모델/쿼터/연결 등 전체 API 장애로 중단되면 뒤 문항은 NOT_EXECUTED로 구분.
+- 프롬프트 `action-item-extraction/v2.1.1`, METHOD_VERSION `request-text/v2.1-original-span-ids` 고정.
+  요청 모델은 gpt-5.4-mini. snapshot은 실제 응답 model만 기록하고 미제공 시 만들지 않음.
+- 실제 추출 전 키·모델은 GET 모델 조회로 확인. tracing=false, OTEL disabled.
+  공식 입력/캐시입력/출력 단가 $0.75/$0.075/$4.50 per 1M tokens (2026-11-13 확인).
+  실제 usage와 비용 추정치를 기록. 운영 요청에 새 출력 한도·프롬프트·모델 옵션을 추가하지 않음.
+- 최종 raw source: `reports/rag/final-candidates/secondary/raw-requests.json`,
+  SHA-256 `8d10f0a9e41fefa2c2718833f920aa535fafe7efaae34ed19408c47668b00926`.
+- 실행 시작 영수증·문항별 저널·최종 출력은 배타적 생성하고, 해시 계산 후 파일을 수정하지 않음.
+- 이번 STEP 3는 운영 입력 고정만 수행. 2차 B0/B2 후보는 생성하지 않음.
+- 입력 해시 등록은 사용자가 지정한 **예림님의 A7 기록 담당**으로 인계. 이 문서는 그 완료를 뜻하지 않음.
+  로컬의 기존 A7(과거 Scope 입력 경계 수정 기록)을 덮어쓰거나 번호를 재사용하지 않음.

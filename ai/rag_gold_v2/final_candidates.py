@@ -6,6 +6,7 @@ Development tests use generated fixtures, not final questions or Holdout22.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from dataclasses import asdict
 from datetime import datetime, timezone
 import gc
@@ -24,6 +25,8 @@ DATA_PATH = "backend/dummy_data/gold_final_v1/AuditFlow_AI_GoldSet_final_G061_G1
 DATA_SHA256 = "c9328cf3ab1c0cbc3681dee0bd9c715c7f766fffb3765a9692afab1bc92d85d2"
 OLD_SEAL = "be1ed7a699b61345be6d68d0be3a7b6ee2a38b71fdca868f94e5e17a583274c7"
 IDS = tuple(f"G{i:03d}" for i in range(61, 111))
+FIXED_AUDITOR_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "auditflow/final-v1/secondary/auditor"))
+FIXED_SESSION_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "auditflow/final-v1/secondary/session"))
 SCOPE_FIELDS = ("product_code", "lot_code", "change_number")
 EXPECTED_CORPUS = {
     "documents": 109, "chunks": 1393,
@@ -126,6 +129,46 @@ def validate_raw_source(source: dict, expected_ids=IDS) -> list[dict]:
     return sorted(records, key=lambda r: r["question_id"])
 
 
+def isolate_raw_queries(path: Path) -> dict:
+    """Read only the two approved columns; never load label/Scope/evidence cells."""
+    if sha(path.read_bytes()) != DATA_SHA256:
+        raise GateError("Authorized final workbook byte hash mismatch")
+    from openpyxl import load_workbook
+    book = load_workbook(path, read_only=True, data_only=True)
+    try:
+        if book.sheetnames != ["Gold Set"]:
+            raise GateError("Unexpected workbook sheets")
+        sheet = book["Gold Set"]
+        header = next(sheet.iter_rows(max_row=1, max_col=2, values_only=True))
+        if tuple(header) != ("query_id", "query"):
+            raise GateError("Approved raw columns must be the first two workbook columns")
+        records = [{"question_id": qid, "raw_text": text} for qid, text in
+                   sheet.iter_rows(min_row=2, max_col=2, values_only=True) if qid is not None]
+        if [r["question_id"] for r in records] != list(IDS):
+            raise GateError("Raw workbook order must be exactly G061..G110")
+        source = {"provenance": {"source_commit": DATA_COMMIT, "source_path": DATA_PATH,
+                  "source_sha256": DATA_SHA256,
+                  "raw_text_contract_evidence": "User STEP 3 reports Yerim confirmation: each unchanged query is one audit request original; prereg A9"},
+                  "records": records}
+        validate_raw_source(source)
+        return source
+    finally:
+        book.close()
+
+
+def systemic_api_error(exc):
+    """SDK errors can be wrapped by the unchanged operational ExtractionError."""
+    names = {"AuthenticationError", "PermissionDeniedError", "NotFoundError", "RateLimitError",
+             "APIConnectionError", "APITimeoutError", "BadRequestError", "InternalServerError"}
+    seen = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if type(exc).__name__ in names:
+            return type(exc).__name__
+        exc = exc.__cause__ or exc.__context__
+    return None
+
+
 def tracing_disabled(env=None):
     env = os.environ if env is None else env
     for key in ("LANGCHAIN_TRACING_V2", "LANGCHAIN_TRACING", "LANGSMITH_TRACING", "OTEL_SDK_DISABLED"):
@@ -139,48 +182,107 @@ def tracing_disabled(env=None):
         raise GateError("Custom external API endpoints are not allowed")
 
 
-def freeze_inputs(source: dict, llm, expected_ids=IDS) -> dict:
+def freeze_inputs(source: dict, llm, expected_ids=IDS, *, auditor_id=FIXED_AUDITOR_ID,
+                  session_id=FIXED_SESSION_ID, on_question=None) -> dict:
     from app.action_items.extraction import PROMPT_VERSION, extract_action_items
     from app.action_items.request_text import METHOD_VERSION, build_request_texts
     from app.action_items.gate import check_confirmable, check_searchable
     raw = validate_raw_source(source, expected_ids)
+    # Metadata only: no DB/API receives these IDs; every request shares the same values.
+    uuid.UUID(auditor_id)
+    uuid.UUID(session_id)
+    started_at, stop_reason = utc(), None
     questions, output = [], []
     for record in raw:
         qid, text = record["question_id"], record["raw_text"]
-        q = {"question_id": qid, "raw_text_sha256": sha(text.encode()), "action_item_ids": []}
-        try:
-            # The extraction call receives exactly a string, never the workbook record or proof.
-            result = extract_action_items(text, llm)
-            texts = build_request_texts(text, result.items)
-            for index, (item, rt) in enumerate(zip(result.items, texts), 1):
-                aid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"auditflow/final-v1/{qid}/{q['raw_text_sha256']}/{index}"))
-                value = asdict(item)
-                proxy = SimpleNamespace(**value, request_text=rt.text)
-                confirm, search = check_confirmable(proxy), check_searchable(proxy)
-                status = "READY" if search.ok and confirm.ok else "GATE_BLOCKED"
-                out = {"question_id": qid, "action_item_id": aid, "ordinal": index,
-                       **value, "scope": {f: value[f] for f in SCOPE_FIELDS},
-                       "request_text": rt.text, "request_text_method": METHOD_VERSION,
-                       "request_text_reason": rt.reason, "status": status,
-                       "confirm_findings": [f.as_dict() for f in confirm.findings],
-                       "search_findings": [f.as_dict() for f in search.findings]}
-                q["action_item_ids"].append(aid)
-                output.append(out)
-            q.update(status="EXTRACTED" if result.items else "NO_ACTION_ITEMS", corrections=result.corrections)
-            if len(result.items) > 1:
-                q["question_aggregation"] = "UNRESOLVED_NO_QUESTION_SCORE"
-        except Exception as exc:
-            # Never serialize SDK exception text: it may contain a request or credential.
-            q.update(status="EXTRACTION_FAILED", error_type=type(exc).__name__)
+        q = {"question_id": qid, "query": text, "raw_text_sha256": sha(text.encode()),
+             "auditor_id": auditor_id, "audit_session_id": session_id, "action_item_ids": [],
+             "action_item_count": None, "request_text": None, "gate_results": [],
+             "started_at": utc(), "execution_attempted": False, "model_call_count": 0,
+             "success": None, "failure_reasons": []}
+        items_for_question = []
+        before = len(getattr(llm, "response_metadata", []))
+        if stop_reason:
+            q.update(status="NOT_EXECUTED", outcome="NOT_EXECUTED", not_executed_reason=stop_reason)
+        else:
+            q.update(execution_attempted=True, model_call_count=1)
+            try:
+                # The unchanged operational function receives only the approved original string.
+                result = extract_action_items(text, llm)
+                texts = build_request_texts(text, result.items)
+                for index, (item, rt) in enumerate(zip(result.items, texts), 1):
+                    aid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"auditflow/final-v1/{qid}/{q['raw_text_sha256']}/{index}"))
+                    value = asdict(item)
+                    proxy = SimpleNamespace(**value, request_text=rt.text)
+                    confirm, search = check_confirmable(proxy), check_searchable(proxy)
+                    status = "READY" if search.ok and confirm.ok else "GATE_BLOCKED"
+                    out = {"question_id": qid, "action_item_id": aid, "ordinal": index,
+                           "auditor_id": auditor_id, "audit_session_id": session_id,
+                           **value, "scope": {f: value[f] for f in SCOPE_FIELDS},
+                           "request_text": rt.text, "request_text_method": METHOD_VERSION,
+                           "request_text_reason": rt.reason, "status": status,
+                           "confirm_findings": [f.as_dict() for f in confirm.findings],
+                           "search_findings": [f.as_dict() for f in search.findings]}
+                    q["action_item_ids"].append(aid)
+                    items_for_question.append(out)
+                    q["gate_results"].append({"action_item_id": aid,
+                                              "confirm_blocking": not confirm.ok, "search_blocking": not search.ok})
+                output.extend(items_for_question)
+                count = len(result.items)
+                reasons = []
+                if count == 0:
+                    reasons.append("ZERO_ACTION_ITEMS")
+                elif count > 1:
+                    reasons.append("MULTIPLE_ACTION_ITEMS")
+                if any(i["status"] != "READY" for i in items_for_question):
+                    reasons.append("GATE_BLOCKING")
+                if count and any(not (i["request_text"] or "").strip() for i in items_for_question):
+                    reasons.append("REQUEST_TEXT_MISSING")
+                success = count == 1 and not reasons
+                q.update(status="EXTRACTED" if count else "NO_ACTION_ITEMS", action_item_count=count,
+                         corrections=result.corrections, success=success,
+                         outcome="SUCCESS" if success else "FAILED", failure_reasons=reasons,
+                         request_text=items_for_question[0]["request_text"] if count == 1 else None)
+            except Exception as exc:
+                q.update(status="EXTRACTION_FAILED", outcome="FAILED", success=False,
+                         error_type=type(exc).__name__, failure_reasons=["MODEL_OR_PARSE_FAILURE"])
+                api_error = systemic_api_error(exc)
+                if api_error:
+                    q["api_error_type"] = api_error
+                    stop_reason = "RUN_STOPPED_" + api_error
+        q["model_responses"] = list(getattr(llm, "response_metadata", []))[before:]
+        q["snapshot_status"] = (q["model_responses"][-1].get("snapshot_status", "NOT_PROVIDED")
+                                if q["model_responses"] else "NOT_PROVIDED")
+        q["completed_at"] = utc()
         questions.append(q)
-    return {"schema_version": "final-action-inputs-v1", "generated_at": utc(),
+        if on_question:
+            on_question(q, items_for_question)
+    failures = Counter(reason for q in questions for reason in q["failure_reasons"])
+    responses = list(getattr(llm, "response_metadata", []))
+    usage = {key: sum((r.get("usage") or {}).get(key, 0) or 0 for r in responses)
+             for key in ("prompt_tokens", "completion_tokens", "cached_input_tokens")}
+    estimated_cost = ((usage["prompt_tokens"] - usage["cached_input_tokens"]) * .75 +
+                      usage["cached_input_tokens"] * .075 + usage["completion_tokens"] * 4.50) / 1_000_000
+    return {"schema_version": "final-action-inputs-v2", "generated_at": utc(), "started_at": started_at,
             "code_commit": CODE_COMMIT, "data_commit": DATA_COMMIT,
             "source_sha256": sha(canonical(source)), "provenance": source["provenance"],
-            "model": llm.model, "model_responses": getattr(llm, "response_metadata", []),
+            "fixed_context": {"auditor_id": auditor_id, "audit_session_id": session_id,
+                              "purpose": "evaluation metadata only; no shared DB writes"},
+            "model": llm.model, "model_responses": responses,
             "prompt_version": PROMPT_VERSION, "METHOD_VERSION": METHOD_VERSION,
             "questions": questions, "action_items": output,
-            "question_metrics": None, "question_aggregation": "UNRESOLVED",
-            "holdout22_used": False}
+            "summary": {"total": len(questions), "attempted": sum(q["execution_attempted"] for q in questions),
+                        "success": sum(q["success"] is True for q in questions),
+                        "failed": sum(q["success"] is False for q in questions),
+                        "not_executed": sum(not q["execution_attempted"] for q in questions),
+                        "failure_type_counts": dict(sorted(failures.items()))},
+            "usage": usage, "estimated_cost_usd": round(estimated_cost, 8),
+            "pricing": {"input_per_million_usd": .75, "cached_input_per_million_usd": .075,
+                        "output_per_million_usd": 4.50, "verified_date": "2026-11-13",
+                        "source": "https://developers.openai.com/api/docs/models/gpt-5.4-mini"},
+            "question_metrics": None, "question_aggregation": "STEP3_EXACTLY_ONE_ACTION_ITEM",
+            "success_contract": ["action_item_count == 1", "no BLOCKING gate", "request_text exists"],
+            "stop_reason": stop_reason, "holdout22_used": False}
 
 
 def rank_inputs(retriever, query: str, scope) -> dict:
@@ -324,7 +426,10 @@ def freeze_config(path):
             "reports/rag/prereg/final-v1-prereg.md", "reports/rag/prereg/final-v1-prereg-addendum.md")},
         "B0": "E16 A.base", "B2": "E16 B.cerrf", "top_n": 10, "depth": 50,
         "rrf_k": 60, "bm25": {"k1": 1.2, "b": 0.75},
-        "secondary_question_aggregation": "UNRESOLVED", "holdout22_used": False})
+        "secondary_question_aggregation": "STEP3_EXACTLY_ONE_ACTION_ITEM",
+        "secondary_success_contract": ["action_item_count == 1", "no BLOCKING gate", "request_text exists"],
+        "fixed_auditor_id": FIXED_AUDITOR_ID, "fixed_session_id": FIXED_SESSION_ID,
+        "holdout22_used": False})
 
 
 def validate_execution(args):
@@ -336,8 +441,9 @@ def validate_execution(args):
     if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT).strip():
         raise GateError("Commit preregistration and implementation before execution")
     receipt = json.loads(args.readiness.read_bytes())
-    required = ("preregistration_committed", "development_validation_passed", "gpu_session_isolated",
-                "corpus_verified", "security_verified")
+    required = ("preregistration_committed", "development_validation_passed", "security_verified")
+    if getattr(args, "command", "primary") != "extract":
+        required += ("gpu_session_isolated", "corpus_verified")
     if any(receipt.get(k) is not True for k in required):
         raise GateError("Readiness conditions are not satisfied")
     runtime = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -423,14 +529,24 @@ class SnapshotLLM:
     """Reuse operational parse implementation while retaining SDK response metadata."""
     def __init__(self):
         from app.action_items.openai_client import OpenAIStructuredLLM
+        from rag_service.external_policy import quiet_client_loggers
+        quiet_client_loggers()
         self.delegate = OpenAIStructuredLLM(model="gpt-5.4-mini")
         self.model = self.delegate.model
         self.response_metadata = []
         original = self.delegate._client.beta.chat.completions.parse
         def capture(*args, **kwargs):
             response = original(*args, **kwargs)
-            self.response_metadata.append({"model": response.model, "response_id": response.id,
-                                           "created": response.created, "received_at": utc()})
+            model = getattr(response, "model", None)
+            usage = getattr(response, "usage", None)
+            cached = getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", 0)
+            self.response_metadata.append({"model": model, "response_id": getattr(response, "id", None),
+                "created": getattr(response, "created", None), "received_at": utc(),
+                "snapshot_status": "DATED_MODEL_ID_RETURNED" if model and __import__('re').search(r"\d{4}-\d{2}-\d{2}$", model) else "MODEL_ID_ONLY" if model else "NOT_PROVIDED",
+                "system_fingerprint": getattr(response, "system_fingerprint", None),
+                "usage": {"prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
+                          "completion_tokens": getattr(usage, "completion_tokens", 0) or 0,
+                          "cached_input_tokens": cached or 0}})
             return response
         self.delegate._client.beta.chat.completions.parse = capture
         # Avoid unrecorded automatic retries on the one-time input generation path.
@@ -480,8 +596,18 @@ def main(argv=None):
         readiness = json.loads(args.readiness.read_bytes())
         if readiness.get("raw_source_contract_verified") is not True or readiness.get("raw_source_sha256") != sha(args.raw_source.read_bytes()):
             raise GateError("Verified raw request contract and exact source file hash are required")
-        write_once(args.out.with_suffix(".started.json"), {**provenance, "started_at": utc(), "track": "extract"})
-        output = freeze_inputs(source, SnapshotLLM())
+        llm = SnapshotLLM()
+        write_once(args.out.with_suffix(".started.json"), {**provenance, "started_at": utc(), "track": "extract",
+                   "raw_source_sha256": sha(args.raw_source.read_bytes()),
+                   "auditor_id": FIXED_AUDITOR_ID, "audit_session_id": FIXED_SESSION_ID})
+        # Exclusive append journal preserves completed attempts if the process is interrupted.
+        with args.out.with_suffix(".events.jsonl").open("x", encoding="utf-8", newline="\n") as journal:
+            def record_question(question, items):
+                journal.write(canonical({"question": question, "action_items": items}).decode() + "\n")
+                journal.flush()
+                os.fsync(journal.fileno())
+                print(f"{question['question_id']} {question['outcome']}", flush=True)
+            output = freeze_inputs(source, llm, on_question=record_question)
         output.update(provenance, raw_source_file_sha256=sha(args.raw_source.read_bytes()))
     else:
         rows = load_final(args.gold)

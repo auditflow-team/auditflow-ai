@@ -240,3 +240,64 @@ def test_readiness_and_hash_gates_before_execution(tmp_path, monkeypatch):
     with pytest.raises(fc.GateError, match="Readiness"): fc.validate_execution(args)
     args.config_sha256 = "incorrect"
     with pytest.raises(fc.GateError, match="hash mismatch"): fc.validate_execution(args)
+
+
+def test_step3_success_and_fixed_context_preserve_original():
+    original = source()
+    result = fc.freeze_inputs(original, llm(), ("FIX-1",))
+    q = result["questions"][0]
+    assert q["query"] == original["records"][0]["raw_text"]
+    assert q["raw_text_sha256"] == fc.sha(q["query"].encode())
+    assert q["success"] is True and q["outcome"] == "SUCCESS"
+    assert q["action_item_count"] == 1 and q["request_text"]
+    assert q["model_call_count"] == 1
+    assert q["auditor_id"] == result["fixed_context"]["auditor_id"] == fc.FIXED_AUDITOR_ID
+    assert result["summary"] == {"total": 1, "attempted": 1, "success": 1, "failed": 0,
+                                 "not_executed": 0, "failure_type_counts": {}}
+
+
+def test_step3_zero_multiple_and_missing_text_fail():
+    empty = fc.freeze_inputs(source(), llm(items=[]), ("FIX-1",))
+    assert empty["questions"][0]["failure_reasons"] == ["ZERO_ACTION_ITEMS"]
+    from app.action_items.extraction import LlmActionItem
+    item = LlmActionItem(title="fixture", description="P-01 절차서를 보여 주세요.",
+           evidence_type_codes=["SOP", "MBR"], product_code="P-01", lot_code=None, change_number=None)
+    multi = fc.freeze_inputs(source(), llm([item]), ("FIX-1",))
+    assert multi["questions"][0]["action_item_count"] == 2
+    assert multi["questions"][0]["success"] is False
+    assert "MULTIPLE_ACTION_ITEMS" in multi["questions"][0]["failure_reasons"]
+    too_long = source([{"question_id": "FIX-1", "raw_text": "개발 원문 " * 1000}])
+    missing = fc.freeze_inputs(too_long, llm(), ("FIX-1",))
+    assert missing["questions"][0]["success"] is False
+    assert {"REQUEST_TEXT_MISSING", "GATE_BLOCKING"} <= set(missing["questions"][0]["failure_reasons"])
+
+
+def test_step3_systemic_error_does_not_fake_remaining_attempts():
+    class AuthenticationError(Exception): pass
+    class Failed:
+        model = "fake"
+        calls = 0
+        def parse(self, *args):
+            self.calls += 1
+            raise AuthenticationError("secret must not be serialized")
+    raw = source([{"question_id": "FIX-1", "raw_text": "개발 요청1"},
+                  {"question_id": "FIX-2", "raw_text": "개발 요청2"}])
+    fake = Failed()
+    events = []
+    result = fc.freeze_inputs(raw, fake, ("FIX-1", "FIX-2"), on_question=lambda q, items: events.append(q))
+    assert fake.calls == 1 and len(events) == 2
+    assert result["questions"][0]["success"] is False
+    assert result["questions"][1]["success"] is None
+    assert result["questions"][1]["status"] == "NOT_EXECUTED"
+    assert result["summary"]["failed"] == 1 and result["summary"]["not_executed"] == 1
+    assert "secret must not be serialized" not in json.dumps(result)
+
+
+def test_step3_per_question_parse_failure_continues_without_retry():
+    raw = source([{"question_id": "FIX-1", "raw_text": "개발 요청1"},
+                  {"question_id": "FIX-2", "raw_text": "개발 요청2"}])
+    fake = llm(raises=True)
+    result = fc.freeze_inputs(raw, fake, ("FIX-1", "FIX-2"))
+    assert len(fake.calls) == 2
+    assert result["summary"]["failed"] == 2 and result["summary"]["not_executed"] == 0
+    assert result["summary"]["failure_type_counts"] == {"MODEL_OR_PARSE_FAILURE": 2}
