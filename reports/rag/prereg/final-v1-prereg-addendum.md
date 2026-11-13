@@ -56,3 +56,14 @@
 | 전체 흐름 시험 | 가짜 후보 파일(E16 개발용 문항을 G061–G110 번호로 담은 것, **실제 최종 결과 아님**) → S7 → L2(가짜 로컬 서버: 항상 원래 순서 반환) → `final_judge.judge()` | **PASS** — 가짜 서버 L2 지표 == B2 지표, 입력 해시·B2 대조 문제 없음. `final_judge.py --selftest`도 PASS |
 
 최종 시험셋 문항 자체는 이 시험들에 쓰지 않았습니다.
+
+## A3. L2 실제 회귀 확인 — 2026-11-13 12:09 (사용자 PC, 후보 파일 수령 전)
+
+| 항목 | 값 |
+|---|---|
+| 명령 | `hn_llm_rerank.py --local --local-model qwen3.5:9b --repeat-index 1 --only L2-LIST-PLAIN --out reports/rag/results/regress-l2-rep1.json` |
+| 실행 | 호출 0 · 캐시 86 · 형식 오류 0 (기존 rep1과 같은 프롬프트라 저장 응답을 그대로 씀) |
+| 비교 | `final_regress_check.py regress-l2-rep1.json hn-llm-local-qwen3.5-9b-rep1.json B2 L2-LIST-PLAIN` |
+| 결과 | **REGRESSION PASS** — B2·L2 요약·문항별 결과 모두 같음 |
+
+→ §6 회귀 조건 충족. 최종 시험셋 후보 파일을 받으면 S7 1회, L2 3회 실행 후 `final_judge.py`로 판정합니다.
