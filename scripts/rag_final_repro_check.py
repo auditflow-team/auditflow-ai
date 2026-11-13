@@ -69,7 +69,9 @@ def sha(data: bytes) -> str:
 
 def main() -> int:
     problems, passed = [], 0
-    needed = [fc.CODE_COMMIT, E16_SOURCE_COMMIT, *RUNTIME_COMMITS.values(), *(c for c, _ in BLOBS.values())]
+    # Yerim's f6dafb9 lives on her branch until it is merged; the addendum is verified by blob id (a content
+    # hash) either way, and additionally against f6dafb9 when that commit is present.
+    needed = [fc.CODE_COMMIT, E16_SOURCE_COMMIT, *RUNTIME_COMMITS.values()]
     missing = [c for c in needed if subprocess.run(["git", "cat-file", "-e", c + "^{commit}"], cwd=ROOT,
                                                    capture_output=True).returncode]
     if missing:
@@ -95,10 +97,15 @@ def main() -> int:
         else:
             passed += 1
     for f, (commit, blob) in BLOBS.items():
-        if git("rev-parse", f"{commit}:reports/rag/prereg/final-v1-prereg-addendum.md").decode().strip() != blob:
-            problems.append(f"original blob at {commit[:7]} is not {blob[:7]}")
-        elif git("hash-object", f).decode().strip() != blob:
+        if git("hash-object", f).decode().strip() != blob:
             problems.append(f"{f} is not byte-identical to original blob {blob[:7]}")
+            continue
+        passed += 1
+        present = subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=ROOT, capture_output=True).returncode == 0
+        if not present:
+            print(f"NOTE {f}: blob {blob[:7]} verified; origin commit {commit[:7]} not in this clone (not cross-checked)")
+        elif git("rev-parse", f"{commit}:reports/rag/prereg/final-v1-prereg-addendum.md").decode().strip() != blob:
+            problems.append(f"original blob at {commit[:7]} is not {blob[:7]}")
         else:
             passed += 1
     for p in problems:
