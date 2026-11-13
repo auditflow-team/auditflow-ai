@@ -29,7 +29,7 @@
 | 구분 | 기능 |
 |---|---|
 | Frontend | 와이어프레임, 공통 레이아웃, Front Room, Command Center, Ready & Schedule, Post-Audit, QA Head 종료 및 ZIP 다운로드 UI, Back Room 공통 틀 |
-| Backend | LLM(기본 GPT-5.4-mini) Action Item 구조화 추출, 마스터 데이터 대조·중복 검사, Python 규칙 기반 부서 매핑, ZIP Export API |
+| Backend | GPT-4o-mini Action Item 구조화 추출, 마스터 데이터 대조·중복 검사, Python 규칙 기반 부서 매핑, ZIP Export API |
 | Data/Domain | 증빙 유형 목록, 부서 매핑표, 필수 증빙표의 도메인 내용, 합성 문서 템플릿, 합성 데이터 최종 검수, E2E 시연 시나리오 |
 
 ### 최윤지

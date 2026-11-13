@@ -13,7 +13,7 @@
 |---|---|---|
 | **Audit Session** | 하나의 감사(시뮬레이션) 단위입니다. 감사 요청, Action Item, 증빙, 승인, 이벤트가 모두 하나의 세션에 속합니다. 시작 방식은 TBD입니다. | [contracts §1](contracts.md#1-공통-식별자와-형식) |
 | **Audit Request** | Front Room에서 접수한 감사관의 요청 원문 하나입니다. | [contracts §3](contracts.md#3-주요-api) |
-| **Action Item** | 감사 요청을 처리 가능한 단위로 나눈 항목입니다. LLM(기본 GPT-5.4-mini)이 초안을 추출하고, **사용자가 확인한 뒤에야** 다음 단계로 넘어갑니다. | [contracts §4.1](contracts.md#41-action-item-상태--proposed) |
+| **Action Item** | 감사 요청을 처리 가능한 단위로 나눈 항목입니다. GPT-4o-mini가 초안을 추출하고, **사용자가 확인한 뒤에야** 다음 단계로 넘어갑니다. | [contracts §4.1](contracts.md#41-action-item-상태--proposed) |
 | **Evidence (증빙)** | Action Item에 대한 응답 근거로 **사용자가 선택해 제출한 특정 문서 버전**입니다. 검색 결과는 증빙이 아니라 **증빙 후보**입니다. | |
 | **DocRef** | 문서 하나의 특정 버전을 가리키는 `document_id` + `version` + `sha256` 묶음입니다. 증빙, 승인, Export는 모두 DocRef 단위로 다룹니다. 이름은 PROPOSED입니다. | [contracts §1](contracts.md#docref--문서-버전-식별자) |
 | **Required Evidence Matrix** | Action Item 유형별로 반드시 제출해야 하는 증빙 유형을 정한 표입니다. 도메인 내용은 유수환, Rule Engine 적용은 신예림이 맡습니다. | |

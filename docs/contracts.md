@@ -29,7 +29,7 @@
 2. 로그인·회원가입 화면은 없습니다.
 3. LLM은 **Action Item 추출**과 **색인용 Contextual 문맥 생성**에만 씁니다. 규제 적합성, 공개 승인, QA 판단을 LLM이 결정하지 않습니다.
    - **확장 — PROPOSED (2026-11-11 최윤지 제안, 2026-11-13 신예림·유수환 피드백 반영. 팀 최종 확인 전까지 기능은 기본 비활성):** 내부 직원 검색(§5-J)에 한해 두 가지를 더 허용합니다. ① **질문 라우팅**: 질문이 원하는 출력 형태만 분류(`DOCUMENT_SEARCH` / `EVIDENCE_ANSWER`). ② **근거 기반 사실 답변**: ACL·Scope로 허용된 검색 Top 5 문서의 원문만 근거로, 주장마다 문서·페이지·원문 구절을 인용하고 서버가 인용을 검증. 근거가 없거나 검증에 실패하면 답하지 않음(`NO_EVIDENCE`).
-     - **외부 모델 전송:** 외부 모델(GPT·Jev)에는 **감사 요청문**(Action Item 추출)·**직원 검색 질문**(라우팅)·**허용된 문서 제목**까지만 보낼 수 있습니다. 실제·합성 문서의 **본문·청크·검색 근거·인용 구절은 외부로 보내지 않습니다**(내부 열람 권한 ≠ 외부 전송 허용).
+     - **외부 모델 전송:** 외부로 보낼 수 있는 것은 두 가지뿐입니다 — **감사 요청문 → 외부 GPT**(Action Item 추출), **직원 검색 질문 → 외부 Jev**(라우팅). 문서 제목을 포함해 실제·합성 문서의 **본문·청크·검색 근거·인용 구절은 외부로 보내지 않습니다**(내부 열람 권한 ≠ 외부 전송 허용).
      - **근거 답변 모델:** 사내에서 실행하는 **로컬 모델(Qwen3-8B 예정)**만 씁니다. 허용된 로컬 엔드포인트에만 연결하며, 설정되지 않았거나 로컬이 아닌 생성기면 호출하지 않고 답하지 않습니다(`UNAVAILABLE`, fail-closed). 외부 답변 API는 쓰지 않습니다.
      - **Contextual 문맥 생성:** 색인용 문맥 생성이 문서 본문을 처리한다면 로컬 모델만 허용합니다.
      - **금지:** 규제 적합성·증빙 적격성 판단, QA 승인, 제출·공개 가능 여부 판단, Release Gate 우회, 감사관 공개용 사용. 답변·인용은 증빙 선택·Rule Engine·미리 검사·QA·Release Gate의 입력이 아닙니다.
@@ -520,7 +520,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 처리 순서 | ① §5-A 검색을 **같은 코드로** 실행: ACL(403) → Action Item(404/422/409) → Scope → B0 Top 5 → `SEARCH_EXECUTED`. 여기서 실패하면 질문은 외부로 나가지 않음 ② 라우터(Jev `jev-1.14.0`, 재시도 없음): 실패·비활성·전송 금지는 `DOCUMENT_SEARCH` ③ `EVIDENCE_ANSWER`면 Top 5 ∩ ACL 허용 ∩ 같은 Scope 안의 **원문 청크**에서 근거 추출 → **로컬 모델**이 답변 생성(허용된 로컬 엔드포인트만. 미설정·로컬이 아닌 생성기는 호출하지 않고 `UNAVAILABLE`) → 서버 검증(인용 원문이 청크·페이지 원문에 그대로 있음, 주장 속 숫자·날짜·코드가 인용 안에 있음, 판단 표현 없음, 부정 극성 일치, 주장과 인용의 글자 겹침 40% 이상). 하나라도 실패하면 답 전체를 버리고 `NO_EVIDENCE`. 마지막 두 항목은 결정적 휴리스틱이며 의미 판정기가 아님 — 반의어 치환(예: 감소→증가)처럼 단어 일부만 바꾼 반대 주장은 통과할 수 있음 |
 | 출력 | `action_item_id`, `route`(`DOCUMENT_SEARCH`\|`EVIDENCE_ANSWER`), `route_source`(`jev`\|`fallback`\|`disabled`), `hits[]`(§5-A hit과 같은 필드·같은 순위), `answer_status`(`NOT_REQUESTED`\|`ANSWERED`\|`NO_EVIDENCE`\|`UNAVAILABLE`), `answer_reason`(코드 또는 null), `grounded_answer`(문자열\|null), `claims[{statement, citation_id}]`, `citations[{citation_id, document(DocRef), title, page, section_path, quote}]`, `notice` |
 | 금지 | 출력에 적격성·승인·제출 가능·추천 판정 필드 없음(§5-A와 같음). 라우터 confidence는 로그에만. 답변·인용은 증빙 선택·Rule Engine·미리 검사·Release Gate·QA의 입력이 아님 |
-| 외부 전송 | 질문만 라우터(Jev)로: `EXTERNAL_LLM_TRANSFER=synthetic_only`일 때만(기본 `deny`). **이 값은 질문 라우터에만 적용**되며 문서 전송을 허용하지 않습니다. Top 5 문서의 본문·청크·근거 발췌·인용 구절은 실제·합성 문서 모두 **외부로 보내지 않음** — 답변은 로컬 모델 전용(§0-3). 외부 답변 API 키 설정은 두지 않음(이전 `EVIDENCE_ANSWER_OPENAI_API_KEY`·`EVIDENCE_ANSWER_MODEL` 제거) |
+| 외부 전송 | 질문만 라우터(Jev)로: `EXTERNAL_LLM_TRANSFER=synthetic_only`일 때만(기본 `deny`). **이 값은 질문 라우터에만 적용**되며 문서 전송을 허용하지 않습니다. Top 5 문서의 제목·본문·청크·근거 발췌·인용 구절은 실제·합성 문서 모두 **외부로 보내지 않음** — 답변은 로컬 모델 전용(§0-3). 외부 답변 API 키 설정은 두지 않음(이전 `EVIDENCE_ANSWER_OPENAI_API_KEY`·`EVIDENCE_ANSWER_MODEL` 제거) |
 | 기능 플래그 | 서버 `EVIDENCE_ANSWER_ENABLED=true`(라우팅·답변 경로) + 라우터는 `EXTERNAL_LLM_TRANSFER=synthetic_only`·`TYPESAFE_API_KEY` + 답변은 허용된 로컬 생성기(후속, 미설정이면 `UNAVAILABLE`), 화면 `VITE_EVIDENCE_ANSWER=true`. 모두 기본 비활성이며 §0-3 확장 확정 전에는 켜지 않음 |
 | 오류 | §5-A와 같은 코드·HTTP. 라우터·답변 단계 오류는 검색 결과를 막지 않고 `route_source=fallback` 또는 `answer_status=UNAVAILABLE`로 표시 |
 | 기록 | 검색은 기존 `SEARCH_EXECUTED`. 답변은 **[§6.1](#61-반드시-기록할-이벤트--대상-confirmed--이벤트-이름-proposed) `EVIDENCE_ANSWER_GENERATED`를 그대로 따릅니다**(별도 payload를 정의하지 않음). 기록 위치: `AnswerService.answer`가 EA 최종 상태를 정한 뒤 요청당 1건, `SEARCH_EXECUTED`와 같은 트랜잭션. `answer_reason`은 정규화된 코드만 |
