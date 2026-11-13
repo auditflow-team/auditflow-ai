@@ -16,3 +16,6 @@
 # tests compare content independent of line endings). Final-candidate run/check scripts likewise.
 /ai/rag_gold_v2/__main__.py text eol=lf
 /scripts/rag_final_*.py text eol=lf
+# Analysis files from PR #168 (other owner) are committed as-is (CSV has CRLF); keep their bytes untouched
+# instead of the eol=lf rule above, so checkouts do not show them as modified.
+/reports/rag/final-candidates/analysis/** -text
