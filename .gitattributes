@@ -12,3 +12,7 @@
 /ai/tests/test_rag_gold_v2_ce5.py text eol=lf
 /scripts/package_final_candidates.py text eol=lf
 /backend/dummy_data/gold_final_v1/*.xlsx -text
+# E16 pinned file: same LF bytes on every checkout (pinned hash was taken from a CRLF Windows checkout;
+# tests compare content independent of line endings). Final-candidate run/check scripts likewise.
+/ai/rag_gold_v2/__main__.py text eol=lf
+/scripts/rag_final_*.py text eol=lf

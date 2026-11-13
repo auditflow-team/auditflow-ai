@@ -1,0 +1,10 @@
+# gitleaks false positives (PR #164, verified 2026-11-13): SHA-256 hash values whose JSON key / variable
+# name contains 'tokenizer' or 'api' (file-hash maps in manifests/frozen configs, QWEN_TOKENIZER_SHA256).
+# Each value was checked to be a 64-hex SHA-256 of a public file, not a credential. Only these fingerprints: 7 lines cover the 8 findings (two matches share one line of manifest-step3.json).
+068b0be609a597637560e543f46d782694f59fea:reports/rag/final-candidates/manifest-step3.json:generic-api-key:1
+f9098a6ad3fb69053ecde30b795d365d10162d60:reports/rag/final-candidates/validation/step3-frozen-config.json:generic-api-key:1
+256be9c809f212837869c1e2d4e2764d5f6f8473:reports/rag/final-candidates/manifest-step2.json:generic-api-key:1
+d3b0bac05d5f4cebec0cf4d59dc2ce79423b0baf:reports/rag/final-candidates/validation/step2-frozen-config.json:generic-api-key:1
+b35f6c29c2ff607930a704b0ec9ecfb8726ae194:reports/rag/final-candidates/validation/frozen-config.json:generic-api-key:1
+b35f6c29c2ff607930a704b0ec9ecfb8726ae194:reports/rag/final-candidates/manifest.json:generic-api-key:1
+b35f6c29c2ff607930a704b0ec9ecfb8726ae194:ai/rag_gold_v2/exp_c.py:generic-api-key:53

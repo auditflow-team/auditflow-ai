@@ -186,8 +186,30 @@ def test_security_and_corpus_guards():
     with pytest.raises(fc.GateError): fc.check_corpus({**fp, "documents": 110})
 
 
-def test_frozen_operational_sources_unchanged():
-    fc.verify_base_code()
+def test_verify_base_code_detects_changed_operational_source(tmp_path, monkeypatch):
+    """Current-code contract of the frozen-source gate, on a generated repo (no dependency on old commits).
+
+    Whether the real experiments used code_commit 7542894 is a historical fact checked by the explicit
+    reproducibility check `scripts/rag_final_repro_check.py` (needs full git history), not by regular CI.
+    """
+    import subprocess
+    git = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+    git("init", "-q")
+    git("config", "core.autocrlf", "false")
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg/frozen.py").write_bytes(b"VALUE = 1\nOTHER = 2\n")
+    git("add", ".")
+    git("-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", "fixture")
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=tmp_path, text=True).strip()
+    monkeypatch.setattr(fc, "ROOT", tmp_path)
+    monkeypatch.setattr(fc, "CODE_COMMIT", commit)
+    monkeypatch.setattr(fc, "BASE_FILES", ("pkg/frozen.py",))
+    fc.verify_base_code()                                              # identical
+    (tmp_path / "pkg/frozen.py").write_bytes(b"VALUE = 1\r\nOTHER = 2\r\n")
+    fc.verify_base_code()                                              # CRLF checkout of the same content
+    (tmp_path / "pkg/frozen.py").write_bytes(b"VALUE = 9\nOTHER = 2\n")
+    with pytest.raises(fc.GateError, match="pkg/frozen.py"):
+        fc.verify_base_code()                                          # real change is refused
 
 
 def test_nonempty_gold_scope_adapter_uses_existing_pair_contract(corpus):
@@ -229,12 +251,14 @@ def test_snapshot_capture_reuses_operational_payload(monkeypatch):
 
 
 def test_readiness_and_hash_gates_before_execution(tmp_path, monkeypatch):
+    # The frozen-source gate has its own test above; patch it before freezing so this test checks only the
+    # readiness/hash gates and does not depend on old commits being present in a shallow CI clone.
+    monkeypatch.setattr(fc, "verify_base_code", lambda: None)
     config = tmp_path / "config.json"
     fc.freeze_config(config)
     receipt = tmp_path / "readiness.json"
     fc.write_once(receipt, {"preregistration_committed": False})
     monkeypatch.setattr(fc, "tracing_disabled", lambda: None)
-    monkeypatch.setattr(fc, "verify_base_code", lambda: None)
     monkeypatch.setattr(fc.subprocess, "check_output", lambda *a, **k: b"")
     args = SimpleNamespace(config=config, config_sha256=fc.sha(config.read_bytes()), readiness=receipt)
     with pytest.raises(fc.GateError, match="Readiness"): fc.validate_execution(args)

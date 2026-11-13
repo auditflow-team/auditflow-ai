@@ -53,4 +53,35 @@ def test_frozen_config():
     assert cfg["gpu_policy"]["cpu_fallback"] is False and cfg["arms"]["C"]["candidate_fusion"] == "dbsf"
     assert "selects the CE input Top10" in cfg["dbsf_role"] and "Holdout18" in cfg["not_used"]
     assert "not production response times" in cfg["latency"]
-    assert all(c.code_hashes()[f] == h for f, h in c.PINNED_CODE.items())
+    assert all(_pinned_content_matches(f, h) for f, h in c.PINNED_CODE.items())
+
+
+# E16 PINNED_CODE was recorded on a Windows checkout where __main__.py was CRLF. Its LF blob (839d4428...)
+# rendered with CRLF hashes to the pinned b3df582a... . Compare content independent of checkout line endings:
+# any real byte change still fails because both renderings of the LF content must miss the pinned hash.
+MAIN_LF_SHA256 = "839d4428327b0f12021d40f30b5afb51ac5c5ecb9c533c215fc7f8287761cca5"
+
+
+def _pinned_content_matches(path, pinned):
+    import hashlib
+    lf = (c.ROOT / path).read_bytes().replace(b"\r\n", b"\n")
+    renderings = (lf, lf.replace(b"\n", b"\r\n"))
+    return pinned in {hashlib.sha256(r).hexdigest() for r in renderings}
+
+
+def test_main_pinned_hash_is_crlf_rendering_of_lf_content():
+    import hashlib
+    lf = (c.ROOT / "ai/rag_gold_v2/__main__.py").read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(lf).hexdigest() == MAIN_LF_SHA256
+    assert hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest() == c.PINNED_CODE["ai/rag_gold_v2/__main__.py"]
+
+
+def test_pinned_content_check_detects_a_changed_file(monkeypatch, tmp_path):
+    target = tmp_path / "ai/rag_gold_v2/cerrf.py"
+    target.parent.mkdir(parents=True)
+    original = (c.ROOT / "ai/rag_gold_v2/cerrf.py").read_bytes()
+    target.write_bytes(original.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    monkeypatch.setattr(c, "ROOT", tmp_path)
+    assert _pinned_content_matches("ai/rag_gold_v2/cerrf.py", c.PINNED_CODE["ai/rag_gold_v2/cerrf.py"])
+    target.write_bytes(original + b"# changed\n")
+    assert not _pinned_content_matches("ai/rag_gold_v2/cerrf.py", c.PINNED_CODE["ai/rag_gold_v2/cerrf.py"])
