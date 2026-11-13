@@ -3,7 +3,9 @@
 // 2026-11-11 개편: 위에 필터(감사관 · 담당자 · Action Item 검색) → 감사 대기 건 표(번호 · 담당자 · Action Item · 문서 아이콘)
 //   - 문서 아이콘 한 번 클릭: 오른쪽 '문서 제시'에 그 건의 제출 문서 미리보기
 //   - 두 번 클릭: 그 건의 제출 문서를 내려받기
-// 미리보기·내려받기 모두 서버 '문서 제시' API를 거칩니다 — 요청마다 Release Gate(공개 승인) 판정, 제시 기록이 남습니다.
+// 미리보기·내려받기 모두 서버 '문서 제시' API를 거칩니다 — 요청마다 Release Gate 판정(ADR-015: 감사 대기 건의 제출 증빙이면
+//   QA 공개 승인 없이 제시, 공개 등급·버전·해시는 그대로 확인), 제시 기록이 남습니다.
+// 2026-11-13 화면 피드백: 왼쪽 목록을 좁히고 PDF를 크게, PDF 왼쪽 썸네일 칸은 처음에 접어 둠(브라우저 PDF 뷰어 ☰로 다시 열림).
 // 화면은 공개 여부를 판정하지 않고 결과(PDF 또는 막힌 이유)만 보여 줍니다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, ShieldAlert } from "lucide-react";
@@ -26,6 +28,8 @@ import { EMPTY_PRESENT_FILTERS, auditorOfItem, downloadName, filterPresent, pres
 
 const CLICK_DELAY_MS = 250; // 두 번 클릭과 구분하려고 한 번 클릭은 잠깐 기다렸다 처리
 const selectCls = "h-8 rounded-md border border-line bg-surface px-2 text-sm";
+/** 브라우저 PDF 뷰어 열기 옵션: 썸네일 칸 접기, 폭 맞춤 (지원하지 않는 뷰어는 무시) */
+export const pdfViewerUrl = (url: string) => (url.includes("#") ? url : `${url}#navpanes=0&view=FitH`);
 
 interface Preview {
   document: DocRef;
@@ -132,9 +136,9 @@ export function PresentationPanel() {
   const set = (patch: Partial<PresentFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(320px,0.9fr)_1.3fr] gap-4">
+    <div className="grid h-full min-h-0 grid-cols-[minmax(300px,0.6fr)_2fr] gap-4">
       <Card className="flex min-h-0 flex-col">
-        <CardHeader title="제시할 증빙 (감사 대기 건)" extra={<Badge tone="front">외부 공개</Badge>} />
+        <CardHeader title="제시한 증빙" extra={<Badge tone="front">외부 공개</Badge>} />
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
           <select aria-label="감사관" className={selectCls} value={filters.auditor ?? ""} onChange={(e) => set({ auditor: e.target.value || null })}>
             <option value="">감사관: 전체</option>
@@ -157,11 +161,11 @@ export function PresentationPanel() {
             value={filters.q}
             onChange={(e) => set({ q: e.target.value })}
             placeholder="Action Item 검색 (번호·제목)"
-            className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-navy"
+            className="h-8 min-w-0 basis-full rounded-md border border-line bg-surface px-2 text-sm outline-none focus:border-navy"
           />
         </div>
         <p className="px-4 pt-2 text-[11px] text-muted">
-          📄 한 번 클릭: 오른쪽에 미리보기 · 두 번 클릭: 내려받기 — 모두 서버가 공개 승인을 확인하고 제시 기록을 남깁니다
+          📄 한 번 클릭: 미리보기 · 두 번 클릭: 내려받기 — 서버가 확인하고 제시 기록을 남깁니다
         </p>
         <div className="min-h-0 flex-1 overflow-auto px-4 pb-4 pt-2">
           {isLoading ? (
@@ -170,8 +174,8 @@ export function PresentationPanel() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left text-xs text-muted">
-                  <th className="w-16 py-2 font-medium">번호</th>
-                  <th className="w-24 py-2 font-medium">담당자</th>
+                  <th className="w-14 py-2 font-medium">번호</th>
+                  <th className="w-16 py-2 pr-2 font-medium">담당자</th>
                   <th className="py-2 font-medium">Action Item</th>
                   <th className="w-12 py-2 text-center font-medium">문서</th>
                 </tr>
@@ -180,7 +184,7 @@ export function PresentationPanel() {
                 {rows.map(({ item: i }) => (
                   <tr key={i.id} className={cn("border-b border-line", i.id === itemId && "bg-navy-soft")}>
                     <td className="py-2 font-mono text-xs font-semibold">{i.display_no}</td>
-                    <td className="py-2">{personName(people, i.assignee_id) ?? "—"}</td>
+                    <td className="whitespace-nowrap py-2 pr-2">{personName(people, i.assignee_id) ?? "—"}</td>
                     <td className="truncate py-2">{i.title}</td>
                     <td className="py-1 text-center">
                       <button
@@ -254,13 +258,13 @@ export function PresentationPanel() {
                 </div>
               )}
               {preview && (
-                <div className="min-h-[360px] flex-1 overflow-hidden rounded-lg border border-line bg-canvas">
+                <div className="min-h-[480px] flex-1 overflow-hidden rounded-lg border border-line bg-canvas">
                   {USE_MOCK ? (
                     <p className="p-4 text-sm text-amber">MOCK 모드: 공개 판정은 서버에서만 하므로 PDF를 미리 볼 수 없습니다. `?api=real`에서 사용하세요.</p>
                   ) : preview.loading ? (
-                    <p className="p-4 text-sm text-muted">서버가 공개 승인을 확인하는 중…</p>
+                    <p className="p-4 text-sm text-muted">서버가 확인하는 중…</p>
                   ) : preview.url ? (
-                    <iframe title={`${preview.title} 미리보기`} src={preview.url} className="h-full min-h-[360px] w-full" />
+                    <iframe title={`${preview.title} 미리보기`} src={pdfViewerUrl(preview.url)} className="h-full min-h-[480px] w-full" />
                   ) : (
                     <p className={cn("p-4 text-sm", block && isWaitingBlock(block) ? "text-amber" : "text-bad")}>
                       {block && isWaitingBlock(block) ? "공개 승인 후 열립니다." : "이 문서는 열 수 없습니다. 위 안내를 확인하세요."}
