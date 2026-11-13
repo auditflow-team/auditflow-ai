@@ -24,7 +24,7 @@ DEMO_SESSION = "00000000-0000-4000-8000-000000000001"  # scripts.seed_demo_sessi
 DEMO_AUDITOR_A = "00000000-0000-4000-8000-0000000000c1"  # scripts.seed_demo_session 감사관 A (감사 요청 필수, contracts §3.1)
 CREATOR = ("scribe-1", "SCRIBE")      # creates and confirms Action Items
 SEARCHER = ("val-1", "ASSIGNEE")      # default assignee for VALIDATION (seed_people), all search classes
-LIMITED = ("demo-limited", "ASSIGNEE")  # E2E-only person: search grant = AUDIT_DISCLOSABLE only (acl.py)
+LIMITED = ("demo-limited", "ASSIGNEE")  # E2E-only person. 2026-11-12: per-person ACL removed — every staff member sees every class
 SCOPE = {"product_code": "P-02", "lot_code": "L-2508"}  # narrow product/Lot scope present in the dummy corpus
 
 
@@ -161,14 +161,13 @@ def main(argv=None) -> int:
     check("scoped item: every hit within product P-02 / Lot L-2508 (or unset)", scoped_ok and scoped_hits > 0,
           f"{scoped_hits} hits over {len(gold.queries)} queries")
 
-    # ---- ACL-limited person ----
-    leaked, limited_ok = [], True
+    # ---- former ACL-limited person (2026-11-12: internal viewing open to all staff; external disclosure = Release Gate) ----
+    classes, limited_ok = set(), True
     for q in gold.queries:
         st, body, _ = search(LIMITED, items["unscoped"], q.query)
         limited_ok &= st == 200
-        leaked += [docs[h["document"]["document_id"]]["doc_key"] for h in body.get("hits", [])
-                   if docs[h["document"]["document_id"]]["disclosure_class"] != "AUDIT_DISCLOSABLE"]
-    check("ACL-limited person: only AUDIT_DISCLOSABLE documents", limited_ok and not leaked, f"leaked={leaked}")
+        classes |= {docs[h["document"]["document_id"]]["disclosure_class"] for h in body.get("hits", [])}
+    check("former limited person: searches succeed (no per-person ACL)", limited_ok, f"classes seen={sorted(classes)}")
 
     # ---- rejected actors (403 before any search) ----
     before = search_events()

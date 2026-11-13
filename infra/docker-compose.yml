@@ -115,6 +115,9 @@ services:
     network_mode: "service:backend"
     environment:
       CHOKIDAR_USEPOLLING: "true"  # file watching over a Windows/macOS bind mount
+      # 2026-11-12 (유수환): 전체 스택으로 띄우면 화면 기본값을 실제 API로. `npm run dev` 단독 실행은 그대로 MOCK.
+      # 그 브라우저에서 ?api=mock 으로 한 번 열면 MOCK으로 되돌아감 (frontend/src/mocks/index.ts).
+      VITE_USE_MOCK: "false"
     # frontend/package-lock.json does not exist yet (owner: 유수환): installs are NOT reproducible.
     # --no-package-lock keeps the container from writing a lockfile into the bind-mounted source.
     command: ["sh", "-c", "npm install --no-package-lock --no-audit --no-fund && npm run dev -- --host 0.0.0.0"]

@@ -38,7 +38,7 @@ export async function listMessages(): Promise<MockMessage[]> {
   const saved = await listAuditRequests();
   const fromServer: MockMessage[] = saved.map((r) => ({
     id: `request-${r.audit_request_id}`,
-    author: `Scribe · 감사관 ${r.auditor_code}`,
+    auditor_code: r.auditor_code,
     created_at: r.received_at,
     text: r.raw_text,
     audit_request_id: r.audit_request_id,
@@ -47,8 +47,8 @@ export async function listMessages(): Promise<MockMessage[]> {
   const localOnly = local.filter((m) => !DEMO_MESSAGE_IDS.has(m.id) && !(m.audit_request_id && savedIds.has(m.audit_request_id)));
   return [...fromServer, ...localOnly].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
-export async function sendMessage(author: string, text: string): Promise<MockMessage> {
-  return mockServer.sendMessage(author, text);
+export async function sendMessage(text: string, auditor_code: string | null): Promise<MockMessage> {
+  return mockServer.sendMessage(text, auditor_code);
 }
 
 export interface CreateAuditRequestResult {
@@ -66,13 +66,13 @@ export async function listAuditors(): Promise<Auditor[]> {
 }
 
 /** POST /api/v1/audit-requests — 요청 원문 등록 + Action Item DRAFT 추출. 요청한 감사관은 필수 (contracts §3.1) */
-export async function createAuditRequest(message: MockMessage, auditor_id: string): Promise<CreateAuditRequestResult> {
+export async function createAuditRequest(message: MockMessage, auditor_id: string, auditor_code: string | null = null): Promise<CreateAuditRequestResult> {
   if (USE_MOCK) return mockServer.createAuditRequest(message.id, auditor_id);
   const res = await apiFetch<CreateAuditRequestResult>("/audit-requests", {
     method: "POST",
     headers: jsonActorHeaders(),
     body: JSON.stringify({ audit_session_id: MOCK_SESSION.audit_session_id, auditor_id, raw_text: message.text }),
   });
-  mockServer.linkMessage(message.id, res.audit_request_id); // 대화 메시지는 아직 브라우저에만 있음
+  mockServer.linkMessage(message.id, res.audit_request_id, auditor_code); // 대화 메시지는 아직 브라우저에만 있음
   return res;
 }

@@ -57,16 +57,17 @@ export const MOCK_ACTION_ITEMS: ActionItem[] = [
 /** Front Room 대화 — 계약에 없는 유수환 화면 전용 데이터 */
 export interface MockMessage {
   id: string;
-  author: string;
+  /** 요청한 감사관 코드 (A, B …). 있으면 대화에 "감사관 A 요청 —"을 앞에 붙여 보여 줌. 없으면 우리 쪽 메모·답변 (2026-11-11: 말한 사람 Scribe/Host 구분은 뺌) */
+  auditor_code?: string | null;
   created_at: string; // ISO UTC
   text: string;
   audit_request_id?: string;
 }
 
 export const MOCK_MESSAGES: MockMessage[] = [
-  { id: "m1", author: "Scribe", created_at: "2026-11-05T01:42:00Z", text: "감사관 요청 — 2025년 7월 변경 원자재(CHG-2507)의 Validation Report, Stability Test, 관련 Deviation", audit_request_id: MOCK_REQUEST_ID },
-  { id: "m2", author: "Host", created_at: "2026-11-05T01:43:00Z", text: "Validation Report부터 확인 후 보여드리겠습니다" },
-  { id: "m3", author: "Scribe", created_at: "2026-11-05T02:05:00Z", text: "감사관 요청 — L-2507 Lot의 MBR과 관련 CAPA 기록도 보여주세요" },
+  { id: "m1", auditor_code: "A", created_at: "2026-11-05T01:42:00Z", text: "2025년 7월 변경 원자재(CHG-2507)의 Validation Report, Stability Test, 관련 Deviation", audit_request_id: MOCK_REQUEST_ID },
+  { id: "m2", created_at: "2026-11-05T01:43:00Z", text: "Validation Report부터 확인 후 보여드리겠습니다" },
+  { id: "m3", auditor_code: "B", created_at: "2026-11-05T02:05:00Z", text: "L-2507 Lot의 MBR과 관련 CAPA 기록도 보여주세요" },
 ];
 
 /**

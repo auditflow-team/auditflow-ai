@@ -1,4 +1,4 @@
-"""검색 ACL 허용 범위 (app.governance.acl) DB 테스트."""
+"""사내 문서 열람 범위 (app.governance.acl) DB 테스트 — 2026-11-12: 사람별 권한표 삭제, 등록된 직원은 모든 문서 (ADMIN 제외)."""
 
 import uuid
 from datetime import date
@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document
-from app.governance.acl import MOCK_SEARCH_GRANTS, AclDenied, search_allowed_document_ids
+from app.governance.acl import AclDenied, readable_document_ids, search_allowed_document_ids
 from app.governance.audit_trail import ActorContext
 from support_people import test_assignment, test_auditor
 
@@ -53,30 +53,27 @@ def _allowed(engine, item_id, actor, **kw):
         return search_allowed_document_ids(s, actor, s.get(ActionItem, item_id), **kw)
 
 
-def test_grants_decide_by_disclosure_class_not_department(world):
+def test_every_staff_member_sees_every_document_class(world):
+    """사람별 권한표가 없어졌으므로, 예전 '제한 사용자'(demo-limited)도 제한·내부 문서까지 모두 봄."""
     engine, item_id, docs = world
-    assert _allowed(engine, item_id, FULL) == frozenset(docs.values())  # QA 소유 문서도 권한이 있으면 보임
-    assert _allowed(engine, item_id, LIMITED) == {docs["AUDIT_DISCLOSABLE"]}
+    for actor in (FULL, LIMITED, ActorContext("val-1", "ASSIGNEE", "VALIDATION"), ActorContext("head-1", "QA", "QA")):
+        assert _allowed(engine, item_id, actor) == frozenset(docs.values())
 
 
-@pytest.mark.parametrize("actor_id", ["", "tester", "DEMO-USER"])
-def test_unregistered_actor_is_denied_not_empty(world, actor_id):
-    engine, item_id, _ = world
-    with pytest.raises(AclDenied):
-        _allowed(engine, item_id, ActorContext(actor_id, "ASSIGNEE", None))
-
-
-def test_role_and_department_do_not_widen_scope(world):
+def test_role_and_department_do_not_change_scope(world):
     engine, item_id, docs = world
-    for role, dept in [("QA", "QA"), ("QA_HEAD", None), ("TBD", "QA")]:
-        assert _allowed(engine, item_id, ActorContext("demo-limited", role, dept)) == {docs["AUDIT_DISCLOSABLE"]}
+    for role, dept in [("QA", "QA"), ("QA_HEAD", None), ("SCRIBE", None)]:
+        assert _allowed(engine, item_id, ActorContext("demo-limited", role, dept)) == frozenset(docs.values())
 
 
-def test_registered_with_no_classes_is_empty_and_unknown_class_is_denied(world):
-    engine, item_id, _ = world
-    assert _allowed(engine, item_id, FULL, grants={"demo-user": frozenset()}) == frozenset()
+@pytest.mark.parametrize("actor", [ActorContext("", "ASSIGNEE", None), ActorContext("admin-1", "ADMIN", None)])
+def test_empty_actor_and_admin_are_denied_not_empty(world, actor):
+    """빈 결과로 바꾸지 않고 거부 (contracts §1: ADMIN은 문서 권한 없음). 등록·활성 확인은 API 공통 요청 주체 확인이 먼저 함."""
+    engine, item_id, docs = world
     with pytest.raises(AclDenied):
-        _allowed(engine, item_id, FULL, grants={"demo-user": frozenset({"PUBLIC"})})
+        _allowed(engine, item_id, actor)
+    with Session(engine) as s:
+        assert readable_document_ids(s, actor, set(docs.values())) == frozenset()  # 조회 응답 가리기용은 빈 집합
 
 
 def test_missing_action_item_is_denied(world):
@@ -92,16 +89,3 @@ def test_acl_is_read_only(world):
     _allowed(engine, item_id, FULL)
     with Session(engine) as s:
         assert s.scalar(select(func.count()).select_from(AuditEvent)) == before
-
-
-def test_mock_grants_use_only_known_classes():
-    for classes in MOCK_SEARCH_GRANTS.values():
-        assert classes <= {"AUDIT_DISCLOSABLE", "RESTRICTED", "INTERNAL_ONLY"}
-
-
-def test_demo_people_have_all_classes_and_admin_is_not_listed(world):
-    engine, item_id, docs = world
-    for person_id in ("qa-1", "qa-2", "val-1", "val-2", "prd-1", "prd-2", "scribe-1", "lead-1", "head-1"):
-        assert _allowed(engine, item_id, ActorContext(person_id, "ASSIGNEE", None)) == frozenset(docs.values())
-    with pytest.raises(AclDenied):  # ADMIN은 문서 권한 없음 → 검색 허용 표에 없음
-        _allowed(engine, item_id, ActorContext("admin-1", "ADMIN", None))

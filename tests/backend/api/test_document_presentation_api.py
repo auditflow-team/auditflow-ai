@@ -91,27 +91,32 @@ def test_approved_submitted_document_is_presented_and_recorded(world):
     assert len(_events(engine, "RELEASE_GATE_EVALUATED")) == 1
 
 
-def test_gate_is_rechecked_every_request_so_revocation_blocks_next_presentation(world):
+def test_gate_is_rechecked_every_request_and_approval_state_does_not_matter_for_presentation(world):
+    """2026-11-12(ADR-015): 제시는 QA 공개 승인을 보지 않음 — 승인을 무효화해도 제시는 됨. 판정은 매번 다시 (재사용 없음)."""
     client, engine, (sid, item), docs, _ = world
     approval_id = _approve(engine, sid, docs["open"])
     assert _get(client, sid, item, docs["open"]).status_code == 200
     with Session(engine) as s, s.begin():
         revoke_release_approval(s, approval_id, actor=QA, reason="재검토")
-    _blocked(_get(client, sid, item, docs["open"]), "APPROVAL_REVOKED")
-    assert len(_events(engine, "RELEASE_GATE_EVALUATED")) == 2  # 판정을 재사용하지 않음
-    assert len(_events(engine, "DOCUMENT_PRESENTED")) == 1
+    assert _get(client, sid, item, docs["open"]).status_code == 200
+    gates = _events(engine, "RELEASE_GATE_EVALUATED")
+    assert len(gates) == 2 and all(g.payload["approval_checked"] is False for g in gates)
+    assert len(_events(engine, "DOCUMENT_PRESENTED")) == 2
 
 
-def test_audit_ready_is_not_release_approval(world):
-    client, engine, (sid, item), docs, _ = world  # AUDIT_READY지만 공개 승인 없음
-    _blocked(_get(client, sid, item, docs["open"]), "NOT_APPROVED")
-    [denied] = _events(engine, "ACCESS_DENIED")  # 예외 응답이어도 거부·판정 기록이 남음
-    assert denied.payload["action"] == "DOCUMENT_PRESENT" and denied.payload["reason"] == "NOT_APPROVED"
-    assert len(_events(engine, "RELEASE_GATE_EVALUATED")) == 1
+def test_audit_ready_submitted_document_is_presented_without_release_approval(world):
+    """2026-11-12(ADR-015): 담당자가 감사 대기(책임자 검토 통과) 문서를 바로 보여 줌. ZIP은 여전히 공개 승인 필요."""
+    client, engine, (sid, item), docs, _ = world  # AUDIT_READY, 공개 승인 없음
+    r = _get(client, sid, item, docs["open"])
+    assert r.status_code == 200 and r.content == PDF
+    assert _events(engine, "ACCESS_DENIED") == []
+    [e] = _events(engine, "DOCUMENT_PRESENTED")
+    assert e.payload["presented_by"] == "val-1"
 
 
 def test_restricted_document_is_blocked_by_gate_acl_even_if_approved(world):
     client, engine, (sid, item), docs, _ = world
+    _blocked(_get(client, sid, item, docs["restricted"]), "ACL_DENIED")  # 공개 등급(제한 공개)은 승인 없이도 그대로 막힘
     _approve(engine, sid, docs["restricted"])
     _blocked(_get(client, sid, item, docs["restricted"]), "ACL_DENIED")
 

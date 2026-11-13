@@ -15,7 +15,8 @@ from app.governance.context_checker import CONTEXT_RULE_SET_VERSION
 from support_people import test_assignment, test_auditor
 
 USER = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}  # 시연 인원: 검색 허용 3종
-LIMITED = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}  # 감사 공개 가능 문서만
+LIMITED = {"X-Actor-Id": "demo-limited", "X-Actor-Role": "ASSIGNEE"}  # 예전 '제한 사용자' — 2026-11-12부터 모든 문서 열람
+ADMIN = {"X-Actor-Id": "admin-1", "X-Actor-Role": "ADMIN"}  # 문서 권한 없음 (contracts §1)
 MISSING_BODY: set[str] = set()
 
 
@@ -119,7 +120,7 @@ def test_denied_precheck_records_no_run(api):
     client, _, engine = api
     item = _item(engine)
     restricted = _doc(engine, disclosure_class="RESTRICTED")
-    assert _post(client, item, [restricted], headers=LIMITED).status_code == 403
+    assert _post(client, item, [restricted], headers=ADMIN).status_code == 403
     with Session(engine) as s:
         assert s.scalar(select(func.count()).select_from(AuditEvent).where(AuditEvent.event_type == "EVIDENCE_PRECHECKED")) == 0
 
@@ -144,21 +145,22 @@ def test_parser_not_connected_is_reported_not_hidden(api):
     assert body["context_check_status"] == "NOT_CONNECTED"  # CLEAR라도 본문 검사를 안 했음을 화면이 표시
 
 
-def test_outside_acl_or_unknown_document_is_403_without_details(api):
+def test_restricted_documents_are_checked_for_any_staff_and_unknown_document_is_403(api):
+    """2026-11-12: 사람별 열람 권한표 삭제 — 제한 문서도 누구나 미리 검사. 없는 문서는 그대로 403 (존재 여부 구분 안 함)."""
     client, _, engine = api
     item = _item(engine)
     restricted = _doc(engine, disclosure_class="RESTRICTED", approval_status="DRAFT", version="v1.0")
     ok = _doc(engine)
-    stale_restricted = {**restricted, "version": "v9.9"}  # 버전도 틀렸지만 ACL을 먼저 봄
+    r = _post(client, item, [ok, restricted], headers=LIMITED)
+    assert r.status_code == 200, r.text
+    assert len(r.json()["results"]) == 2
     unknown = {"document_id": str(uuid.uuid4()), "version": "v1.0", "sha256": "a" * 64}
-    for docs in ([ok, restricted], [stale_restricted], [unknown]):
-        r = _post(client, item, docs, headers=LIMITED)
+    for headers in (LIMITED, USER):
+        r = _post(client, item, [ok, unknown], headers=headers)
         assert r.status_code == 403, r.text
         err = r.json()["error"]
         assert err["code"] == "ACCESS_DENIED" and err["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
         assert "WRONG_VERSION" not in r.text and "UNAPPROVED" not in r.text
-    r = _post(client, item, [unknown], headers=USER)  # 모든 등급이 허용된 사용자도 없는 문서는 같은 403 (존재 여부 구분 안 함)
-    assert r.status_code == 403 and r.json()["error"]["details"] == {"reason": "OUTSIDE_ACL_SCOPE"}
 
 
 def test_unregistered_actor_and_admin_are_403(api):

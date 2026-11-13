@@ -64,7 +64,7 @@ def alembic_config():
 # ---------- API 테스트용 인원 (요청 주체 공통 확인, 담당: 신예림) ----------
 # get_actor가 people으로 요청 주체를 확인하므로, API 테스트는 등록된 사람으로 요청해야 합니다.
 # 시연 인원 시드(유수환, scripts.seed_people) + 테스트 전용 3명을 넣습니다.
-#   demo-user(3종 검색 허용), demo-limited(감사 공개 가능만 — ACL 일부 허용 검증), admin-1(ADMIN — 문서 권한 없음 검증)
+#   demo-user, demo-limited(예전 '제한 사용자' — 2026-11-12 사람별 열람 권한표 삭제로 지금은 모든 문서), admin-1(ADMIN — 문서 권한 없음 검증)
 TEST_ONLY_PEOPLE = (
     ("demo-user", "테스트 사용자", ("ASSIGNEE", "REVIEWER", "QA", "SCRIBE")),
     ("demo-limited", "테스트 제한 사용자", ("ASSIGNEE",)),
