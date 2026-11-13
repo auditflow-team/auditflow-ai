@@ -553,7 +553,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 영역 | `event_type` | 기록하는 모듈 |
 |---|---|---|
 | 감사 요청 | `AUDIT_REQUEST_CREATED` | 유수환 |
-| Action Item | `ACTION_ITEMS_EXTRACTED`(모델·프롬프트 버전 포함), `ACTION_ITEM_EDITED`, `ACTION_ITEM_CONFIRMED`(확정한 범위와 '제한 없음' 확정 칸 포함) | 유수환 |
+| Action Item | `ACTION_ITEMS_EXTRACTED`(모델·프롬프트 버전 포함), `ACTION_ITEM_EDITED`, `ACTION_ITEM_CONFIRMED`(확정한 범위와 '제한 없음' 확정 칸 포함). request_text 관련 payload 키 (§3.1·§5-K PROPOSED, 기존 키는 그대로): `ACTION_ITEMS_EXTRACTED`(`status: OK`일 때)에 `request_text_method`(request_text 생성 규칙 버전 문자열)·`request_text_reasons`(`action_item_ids`와 같은 순서의 생성 사유 코드 배열 — `ORIGINAL_SINGLE`·`ORIGINAL_SPAN`·`FUZZY_SPAN`·`UNRESOLVED`·`SHARED_SENTENCE`·`TOO_LONG`·`EMPTY`), `ACTION_ITEM_EDITED`(PATCH가 `request_text`를 비웠을 때만)에 `request_text_cleared_because`(비운 원인이 된 수정 칸 이름 배열). request_text 원문은 `before`·`after`에 들어갑니다 | 유수환 |
 | 부서 매핑 | `DEPARTMENT_ASSIGNED`(적용 규칙 포함) | 유수환 |
 | 담당자 변경 | `ASSIGNEE_CHANGED`(이전·새 담당자, 이전·새 책임자, 사유) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P5 | 유수환 |
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
