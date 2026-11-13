@@ -4,8 +4,14 @@
 //   문서마다  [PDF 열기] ─▶ 그 문서 바로 아래에 PDF
 //            [제출]     ─▶ 증빙 선택 + 제출(규칙 검증)을 한 번에 ─▶ 통과하면 책임자 검토 대기
 //
+// AI 참고 답변 (2026-11-13, 최윤지 요청 · 기본 꺼짐):
+//   VITE_EVIDENCE_ANSWER=true(실제 API)  ─▶ POST /action-items/{id}/auto-search ─▶ Top 5 위에 EvidenceAnswerPanel
+//   자동 검색이 막히면(409 AUTO_SEARCH_BLOCKED) ─▶ 기존 /search로 Top 5만 (답변 없음)
+//   플래그가 꺼져 있거나 MOCK이면 ─▶ 기존 동작 그대로. 답변은 참고용 — 제출·검증·승인 판단에 쓰지 않습니다.
+//
 // 검색·미리 검사·PDF 열람·증빙 API는 각 담당자 것을 **호출만** 합니다 (파일 수정 없음):
-//   검색 searchDocuments · 미리 검사 createPrecheck/useSearchPrecheck · PDF createInternalPdfResolver (최윤지)
+//   검색 searchDocuments · 자동 검색 autoSearch · 답변 EvidenceAnswerPanel
+//   미리 검사 createPrecheck/useSearchPrecheck · PDF createInternalPdfResolver (최윤지)
 //   증빙 selectEvidence → submitEvidence (신예림). 판정은 모두 서버가 합니다 — 검색 순위·미리 검사는 참고용.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +21,9 @@ import { Button } from "@/shared/ui/button";
 import { USE_MOCK } from "@/mocks";
 import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { searchDocuments } from "@/features/search/searchApi";
+import { autoSearch } from "@/features/search/autoSearchApi";
+import { EVIDENCE_ANSWER_UI, type SearchAnswerResponse } from "@/features/search/answerApi";
+import { EvidenceAnswerPanel } from "@/features/search/EvidenceAnswerPanel";
 import { createPrecheck } from "@/features/search/precheckApi";
 import { PrecheckBadge, useSearchPrecheck } from "@/features/search/SearchPrecheck";
 import { createInternalPdfResolver } from "@/features/pdf-viewer/internalPdfApi";
@@ -27,6 +36,12 @@ const EDITABLE = new Set(["ASSIGNED", "COLLECTING"]);
 /** 원문 snippet은 첫 줄(문서 번호·버전)만 — 본문 조각은 PDF로 봅니다 */
 export const firstLine = (snippet: string) => snippet.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
 
+/** 자동 검색을 검증 게이트가 막은 경우 (contracts §5-K, 409 AUTO_SEARCH_BLOCKED) → 기존 /search로 */
+export const isAutoSearchBlocked = (e: unknown) =>
+  e instanceof ApiError && e.status === 409 && e.details.reason === "AUTO_SEARCH_BLOCKED";
+
+type OpenPdf = { document: DocRef; page: number };
+
 export function QuickTop5({ item }: { item: ActionItem }) {
   const ctx = useBackRoomContext();
   const qc = useQueryClient();
@@ -37,7 +52,8 @@ export function QuickTop5({ item }: { item: ActionItem }) {
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [phase, setPhase] = useState<"loading" | "done" | "error">("loading");
   const [revision, setRevision] = useState(0);
-  const [openPdf, setOpenPdf] = useState<DocRef | null>(null);
+  const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
+  const [answer, setAnswer] = useState<SearchAnswerResponse | null>(null);
   const [busy, setBusy] = useState<DocRef | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [submitted, setSubmitted] = useState<DocRef[]>([]);
@@ -57,19 +73,35 @@ export function QuickTop5({ item }: { item: ActionItem }) {
     const controller = new AbortController();
     setPhase("loading");
     setHits([]);
+    setAnswer(null);
+    const plainSearch = () =>
+      searchDocuments(
+        { audit_session_id: item.audit_session_id, action_item_id: item.id, query_text: suggestedQuery(item), top_k: 5 },
+        ctx.actor,
+        controller.signal,
+      );
     void (async () => {
       try {
-        const found: SearchHit[] = USE_MOCK
-          ? (await evidenceApi.listMockSearchResults(item.id)).map((r, i) => ({
-              document: r.document, title: r.title, snippet: `${r.doc_key} | ${r.document.version}`, page: 1, relevance_score: r.relevance_score, rank: i + 1,
-            }))
-          : await searchDocuments(
-              { audit_session_id: item.audit_session_id, action_item_id: item.id, query_text: suggestedQuery(item), top_k: 5 },
-              ctx.actor,
-              controller.signal,
-            );
+        let found: SearchHit[];
+        let answered: SearchAnswerResponse | null = null;
+        if (USE_MOCK) {
+          found = (await evidenceApi.listMockSearchResults(item.id)).map((r, i) => ({
+            document: r.document, title: r.title, snippet: `${r.doc_key} | ${r.document.version}`, page: 1, relevance_score: r.relevance_score, rank: i + 1,
+          }));
+        } else if (EVIDENCE_ANSWER_UI) {
+          try {
+            answered = await autoSearch(item.id, item.audit_session_id, ctx.actor, controller.signal);
+            found = answered.hits;
+          } catch (e) {
+            if (!isAutoSearchBlocked(e)) throw e;
+            found = await plainSearch(); // 막힌 건은 답변 없이 기존 Top 5
+          }
+        } else {
+          found = await plainSearch();
+        }
         if (controller.signal.aborted) return;
         setHits(found.slice(0, 5));
+        setAnswer(answered);
         setPhase("done");
         setRevision((r) => r + 1);
       } catch {
@@ -113,10 +145,13 @@ export function QuickTop5({ item }: { item: ActionItem }) {
       {phase === "loading" && <p role="status" className="text-sm text-muted">관련 문서를 찾는 중…</p>}
       {phase === "error" && <p role="alert" className="text-sm text-bad">관련 문서를 불러오지 못했습니다.</p>}
       {phase === "done" && !hits.length && <p role="status" className="text-sm text-muted">관련 문서를 찾지 못했습니다.</p>}
+      {phase === "done" && (
+        <EvidenceAnswerPanel answer={answer} onOpenCitation={(c) => setOpenPdf({ document: c.document, page: c.page })} />
+      )}
       {notice && <p role="status" className={notice.tone === "ok" ? "rounded-md bg-ok-soft px-2 py-1.5 text-sm text-ok" : "rounded-md bg-bad-soft px-2 py-1.5 text-sm text-bad"}>{notice.text}</p>}
       <ul className="space-y-2">
         {hits.map((hit) => {
-          const isOpen = !!openPdf && sameDocRef(openPdf, hit.document);
+          const isOpen = !!openPdf && sameDocRef(openPdf.document, hit.document);
           const done = submitted.some((d) => sameDocRef(d, hit.document));
           return (
             <li key={JSON.stringify(hit.document)} className="space-y-1.5 rounded-lg border border-line p-3">
@@ -125,7 +160,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
               <p className="text-xs">{firstLine(hit.snippet)}</p>
               <PrecheckBadge check={check} document={hit.document} />
               <div className="flex gap-2 pt-1">
-                <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : hit.document)}>
+                <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : { document: hit.document, page: hit.page })}>
                   {isOpen ? "PDF 닫기" : "PDF 열기"}
                 </Button>
                 {isOwner && (
@@ -134,7 +169,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
                   </Button>
                 )}
               </div>
-              {isOpen && <InlinePdf document={hit.document} page={hit.page} resolvePdf={resolvePdf} />}
+              {isOpen && <InlinePdf document={hit.document} page={openPdf?.page ?? hit.page} resolvePdf={resolvePdf} />}
             </li>
           );
         })}
