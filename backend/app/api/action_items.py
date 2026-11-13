@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.action_items.gate import check_confirmable
 from app.action_items.assignment import (
     REASON_MAX_LENGTH,
     AssignmentError,
@@ -40,7 +41,11 @@ from app.master_data import EVIDENCE_TYPES, departments_for
 router = APIRouter(route_class=TransactionalRoute, tags=["action-items (유수환)"])
 
 MAX_LIMIT = 200
-_EDITABLE = ("title", "description", "evidence_type_codes", *SCOPE_FIELDS)
+REQUEST_TEXT_MAX_LENGTH = 2000
+_EDITABLE = ("title", "description", "evidence_type_codes", *SCOPE_FIELDS, "request_text")
+# 이 칸이 바뀌었는데 같은 요청에 request_text가 없으면, 저장된 request_text는 낡은 것으로 보고 비웁니다 (PROPOSED, contracts §3.1).
+# 비우면 자동 검색이 막히고(REQUEST_TEXT_MISSING), 직원이 request_text를 다시 적어야 합니다. 증빙 유형만 바꾼 경우는 그대로 둡니다.
+_REQUEST_TEXT_DEPENDS_ON = ("title", "description", *SCOPE_FIELDS)
 
 
 class _In(BaseModel):
@@ -56,6 +61,8 @@ class ActionItemPatchIn(_In):
     product_code: str | None = Field(default=None, max_length=32)
     lot_code: str | None = Field(default=None, max_length=32)
     change_number: str | None = Field(default=None, max_length=32)
+    # 자동 검색 입력 문장 (PROPOSED). null 또는 공백이면 비움
+    request_text: str | None = Field(default=None, max_length=REQUEST_TEXT_MAX_LENGTH)
     expected_row_version: int | None = None
 
 
@@ -148,7 +155,7 @@ def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
             "status": i.status, "status_changed_at": i.status_changed_at, "department_codes": sorted(depts[i.id]),
             "assignee_id": i.assignee_id, "reviewer_id": i.reviewer_id, "needs_reassignment": needs[i.id],
             "source": i.source, "product_code": i.product_code, "lot_code": i.lot_code, "change_number": i.change_number,
-            "row_version": i.row_version,
+            "request_text": i.request_text, "row_version": i.row_version,
         })
         for i in items
     ]  # fmt: skip
@@ -204,16 +211,26 @@ def update_action_item(
         _check_codes(sent["evidence_type_codes"])
     if "description" in sent and sent["description"] is None:
         sent["description"] = ""
+    if "request_text" in sent:
+        sent["request_text"] = (sent["request_text"] or "").strip() or None
     before = {f: getattr(item, f) for f in sent if f in _EDITABLE}
     changed = {f: v for f, v in sent.items() if f in _EDITABLE and before[f] != v}
+    # 일관성 (PROPOSED): 요청 내용·범위를 바꾸면서 request_text를 같이 보내지 않으면 낡은 request_text를 비움
+    cleared = None
+    if (set(changed) & set(_REQUEST_TEXT_DEPENDS_ON)) and "request_text" not in sent and item.request_text is not None:
+        before["request_text"] = item.request_text
+        changed["request_text"] = None
+        cleared = sorted(set(changed) & set(_REQUEST_TEXT_DEPENDS_ON))
     if changed:
         for f, v in changed.items():
             setattr(item, f, v)
         db.flush()
+        payload = {"before": {f: before[f] for f in changed}, "after": changed}
+        if cleared:
+            payload["request_text_cleared_because"] = cleared
         record_event(
             db, event_type=EventType.ACTION_ITEM_EDITED, actor=actor, entity_type="action_item", entity_id=item.id,
-            audit_session_id=item.audit_session_id,
-            payload={"before": {f: before[f] for f in changed}, "after": changed},
+            audit_session_id=item.audit_session_id, payload=payload,
         )  # fmt: skip
     return items_out(db, [item])[0]
 
@@ -229,6 +246,14 @@ def confirm_action_item(
     ensure_business_actor(actor)
     item = _get(db, action_item_id)
     _check_codes(list(item.evidence_type_codes))  # 부서 섞임은 확정 전에 422로 (DRAFT에서 나누기)
+    # 검증 게이트 (PROPOSED, contracts §3.1): 빈 증빙 유형·잘못된 범위 칸·request_text와 범위 불일치는 배정 전에 422.
+    # 배정 함수(confirm_and_assign)는 그대로이며, 게이트를 통과한 경우에만 호출합니다.
+    if item.status == AIS.DRAFT.value:
+        gate = check_confirmable(item)
+        if not gate.ok:
+            raise ApiError(422, VALIDATION_ERROR, "확정 전 검증을 통과하지 못했습니다: " + "; ".join(f.message for f in gate.blocking),
+                           {"reason": "ACTION_ITEM_GATE", "findings": gate.by_severity("BLOCKING"),
+                            "warnings": gate.by_severity("WARNING")})  # fmt: skip
     try:
         item = confirm_and_assign(
             db, action_item_id, actor=actor,
