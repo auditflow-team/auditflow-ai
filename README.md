@@ -69,7 +69,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 |---|---|---|---|
 | 문서 파싱·색인 | 합성 PDF 파싱, 구조 단위 청킹, Contextual 문맥 생성 (합성 문서 v1은 PDF만 있음) | 최윤지 | 병합됨 (#55·#75·#83·#87·#91) |
 | 감사 요청 접수 (Front Room) | 감사 요청 등록, 요청한 감사관 선택 | 유수환 | 병합됨 (#85) · 대화 메시지는 저장 API 없음 (브라우저 메모리) |
-| Action Item 추출 | GPT-4o-mini Structured Outputs 추출, 사용자 확인 | 유수환 | 병합됨 (#40) · 실제 LLM 정확도 미측정 |
+| Action Item 추출 | LLM Structured Outputs 추출(기본 GPT-5.4-mini, ADR-016 검토 중), 사용자 확인 | 유수환 | 병합됨 (#40) · 실제 LLM 정확도 미측정 |
 | 부서 매핑·배정 | Python 규칙 기반 담당 부서 매핑, 담당자·책임자 자동 배정 | 유수환 | 병합됨 (#81·#82·#93) |
 | 담당자 변경·재배정 | 담당자 본인 변경, 비활성 인원 재배정 (Back Room Lead) | 유수환 | 병합됨 (#109·#118) |
 | Hybrid RAG 검색 | ACL 허용 범위 안에서 BM25 + BGE-M3 + RRF + Reranker 검색, Back Room 검색 패널 | 최윤지 | 병합됨 · 실제 HTTP E2E 17/17 (#94) |
@@ -95,7 +95,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 |:---:|---|---|
 | 1 | 합성 PDF/DOCX 문서 파싱 및 색인 | 최윤지 |
 | 2 | Front Room에서 감사 요청 접수 | 유수환 |
-| 3 | GPT-4o-mini Structured Outputs로 Action Item 추출 | 유수환 |
+| 3 | LLM Structured Outputs(기본 GPT-5.4-mini, ADR-016 검토 중)로 Action Item 추출 | 유수환 |
 | 4 | 사용자 확인 후 Python 규칙 기반 부서 매핑 | 유수환 |
 | 5 | ACL 기반 Hybrid RAG 검색 | 최윤지 |
 | 6 | Back Room에서 증빙 선택·제출 및 Rule Engine 검증 | 신예림 |
@@ -115,7 +115,7 @@ AuditFlow AI는 의료기기 제조기업의 감사 대응 업무를 **합성 �
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Database | PostgreSQL, pgvector |
-| AI / RAG | GPT-4o-mini, PyMuPDF, python-docx, rank-bm25, BAAI/bge-m3, RRF, BAAI/bge-reranker-v2-m3 |
+| AI / RAG | GPT-5.4-mini(Action Item 추출 기본값, ADR-016 검토 중), PyMuPDF, python-docx, rank-bm25, BAAI/bge-m3, RRF, BAAI/bge-reranker-v2-m3 |
 | Governance | Python Rule Engine, Context Checker, ACL, Release Gate, Audit Trail |
 | Operations | APScheduler, Python zipfile, Docker Compose, pytest, GitHub Actions |
 | Workflow (선택) | LangGraph — 도입 여부 TBD |
