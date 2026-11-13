@@ -184,7 +184,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `needs_reassignment` | boolean (읽기 전용) | 담당자나 책임자가 비활성이면 `true`. 저장하지 않고 **조회할 때 계산**합니다. 상태값이 아닙니다 (2026-11-06 합의, [제안 문서](proposal-people-registry.md) §4) |
 | `source` | `LLM` \| `MANUAL` | 생성 출처 |
 | `product_code`, `lot_code`, `change_number` | string \| null | 검증·검색 범위 (2026-11-05 세 명 합의). Action Item 추출 단계에서 요청문으로 채우고, 확인 화면에서 수정합니다. |
-| `request_text` | string \| null | **PROPOSED (STEP 5, 유수환·신예림 합의 전)** — 원래 요청 동사와 공통 식별자를 보존한 독립 요청 문장. 자동 검색(§5-K)의 검색어. v2 추출 직후 Python 규칙(`app.action_items.request_text`, STEP 9)으로 채움 — 업무 1건이면 요청 원문 그대로, 여러 건이면 그 업무의 원문 문장 + v2가 그 건 범위 칸에 넣은 값만 보충. 대응 문장을 하나로 정할 수 없으면 `null`(자동 검색 차단, 직원이 입력). v2의 개수·증빙 유형·범위 칸·부서는 바꾸지 않음. 수동 추가·기존 행은 `null`. DRAFT `PATCH`로 수정(최대 2000자, 공백이면 `null`). **일관성**: 같은 `PATCH`에 `request_text` 없이 `title`·`description`·범위 칸을 바꾸면 저장된 `request_text`를 `null`로 비우고 `ACTION_ITEM_EDITED`에 `request_text_cleared_because`를 남김 (증빙 유형만 바꾸면 유지). DB `action_items.request_text TEXT NULL` (마이그레이션 `61f1299135a9` 초안, 신예림 검토 전) |
+| `request_text` | string \| null | **PROPOSED (STEP 5, 유수환·신예림 합의 전)** — 원래 요청 동사와 공통 식별자를 보존한 독립 요청 문장. 자동 검색(§5-K)의 검색어. v2 추출 직후 Python 규칙(`app.action_items.request_text`, STEP 9)으로 채움 — 업무 1건이면 요청 원문 그대로, 여러 건이면 그 업무의 원문 문장 + 그 건 범위 칸 값과, 그 건 description에 있으면서 요청 원문에도 있는 식별자(지시어로 가리킨 대상, STEP 10)만 보충. 대응 문장을 하나로 정할 수 없으면 `null`(자동 검색 차단, 직원이 입력). v2의 개수·증빙 유형·범위 칸·부서는 바꾸지 않음. 수동 추가·기존 행은 `null`. DRAFT `PATCH`로 수정(최대 2000자, 공백이면 `null`). **일관성**: 같은 `PATCH`에 `request_text` 없이 `title`·`description`·범위 칸을 바꾸면 저장된 `request_text`를 `null`로 비우고 `ACTION_ITEM_EDITED`에 `request_text_cleared_because`를 남김 (증빙 유형만 바꾸면 유지). DB `action_items.request_text TEXT NULL` (마이그레이션 `61f1299135a9` 초안, 신예림 검토 전) |
 
 **범위 칸의 NULL 의미** — 2026-11-05 세 명 합의
 - `DRAFT`(사용자 확인 전)의 NULL은 **미확인**입니다. 이 단계에서는 검색·검증에 쓰지 않습니다.
@@ -499,7 +499,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 
 ### 5-K. Action Item 확정 전 검증 게이트 · 자동 검색 — **PROPOSED (STEP 5 초안, 합의 전)**
 
-> 추출기는 v2 그대로입니다(프롬프트·스키마·후처리 변경 없음, 실험용 v3 추출기 선택은 두지 않음). request_text는 v2 결과에서 Python 규칙으로 만듭니다(§3.1, STEP 9). 모델은 기존 `LLM_MODEL`로 고르며 기본값은 그대로 `gpt-4o-mini`입니다.
+> 추출기는 v2 구조(LLM 스키마 칸·`ExtractionResult`·부서 분리) 그대로이고, 프롬프트와 범위 칸 후처리만 `action-item-extraction/v2.1`로 고쳤습니다(STEP 10, 검토 중): 문서 내용을 묻는 사실 확인 질문도 Action Item으로 만들고 증빙 유형을 1개 이상 고르게 함, 같은 대상의 같은 성격 기록 묶음은 1건, 범위 칸 형식(제품 `P-`, Lot `L-`·'Lot' 뒤 번호, 변경 `CHG-`) 안내. Python 후처리는 `app.action_items.identifiers` 형식 규칙(아래 게이트와 같은 기준)으로 문서·자재 번호(`RM-`·`DEV-`·`VR-` 등)를 범위 칸에서 빼고, 다른 칸 형식 값을 맞는 칸으로 옮기고, 업무 문장에 그 칸 형식 식별자가 **하나뿐**일 때만 빈 칸을 채웁니다(보정 내용은 `corrections`에 남김, 요청문에 없는 값은 만들지 않음). 같은 문장(description)·같은 증빙 유형·같은 범위인 LLM 항목은 검색 입력이 같은 한 업무라 한 건으로 합칩니다(STEP 11, `v2.1.1` — 프롬프트 문구는 v2.1과 같음, 유형이 다르면 합치지 않음). 실험용 v3 추출기 선택은 두지 않습니다. request_text는 추출 결과에서 Python 규칙으로 만듭니다(§3.1). 모델은 기존 `LLM_MODEL`로 고르며 기본값은 `gpt-5.4-mini`입니다(STEP 11, [ADR-016](architecture-decisions.md) 검토 중 — `LLM_MODEL=gpt-4o-mini`로 이전 모델 사용 가능). 추출 호출에는 감사관 요청문만 보내고 문서 본문은 보내지 않습니다.
 > Jev 라우팅·근거 답변은 §5-J(PR #152·#154, 미병합)에 의존하며 `EVIDENCE_ANSWER_ENABLED=true`가 아니면 꺼져 있습니다.
 
 | 항목 | 내용 |

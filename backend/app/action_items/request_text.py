@@ -11,9 +11,12 @@
    - description이 원문에 그대로 있으면 그 부분을 포함한 문장, 아니면 요청·질문 표현이 있는 원문 문장 중 가장 비슷한 문장
      (글자 2-gram F1, 충분히 비슷하고 하나로 정해질 때만).
    - 문장 앞의 연결어("그리고", "또한", "먼저", "다음으로", "마지막으로" 등)만 뺍니다.
-   - v2가 그 업무의 범위 칸에 넣은 값(제품·Lot·변경번호)이 문장에 없으면 문장 앞에 붙입니다. 범위 칸에 없는 값은 붙이지 않습니다.
+   - v2가 그 업무의 범위 칸에 넣은 값(제품·Lot·변경번호)이 문장에 없으면 문장 앞에 붙입니다.
+   - 그 업무의 description에 있는 식별자(문서번호 등, 예: "그 건의 조사 기록"의 DEV-2507-03)가 **요청 원문에 있고** 문장에 없으면
+     범위 값 뒤에 붙입니다 (v2.1). 원문에 없는 값은 붙이지 않습니다.
 3. 애매하면 만들지 않습니다(None). 문장을 찾지 못했거나, 서로 다른 업무가 같은 문장을 가리키면 그 업무들은 None입니다.
-   고른 문장에 다른 업무의 description 내용이 대부분 들어 있어도(두 업무가 섞인 문장) None입니다.
+   고른 문장에 **자기 문장을 찾지 못한** 다른 업무의 description 내용이 대부분 들어 있어도(두 업무가 섞인 문장) None입니다.
+   다른 업무가 따로 자기 문장을 찾았으면 섞인 문장으로 보지 않습니다 (v2.1 — 같은 식별자로 시작하는 연속 요청의 오판 방지).
    None이면 STEP 5 게이트가 자동 검색을 막고(REQUEST_TEXT_MISSING) 직원이 DRAFT에서 직접 적습니다 (fail-closed).
 """
 
@@ -22,9 +25,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from app.action_items.identifiers import SCOPE_FIELDS, token_in
+from app.action_items.identifiers import SCOPE_FIELDS, id_tokens, token_in
 
-METHOD_VERSION = "request-text/v2-original-span-2"
+METHOD_VERSION = "request-text/v2.1-original-span-ids"
 MAX_LENGTH = 2000  # app.api.action_items.REQUEST_TEXT_MAX_LENGTH와 같아야 함 (테스트로 확인)
 
 # 문장 끝: 마침표·물음표·느낌표 뒤에 공백·끝이 올 때(v1.4 같은 숫자 속 점은 끝이 아님) 또는 줄바꿈
@@ -96,8 +99,11 @@ def _f1(desc: str, sentence: str) -> float:
     return 2 * p * r / (p + r) if p + r else 0.0
 
 
-def _with_scope(sentence: str, scope: dict[str, str | None]) -> str:
+def _with_scope(sentence: str, scope: dict[str, str | None], description: str = "", raw_text: str = "") -> str:
     missing = [scope[f].strip() for f in SCOPE_FIELDS if scope.get(f) and scope[f].strip() and not token_in(scope[f].strip(), sentence)]
+    for t in id_tokens(description):  # 지시어로 가리킨 대상의 식별자 — 원문에 있는 값만
+        if token_in(t, raw_text) and not token_in(t, sentence) and not any(token_in(t, m) for m in missing):
+            missing.append(t)
     return " ".join([*missing, sentence]) if missing else sentence
 
 
@@ -128,13 +134,13 @@ def build_request_texts(raw_text: str, items) -> list[RequestText]:
             res = [RequestText(None, "UNRESOLVED")] * len(idxs)
         elif any(len(claims[i]) > 1 for i in hit) or any(
                 _coverage(other, _norm(text[spans[hit[0]][0]:spans[hit[-1]][1]])) >= OTHER_UNIT_COVERAGE
-                for other in units if other != key and not other.startswith("#")):
+                for other in units if other != key and not other.startswith("#") and not located[other][0]):
             res = [RequestText(None, "SHARED_SENTENCE")] * len(idxs)
         else:
             sentence = _LEADING_CONNECTOR.sub("", text[spans[hit[0]][0]:spans[hit[-1]][1]]).strip()
             res = []
             for i in idxs:  # 부서 분리된 건은 범위 칸이 같음 (v2가 같은 값을 넣음)
-                s = _with_scope(sentence, {f: getattr(items[i], f) for f in SCOPE_FIELDS})
+                s = _with_scope(sentence, {f: getattr(items[i], f) for f in SCOPE_FIELDS}, items[i].description, text)
                 res.append(RequestText(s, how) if len(s) <= MAX_LENGTH else RequestText(None, "TOO_LONG"))
         for i, r in zip(idxs, res):
             out[i] = r

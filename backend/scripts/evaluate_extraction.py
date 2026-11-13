@@ -1,4 +1,4 @@
-"""Action Item 추출 평가 — 실제 LLM(GPT-4o-mini)을 호출해 시나리오 케이스와 비교합니다.
+"""Action Item 추출 평가 — 실제 LLM(기본 GPT-5.4-mini, LLM_MODEL로 변경)을 호출해 시나리오 케이스와 비교합니다.
 
     cd backend && python -m scripts.evaluate_extraction
 

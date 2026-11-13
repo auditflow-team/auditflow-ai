@@ -2,10 +2,15 @@
 
 담당: 유수환 · ADR-007 3단계 · contracts §0-3, §3.1, §6.1
 
-- LLM(GPT-4o-mini Structured Outputs)은 요청문을 **Action Item 후보로 나누는 일만** 합니다.
+- LLM(Structured Outputs, 기본 GPT-5.4-mini — ADR-016)은 요청문을 **Action Item 후보로 나누는 일만** 합니다.
   규제 적합성·증빙 적격성·승인 판단은 하지 않습니다 (contracts §0-3).
 - LLM 결과는 아래 Python 규칙으로 다시 검사한 뒤 돌려줍니다.
   · 범위 칸(제품·Lot·변경번호)은 **요청문에 그대로 적힌 값만** 남깁니다. 없는 값을 만들어 내면 버립니다.
+  · 범위 칸 형식 보정 (v2.1, 형식 규칙 = app.action_items.identifiers, 검증 게이트와 같은 기준):
+    문서·자재 번호(RM-·DEV-·VR- 등)는 범위 칸에서 빼고, 다른 칸 형식의 값(예: product_code의 CHG-2507)은 맞는 칸으로 옮기고,
+    업무 문장에 그 칸 형식의 식별자가 **하나뿐**이면 빈 칸을 그 값으로 채웁니다. 여러 개면 채우지 않습니다(게이트가 막음).
+  · 같은 문장(description)·같은 증빙 유형·같은 범위인 LLM 항목은 검색 입력이 같은 한 업무라 한 건으로 합칩니다 (v2.1.1).
+    유형이 다르면 합치지 않습니다(부서 분리 규칙은 그대로). 프롬프트 문구는 v2.1과 같고, 버전은 후처리 변경을 구분하려고 올렸습니다.
   · 증빙 유형은 마스터 데이터 목록(app.master_data.EVIDENCE_TYPES)에 있는 코드만 남깁니다.
   · Action Item 1개 = 부서 1개. 증빙 유형이 서로 다른 부서로 가면 DRAFT 단계에서 나눕니다
     (app.master_data.departments_for 기준, docs/proposal-assignment-front-room.md P2 — PROPOSED).
@@ -17,14 +22,15 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal, Protocol, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.action_items.identifiers import family, field_tokens, token_in
 from app.master_data import EVIDENCE_TYPES, departments_for
 
-PROMPT_VERSION = "action-item-extraction/v2"
+PROMPT_VERSION = "action-item-extraction/v2.1.1"
 
 # LLM이 고를 수 있는 코드 — 마스터 데이터 12개 중 OTHER를 뺀 11개.
 # OTHER는 필수 증빙을 채울 수 없어(master-data §4) 요청 유형으로 고르게 하지 않습니다.
@@ -60,9 +66,9 @@ SCOPE_FIELDS = ("product_code", "lot_code", "change_number")
 class LlmActionItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: str = Field(description="짧은 제목. 요청된 문서·자료 이름")
-    description: str = Field(description="요청 원문 중 이 항목에 해당하는 부분")
-    evidence_type_codes: list[EvidenceTypeCode] = Field(description="필요한 증빙 유형 코드")
+    title: str = Field(description="짧은 제목. 요청된 문서·자료 이름 또는 질문 요지")
+    description: str = Field(description="요청 원문 중 이 항목에 해당하는 문장. 고치지 않고 그대로 옮김")
+    evidence_type_codes: list[EvidenceTypeCode] = Field(description="필요한 증빙 유형 코드. 하나 이상")
     product_code: str | None = Field(description="요청문에 적힌 제품 코드. 없으면 null")
     lot_code: str | None = Field(description="요청문에 적힌 Lot 번호. 없으면 null")
     change_number: str | None = Field(description="요청문에 적힌 변경번호. 없으면 null")
@@ -71,7 +77,7 @@ class LlmActionItem(BaseModel):
 class LlmExtraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    items: list[LlmActionItem] = Field(description="문서·자료 요청마다 하나. 문서 요청이 없으면 빈 목록")
+    items: list[LlmActionItem] = Field(description="증빙 확인이 필요한 요청·질문마다 하나. 없으면 빈 목록")
 
 
 # ---------------------------------------------------------------------------
@@ -123,15 +129,24 @@ class ExtractionResult:
 def build_system_prompt() -> str:
     codes = "\n".join(f"- {code}: {EVIDENCE_TYPES[code]} — {hint}" for code, hint in CODE_HINTS.items())
     return f"""너는 의료기기 감사 현장에서 Scribe가 기록한 감사관 요청문을 Action Item으로 나누는 도우미다.
+Action Item 하나는 직원이 증빙 자료를 찾아 감사관에게 답해야 하는 업무 하나다.
 
 규칙:
 1. 감사관이 보여 달라고 요청한 문서·자료마다 Action Item을 하나 만든다. 요청문에 나온 순서를 지킨다.
-2. 같은 자료를 가리키는 표현은 하나로 합친다. 조사 기록과 CAPA처럼 한 자료 묶음이면 증빙 유형을 여러 개 넣어도 된다.
-3. 문서·자료 요청이 없는 문장(일정, 인사, 질문에 대한 답변 등)이면 items를 빈 목록으로 둔다.
-4. 증빙 유형은 아래 코드 중에서만 고른다.
+2. 문서 이름이 없어도, 문서에 적힌 내용을 묻는 질문(날짜·승인 시점, 시험값·수치·규격, 일탈·이상이 있었는지, 조치 내용, 기준, 절차 등)은
+   증빙 자료를 확인해야 답할 수 있으므로 Action Item을 하나 만든다. 답이 담겨 있을 자료의 증빙 유형을 고른다.
+3. 같은 자료를 가리키는 표현은 하나로 합친다. 한 대상에 대한 같은 성격의 기록 묶음도 하나로 합치고 증빙 유형을 모두 넣는다
+   (같은 시험의 여러 결과, 같은 시료·자재의 관련 기록, 조사 기록과 그 후속 CAPA 등).
+   성격이 다른 자료를 나란히 요청하거나, 대상·식별자가 다르거나, 자료 요청과 별개로 다른 사안을 물으면 나눈다.
+4. 증빙을 확인할 필요가 없는 문장(일정, 인사, 질문에 대한 답변 등)만 있으면 items를 빈 목록으로 둔다.
+5. 증빙 유형은 아래 코드 중에서만 고르고, Action Item마다 하나 이상 고른다.
 {codes}
-5. product_code, lot_code, change_number는 요청문에 **그대로 적힌 값만** 쓴다. 적혀 있지 않으면 null이다. 추측하거나 다른 문장에서 가져오지 않는다.
-6. 문서가 적합한지, 승인됐는지, 규정에 맞는지는 판단하지 않는다.
+6. product_code, lot_code, change_number는 요청문에 **그대로 적힌 값만** 쓴다. 적혀 있지 않으면 null이다. 추측하지 않는다.
+   - product_code는 제품 코드(P-01 형식), lot_code는 Lot 번호(L-2507 형식 또는 'Lot' 바로 뒤에 적힌 번호), change_number는 변경번호(CHG-2507 형식)만 쓴다.
+   - 원자재 코드(RM-…)와 문서·기록·장비·공급업체 번호(DEV-, CAPA-, VR-, EQ-, SUP- 등)는 범위 칸에 넣지 않는다.
+   - 앞 문장의 대상을 "이 변경", "같은 Lot"처럼 가리키면 그 대상의 값을 쓴다.
+7. description에는 요청문에서 이 Action Item에 해당하는 문장을 고치지 않고 그대로 옮긴다.
+8. 문서가 적합한지, 승인됐는지, 규정에 맞는지는 판단하지 않는다.
 """
 
 
@@ -149,6 +164,40 @@ def _scope_in_text(value: str | None, text: str) -> str | None:
     if value is None or not value.strip():
         return None
     return value.strip().upper() if _norm(value) in _norm(text) else None
+
+
+def _repair_scope(scope: dict[str, str | None], unit_text: str, text: str, tag: str, corrections: list[str]) -> dict[str, str | None]:
+    """범위 칸 형식 보정 (identifiers 형식 규칙). 요청문에 없는 값은 만들지 않습니다.
+
+    1) 문서·자재 번호 형식 → 범위 칸에서 제거  2) 다른 칸 형식 → 맞는 칸이 비었거나 같은 값이면 이동, 아니면 제거
+    3) 빈 칸 → 업무 문장(unit_text)에 그 칸 형식의 식별자가 하나뿐이고 요청문에도 있으면 채움. 모르는 형식(family None)은 그대로 둠.
+    """
+    out: dict[str, str | None] = dict.fromkeys(SCOPE_FIELDS)
+    moved: list[tuple[str, str, str]] = []
+    for f in SCOPE_FIELDS:
+        value = scope[f]
+        if value is None:
+            continue
+        fam = family(value)
+        if fam == "DOCUMENT":
+            corrections.append(f"{tag}: {f} 값 {value}는 문서·자재 번호 형식이라 범위 칸에서 제거")
+        elif fam is not None and fam != f:
+            moved.append((fam, value, f))
+        else:
+            out[f] = value
+    for target, value, src in moved:
+        if out[target] in (None, value):
+            out[target] = value
+            corrections.append(f"{tag}: {src} 값 {value}를 {target}로 이동")
+        else:
+            corrections.append(f"{tag}: {src} 값 {value} 제거 ({target}에 이미 {out[target]})")
+    for f in SCOPE_FIELDS:
+        if out[f] is None:
+            found = [t for t in field_tokens(f, unit_text) if token_in(t, text)]
+            if len(found) == 1:
+                out[f] = found[0]
+                corrections.append(f"{tag}: 요청문의 {found[0]}를 {f}에 채움")
+    return out
 
 
 def _split_by_department(codes: list[str]) -> list[list[str]]:
@@ -176,6 +225,9 @@ def extract_action_items(request_text: str, llm: StructuredLLM) -> ExtractionRes
 
     corrections: list[str] = []
     items: list[ExtractedActionItem] = []
+    # 업무가 하나(모든 항목의 description이 같음)면 업무 문장 = 요청문 전체, 여럿이면 그 항목의 description
+    single_unit = len({_norm(x.description) for x in raw.items[:MAX_ITEMS]}) <= 1
+    seen: dict[tuple, tuple[int, list[int]]] = {}
     for idx, it in enumerate(raw.items[:MAX_ITEMS], start=1):
         codes = list(dict.fromkeys(c for c in it.evidence_type_codes if c in CODE_HINTS))
         if len(codes) != len(it.evidence_type_codes):
@@ -187,8 +239,18 @@ def extract_action_items(request_text: str, llm: StructuredLLM) -> ExtractionRes
             if given is not None and kept is None:
                 corrections.append(f"item{idx}: 요청문에 없는 {f} 값 제거 ({given!r})")
             scope[f] = kept
+        scope = _repair_scope(scope, text if single_unit else it.description, text, f"item{idx}", corrections)
         title = it.title.strip() or " · ".join(EVIDENCE_TYPES[c] for c in codes) or "제목 없음"
+        # 같은 문장·같은 증빙 유형·같은 범위인 항목은 같은 업무 (검색 입력이 완전히 같음) → 앞 항목에 합침 (v2.1.1)
+        key = (_norm(it.description), tuple(sorted(codes)), tuple(scope[f] for f in SCOPE_FIELDS))
+        if key in seen:
+            first, emitted = seen[key]
+            for i in emitted:
+                items[i] = replace(items[i], title=f"{items[i].title} · {title}")
+            corrections.append(f"item{idx}: item{first}과 같은 문장·증빙 유형·범위라 한 건으로 합침")
+            continue
         groups = _split_by_department(codes)
+        seen[key] = (idx, list(range(len(items), len(items) + len(groups))))
         if len(groups) > 1:
             corrections.append(f"item{idx}: 부서가 달라 {len(groups)}건으로 분리 ({' / '.join(','.join(g) for g in groups)})")
         for group in groups:
