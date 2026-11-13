@@ -1,6 +1,9 @@
-"""OpenAI Structured Outputs 연결 (GPT-4o-mini).
+"""OpenAI Structured Outputs 연결 (Action Item 추출 전용, 기본 GPT-5.4-mini — ADR-016 검토 중).
 
-- 환경변수: OPENAI_API_KEY (필수), LLM_MODEL (선택, 기본 gpt-4o-mini) — 루트 .env.example에 이미 있음
+- 환경변수: OPENAI_API_KEY (필수), LLM_MODEL (선택, 기본 gpt-5.4-mini. 이전 기본값 gpt-4o-mini는 LLM_MODEL로 계속 고를 수 있음)
+  — 루트 .env.example에 이미 있음
+- 보내는 내용: 시스템 프롬프트 + 감사관 요청문(raw_text)뿐입니다. 사내 문서 본문·검색 결과는 보내지 않습니다
+  (문서 본문을 다루는 근거 답변은 별도 모델 변수 EVIDENCE_ANSWER_MODEL과 EXTERNAL_LLM_TRANSFER 정책을 따름 — 이 모듈과 무관).
 - `openai` 패키지는 이 클래스를 만들 때만 import합니다. 테스트는 가짜 LLM을 쓰므로 패키지가 없어도 됩니다.
 - CI에서는 실제 API를 호출하지 않습니다 (docs/ci-design.md).
 """
@@ -16,7 +19,8 @@ from app.action_items.extraction import ExtractionError
 
 T = TypeVar("T", bound=BaseModel)
 
-DEFAULT_MODEL = "gpt-4o-mini"
+# STEP 10·11 평가(2026-11-13)에서 요청한 ID 그대로. 응답 모델은 gpt-5.4-mini-2026-03-17이었음
+DEFAULT_MODEL = "gpt-5.4-mini"
 
 
 class OpenAIStructuredLLM:

@@ -33,6 +33,7 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 | ADR-013 | 본문 근거 질문 확장 세트 Gold Content v1 (Gold v2·E0 동결 유지) | 검토 중 | 2026-11-11 |
 | ADR-014 | 사내 문서 열람 ACL 삭제 — 외부 공개는 Release Gate만 | 채택 | 2026-11-12 |
 | ADR-015 | Front Room 문서 제시는 QA 공개 승인 없이 감사 대기 문서로 | 채택 (신예림 확인 필요) | 2026-11-12 |
+| ADR-016 | Action Item 추출 기본 모델 GPT-5.4-mini 전환 (v2.1.1) | 검토 중 | 2026-11-13 |
 
 ---
 
@@ -47,7 +48,7 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query |
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
 | Database | PostgreSQL, pgvector |
-| AI / RAG | GPT-4o-mini, PyMuPDF, python-docx, rank-bm25, BAAI/bge-m3, RRF, BAAI/bge-reranker-v2-m3 |
+| AI / RAG | GPT-5.4-mini(Action Item 추출 기본값 — ADR-016 검토 중, 이전 GPT-4o-mini), PyMuPDF, python-docx, rank-bm25, BAAI/bge-m3, RRF, BAAI/bge-reranker-v2-m3 |
 | Governance | Python Rule Engine, Context Checker, ACL, Release Gate, Audit Trail |
 | Operations | APScheduler, Python zipfile, Docker Compose, pytest, GitHub Actions |
 | Workflow (선택) | LangGraph — 도입 여부 TBD |
@@ -463,6 +464,37 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 - DB 스키마·API·공통 계약 변경 없음. 검색 결과는 증빙 적격성·공개 승인이 아니라는 원칙(contracts §0) 유지.
 - 측정: Content v1 검색 성능은 **미측정**입니다(최윤지 옵션 추가 후 측정).
 - 팀원 작업: 최윤지 — 데이터 파일 배치, 평가 코드·옵션, 측정 / 신예림 — 질문·근거 라벨(완료), 이 ADR / 유수환 — `backend/dummy_data/` 하위 폴더 추가 확인(기존 xlsx·PDF 변경 없음).
+
+---
+
+## ADR-016. Action Item 추출 기본 모델 GPT-5.4-mini 전환 (v2.1.1)
+
+- **상태**: 검토 중 (최윤지 작성, 유수환 Action Item 코드 수정 동의, 신예림 검토 필요)
+- **날짜**: 2026-11-13
+- **관련 PR**: # (미생성)
+- 참고: 이 브랜치 기준(`cba131c`) 이후 main에 ADR-014·015가 병합되어 번호를 016으로 둡니다.
+
+### 내용
+
+- Action Item 추출의 `LLM_MODEL` 기본값을 `gpt-4o-mini` → **`gpt-5.4-mini`**로 바꿉니다(`app.action_items.openai_client.DEFAULT_MODEL`). `LLM_MODEL=gpt-4o-mini`로 이전 모델을 계속 쓸 수 있습니다.
+- 추출기는 `action-item-extraction/v2.1.1`: 프롬프트 문구는 v2.1(sha256 `eb8637ed…`)과 같고, Python 후처리에 범위 칸 형식 보정(STEP 10)과 같은 업무 중복 항목 합치기(같은 문장·같은 증빙 유형·같은 범위, STEP 11)가 있습니다. request_text는 원문 보존 규칙(contracts §3.1) 그대로입니다.
+- 근거 답변 모델(`EVIDENCE_ANSWER_MODEL`, 기본 `gpt-4o-mini-2024-07-18`)과 Jev 라우팅은 바꾸지 않습니다.
+- 보안: 추출 호출에는 시스템 프롬프트와 감사관 요청문만 보냅니다. 사내 문서 본문·검색 결과는 보내지 않습니다(테스트 `test_openai_client.py`). 문서 본문 외부 전송 정책(`EXTERNAL_LLM_TRANSFER`)은 그대로입니다.
+
+### 배경
+
+- 개발 데이터(Dev38·X·K·H·T, 반복 튜닝에 사용, Holdout22 미사용) 측정, 2026-11-13, gpt-5.4-mini 3회 × 2세트:
+  - 업무 기준 B0 E2E strict(게이트 포함): Dev38 97.4% / 97.4%, T 90.7% / 92.0% — 같은 조건 gpt-4o-mini + v2.1은 87.7% / 85.3%, 기존 v2(gpt-4o-mini) 23.7% / 20.0%
+  - main 추출 평가(X): 18/18, 18/18. Dev38 Scope 일치 100%, 질문 누락 0%, 과분할 0%
+  - 남은 실패: G050(Gold 질문 원문도 B0 26위, 검색 과제), 지시어 없는 식별자 상속 누락(T03·T06), 증빙 유형 선택 흔들림(G012 등)
+- 검토한 대안: gpt-4o-mini 유지(Deprecated, E2E 낮음), gpt-5.6-terra(운영 클라이언트의 temperature 0을 거부해 미평가), 프롬프트 추가 수정 v2.1.1-후보(과분할·request_text NULL 증가로 기각).
+- 비용·지연(공시 단가 추정, 216회): gpt-5.4-mini 약 $0.166 / 평균 1.3초, gpt-4o-mini 약 $0.036 / 2.8초.
+
+### 영향
+
+- 코드: `openai_client.py` 기본값, `extraction.py` 후처리·버전. API·DB 스키마·마이그레이션 변경 없음.
+- 운영: `LLM_MODEL`을 비워 둔 배포는 다음 추출부터 gpt-5.4-mini를 씁니다. `ACTION_ITEMS_EXTRACTED`의 `model`·`prompt_version` 값이 바뀝니다.
+- 남은 확인: 독립 평가 세트 측정(미측정), 유수환·신예림 검토.
 
 ---
 
