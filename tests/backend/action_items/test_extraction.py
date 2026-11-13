@@ -294,3 +294,53 @@ def test_same_department_codes_stay_together():
 def test_every_expected_item_has_one_department(case):
     for e in case["expected"]:
         assert len(departments_for(e["evidence_type_codes"])) == 1
+
+
+# --- v2.2: 조사 기록과 그 후속 CAPA는 한 건 · 프롬프트 유형 선택·재요청 규칙 ----------------------------------
+
+
+def test_deviation_and_follow_up_capa_split_by_the_llm_become_one_item():
+    """규칙 3 '조사 기록과 그 후속 CAPA': 같은 문장·같은 범위·같은 부서(QA)의 두 항목 → 1건, 증빙 유형 둘 다."""
+    q = "L-2507 시험 결과 이상 조사(DEV-2510) 기록과 후속 CAPA 가져와"
+    res = extract_action_items(q, FakeLLM(LlmExtraction(items=[_item("조사 기록", q, ["DEVIATION"], lot_code="L-2507"),
+                                                               _item("후속 CAPA", q, ["CAPA"], lot_code="L-2507")])))
+    assert len(res.items) == 1 and res.items[0].evidence_type_codes == ["DEVIATION", "CAPA"]
+    assert res.items[0].lot_code == "L-2507" and any("한 건으로 합침" in c for c in res.corrections)
+
+
+def test_other_same_department_pairs_with_the_same_sentence_are_not_merged():
+    """성격이 다른 자료를 나란히 요청(같은 VALIDATION 부서라도) → 합치지 않음. 병합은 DEVIATION·CAPA 조합만."""
+    q = "Validation Report와 Stability Test Report를 보여 주세요."
+    res = extract_action_items(q, FakeLLM(LlmExtraction(items=[_item("VR", q, ["VALIDATION"]), _item("STB", q, ["STABILITY"])])))
+    assert {d for i in res.items for d, _ in departments_for(i.evidence_type_codes)} == {"VALIDATION"}
+    assert [i.evidence_type_codes for i in res.items] == [["VALIDATION"], ["STABILITY"]]
+
+
+def test_deviation_and_capa_with_different_scope_are_not_merged():
+    q = "L-2507 조사 기록과 L-2508 후속 CAPA 가져와"
+    res = extract_action_items(q, FakeLLM(LlmExtraction(items=[_item("a", q, ["DEVIATION"], lot_code="L-2507"),
+                                                               _item("b", q, ["CAPA"], lot_code="L-2508")])))
+    assert len(res.items) == 2
+
+
+def test_department_split_is_unchanged_for_mixed_departments():
+    """부서가 다르면(예: CHANGE_CONTROL=QA, VALIDATION=VALIDATION) 지금처럼 나눔 — v2.2 병합 대상 아님."""
+    q = "CHG-2507 변경 전후 비교 Validation 요약 가져와"
+    res = extract_action_items(q, FakeLLM(LlmExtraction(items=[_item("요약", q, ["CHANGE_CONTROL", "VALIDATION"], change_number="CHG-2507")])))
+    assert [i.evidence_type_codes for i in res.items] == [["CHANGE_CONTROL"], ["VALIDATION"]]
+
+
+def test_prompt_v2_2_rules_for_type_selection_and_restated_requests():
+    prompt = build_system_prompt()
+    assert PROMPT_VERSION == "action-item-extraction/v2.2.5"
+    assert "요청한 자료(또는 질문의 답이 적힌 자료) 자체의 유형만 고른다" in prompt
+    assert "CHANGE_CONTROL은 변경관리 기록" in prompt and "COA는 원자재 Lot의 시험성적서 자체" in prompt
+    assert "앞에서 요청한 그 자료로 확인할 사항" in prompt and "새 Action Item으로 만들지 않고" in prompt
+    assert "판단하지 않는다" in prompt  # 적합성·승인 판단 금지 규칙 유지
+
+
+def test_fact_questions_independent_procedures_and_verbatim_record_bundles():
+    prompt = build_system_prompt()
+    assert "사실 질문은 문서명이 없어도 생략하거나 빈 목록으로 돌려주지 않는다" in prompt
+    assert "모두 SOP여도 각각 독립된 제출물이므로 나눈다" in prompt
+    assert "공통 주어를 붙여 새 구절을 만들지 않는다" in prompt

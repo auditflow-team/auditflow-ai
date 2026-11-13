@@ -263,13 +263,33 @@ def test_department_split_keeps_count_and_both_parts_use_the_same_original(api):
     assert [i["request_text"] for i in items] == [raw, raw]
 
 
-def test_two_items_in_one_sentence_are_not_guessed(api):
+def test_exact_nonoverlapping_clauses_preserve_common_scope_and_request(api):
+    # Contract: a unique, verifiable original clause may be used. A full shared
+    # sentence must never be copied into two unrelated queries.
     app, _, engine, ids = api
     raw = "CHG-2507 Validation Report와 Stability 자료를 보여주세요."
-    llm = FakeLLM(_v2(("VR", "Validation Report", ["VALIDATION"], "CHG-2507"), ("STB", "Stability 자료", ["STABILITY"], "CHG-2507")))
+    llm = FakeLLM(_v2(("VR", "Validation Report", ["VALIDATION"], "CHG-2507"),
+                      ("STB", "Stability 자료", ["STABILITY"], "CHG-2507")))
     body = _register(app, llm, ids, raw).json()
-    assert [i["request_text"] for i in body["action_items"]] == [None, None]  # 다른 업무의 문장을 복사하지 않음 → 자동 검색 차단
-    assert sum("request_text를 만들지 않음 (SHARED_SENTENCE)" in c for c in body["extraction"]["corrections"]) == 2
+    assert [i["request_text"] for i in body["action_items"]] == [
+        "CHG-2507 Validation Report 보여주세요.", "CHG-2507 Stability 자료 보여주세요."]
+    assert [i["change_number"] for i in body["action_items"]] == ["CHG-2507", "CHG-2507"]
+    assert [i["evidence_type_codes"] for i in body["action_items"]] == [["VALIDATION"], ["STABILITY"]]
+    [ev] = _events(engine, "ACTION_ITEMS_EXTRACTED")
+    assert ev["request_text_reasons"] == ["CLAUSE_SPAN", "CLAUSE_SPAN"]
+    assert not body["extraction"]["corrections"]
+
+
+def test_nonverbatim_clauses_stay_null_and_record_the_block_reason(api):
+    app, _, engine, ids = api
+    raw = "CHG-2507 Validation Report와 Stability 자료를 보여주세요."
+    llm = FakeLLM(_v2(("VR", "Validation 관련 Report", ["VALIDATION"], "CHG-2507"),
+                      ("STB", "Stability 자료", ["STABILITY"], "CHG-2507")))
+    body = _register(app, llm, ids, raw).json()
+    assert [i["request_text"] for i in body["action_items"]] == [None, None]
+    [ev] = _events(engine, "ACTION_ITEMS_EXTRACTED")
+    assert all(r in {"UNRESOLVED", "SHARED_SENTENCE"} for r in ev["request_text_reasons"])
+    assert sum("request_text를 만들지 않음" in c for c in body["extraction"]["corrections"]) == 2
 
 
 def test_too_long_original_is_not_truncated(api):
@@ -286,3 +306,48 @@ def test_extraction_failure_is_unchanged(api):
     assert body["extraction"]["status"] == "FAILED" and body["action_items"] == []
     with Session(engine) as s:  # 원문은 저장됨 (기존 계약)
         assert s.scalar(select(AuditRequest).where(AuditRequest.raw_text.like("CHG-2507 변경 승인%"))) is not None
+
+
+
+def test_missing_implicit_scope_is_held_and_real_search_gate_prevents_execution(api):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app.api.action_item_evidence import get_evidence_service
+    from app.governance.acl import search_allowed_document_ids
+    from app.search.service import SearchService
+    from app.search.evidence_service import EvidenceService
+    app, client, engine, ids = api
+    parts=["CHG-8888 변경 기록 가져와.", "이 변경의 규격 비교 자료도 가져와.", "새 공급업체 평가 기록도 가져와."]
+    llm=FakeLLM(_v2(("변경",parts[0],["CHANGE_CONTROL"],"CHG-8888"),
+                    ("비교",parts[1],["CHANGE_CONTROL"],None),
+                    ("평가",parts[2],["CHANGE_CONTROL"],None)))
+    response=_register(app,llm,ids," ".join(parts))
+    assert response.status_code==201
+    body=response.json();held=body["action_items"][2]
+    assert body["action_items"][1]["change_number"]=="CHG-8888"
+    assert held["change_number"] is None and held["request_text"] is None
+    [ev]=_events(engine,"ACTION_ITEMS_EXTRACTED")
+    assert ev["request_text_reasons"][2]=="SCOPE_CONTEXT_AMBIGUOUS"
+    confirmed=_confirm(client,held["id"],free=("product_code","lot_code","change_number"))
+    assert confirmed.status_code==200
+    answers=SimpleNamespace(search=SearchService(acl=search_allowed_document_ids,runtime=None),
+                            answer=Mock(side_effect=AssertionError("search/answer must not execute")))
+    app.dependency_overrides[get_evidence_service]=lambda: EvidenceService(answers)
+    actor={"X-Actor-Id":confirmed.json()["assignee_id"],"X-Actor-Role":"ASSIGNEE"}
+    result=client.post(f"{API_PREFIX}/action-items/{held['id']}/auto-search",json={"audit_session_id":str(ids["session"])},headers=actor)
+    assert result.status_code==409 and result.json()["error"]["details"]["reason"]=="AUTO_SEARCH_BLOCKED"
+    assert any(f["code"]=="REQUEST_TEXT_MISSING" for f in result.json()["error"]["details"]["findings"])
+    answers.answer.assert_not_called()
+    assert _events(engine,"SEARCH_EXECUTED")==[] and _events(engine,"EVIDENCE_ANSWER_GENERATED")==[]
+
+
+def test_coverage_retry_exhaustion_exposes_failed_extraction_not_successful_merged_work(api):
+    app, _, engine, ids=api
+    raw="CHG-8888 승인 기록 보여줘. 영향 평가 문서 찾아줘. 언제 적용됐나요?"
+    llm=FakeLLM(_v2(("승인",raw,["CHANGE_CONTROL"],"CHG-8888")))
+    result=_register(app,llm,ids,raw)
+    assert result.status_code==201 and result.json()["extraction"]["status"]=="FAILED"
+    assert result.json()["action_items"]==[] and len(llm.schemas)==2
+    [ev]=_events(engine,"ACTION_ITEMS_EXTRACTED")
+    assert ev["status"]=="FAILED" and ev["action_item_ids"]==[]
+    assert _events(engine,"SEARCH_EXECUTED")==[]
