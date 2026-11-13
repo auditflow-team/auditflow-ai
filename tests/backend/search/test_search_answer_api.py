@@ -1,19 +1,23 @@
 """POST /api/v1/search/answer (PROPOSED, contracts §5-J) in isolation — no DB, no network, no API key.
 
 The search part is the real ``SearchService`` with the same test doubles as test_search_api.py (ACL, reader,
-recorder, in-memory corpus/pages). The router is a fake; the answer generator is the real ``AnswerGenerator`` over an
-``httpx.MockTransport`` (OpenAI wire format). Checks: same Top5 as /search, ACL/state errors stop before any
-external call, scope/Top5 limits on evidence and citations, fallbacks, response schema, /search unchanged.
+recorder, in-memory corpus/pages). The router is a fake; the answer generator is the real ``LocalAnswerGenerator``
+(validation pipeline) over a fake **local** backend — the external (OpenAI) answer generator was removed because
+document excerpts must never leave (contracts §0-3 PROPOSED). Checks: same Top5 as /search, ACL/state errors stop
+before any model call, scope/Top5 limits on evidence and citations, fallbacks, response schema, /search unchanged,
+``EVIDENCE_ANSWER_GENERATED`` exactly once per EA request (contracts §6.1) and never for DS / rejected requests,
+external generators blocked even with ``synthetic_only``.
 """
 
+import hashlib
 import json
 import re
+import socket
 from types import SimpleNamespace
 import uuid
 
 from fastapi import FastAPI, Header
 from fastapi.testclient import TestClient
-import httpx
 import numpy as np
 import pytest
 
@@ -22,11 +26,12 @@ from app.api import search as search_api
 from app.api.deps import get_actor, get_db
 from app.api.errors import ApiError
 from app.governance.acl import AclDenied
+from app.db.models import AuditEvent
 from app.governance.audit_trail import ActorContext
+from app.search import answer_service as AS
 from app.search.answer_service import AnswerService
 from app.search.service import SearchRuntime, SearchService
-from rag_service.answer import AnswerGenerator, GroundedAnswer, Citation, Claim
-from rag_service.external_policy import ExternalTransferPolicy
+from rag_service.answer import Citation, Claim, Completion, GroundedAnswer, LocalAnswerGenerator
 from rag_service.hits import AclRetriever
 from rag_service.router import RouteDecision
 from rag_step2.corpus import Corpus, CorpusChunk, CorpusDocument, DocRef
@@ -53,7 +58,10 @@ CORPUS = Corpus("operational", "structure-v1-800", "tag", (
     CorpusChunk(C, 0, 1, 1, None, PAGES[C.ref][0].text, "CHG-2507 비공개 변경 승인 메모")), np.eye(4, dtype=np.float32))
 RETRIEVER = AclRetriever(CORPUS, lambda q: np.ones(4, dtype=np.float32) / 2)
 ALLOW_AB = lambda s, a, i: {A.ref.document_id, B.ref.document_id}  # noqa: E731  (C hidden by ACL)
-POLICY = ExternalTransferPolicy("synthetic_only")
+# contracts §6.1 EVIDENCE_ANSWER_GENERATED payload keys
+EVENT_KEYS = {"action_item_id", "route", "route_source", "router_model", "router_prompt_version", "answer_status",
+              "answer_reason", "answer_model", "answer_prompt_version", "search_config_id", "evidence_count",
+              "citations", "answer_sha256"}
 
 
 class Cache:
@@ -89,25 +97,33 @@ def search_service(it, acl=ALLOW_AB, recorded=None):
                          recorder=lambda s, actor, i, q, scope, hits: rec.append((q.query_text, scope, hits)))
 
 
-def openai_generator(content=None, calls=None):
-    def handler(request):
-        body = json.loads(request.content)
-        if calls is not None:
-            calls.append(body)
-        ids = body["response_format"]["json_schema"]["schema"]["properties"]["claims"]["items"]["properties"][
-            "evidence_id"]["enum"]
-        blocks = dict(re.findall(r"\[(E\d+)\] (.*?)(?=\n\[E\d+\] |\Z)", body["messages"][1]["content"], re.S))
+class FakeLocalBackend:
+    """[TEST ONLY] stand-in for the local model backend (Qwen3-8B slot). No network. Records what it was given."""
+    runs_locally, model = True, "qwen3:8b"
+
+    def __init__(self, content=None, calls=None):
+        self.content, self.calls = content, calls
+
+    def complete(self, system, user, schema):
+        if self.calls is not None:
+            self.calls.append({"system": system, "user": user, "schema": schema})
+        ids = schema["json_schema"]["schema"]["properties"]["claims"]["items"]["properties"]["evidence_id"]["enum"]
+        blocks = dict(re.findall(r"\[(E\d+)\] (.*?)(?=\n\[E\d+\] |\Z)", user, re.S))
         eid = next((i for i in ids if "적용 가능일" in blocks.get(i, "")), ids[0])
-        raw = content if content is not None else {"answer_status": "ANSWERED", "claims": [
+        raw = self.content if self.content is not None else {"answer_status": "ANSWERED", "claims": [
             {"statement": "변경 승인일은 2025-07-18이고 적용 가능일은 2025-08-04입니다.", "evidence_id": eid,
              "quote": FACT}]}
-        return httpx.Response(200, json={
-            "id": "c", "object": "chat.completion", "created": 0, "model": "gpt-4o-mini-2024-07-18",
-            "choices": [{"index": 0, "finish_reason": "stop", "logprobs": None,
-                         "message": {"role": "assistant", "content": json.dumps(raw, ensure_ascii=False),
-                                     "refusal": None}}],
-            "usage": {"prompt_tokens": 500, "completion_tokens": 60, "total_tokens": 560}})
-    return AnswerGenerator("sk-test", POLICY, http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+        return Completion(json.dumps(raw, ensure_ascii=False), "stop", None, self.model, 500, 60)
+
+
+def local_generator(content=None, calls=None):
+    return LocalAnswerGenerator(FakeLocalBackend(content, calls))
+
+
+def answer_service(search, router, generator, events=None, **kw):
+    """AnswerService with the EVIDENCE_ANSWER_GENERATED recorder captured in ``events`` (no DB in these tests)."""
+    sink = events if events is not None else []
+    return AnswerService(search, router, generator, recorder=lambda s, actor, q, payload: sink.append(payload), **kw)
 
 
 def client(search=None, answer=None):
@@ -137,7 +153,7 @@ def test_document_search_returns_the_same_top5_as_search_and_no_answer():
     svc = search_service(it, recorded=rec)
     plain = client(search=svc).post("/api/v1/search", json=body(it), headers=HEADERS).json()
     router = FakeRouter("DOCUMENT_SEARCH")
-    r = client(answer=AnswerService(svc, router, openai_generator())).post("/api/v1/search/answer", json=body(it),
+    r = client(answer=answer_service(svc, router, local_generator())).post("/api/v1/search/answer", json=body(it),
                                                                          headers=HEADERS)
     assert r.status_code == 200
     data = r.json()
@@ -149,7 +165,7 @@ def test_document_search_returns_the_same_top5_as_search_and_no_answer():
 
 def test_evidence_answer_cites_top5_document_and_page():
     it, calls = item(), []
-    r = client(answer=AnswerService(search_service(it), FakeRouter(), openai_generator(calls=calls))).post(
+    r = client(answer=answer_service(search_service(it), FakeRouter(), local_generator(calls=calls))).post(
         "/api/v1/search/answer", json=body(it), headers=HEADERS)
     data = r.json()
     assert data["route"] == "EVIDENCE_ANSWER" and data["answer_status"] == "ANSWERED" and data["answer_reason"] is None
@@ -159,7 +175,7 @@ def test_evidence_answer_cites_top5_document_and_page():
     assert data["claims"] == [{"statement": "변경 승인일은 2025-07-18이고 적용 가능일은 2025-08-04입니다.",
                                "citation_id": c["citation_id"]}]
     assert c["document"] in [h["document"] for h in data["hits"]]
-    sent = calls[0]["messages"][1]["content"]
+    sent = calls[0]["user"]
     assert "CHG-2508" not in sent and "비공개" not in sent  # out-of-scope B and ACL-hidden C never sent out
 
 
@@ -168,7 +184,7 @@ def test_evidence_answer_cites_top5_document_and_page():
 ])
 def test_acl_denied_stops_before_router_and_generator(acl, status, code):
     it, router, calls = item(), FakeRouter(), []
-    r = client(answer=AnswerService(search_service(it, acl=acl), router, openai_generator(calls=calls))).post(
+    r = client(answer=answer_service(search_service(it, acl=acl), router, local_generator(calls=calls))).post(
         "/api/v1/search/answer", json=body(it), headers=HEADERS)
     assert r.status_code == status and r.json()["error"]["code"] == code
     assert router.calls == [] and calls == []  # the question never left the server
@@ -180,22 +196,22 @@ def test_acl_denied_stops_before_router_and_generator(acl, status, code):
 ])
 def test_contract_errors_stop_before_router(make, status):
     it, router = item(), FakeRouter()
-    r = client(answer=AnswerService(search_service(it), router, openai_generator())).post(
+    r = client(answer=answer_service(search_service(it), router, local_generator())).post(
         "/api/v1/search/answer", json=make(it), headers=HEADERS)
     assert r.status_code == status and router.calls == []
 
 
 def test_non_searchable_state_is_409_and_nothing_is_sent():
     it, router = item(status="QA_REVIEW"), FakeRouter()
-    r = client(answer=AnswerService(search_service(it), router, openai_generator())).post(
+    r = client(answer=answer_service(search_service(it), router, local_generator())).post(
         "/api/v1/search/answer", json=body(it), headers=HEADERS)
     assert r.status_code == 409 and router.calls == []
 
 
 def test_acl_allowing_nothing_gives_no_evidence_without_generator_call():
     it, calls = item(), []
-    r = client(answer=AnswerService(search_service(it, acl=lambda s, a, i: set()), FakeRouter(),
-                                    openai_generator(calls=calls))).post("/api/v1/search/answer", json=body(it),
+    r = client(answer=answer_service(search_service(it, acl=lambda s, a, i: set()), FakeRouter(),
+                                    local_generator(calls=calls))).post("/api/v1/search/answer", json=body(it),
                                                                          headers=HEADERS)
     data = r.json()
     assert data["hits"] == [] and (data["answer_status"], data["answer_reason"]) == ("NO_EVIDENCE", "NO_SEARCH_HITS")
@@ -204,7 +220,7 @@ def test_acl_allowing_nothing_gives_no_evidence_without_generator_call():
 
 def test_scope_is_kept_out_of_scope_document_never_cited():
     it = item(change="CHG-2508")  # scope B only
-    r = client(answer=AnswerService(search_service(it), FakeRouter(), openai_generator(content={
+    r = client(answer=answer_service(search_service(it), FakeRouter(), local_generator(content={
         "answer_status": "NO_EVIDENCE", "claims": []}))).post("/api/v1/search/answer", json=body(it), headers=HEADERS)
     data = r.json()
     assert {h["document"]["document_id"] for h in data["hits"]} == {str(B.ref.document_id)}
@@ -214,11 +230,13 @@ def test_scope_is_kept_out_of_scope_document_never_cited():
 def test_citation_outside_top5_is_rejected_even_if_a_generator_produced_it():
     it = item()
 
-    class Rogue:
+    class Rogue:  # a (local) generator that returns a citation outside Top5
+        runs_locally, model, prompt_version = True, "rogue-local", "evidence-answer-v1"
+
         def generate(self, q, ev):
             return GroundedAnswer("ANSWERED", None, (Claim("메모 2025-07-01", "C1"),),
                                   (Citation("C1", "E1", C.ref, "제목 DOC-00c", 1, None, "메모 2025-07-01"),))
-    r = client(answer=AnswerService(search_service(it), FakeRouter(), Rogue())).post(
+    r = client(answer=answer_service(search_service(it), FakeRouter(), Rogue())).post(
         "/api/v1/search/answer", json=body(it), headers=HEADERS)
     data = r.json()
     assert (data["answer_status"], data["answer_reason"]) == ("NO_EVIDENCE", "CITATION_OUTSIDE_TOP5")
@@ -229,7 +247,7 @@ def test_hallucinated_quote_is_withheld():
     it = item()
     bad = {"answer_status": "ANSWERED", "claims": [{"statement": "적용 가능일은 2025-08-05입니다.", "evidence_id": "E1",
                                                     "quote": "적용 가능일 2025-08-05"}]}
-    r = client(answer=AnswerService(search_service(it), FakeRouter(), openai_generator(content=bad))).post(
+    r = client(answer=answer_service(search_service(it), FakeRouter(), local_generator(content=bad))).post(
         "/api/v1/search/answer", json=body(it), headers=HEADERS)
     data = r.json()
     assert data["answer_status"] == "NO_EVIDENCE" and data["answer_reason"] in ("QUOTE_NOT_IN_SOURCE",
@@ -244,7 +262,7 @@ def test_hallucinated_quote_is_withheld():
 ])
 def test_router_fallback_or_disabled_is_plain_document_search(router, enabled, source, reason):
     it, calls = item(), []
-    r = client(answer=AnswerService(search_service(it), router, openai_generator(calls=calls), enabled=enabled)).post(
+    r = client(answer=answer_service(search_service(it), router, local_generator(calls=calls), enabled=enabled)).post(
         "/api/v1/search/answer", json=body(it), headers=HEADERS)
     data = r.json()
     assert r.status_code == 200 and data["route"] == "DOCUMENT_SEARCH" and data["route_source"] == source
@@ -258,11 +276,11 @@ def test_answer_stage_failure_keeps_search_results():
 
     def broken(*a, **k):
         raise RuntimeError("page source down")
-    r = client(answer=AnswerService(search_service(it), FakeRouter(), openai_generator(), evidence=broken)).post(
+    r = client(answer=answer_service(search_service(it), FakeRouter(), local_generator(), evidence=broken)).post(
         "/api/v1/search/answer", json=body(it), headers=HEADERS)
     data = r.json()
     assert r.status_code == 200 and data["hits"] and data["answer_status"] == "UNAVAILABLE"
-    assert data["answer_reason"] == "EVIDENCE_FAILED:RuntimeError"
+    assert data["answer_reason"] == "EVIDENCE_FAILED"  # normalized code only (no exception type / message)
 
 
 def test_search_endpoint_contract_is_unchanged():
@@ -273,14 +291,13 @@ def test_search_endpoint_contract_is_unchanged():
 
 
 def test_default_answer_service_is_disabled_without_configuration(monkeypatch):
-    from app.search import answer_service as AS
     for name in ("EVIDENCE_ANSWER_ENABLED", "EXTERNAL_LLM_TRANSFER", "TYPESAFE_API_KEY", "OPENAI_API_KEY",
                  "EVIDENCE_ANSWER_OPENAI_API_KEY"):
         monkeypatch.delenv(name, raising=False)
     AS.reset_answer_parts()
     try:
         router_, generator, enabled = AS.get_answer_parts()
-        assert enabled is False and router_.enabled is False
+        assert enabled is False and router_.enabled is False and generator is None
         assert router_.route("질문").source == "disabled"
     finally:
         AS.reset_answer_parts()
@@ -293,28 +310,181 @@ def test_in_scope_authorized_document_is_actually_cited():
     quote = "CHG-2508 변경 승인일 2025-09-01"
     raw = {"answer_status": "ANSWERED", "claims": [{"statement": "CHG-2508 변경 승인일은 2025-09-01입니다.",
                                                     "evidence_id": "E1", "quote": quote}]}
-    r = client(answer=AnswerService(search_service(it), FakeRouter(), openai_generator(content=raw, calls=calls))).post(
+    r = client(answer=answer_service(search_service(it), FakeRouter(), local_generator(content=raw, calls=calls))).post(
         "/api/v1/search/answer", json=body(it, query_text="CHG-2508 변경 승인일 알려줘"), headers=HEADERS)
     data = r.json()
     assert data["answer_status"] == "ANSWERED", data["answer_reason"]
     (c,) = data["citations"]
     assert c["document"]["document_id"] == str(B.ref.document_id) and c["page"] == 1 and c["quote"] == quote
     assert {h["document"]["document_id"] for h in data["hits"]} == {str(B.ref.document_id)}
-    sent = calls[0]["messages"][1]["content"]
+    sent = calls[0]["user"]
     assert "CHG-2508" in sent and "CHG-2507 변경 승인 기록" not in sent and "비공개" not in sent
 
 
 def test_answer_endpoint_never_changes_governance_state():
-    """The answer path calls only the search reader/recorder: no evidence selection, QA, ticket or release writes."""
+    """The answer path writes only the audit records: SEARCH_EXECUTED (search recorder) and one
+    EVIDENCE_ANSWER_GENERATED (real Audit Trail interface). No evidence selection, QA, ticket or release writes.
+    (2026-11-13 approved change: the EA path now records its §6.1 event; every other write is still rejected.)"""
     it, rec = item(), []
-    session_writes = []
+    added, other_use = [], []
 
-    class Session:  # any write attempt through the DB session would be recorded here
+    class Session:  # the only allowed use is record_event's add + flush of an AuditEvent
+        def add(self, obj):
+            added.append(obj)
+
+        def flush(self):
+            pass
+
         def __getattr__(self, name):
-            session_writes.append(name)
+            other_use.append(name)
             raise AssertionError(f"unexpected DB session use: {name}")
-    app_client = client(answer=AnswerService(search_service(it, recorded=rec), FakeRouter(), openai_generator()))
+    app_client = client(answer=AnswerService(search_service(it, recorded=rec), FakeRouter(), local_generator()))
     app_client.app.dependency_overrides[get_db] = lambda: Session()
     r = app_client.post("/api/v1/search/answer", json=body(it), headers=HEADERS)
     assert r.status_code == 200 and r.json()["answer_status"] == "ANSWERED"
-    assert session_writes == [] and len(rec) == 1  # only SEARCH_EXECUTED (through the injected recorder)
+    assert other_use == [] and len(rec) == 1  # SEARCH_EXECUTED once (through the injected search recorder)
+    (event,) = added
+    assert isinstance(event, AuditEvent) and event.event_type == "EVIDENCE_ANSWER_GENERATED"
+    assert (event.entity_type, event.entity_id, event.audit_session_id) == ("action_item", str(it.id), SESSION)
+
+
+# ---------------------------------------------------------------- EVIDENCE_ANSWER_GENERATED (contracts §6.1)
+
+def _post(it, router, generator, events, search_kw=None, payload=None, rec=None, **kw):
+    svc = search_service(it, recorded=rec, **(search_kw or {}))
+    return client(answer=answer_service(svc, router, generator, events, **kw)).post(
+        "/api/v1/search/answer", json=payload if payload is not None else body(it), headers=HEADERS)
+
+
+def _broken(*a, **k):
+    raise RuntimeError("page source down")
+
+
+class _RaisingBackend:
+    runs_locally, model = True, "qwen3:8b"
+
+    def complete(self, *a):
+        raise ConnectionError("local model down")
+
+
+@pytest.mark.parametrize("make, kw, status, reason", [
+    (lambda: local_generator(), {}, "ANSWERED", None),
+    (lambda: local_generator(content={"answer_status": "NO_EVIDENCE", "claims": []}), {}, "NO_EVIDENCE",
+     "MODEL_NO_EVIDENCE"),
+    (lambda: local_generator(content={"answer_status": "ANSWERED", "claims": [
+        {"statement": "적용 가능일은 2025-08-05입니다.", "evidence_id": "E1", "quote": "적용 가능일 2025-08-05"}]}), {},
+     "NO_EVIDENCE", "QUOTE_NOT_IN_SOURCE"),
+    (lambda: local_generator(), {"search_kw": {"acl": lambda s, a, i: set()}}, "NO_EVIDENCE", "NO_SEARCH_HITS"),
+    (lambda: None, {}, "UNAVAILABLE", "LOCAL_ANSWER_NOT_CONFIGURED"),
+    (lambda: LocalAnswerGenerator(_RaisingBackend()), {}, "UNAVAILABLE", "LOCAL_MODEL_ERROR"),
+    (lambda: local_generator(), {"evidence": _broken}, "UNAVAILABLE", "EVIDENCE_FAILED"),
+])
+def test_every_ea_outcome_records_exactly_one_event(make, kw, status, reason):
+    it, events = item(), []
+    r = _post(it, FakeRouter(), make(), events, **kw)
+    data = r.json()
+    assert r.status_code == 200 and (data["answer_status"], data["answer_reason"]) == (status, reason)
+    (p,) = events  # exactly one, whatever the outcome
+    assert set(p) == EVENT_KEYS and (p["answer_status"], p["answer_reason"]) == (status, reason)
+    assert (p["route"], p["route_source"], p["router_model"], p["router_prompt_version"]) == (
+        "EVIDENCE_ANSWER", "jev", "jev-1.14.0", "r1-j0-zero-shot")
+    assert p["action_item_id"] == it.id and p["search_config_id"].startswith("b0:")
+    if status != "ANSWERED":
+        assert p["citations"] == [] and p["evidence_count"] == 0 and p["answer_sha256"] is None
+
+
+def test_answered_event_payload_matches_the_returned_answer_and_has_no_text():
+    it, events = item(), []
+    data = _post(it, FakeRouter(), local_generator(), events).json()
+    (p,) = events
+    assert (p["answer_model"], p["answer_prompt_version"]) == ("qwen3:8b", "evidence-answer-v1")
+    assert p["evidence_count"] == 1 and p["citations"] == [{"document": A.ref, "page": 2}]
+    assert p["answer_sha256"] == hashlib.sha256(data["grounded_answer"].encode("utf-8")).hexdigest()
+    dumped = json.dumps(p, default=str, ensure_ascii=False)
+    for text in (body(it)["query_text"], FACT, data["grounded_answer"], "적용 가능일", "CHG-2507 변경 승인 기록"):
+        assert text not in dumped  # no question, excerpt, quote or answer sentence
+
+
+def test_citation_outside_top5_records_empty_citations():
+    it, events = item(), []
+
+    class Rogue:
+        runs_locally, model, prompt_version = True, "rogue-local", "evidence-answer-v1"
+
+        def generate(self, q, ev):
+            return GroundedAnswer("ANSWERED", None, (Claim("메모 2025-07-01", "C1"),),
+                                  (Citation("C1", "E1", C.ref, "제목 DOC-00c", 1, None, "메모 2025-07-01"),),
+                                  model="rogue-local")
+    _post(it, FakeRouter(), Rogue(), events)
+    (p,) = events
+    assert (p["answer_status"], p["answer_reason"]) == ("NO_EVIDENCE", "CITATION_OUTSIDE_TOP5")
+    assert p["citations"] == [] and p["evidence_count"] == 0 and p["answer_sha256"] is None
+
+
+@pytest.mark.parametrize("router, enabled", [
+    (FakeRouter("DOCUMENT_SEARCH", "jev"), True), (FakeRouter("DOCUMENT_SEARCH", "fallback", "TIMEOUT"), True),
+    (FakeRouter(), False), (None, True),
+])
+def test_document_search_disabled_and_fallback_record_no_answer_event(router, enabled):
+    it, events = item(), []
+    r = _post(it, router, local_generator(), events, enabled=enabled)
+    assert r.status_code == 200 and r.json()["route"] == "DOCUMENT_SEARCH" and events == []
+
+
+def _deny(s, a, i):
+    raise AclDenied("x")
+
+
+@pytest.mark.parametrize("case, status", [("acl", 403), ("missing", 404), ("state", 409), ("blank", 422)])
+def test_rejected_requests_record_no_event(case, status):
+    it, events, rec = item(status="QA_REVIEW" if case == "state" else "ASSIGNED"), [], []
+    payload = {"missing": body(it, action_item_id=str(uuid.uuid4())), "blank": body(it, query_text="  ")}.get(case)
+    r = _post(it, FakeRouter(), local_generator(), events, search_kw={"acl": _deny} if case == "acl" else None,
+              payload=payload, rec=rec)
+    assert r.status_code == status and events == [] and rec == []  # neither EVIDENCE_ANSWER_GENERATED nor SEARCH_EXECUTED
+
+
+# ---------------------------------------------------------------- external answer generation is blocked
+
+class ExternalLike:
+    """A generator that would send excerpts to an external API (like the removed OpenAI one): not runs_locally."""
+    model, prompt_version = "gpt-4o-mini-2024-07-18", "evidence-answer-v1"
+
+    def __init__(self):
+        self.calls = []
+
+    def generate(self, q, ev):
+        self.calls.append((q, ev))
+        raise AssertionError("an external generator must never be called")
+
+
+@pytest.mark.parametrize("flag", [None, False, "true", 1])
+def test_external_generator_is_never_called(flag):
+    it, events, gen = item(), [], ExternalLike()
+    if flag is not None:
+        gen.runs_locally = flag
+    data = _post(it, FakeRouter(), gen, events).json()
+    assert (data["answer_status"], data["answer_reason"]) == ("UNAVAILABLE", "EXTERNAL_ANSWER_BLOCKED")
+    assert gen.calls == [] and data["hits"]  # DS results stay
+    (p,) = events
+    assert p["answer_reason"] == "EXTERNAL_ANSWER_BLOCKED" and p["answer_model"] is None
+
+
+def test_synthetic_only_with_external_keys_sends_no_excerpt_anywhere(monkeypatch):
+    """EXTERNAL_LLM_TRANSFER=synthetic_only + every old external key: the operating path builds no answer generator,
+    EA is UNAVAILABLE, and no network connection is attempted (real or synthetic excerpts never leave)."""
+    env = {"EVIDENCE_ANSWER_ENABLED": "true", "EXTERNAL_LLM_TRANSFER": "synthetic_only", "OPENAI_API_KEY": "sk-x",
+           "EVIDENCE_ANSWER_OPENAI_API_KEY": "sk-x", "EVIDENCE_ANSWER_MODEL": "gpt-4o-mini-2024-07-18"}
+    _router, generator, enabled = AS.build_answer_parts(env)
+    assert enabled is True and generator is None
+    attempts = []
+
+    def no_network(*a, **k):
+        attempts.append(a)
+        raise OSError("network blocked in test")
+    monkeypatch.setattr(socket, "create_connection", no_network)
+    monkeypatch.setattr(socket.socket, "connect", no_network)
+    it, events = item(), []
+    data = _post(it, FakeRouter(), generator, events).json()
+    assert (data["answer_status"], data["answer_reason"]) == ("UNAVAILABLE", "LOCAL_ANSWER_NOT_CONFIGURED")
+    assert attempts == [] and data["hits"] and len(events) == 1

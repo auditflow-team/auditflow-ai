@@ -1,6 +1,6 @@
 """근거 추출(rag_service.evidence)과 근거 답변 검증(rag_service.answer)의 오프라인 테스트.
 
-가짜 코퍼스·가짜 페이지 원문·httpx.MockTransport(OpenAI)만 사용합니다. 실제 네트워크·API 키·DB 없음.
+가짜 코퍼스·가짜 페이지 원문·로컬 백엔드 Fake만 사용합니다. 실제 네트워크·API 키·DB 없음.
 X14(근거 없음 probe)는 ai/rag_routing/labels/no_evidence_probes_v0.json에서 읽고 평가셋에는 넣지 않습니다.
 """
 
@@ -11,7 +11,6 @@ from pathlib import Path
 from types import SimpleNamespace
 import uuid
 
-import httpx
 import numpy as np
 import pytest
 
@@ -22,7 +21,6 @@ from rag_service.hits import AclRetriever, HitInconsistency, search_hits
 from rag_step2.corpus import Corpus, CorpusChunk, CorpusDocument, DocRef
 from rag_step2.scope import UNRESTRICTED, Scope
 
-ALLOW, DENY = ExternalTransferPolicy("synthetic_only"), ExternalTransferPolicy("deny")
 KEY = "sk-test-not-real"
 PROBES = Path(__file__).resolve().parents[1] / "rag_routing" / "labels" / "no_evidence_probes_v0.json"
 
@@ -162,61 +160,96 @@ def test_status_shapes(ev, raw, reason):
     assert (AN.validate(raw, ev).status, AN.validate(raw, ev).reason) == ("NO_EVIDENCE", reason)
 
 
-# ---------------------------------------------------------------- generator (mock OpenAI)
+# ---------------------------------------------------------------- generator (local backend fake)
+# 외부(OpenAI) 답변 생성기는 제거됐습니다 (문서 발췌 외부 전송 금지, contracts §0-3 PROPOSED). 생성기 테스트는
+# 로컬 백엔드 인터페이스(LocalAnswerBackend)를 구현한 Fake로 같은 검증(요청 형식·실패 처리·재시도 없음·로그)을 합니다.
 
-def completion(content, finish="stop", refusal=None, model="gpt-4o-mini-2024-07-18"):
-    return {"id": "c", "object": "chat.completion", "created": 0, "model": model, "system_fingerprint": "fp",
-            "choices": [{"index": 0, "finish_reason": finish, "logprobs": None,
-                         "message": {"role": "assistant", "content": content, "refusal": refusal}}],
-            "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100}}
+class FakeLocalBackend:
+    """[TEST ONLY] 로컬 모델 백엔드 대역 (Qwen3-8B 자리). 네트워크 없음. 받은 요청을 calls에 남깁니다."""
+
+    def __init__(self, reply=None, *, model="qwen3:8b", runs_locally=True, calls=None):
+        self.reply, self.model, self.runs_locally = reply, model, runs_locally
+        self.calls = calls if calls is not None else []
+
+    def complete(self, system, user, schema):
+        self.calls.append({"system": system, "user": user, "schema": schema})
+        out = self.reply(system, user, schema) if callable(self.reply) else self.reply
+        if isinstance(out, Exception):
+            raise out
+        return out
 
 
-def generator(handler, policy=ALLOW, key=KEY, calls=None):
-    def h(request):
-        if calls is not None:
-            calls.append(json.loads(request.content))
-        return handler(request)
-    return AN.AnswerGenerator(key, policy, http_client=httpx.Client(transport=httpx.MockTransport(h)))
+def done(content, finish="stop", refusal=None, model="qwen3:8b"):
+    return AN.Completion(content, finish, refusal, model, 1000, 100)
 
 
-def test_generator_request_and_cost(ev):
+def generator(reply, calls=None, **kw):
+    return AN.LocalAnswerGenerator(FakeLocalBackend(reply, calls=calls, **kw))
+
+
+def test_generator_request(ev):
     calls = []
     raw = {"answer_status": "ANSWERED", "claims": [{"statement": "기준은 라벨 대조 기록 완전성입니다.",
                                                     "evidence_id": eid(ev, CAPA), "quote": "라벨 대조 기록 완전성"}]}
-    a = generator(lambda r: httpx.Response(200, json=completion(json.dumps(raw, ensure_ascii=False))), calls=calls) \
-        .generate(QUERY, ev)
-    assert a.status == "ANSWERED" and a.cost_usd == round(1000 * 0.15 / 1e6 + 100 * 0.60 / 1e6, 8)
+    a = generator(done(json.dumps(raw, ensure_ascii=False)), calls=calls).generate(QUERY, ev)
+    assert a.status == "ANSWERED" and a.model == "qwen3:8b" and (a.input_tokens, a.output_tokens) == (1000, 100)
     (body,) = calls
-    assert body["model"] == "gpt-4o-mini-2024-07-18" and body["temperature"] == 0
-    assert body["response_format"]["json_schema"]["strict"] is True
-    enum = body["response_format"]["json_schema"]["schema"]["properties"]["claims"]["items"]["properties"]["evidence_id"]["enum"]
+    assert body["schema"]["json_schema"]["strict"] is True
+    enum = body["schema"]["json_schema"]["schema"]["properties"]["claims"]["items"]["properties"]["evidence_id"]["enum"]
     assert enum == [e.evidence_id for e in ev]
-    assert body["messages"][0]["content"] == AN.SYSTEM_PROMPT and CAPA in body["messages"][1]["content"]
+    assert body["system"] == AN.SYSTEM_PROMPT and CAPA in body["user"]
 
 
-@pytest.mark.parametrize("handler, status, reason", [
-    (lambda r: httpx.Response(500, json={"error": {"message": "x"}}), "UNAVAILABLE", "LLM_ERROR:InternalServerError"),
-    (lambda r: (_ for _ in ()).throw(httpx.ReadTimeout("slow")), "UNAVAILABLE", "LLM_ERROR:APITimeoutError"),
-    (lambda r: httpx.Response(200, json=completion(None, refusal="no")), "NO_EVIDENCE", "MODEL_REFUSAL"),
-    (lambda r: httpx.Response(200, json=completion('{"answer_status": "ANS', finish="length")), "NO_EVIDENCE",
-     "INCOMPLETE:length"),
-    (lambda r: httpx.Response(200, json=completion("not json")), "NO_EVIDENCE", "INVALID_OUTPUT"),
+@pytest.mark.parametrize("reply, status, reason", [
+    (RuntimeError("local server 500"), "UNAVAILABLE", "LOCAL_MODEL_ERROR"),
+    (TimeoutError("slow"), "UNAVAILABLE", "LOCAL_MODEL_ERROR"),
+    (done(None, refusal="no"), "NO_EVIDENCE", "MODEL_REFUSAL"),
+    (done('{"answer_status": "ANS', finish="length"), "NO_EVIDENCE", "INCOMPLETE_OUTPUT"),
+    (done("not json"), "NO_EVIDENCE", "INVALID_OUTPUT"),
 ])
-def test_generator_failures(ev, handler, status, reason):
+def test_generator_failures(ev, reply, status, reason):
     calls = []
-    a = generator(handler, calls=calls).generate(QUERY, ev)
-    assert (a.status, a.reason) == (status, reason) and len(calls) == 1  # no retry
+    a = generator(reply, calls=calls).generate(QUERY, ev)
+    assert (a.status, a.reason) == (status, reason) and len(calls) == 1  # no retry, normalized code only
 
 
-@pytest.mark.parametrize("policy, key, evidence, reason", [
-    (DENY, KEY, "ev", "TRANSFER_NOT_ALLOWED"), (ALLOW, None, "ev", "NOT_CONFIGURED"),
-    (ALLOW, KEY, [], "NO_CANDIDATE_EVIDENCE"),
+@pytest.mark.parametrize("backend_kw", [{"runs_locally": False}, {"runs_locally": None}, {"runs_locally": "yes"}])
+def test_external_or_unmarked_backend_is_rejected_before_any_call(ev, backend_kw):
+    calls = []
+    with pytest.raises(AN.ExternalAnswerBackendRejected):
+        AN.LocalAnswerGenerator(FakeLocalBackend(done("{}"), calls=calls, **backend_kw))
+    assert calls == []
+
+
+def test_backend_switched_to_external_after_construction_is_blocked(ev):
+    calls = []
+    backend = FakeLocalBackend(done("{}"), calls=calls)
+    gen = AN.LocalAnswerGenerator(backend)
+    backend.runs_locally = False
+    a = gen.generate(QUERY, ev)
+    assert (a.status, a.reason) == ("UNAVAILABLE", "EXTERNAL_ANSWER_BLOCKED") and calls == []
+
+
+def test_nothing_to_ground_makes_no_call(ev):
+    calls = []
+    a = generator(done("{}"), calls=calls).generate(QUERY, [])
+    assert (a.status, a.reason) == ("NO_EVIDENCE", "NO_CANDIDATE_EVIDENCE") and calls == []
+
+
+@pytest.mark.parametrize("env", [
+    {}, {"EXTERNAL_LLM_TRANSFER": "synthetic_only", "OPENAI_API_KEY": KEY, "EVIDENCE_ANSWER_OPENAI_API_KEY": KEY,
+         "EVIDENCE_ANSWER_MODEL": "gpt-4o-mini-2024-07-18", "EVIDENCE_ANSWER_ENABLED": "true"},
 ])
-def test_no_external_call_when_not_allowed_or_nothing_to_ground(ev, policy, key, evidence, reason):
-    calls = []
-    a = generator(lambda r: httpx.Response(200, json=completion("{}")), policy=policy, key=key, calls=calls) \
-        .generate(QUERY, ev if evidence == "ev" else evidence)
-    assert a.reason == reason and calls == []
+def test_synthetic_only_and_external_keys_never_build_an_answer_generator(env):
+    """synthetic_only·외부 키를 넣어도 문서 발췌를 외부로 보낼 생성기는 만들어지지 않음 (로컬 미설정 → None)."""
+    assert AN.answer_generator_from_env(env) is None
+
+
+def test_there_is_no_external_answer_path_or_document_transfer_switch():
+    src = Path(AN.__file__).read_text(encoding="utf-8")
+    assert "import openai" not in src and "OpenAI(" not in src and not hasattr(AN, "AnswerGenerator")
+    for mode in ("deny", "synthetic_only"):
+        assert not hasattr(ExternalTransferPolicy(mode), "document_allowed")  # EXTERNAL_LLM_TRANSFER = router only
 
 
 def test_x14_no_evidence_probe(ev):
@@ -225,21 +258,23 @@ def test_x14_no_evidence_probe(ev):
     assert x14["query_id"] == "X14" and x14["expected_behavior"].startswith("NO_EVIDENCE")
     trap = [e for e in ev if RULE in e.text]
     assert trap  # the rule sentence is present as candidate evidence
-    no = generator(lambda r: httpx.Response(200, json=completion('{"answer_status": "NO_EVIDENCE", "claims": []}')))
+    no = generator(done('{"answer_status": "NO_EVIDENCE", "claims": []}'))
     assert no.generate(x14["query"], trap).status == "NO_EVIDENCE"
     invented = {"answer_status": "ANSWERED", "claims": [{"statement": "SUP-02 평가 등급은 A입니다.",
                                                          "evidence_id": trap[0].evidence_id, "quote": "평가 등급 A"}]}
-    bad = generator(lambda r: httpx.Response(200, json=completion(json.dumps(invented, ensure_ascii=False))))
+    bad = generator(done(json.dumps(invented, ensure_ascii=False)))
     a = bad.generate(x14["query"], trap)
     assert (a.status, a.reason) == ("NO_EVIDENCE", "QUOTE_NOT_IN_SOURCE") and a.citations == ()
 
 
-def test_logs_have_no_key_question_or_source_text(ev, caplog):
+@pytest.mark.parametrize("reply", ["ok", RuntimeError("secret-detail 라벨 대조")])
+def test_logs_have_no_question_source_text_or_error_detail(ev, caplog, reply):
     caplog.set_level(logging.DEBUG)
     raw = {"answer_status": "ANSWERED", "claims": [{"statement": "기준은 라벨 대조 기록 완전성입니다.",
                                                     "evidence_id": eid(ev, CAPA), "quote": "라벨 대조 기록 완전성"}]}
-    generator(lambda r: httpx.Response(200, json=completion(json.dumps(raw, ensure_ascii=False)))).generate("비밀질문", ev)
-    assert KEY not in caplog.text and "비밀질문" not in caplog.text and "라벨 대조" not in caplog.text
+    out = done(json.dumps(raw, ensure_ascii=False)) if reply == "ok" else reply
+    generator(out).generate("비밀질문", ev)
+    assert "비밀질문" not in caplog.text and "라벨 대조" not in caplog.text and "secret-detail" not in caplog.text
 
 
 # ---------------------------------------------------------------- numberless / contradictory claims (heuristics)

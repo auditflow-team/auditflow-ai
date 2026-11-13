@@ -83,6 +83,8 @@ $C down          # 컨테이너·네트워크만 삭제. E2E 볼륨 auditflow-e2
 
 # Search answer E2E — `POST /api/v1/search/answer` (PROPOSED, contracts §5-J)
 
+> ⚠️ **2026-11-13 변경 — 외부 답변 생성기 제거.** 문서 발췌는 더 이상 외부 모델(GPT-4o-mini)로 보내지 않습니다 (contracts §0-3·§5-J PROPOSED). 로컬 생성기(Qwen3-8B)가 연결되기 전까지 EA는 `UNAVAILABLE`(`LOCAL_ANSWER_NOT_CONFIGURED`)이므로 아래 `main`·`scope` 단계의 EA·인용 확인은 **현재 코드에서 통과하지 않습니다**. 로컬 생성기 연결 후 다시 측정합니다. 아래 결과는 당시(외부 GPT-4o-mini) 기록이며 고치지 않습니다.
+
 `search_answer_e2e.py`는 위와 같은 실제 스택(복사한 B0 코퍼스, CPU BGE-M3, ACL)에서 라우팅·근거 답변을 HTTP로 확인합니다.
 **격리 프로젝트**로 실행합니다(개발 볼륨·`auditflow-e2e`·공용 이미지 태그 `auditflow-dev-backend`를 쓰지 않음):
 `-p auditflow-rqr` + 이미지 이름을 바꾸는 override 파일 + 별도 포트·DB 이름(`*_e2e`). 플래그·키는 이 격리 스택의

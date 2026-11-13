@@ -14,34 +14,40 @@
 5·6은 결정적 휴리스틱이며 의미 판정기가 아닙니다. 반의어 치환(예: 감소 → 증가)처럼 단어 일부만 바꾼 반대 주장은
 통과할 수 있습니다. 이 범위 밖의 의미 오류는 모델 지시(규칙 1·4)와 사용자의 원문 확인에 의존합니다.
 
-- 근거가 없거나 모델이 답할 수 없다고 하면 ``NO_EVIDENCE``. 외부 전송 금지·키 없음·모델 오류는 ``UNAVAILABLE``.
-- 모델: 기본 ``gpt-4o-mini-2024-07-18`` (스냅샷 고정, ``EVIDENCE_ANSWER_MODEL``로 변경). temperature 0, 재시도 없음.
-  주의: 이 스냅샷은 OpenAI 공지상 2027-01-14 제거 예정.
+- 근거가 없거나 모델이 답할 수 없다고 하면 ``NO_EVIDENCE``. 로컬 생성기 미설정·외부 생성기·모델 오류는 ``UNAVAILABLE``.
 - 키·질문 원문·근거 원문은 로그에 남기지 않습니다.
+
+**문서 본문·청크·검색 근거·인용 구절은 회사 밖 모델로 보내지 않습니다** (contracts §0-3, PROPOSED — 합성 문서 포함,
+``EXTERNAL_LLM_TRANSFER``와 무관). 그래서 이 모듈에는 외부(OpenAI 등) 답변 호출 경로가 없습니다. 답변은 사내에서 실행하는
+**로컬 모델**만 만들 수 있습니다: ``LocalAnswerGenerator``는 ``runs_locally is True``인 ``LocalAnswerBackend``만 받고(그 외는
+생성 시 거부), 백엔드가 없으면 운영 경로는 ``UNAVAILABLE``(``LOCAL_ANSWER_NOT_CONFIGURED``)로 닫힙니다(fail-closed).
+
+후속 작업 (로컬 Qwen3-8B 백엔드, 이번 변경에서 구현하지 않음):
+- Ollama 기본 API ``POST /api/chat``: ``stream:false``, ``think:false``, ``format:"json"``,
+  ``options.num_ctx=8192``, ``options.num_predict=512``. 참고 구현: ``reports/rag/experiments/hn_llm_rerank.py``의
+  ``OllamaNative`` (origin/experiment/rag-report-yerim, 신예림). Qwen3는 ``<think>…</think>``를 지우고 JSON만 읽음.
+- 백엔드는 ``model``에 정확한 모델 태그를 둡니다. 가중치 digest를 서버에서 확인할 수 있을 때만 ``태그@sha256:…``로 붙이고,
+  확인하지 못하면 digest를 만들어 넣지 않습니다.
+- 연결 대상은 허용 목록의 로컬 엔드포인트만(fail-closed). Docker 컨테이너 안의 ``localhost``는 호스트가 아니므로,
+  실제 배포 구조를 확인한 뒤 네트워크·보안을 따로 설계합니다. 이 모듈의 차단 규칙을 완화하지 않습니다.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 import json
 import logging
-import os
 import re
 import time
+from typing import Protocol
 
 from rag_service.evidence import Evidence, normalize
-from rag_service.external_policy import ExternalTransferPolicy, quiet_client_loggers
 
 logger = logging.getLogger(__name__)
 
 ANSWERED, NO_EVIDENCE, UNAVAILABLE, NOT_REQUESTED = "ANSWERED", "NO_EVIDENCE", "UNAVAILABLE", "NOT_REQUESTED"
-DEFAULT_MODEL = "gpt-4o-mini-2024-07-18"
-MODEL_ENV, API_KEY_ENV, FALLBACK_KEY_ENV = "EVIDENCE_ANSWER_MODEL", "EVIDENCE_ANSWER_OPENAI_API_KEY", "OPENAI_API_KEY"
-TIMEOUT_S, MAX_TOKENS, MAX_CLAIMS, MAX_STATEMENT, MIN_QUOTE = 20.0, 700, 6, 400, 4
+MAX_CLAIMS, MAX_STATEMENT, MIN_QUOTE = 6, 400, 4
 PROMPT_VERSION = "evidence-answer-v1"
-# OpenAI Standard 공식 단가 (https://developers.openai.com/api/docs/pricing, 2026-11-11 확인). 다른 모델이면 비용 None.
-PRICES = {"gpt-4o-mini-2024-07-18": (0.15, 0.60), "gpt-4o-mini": (0.15, 0.60)}
 
 SYSTEM_PROMPT = """당신은 제약회사 내부 직원용 감사 대응 시스템(합성 데이터 시뮬레이션)의 근거 기반 답변 도우미입니다.
 사용자 메시지의 [근거] 블록에 있는 원문만 사용해 질문에 답합니다.
@@ -179,61 +185,85 @@ def validate(raw: dict, evidence: list[Evidence]) -> GroundedAnswer:
     return GroundedAnswer(ANSWERED, None, tuple(claims), tuple(citations))
 
 
-class AnswerGenerator:
-    def __init__(self, api_key: str | None, policy: ExternalTransferPolicy, *, model: str = DEFAULT_MODEL,
-                 timeout_s: float = TIMEOUT_S, http_client=None):
-        self._api_key = (api_key or "").strip() or None
-        self.policy, self.model, self.timeout_s = policy, model, timeout_s
-        self._http_client = http_client  # tests only (httpx.MockTransport)
+@dataclass(frozen=True)
+class Completion:
+    """로컬 모델 한 번의 응답. ``content``는 모델이 낸 JSON 문자열(검증 전)."""
+    content: str | None
+    finish_reason: str = "stop"  # "stop" 외(예: 길이 초과)면 잘린 출력으로 보고 버림
+    refusal: str | None = None
+    model: str | None = None  # 응답한 정확한 모델 식별자 (가능하면 "태그@sha256:digest")
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
-    @classmethod
-    def from_env(cls, environ: Mapping[str, str] | None = None, **kw) -> "AnswerGenerator":
-        env = os.environ if environ is None else environ
-        model = (env.get(MODEL_ENV) or "").strip() or DEFAULT_MODEL
-        key = (env.get(API_KEY_ENV) or "").strip() or env.get(FALLBACK_KEY_ENV)  # dedicated name first (compose)
-        return cls(key, ExternalTransferPolicy.from_env(env), model=model, **kw)
+
+class LocalModelError(Exception):
+    """로컬 모델 호출 실패. 세부 내용은 로그·Audit Trail에 넣지 않고 ``LOCAL_MODEL_ERROR``로만 알립니다."""
+
+
+class LocalAnswerBackend(Protocol):
+    """사내에서 실행하는 답변 모델 연결 (후속: Ollama Qwen3-8B). 문서 발췌가 회사 밖으로 나가지 않는 구현만 허용.
+
+    ``runs_locally``는 반드시 ``True``여야 하며, 허용 목록의 로컬 엔드포인트에만 연결해야 합니다 (contracts §5-J).
+    """
+    runs_locally: bool
+    model: str
+
+    def complete(self, system: str, user: str, schema: dict) -> Completion: ...
+
+
+class ExternalAnswerBackendRejected(ValueError):
+    """``runs_locally is True``가 아닌 백엔드 (외부 API 등). 문서 발췌를 외부로 보낼 수 있으므로 받지 않습니다."""
+
+
+class LocalAnswerGenerator:
+    """근거 답변 생성기: 로컬 백엔드 호출 + ``validate``. Audit Trail은 ``AnswerService``가 남깁니다 (contracts §6.1)."""
+
+    runs_locally = True
+    prompt_version = PROMPT_VERSION
+
+    def __init__(self, backend: LocalAnswerBackend):
+        if getattr(backend, "runs_locally", None) is not True:
+            raise ExternalAnswerBackendRejected("근거 답변은 로컬 모델 백엔드만 쓸 수 있습니다 (문서 발췌 외부 전송 금지)")
+        self.backend = backend
+
+    @property
+    def model(self) -> str | None:
+        return getattr(self.backend, "model", None)
 
     def generate(self, query: str, evidence: list[Evidence]) -> GroundedAnswer:
         if not evidence:
             return GroundedAnswer(NO_EVIDENCE, "NO_CANDIDATE_EVIDENCE")
-        if not all(self.policy.document_allowed(ev.document.document_id) for ev in evidence):
-            return GroundedAnswer(UNAVAILABLE, "TRANSFER_NOT_ALLOWED")
-        if self._api_key is None:
-            return GroundedAnswer(UNAVAILABLE, "NOT_CONFIGURED")
-        try:
-            import openai
-        except ImportError:
-            return GroundedAnswer(UNAVAILABLE, "SDK_NOT_INSTALLED")
-        quiet_client_loggers()
+        if getattr(self.backend, "runs_locally", None) is not True:  # changed after construction: still refuse
+            return GroundedAnswer(UNAVAILABLE, "EXTERNAL_ANSWER_BLOCKED")
         t0 = time.perf_counter()
         try:
-            with openai.OpenAI(api_key=self._api_key, max_retries=0, timeout=self.timeout_s,
-                               http_client=self._http_client) as client:
-                resp = client.chat.completions.create(
-                    model=self.model, temperature=0, max_tokens=MAX_TOKENS,
-                    response_format=response_schema([ev.evidence_id for ev in evidence]),
-                    messages=[{"role": "system", "content": SYSTEM_PROMPT},
-                              {"role": "user", "content": user_message(query, evidence)}])
-        except openai.OpenAIError as exc:
-            logger.warning("evidence answer LLM error: %s", type(exc).__name__)
-            return GroundedAnswer(UNAVAILABLE, f"LLM_ERROR:{type(exc).__name__}",
+            out = self.backend.complete(SYSTEM_PROMPT, user_message(query, evidence),
+                                        response_schema([ev.evidence_id for ev in evidence]))
+        except Exception as exc:  # noqa: BLE001 — any backend failure: keep the search result, no details out
+            logger.warning("evidence answer local model error: %s", type(exc).__name__)
+            return GroundedAnswer(UNAVAILABLE, "LOCAL_MODEL_ERROR", model=self.model,
                                   latency_ms=round((time.perf_counter() - t0) * 1000, 1))
         ms = round((time.perf_counter() - t0) * 1000, 1)
-        usage = resp.usage
-        tin, tout = (usage.prompt_tokens, usage.completion_tokens) if usage else (None, None)
-        price = PRICES.get(resp.model) or PRICES.get(self.model)
-        cost = round(tin * price[0] / 1e6 + tout * price[1] / 1e6, 8) if price and tin is not None else None
-        common = {"model": resp.model, "input_tokens": tin, "output_tokens": tout, "cost_usd": cost, "latency_ms": ms}
-        choice = resp.choices[0] if resp.choices else None
-        if choice is None or getattr(choice.message, "refusal", None):
+        common = {"model": out.model or self.model, "input_tokens": out.input_tokens,
+                  "output_tokens": out.output_tokens, "latency_ms": ms}
+        if out.refusal:
             return GroundedAnswer(NO_EVIDENCE, "MODEL_REFUSAL", **common)
-        if choice.finish_reason != "stop":
-            return GroundedAnswer(NO_EVIDENCE, f"INCOMPLETE:{choice.finish_reason}", **common)
+        if out.finish_reason != "stop":
+            return GroundedAnswer(NO_EVIDENCE, "INCOMPLETE_OUTPUT", **common)
         try:
-            raw = json.loads(choice.message.content or "")
+            raw = json.loads(out.content or "")
         except ValueError:
             return GroundedAnswer(NO_EVIDENCE, "INVALID_OUTPUT", **common)
         checked = validate(raw, evidence)
         logger.info("evidence answer status=%s reason=%s model=%s latency_ms=%s claims=%d", checked.status,
-                    checked.reason, resp.model, ms, len(checked.claims))
+                    checked.reason, common["model"], ms, len(checked.claims))
         return GroundedAnswer(checked.status, checked.reason, checked.claims, checked.citations, **common)
+
+
+def answer_generator_from_env(environ=None) -> LocalAnswerGenerator | None:
+    """운영 경로의 답변 생성기. 로컬 백엔드(Qwen3-8B)는 아직 없으므로 항상 ``None`` → ``UNAVAILABLE``.
+
+    외부 API 키·모델 변수(이전 ``EVIDENCE_ANSWER_OPENAI_API_KEY``·``EVIDENCE_ANSWER_MODEL``)는 읽지 않습니다.
+    로컬 백엔드를 붙일 때 이 함수에서 허용 목록 엔드포인트만 연결합니다 (후속 작업).
+    """
+    return None

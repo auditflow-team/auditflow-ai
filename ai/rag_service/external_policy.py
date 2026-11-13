@@ -1,13 +1,13 @@
-"""외부 모델 전송 허용 정책 (Jev 라우팅·근거 답변). 담당: 최윤지. SIMULATION / NOT FOR REGULATORY USE.
+"""외부 모델 전송 허용 정책 (질문 라우터 전용). 담당: 최윤지. SIMULATION / NOT FOR REGULATORY USE.
 
 **내부 열람 권한 ≠ 외부 모델 전송 허용.** ACL·Scope·공개 등급(``disclosure_class``)은 "이 사람이 이 문서를 볼 수 있나"를
-정합니다. 이 정책은 그와 별개로 "이 내용을 회사 밖 모델 API로 보내도 되나"를 정합니다. 둘 다 통과해야 외부 호출을 합니다.
+정합니다. 이 정책은 그와 별개로 "이 질문을 회사 밖 모델 API(Jev 라우터)로 보내도 되나"를 정합니다.
 
+- ``EXTERNAL_LLM_TRANSFER``는 **질문 라우터의 외부 전송에만** 적용됩니다 (contracts §5-J, PROPOSED).
 - 기본값은 **전송 금지**(``deny``). 설정이 없거나 모르는 값이면 금지로 봅니다(fail-closed).
-- ``synthetic_only``: 운영자가 "이 배포의 코퍼스와 질문은 합성 데이터(SIMULATION)"임을 명시한 경우에만 허용합니다.
-  실제 감사 문서·개인정보가 들어가는 배포에서는 이 값을 쓰지 않습니다 (CLAUDE.md §8, contracts §0-1).
-- 전송 대상은 두 가지로 나눕니다: 질문 원문(라우터) / 문서 발췌(답변 생성). 문서 발췌는 문서마다 다시 확인합니다
-  (``document_allowed``). 지금 구현은 ``synthetic_only``이면 모든 문서를 허용하며, 문서별 예외 규칙은 TBD입니다.
+- ``synthetic_only``: 운영자가 "이 배포의 질문은 합성 데이터(SIMULATION)"임을 명시한 경우에만 질문 전송을 허용합니다.
+- **문서 본문·청크·검색 근거·인용 구절은 이 값과 상관없이 외부로 보내지 않습니다** (합성 문서 포함, contracts §0-3).
+  그래서 문서 전송을 허용하는 함수는 두지 않습니다. 근거 답변은 로컬 모델만 씁니다 (``rag_service.answer``).
 """
 
 from __future__ import annotations
@@ -42,7 +42,4 @@ class ExternalTransferPolicy:
 
     @property
     def question_allowed(self) -> bool:
-        return self.mode == "synthetic_only"
-
-    def document_allowed(self, document_id) -> bool:  # noqa: ARG002 — per-document rule TBD
         return self.mode == "synthetic_only"

@@ -82,13 +82,11 @@ services:
       HF_HUB_OFFLINE: "1"
       # POST /api/v1/search/answer (contracts §5-J PROPOSED). All empty by default = disabled: routing falls back to
       # DOCUMENT_SEARCH and nothing is sent to an external model. Values come from the host .env (never committed).
+      # EXTERNAL_LLM_TRANSFER controls only the question router (Jev). Document text is never sent out; the grounded
+      # answer needs a local model (not wired yet -> UNAVAILABLE). No external answer API key is passed.
       EVIDENCE_ANSWER_ENABLED: ${EVIDENCE_ANSWER_ENABLED:-}
       EXTERNAL_LLM_TRANSFER: ${EXTERNAL_LLM_TRANSFER:-deny}
       TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
-      # Dedicated key name on purpose: passing OPENAI_API_KEY here would also switch on real Action Item extraction
-      # (app.api.audit_requests.get_llm, 유수환) in this container.
-      EVIDENCE_ANSWER_OPENAI_API_KEY: ${EVIDENCE_ANSWER_OPENAI_API_KEY:-}
-      EVIDENCE_ANSWER_MODEL: ${EVIDENCE_ANSWER_MODEL:-}
     volumes:
       # Host Hugging Face hub cache that holds models--BAAI--bge-m3 at revision 5617a9f6 (STEP 1 README, hf_cache/).
       # Read-only. If it is missing or empty, only search fails closed (503 SEARCH_NOT_CONFIGURED); other APIs work.

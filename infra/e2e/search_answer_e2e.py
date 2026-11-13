@@ -12,6 +12,10 @@ text, no question text of documents, no keys.
 
 Phase main uses 3 Jev calls + up to 3 GPT-4o-mini calls (DS query, EA query, no-evidence query, scoped EA query: the
 DS query needs no GPT call). Phase fallback makes failed Jev calls only (invalid key). Phase disabled makes none.
+
+2026-11-13: the external answer generator was removed (document excerpts never leave; contracts §0-3 PROPOSED).
+Until a local generator (Qwen3-8B) is wired, EA returns UNAVAILABLE, so the EA/citation checks of phases main and
+scope do not pass against current code. Re-measure after the local generator lands (infra/e2e/README.md).
 """
 
 from __future__ import annotations
