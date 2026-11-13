@@ -71,6 +71,27 @@ ADOPTION_S7V2 = {**{k: v for k, v in ADOPTION_S7.items() if k != "runs"}, "runs"
                  "C4-안정성": "5회의 함정 문서 4칸 합계 표준편차×2가 S7 단독 대비 감소폭보다 작음 (범위 대신 표준편차 — 회차가 늘면 범위는 커지기만 하므로)",
                  "C5-조합 효과": "5회 평균 정답 순위(4칸 평균 MRR)가 S7 단독보다 높음"}
 
+# ---- 로컬 LLM 재실험 (--local) — 문서 본문을 PC 밖으로 보내지 않는 운영 조건용, 결과 확인 전 등록 (2026-11-13) ----
+PREREG_LOCAL = {
+    "registered_at": "2026-11-13 (결과 확인 전)",
+    "why": "운영 조건: 질문·문서 제목은 외부 전송 가능, 문서 본문은 불가 → 본문을 쓰는 LLM 재정렬은 로컬 모델로만 가능. gpt-4o-mini 결과가 로컬 모델에서도 나오는지 확인",
+    "variants": {"L2-LIST-PLAIN": "X2-LIST-PLAIN과 같은 프롬프트·후보(B2 상위 10개)를 로컬 LLM으로",
+                 "L9-S7-LIST-PLAIN": "X9와 같은 방법(S7 필터 → 상위 10개 LLM 목록 재정렬)을 로컬 LLM으로"},
+    "model": "로컬 OpenAI 호환 서버(Ollama 등)의 모델 — 실행 시 --local-model로 지정, 결과 파일에 기록. temperature 0, seed 7, JSON 응답",
+    "network": "localhost/127.0.0.1/::1 주소가 아니면 실행 거부 (외부 전송 차단)",
+    "qwen3_note": "Qwen3 계열은 사용자 메시지 끝에 '/no_think'를 붙여 생각 모드를 끄고, 응답의 <think>…</think>는 지운 뒤 JSON만 읽음",
+    "not_used": "Holdout, 정답·함정 라벨",
+}
+ADOPTION_LOCAL = {
+    "runs": 3,
+    "C1-정답 지키기": "3회 모두 · 4칸 모두 Recall@5가 기준선 B0 이상",
+    "C2-정답 순위": "3회 평균 MRR@5가 4칸 모두 기준선 B0 이상",
+    "C3-함정 문서": "L9: 3회 평균 함정 문서 4칸 합계가 S7 단독(54건)보다 적음 / L2: B2(64건)보다 적음",
+    "C4-안정성": "3회 함정 문서 4칸 합계 표준편차×2가 C3 감소폭보다 작음",
+    "C5-조합 효과": "L9: 3회 평균 정답 순위(4칸 평균 MRR)가 S7 단독보다 높음",
+    "참고 비교": "gpt-4o-mini 결과(X2-LIST-PLAIN 3회, X9 5회)와 나란히 보고 — 채택 판정은 위 기준만으로",
+}
+
 ADOPTION = {
     "runs": 3,
     "C1-정답 지키기": "3회 모두 · 4칸(Dev30·Challenge13 × 범위 OFF/ON) 모두 Recall@5가 기준선 B0 이상",
@@ -123,6 +144,26 @@ def doc_card(i: int, d: str, meta: dict, text: str, with_meta: bool) -> str:
     return head + "\n본문 앞부분: " + text[:EXCERPT_CHARS]
 
 
+THINK_RE = re.compile(r"<think>.*?</think>", re.S)
+
+
+def parse_json_reply(text: str) -> dict:
+    """JSON 응답 읽기. Qwen3 계열이 붙이는 <think>…</think>와 앞뒤 군더더기를 지우고 첫 JSON 객체만 읽음."""
+    text = THINK_RE.sub("", text or "").strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        i, j = text.find("{"), text.rfind("}")
+        if i < 0 or j <= i:
+            raise
+        return json.loads(text[i:j + 1])
+
+
+def user_suffix(model: str) -> str:
+    """Qwen3 계열(로컬)만: 생각 모드 끄기 신호. 다른 모델(gpt-4o-mini 등)의 프롬프트는 바꾸지 않음."""
+    return "\n/no_think" if "qwen3" in model.lower() else ""
+
+
 def ask(client, model: str, prompt: str, schema_hint: str, stats: dict, dry_value=None) -> dict:
     key = hashlib.sha256((model + SYSTEM + prompt + (CACHE_TAG or (f"#rep{REPEAT_INDEX}" if REPEAT_INDEX else ""))).encode()).hexdigest()[:24]
     cpath = CACHE / f"{key}.json"
@@ -135,15 +176,16 @@ def ask(client, model: str, prompt: str, schema_hint: str, stats: dict, dry_valu
         t0 = time.perf_counter()
         r = client.chat.completions.create(model=model, temperature=0, seed=7, response_format={"type": "json_object"},
                                            messages=[{"role": "system", "content": SYSTEM},
-                                                     {"role": "user", "content": prompt + "\n\n" + schema_hint}])
+                                                     {"role": "user", "content": prompt + "\n\n" + schema_hint + user_suffix(model)}])
         ms = (time.perf_counter() - t0) * 1000
         stats["calls"] += 1
         stats["latency_ms"].append(round(ms, 1))
-        stats["prompt_tokens"] += r.usage.prompt_tokens
-        stats["completion_tokens"] += r.usage.completion_tokens
+        u = getattr(r, "usage", None)  # 로컬 서버는 사용량을 안 줄 수 있음
+        stats["prompt_tokens"] += getattr(u, "prompt_tokens", 0) or 0
+        stats["completion_tokens"] += getattr(u, "completion_tokens", 0) or 0
         stats["models"].add(r.model)
         try:
-            parsed = json.loads(r.choices[0].message.content)
+            parsed = parse_json_reply(r.choices[0].message.content)
             CACHE.mkdir(parents=True, exist_ok=True)
             cpath.write_text(json.dumps({"model": r.model, "parsed": parsed}, ensure_ascii=False), encoding="utf-8")
             return parsed
@@ -207,20 +249,33 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="문항 수 제한 (시험 실행용, 0 = 전체)")
     ap.add_argument("--repeat-index", type=int, default=0, help="반복 실행 번호 (1, 2 …). 결과는 hn-llm-v1-rep{번호}.json")
     ap.add_argument("--s7v2", action="store_true", help="S7 → LLM 조합 v2 반복 5회 (--repeat-index 1~5, 결과 hn-llm-s7-v2-rep{N}.json)")
+    ap.add_argument("--local", action="store_true", help="로컬 LLM 재실험 (L2·L9). 외부 전송 없음. 결과 hn-llm-local-<모델>-rep{N}.json")
+    ap.add_argument("--local-url", default="http://127.0.0.1:11434/v1", help="로컬 OpenAI 호환 서버 주소 (기본: Ollama)")
+    ap.add_argument("--local-model", default="qwen2.5:7b-instruct", help="로컬 모델 이름 (예: qwen2.5:7b-instruct)")
     ap.add_argument("--s7", action="store_true", help="S7 범위·날짜 필터 → LLM 목록 재정렬 조합 실험 (결과 hn-llm-s7-v1*.json)")
     a = ap.parse_args()
-    global REPEAT_INDEX, OUT
+    global REPEAT_INDEX, OUT, CACHE_TAG
     REPEAT_INDEX = a.repeat_index
     if a.s7v2:
         a.s7 = True
         if not 1 <= REPEAT_INDEX <= 5:
             raise SystemExit("--s7v2는 --repeat-index 1~5로 실행합니다.")
-        global CACHE_TAG
         CACHE_TAG = f"#s7v2rep{REPEAT_INDEX}"
     stem = "hn-llm-s7-v2" if a.s7v2 else "hn-llm-s7-v1" if a.s7 else "hn-llm-v1"
+    if a.local:
+        from urllib.parse import urlparse
+        if urlparse(a.local_url).hostname not in ("localhost", "127.0.0.1", "::1"):
+            raise SystemExit(f"--local-url은 이 PC 주소(localhost/127.0.0.1)만 허용합니다: {a.local_url}")
+        stem = "hn-llm-local-" + re.sub(r"[^A-Za-z0-9.]+", "-", a.local_model).strip("-")
+        CACHE_TAG = f"#local:{a.local_model}:rep{REPEAT_INDEX}"
     OUT = OUT.with_name(f"{stem}-rep{REPEAT_INDEX}.json" if REPEAT_INDEX else f"{stem}.json")
     client, model = None, "gpt-4o-mini"
-    if not a.dry_run:
+    if a.local:
+        model = a.local_model
+        if not a.dry_run:
+            from openai import OpenAI
+            client = OpenAI(base_url=a.local_url, api_key="local-no-key")
+    elif not a.dry_run:
         if not a.allow_external_synthetic:
             raise SystemExit("외부 LLM 전송 동의 플래그(--allow-external-synthetic)가 필요합니다.")
         load_env(a.env_file)
@@ -233,11 +288,12 @@ def main() -> int:
     meta = base.load_meta()
     base.doc_texts(meta.keys())  # 텍스트 캐시 생성
     texts = {d: re.sub(r"\s+", " ", (base.TEXT_CACHE / f"{d}.txt").read_text(encoding="utf-8")).strip() for d in meta}  # 띄어쓰기 유지
-    variants = list(PREREG_S7V2["variants"]) if a.s7v2 else list(PREREG_S7["variants"]) if a.s7 else [v for v in PREREG["variants"] if not a.only or v in a.only]
-    if a.s7:
+    variants = list(PREREG_LOCAL["variants"]) if a.local else list(PREREG_S7V2["variants"]) if a.s7v2 else list(PREREG_S7["variants"]) if a.s7 else [v for v in PREREG["variants"] if not a.only or v in a.only]
+    use_s7 = a.s7 or a.local
+    if use_s7:
         import selfquery as sq
         docnos = sorted({str(m["문서번호"]) for m in meta.values()})
-    per = {v: {} for v in ["B2"] + (["S7"] if a.s7 else []) + variants}
+    per = {v: {} for v in ["B2"] + (["S7"] if use_s7 else []) + variants}
     stats = {"calls": 0, "cache_hits": 0, "retries": 0, "format_failures": 0, "partial_fills": 0,
              "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": [], "models": set()}
     t_start = time.perf_counter()
@@ -254,7 +310,7 @@ def main() -> int:
                 if b2 != r["B"]["cerrf"]["ranking"]:
                     raise SystemExit(f"GATE: B2 재계산 불일치 {cell} {q}")
                 start = b2
-                if a.s7:
+                if use_s7:
                     cond = sq.extract(row["query"], docnos)
                     start = base.demote(b2, sq.mismatched(cond, meta, "scope") | sq.mismatched(cond, meta, "date"))
                     per["S7"][cell][q] = {**base.metrics(start, rel, hn), "top5": start[:5]}
@@ -262,7 +318,11 @@ def main() -> int:
                 ref = reference_date(row["query"])
                 per["B2"][cell][q] = {**base.metrics(b2, rel, hn), "top5": b2[:5]}
                 for v in variants:
-                    if v in ("X8-S7-LIST-PLAIN", "X9-S7-LIST-PLAIN-R5"):
+                    if v == "L2-LIST-PLAIN":  # B2 후보 그대로
+                        top = listwise(client, model, row["query"], ref, b2[: base.TOP_N], meta, texts, False, stats)
+                        per[v][cell][q] = {**base.metrics(top + b2[base.TOP_N:], rel, hn), "top5": (top + b2[base.TOP_N:])[:5]}
+                        continue
+                    if v in ("X8-S7-LIST-PLAIN", "X9-S7-LIST-PLAIN-R5", "L9-S7-LIST-PLAIN"):
                         top = listwise(client, model, row["query"], ref, cands, meta, texts, False, stats)
                     elif v == "X2-LIST-META":
                         top = listwise(client, model, row["query"], ref, cands, meta, texts, True, stats)
@@ -276,13 +336,13 @@ def main() -> int:
                     per[v][cell][q] = {**base.metrics(rk, rel, hn), "top5": rk[:5]}
             print(cell, "done", f"calls={stats['calls']} cache={stats['cache_hits']}", flush=True)
     if a.dry_run:
-        ref_v = "S7" if a.s7 else "B2"
-        bad = [(v, c) for v in variants for c in per[v] if base.summarize(per[v][c]) != base.summarize(per[ref_v][c])]
-        print("DRY-RUN", f"PASS (모든 변형 == {ref_v})" if not bad else f"FAIL {bad}")
+        refv = lambda v: "B2" if v in ("L2-LIST-PLAIN",) or not use_s7 else "S7"
+        bad = [(v, c) for v in variants for c in per[v] if base.summarize(per[v][c]) != base.summarize(per[refv(v)][c])]
+        print("DRY-RUN", "PASS (모든 변형 == " + ", ".join(sorted({f"{v}→{refv(v)}" for v in variants})) + ")" if not bad else f"FAIL {bad}")
         return 1 if bad else 0
     lat = sorted(stats["latency_ms"])
-    out = {"prereg": PREREG_S7V2 if a.s7v2 else PREREG_S7 if a.s7 else PREREG,
-           "adoption_criteria": ADOPTION_S7V2 if a.s7v2 else ADOPTION_S7 if a.s7 else ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
+    out = {"prereg": PREREG_LOCAL if a.local else PREREG_S7V2 if a.s7v2 else PREREG_S7 if a.s7 else PREREG,
+           "adoption_criteria": ADOPTION_LOCAL if a.local else ADOPTION_S7V2 if a.s7v2 else ADOPTION_S7 if a.s7 else ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
            "run": {"finished_at": dt.datetime.now().isoformat(timespec="seconds"), "total_s": round(time.perf_counter() - t_start, 1),
                    "limit": a.limit, **{k: v for k, v in stats.items() if k not in ("latency_ms", "models")},
                    "models": sorted(stats["models"]),
