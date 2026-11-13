@@ -161,6 +161,8 @@ HN_META = {  # 이름, 바뀐 점, 구분, 메모
     "S7-SCOPE-DATE": ("B2 + 범위·날짜 자동 필터 (S1+S2)", "질문 속 Lot·변경번호·제품과 날짜로 맞지 않는 문서를 뒤로", "B2 + 2개 조합", "Self-query v2 (v1 결과 본 뒤 재등록)"),
     "X8-S7-LIST-PLAIN": ("B2 + 범위·날짜 필터 → LLM 목록 재정렬", "S7로 맞지 않는 문서를 먼저 뒤로 보낸 뒤 LLM이 상위 10개를 다시 매김", "B2 + 2개 조합", "LLM 실험 · 조합"),
     "X9-S7-LIST-PLAIN-R5": ("B2 + 범위·날짜 필터 → LLM 목록 재정렬 (반복 5회 v2)", "X8과 같은 방법, 5회 새로 호출해 재판정", "B2 + 2개 조합", "LLM 실험 · v2 재판정"),
+    "L2-LIST-PLAIN": ("B2 + 로컬 LLM 목록 재정렬 (qwen3.5:9b, 3회)", "X2-LIST-PLAIN과 같은 방법을 PC 안 로컬 모델로 — 문서 본문 외부 전송 없음", "B2 + 1개", "로컬 LLM 재검증"),
+    "L9-S7-LIST-PLAIN": ("B2 + 범위·날짜 필터 → 로컬 LLM 목록 재정렬 (qwen3.5:9b, 3회)", "X9와 같은 방법을 PC 안 로컬 모델로 — 문서 본문 외부 전송 없음", "B2 + 2개 조합", "로컬 LLM 재검증"),
     "S6-LLM": ("B2 + LLM이 질문에서 조건 추출", "LLM이 조건을 뽑고 같은 규칙으로 적용", "B2 + 1개", "실행 대기: 로컬(API 키)"),
     "X7-INSTRUCT-RERANKER": ("지시문 따르는 재정렬기", "'구판·초안 제외' 같은 지시를 따르는 재정렬 모델로 교체", "모델 교체", "실행 대기: GPU 필요"),
 }
@@ -254,7 +256,7 @@ def main() -> int:
         experiments.append(rec)
 
     # ---- 신예림 HN 감소 실험 (B2 위 후처리, 결과 파일: results/hn-rerank-v1.json) ----
-    hn_files = [p for p in (ROOT / "results" / "hn-rerank-v1.json", ROOT / "results" / "hn-llm-v1.json", ROOT / "results" / "selfquery-v1.json", ROOT / "results" / "selfquery-v2.json", ROOT / "results" / "hn-llm-s7-v1.json", ROOT / "results" / "hn-llm-s7-v2-rep1.json") if p.exists()]
+    hn_files = [p for p in (ROOT / "results" / "hn-rerank-v1.json", ROOT / "results" / "hn-llm-v1.json", ROOT / "results" / "selfquery-v1.json", ROOT / "results" / "selfquery-v2.json", ROOT / "results" / "hn-llm-s7-v1.json", ROOT / "results" / "hn-llm-s7-v2-rep1.json", ROOT / "results" / "hn-llm-local-qwen3.5-9b-rep1.json") if p.exists()]
     measured_prefixes = set()
     for hn_path in hn_files:
         hraw = hn_path.read_bytes()
@@ -403,6 +405,43 @@ def main() -> int:
                                     "verdict": ("판정 대기 (반복 %d/5회)" % n) if n < 5 else ("채택 후보 확정" if all(c[1] for c in crit) else "채택 후보 탈락"),
                                     "files": [f.name for f in v2_files]}
         checks.append(f"LLM 반복 판정 {v}: {reg[f'HN-{v}']['repeat']['verdict']}")
+
+    # ---- 로컬 LLM 재검증 3회 판정 (사전 등록: hn_llm_rerank.py ADOPTION_LOCAL) ----
+    lo_files = sorted((ROOT / "results").glob("hn-llm-local-qwen3.5-9b-rep*.json"))
+    reg = {x["id"]: x for x in experiments}
+    if lo_files and "HN-L2-LIST-PLAIN" in reg:
+        import statistics
+        runs = [json.loads(f.read_text(encoding="utf-8")) for f in lo_files]
+        s7m, b2m, b0 = reg["HN-S7-SCOPE-DATE"]["metrics"], reg["RAG-B2"]["metrics"], reg["RAG-B0"]["metrics"]
+        cells = ["dev30/off", "dev30/on", "challenge13/off", "challenge13/on"]
+        for r in runs:
+            if any(r["summary"]["S7"][c] != s7m[c] or r["summary"]["B2"][c] != b2m[c] for c in cells):
+                problems.append("로컬 LLM 결과 파일의 B2·S7 기준값이 등록값과 다름")
+            if r["run"].get("length_cut") or r["run"].get("format_failures"):
+                problems.append(f"로컬 LLM 회차 {r['repeat_index']}: 잘림·형식 오류 있음")
+        n = len(runs)
+        same = all(r["per_query"] == runs[0]["per_query"] for r in runs)
+        for v, ref_name, refm in (("L2-LIST-PLAIN", "B2", b2m), ("L9-S7-LIST-PLAIN", "S7 단독", s7m)):
+            per = {c: {m: [r["summary"][v][c][m] for r in runs] for m in METRICS} for c in cells}
+            tot = [sum(r["summary"][v][c]["hn_all@5_total"] for c in cells) for r in runs]
+            ref_tot = sum(refm[c]["hn_all@5_total"] for c in cells)
+            mean_tot = sum(tot) / n
+            sd = statistics.stdev(tot) if n > 1 else 0.0
+            mrr_avg = sum(sum(per[c]["mrr@5"]) / n for c in cells) / 4
+            s7_mrr = sum(s7m[c]["mrr@5"] for c in cells) / 4
+            crit = [
+                ("C1-정답 지키기", all(x >= b0[c]["recall@5"] for c in cells for x in per[c]["recall@5"]), " · ".join(f"{c} 최소 {min(per[c]['recall@5']):.3f}" for c in cells)),
+                ("C2-정답 순위", all(sum(per[c]["mrr@5"]) / n >= b0[c]["mrr@5"] for c in cells), " · ".join(f"{c} 평균 {sum(per[c]['mrr@5']) / n:.3f} (B0 {b0[c]['mrr@5']:.3f})" for c in cells)),
+                ("C3-함정 문서", mean_tot < ref_tot, f"평균 {mean_tot:.1f}건 vs {ref_name} {ref_tot}건 (회차별 {tot})"),
+                ("C4-안정성", 2 * sd < (ref_tot - mean_tot), f"표준편차×2 = {2 * sd:.1f}건 vs 감소폭 {ref_tot - mean_tot:.1f}건" + (" — 3회 결과가 문항별로 완전히 같음(온도 0·seed 고정)" if same else "")),
+            ]
+            if v.startswith("L9"):
+                crit.append(("C5-조합 효과", mrr_avg > s7_mrr, f"4칸 평균 MRR {mrr_avg:.3f} vs S7 단독 {s7_mrr:.3f}"))
+            reg[f"HN-{v}"]["repeat"] = {"runs": n, "required": 3, "per_cell": per, "hn_total_by_run": tot,
+                                        "criteria": [{"name": a_, "pass": bool(b_), "detail": d_} for a_, b_, d_ in crit],
+                                        "verdict": ("판정 대기 (반복 %d/3회)" % n) if n < 3 else ("채택 후보 확정" if all(c[1] for c in crit) else "채택 후보 탈락"),
+                                        "files": [f.name for f in lo_files], "model": runs[0]["run"]["models"], "identical_runs": same}
+            checks.append(f"로컬 LLM 반복 판정 {v}: {reg[f'HN-{v}']['repeat']['verdict']}")
 
     # 담당자·작업 구분 (보고서에서 두 작업을 나눠 보여주기 위함)
     for x in experiments:
