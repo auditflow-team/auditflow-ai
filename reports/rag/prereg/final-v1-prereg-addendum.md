@@ -87,107 +87,181 @@
 | 코드 변경 | `final_judge.py`에 2차 모드 추가: 질문 대조 기준을 봉인 Gold 질문 대신 **고정된 2차 입력 파일의 request_text**로 바꾸는 옵션만. 판정 계산은 그대로. 추가 후 1차 모드 회귀(자체 시험·흐름 시험) 결과를 A5에 기록 |
 | 쓰지 않는 것 | Dev38 `e2e_input.json`(E2E strict 111/114, 반복 튜닝에 쓴 개발 데이터) — 스크립트 동작 확인용으로만 사용, 판정·보고 수치에 넣지 않음 |
 
-## A6. 실행 전 데이터 출처 변경 및 최종 어댑터 준비 — 2026-11-13 (최종 후보 생성 전)
+## A5. 1차 후보 파일 수령·확인 — 2026-11-13 (S7·L2 실행 전, 판정 전)
 
-사용자의 STEP 1 명시적 결정으로 PR #163의 파일을 최종 평가 입력으로 사용합니다.
-이 기록은 A1의 봉인 해시를 수정하거나 원본과 동일하다고 간주하지 않습니다.
-
-| 항목 | 고정값 |
+| 항목 | 값 |
 |---|---|
-| 운영 Action Item 기준 `code_commit` | `754289434986b7e7dfc4d5a32ee89f139d137f17` |
-| 데이터 `data_commit` | `f7b82267e35c522c9e046f5f5f4ef921f1e438ed` |
-| 데이터 경로 | `backend/dummy_data/gold_final_v1/AuditFlow_AI_GoldSet_final_G061_G110.xlsx` |
-| 파일 크기 | 19,814 bytes |
-| 사용 승인된 SHA-256 | `c9328cf3ab1c0cbc3681dee0bd9c715c7f766fffb3765a9692afab1bc92d85d2` |
-| 기존 A1 SHA-256 | `be1ed7a699b61345be6d68d0be3a7b6ee2a38b71fdca868f94e5e17a583274c7` — 그대로 보존 |
-| 차이 | 파일명·크기·바이트 해시가 다름. 원본 변환의 셀 단위 동등성을 주장하지 않음 |
-| 최종 평가 범위 | Gold Set 시트의 `split=final`, `source_dataset=final_v1`, G061~G110 정확히 50개 |
-| 라우팅 필드 | route_label 빈 값 24행·EVIDENCE_ANSWER 26행. 임의 보정하지 않고 B0/B2 검색에 라우팅 라벨을 쓰지 않음 |
+| 생성 | 최윤지 (본 문서 §5-③ 그대로 — 실행 담당 변경 없음) |
+| 위치 | `experiment/rag-final-candidates` 커밋 `256be9c`, `reports/rag/final-candidates/primary/primary-candidates.json` (Draft PR #164) |
+| **SHA-256** | **`05d50c882b69ab32e59197c064897bedb269ec04f48cdc8e7c8b867b90fb7f58`** (받은 파일로 다시 계산해 일치) |
+| 생성 코드·데이터 | `code_commit 7542894`, `data_commit f7b8226` |
+| 코퍼스 | `auditflow_rag_structure`, `structure-v1-800`, 109문서 · 1,393청크 (input_fingerprint `b4569310…`) |
+| 사용 안 함 | `holdout_used=false`, `holdout22_used=false`, DB 쓰기·재색인 없음 |
 
-1차는 §3~§5의 B0=E16 A.base, B2=E16 B.cerrf, Gold query와 Scope OFF/ON, Top10을 유지합니다.
-채택 기준·BM25·Dense revision·RRF·CE revision·길이·배치·tie rule은 변경하지 않습니다.
-개발용 E16 실행기를 최종 질문에 직접 실행하지 않고 `rag_gold_v2.final_candidates` 입력 어댑터를 사용합니다.
-E16 재사용 소스는 `5938dc34bbae877abd068296a6ae76908d82d100`의 ce5/cerrf/fusion/exp_c/challenge_eval이며,
-기존 운영 Action Item 파일과 검색 알고리즘은 code_commit의 내용 그대로 검증합니다.
+판정 전 확인 (`final_judge.check_candidates` — 지표는 계산하지 않음)
 
-2차는 A4에 따라 원문과 question_id만 추출 경계에 전달합니다. 사용자는 이번 엑셀의 같은 50문항을
-2차 대상으로 지정했으나, `query`가 사전 등록된 감사 요청 원문이라는 명시적 근거는 아직 없습니다.
-따라서 query를 자동으로 raw_text로 복제하지 않습니다. 근거와 원문 파일 해시를 기록하기 전 외부 추출은 보류합니다.
+| 확인 | 결과 |
+|---|---|
+| 봉인 시험셋 해시 `be1ed7a6…` · G061–G110 50문항 | 통과 |
+| 후보 파일 `per_query['final']` 50문항 = 시험셋 50문항 | 통과 |
+| 문항마다 질문 문장·정답·함정 라벨 = 봉인본 | 통과 (불일치 0) |
+| Scope OFF/ON 각각 B2 재계산(CE-RRF@10) = 저장된 `B.cerrf` | 통과 (불일치 0) |
 
-Action Item별 안정 ID(UUIDv5: dataset/question_id/raw SHA/순서), 질문 매핑, 개별 추출 Scope와 request_text,
-실패·NULL·게이트 차단을 기록할 수 있도록 어댑터를 구현합니다. 이는 **준비된 제안 형식**이며
-문항별 복수 Action Item 결합 순위·실패 지표는 확정하지 않습니다. 해당 계약 전에는 문항 점수를 계산하지 않습니다.
-2차는 추출 Scope 한 칸만 사용하고 1차 채택 판정에 합치지 않습니다.
+다음: S7 1회(`selfquery.py --v2 --input <후보 파일> --set final50=final`), L2 3회(사용자 PC, `--local --local-model qwen3.5:9b --only L2-LIST-PLAIN --input … --set final50=final --repeat-index 1~3`), `final_judge.py` 판정. 설정·기준은 본 문서와 A2 그대로.
 
-A5는 아직 완료되지 않았습니다. 실제 입력 고정 후 SHA-256·모델 응답 스냅샷·버전·실행 커밋과
-필요한 2차 판정기/1차 회귀 기록을 A5에 추가해야 합니다. 현재 문서는 A5 완료를 대체하지 않습니다.
+## A6. 2차 입력 생성 규칙 — 2026-11-13 (2차 입력 생성 전)
 
-실행 전 조건: 이 기록과 코드 커밋, 개발 검증 PASS, 읽기 전용 코퍼스의 E16 지문 일치,
-병렬 GPU 작업 격리, 외부 추적 비활성화를 모두 확인합니다. 모델 파일은 로컬 고정 revision만 사용합니다.
-허용된 원문 외 GMP 문서 제목·본문·청크·검색 결과·Gold 정답을 외부로 전송하지 않습니다.
-실행 시작 영수증과 출력은 배타적 생성으로 보존하며, 실패 후 자동 재시도·결과 덮어쓰기는 금지합니다.
-최종 결과를 본 뒤 설정을 변경하거나 재실행하지 않습니다.
+| 항목 | 내용 |
+|---|---|
+| 감사 요청 원문 | 봉인 시험셋 G061–G110의 `query` 문장 하나 = 감사 요청 1건 (문장을 고치지 않음) |
+| 실행 | main `7542894` 운영 로직(Action Item 추출 GPT-5.4-mini → Scope 보정 → request_text → 확정 전 게이트)을 문항당 1회. 감사관·세션 값은 고정 1개 |
+| 성공 | Action Item이 정확히 1개이고 게이트 BLOCKING이 없으며 request_text가 있음 |
+| 실패 (빼지 않음) | Action Item 0개(누락) · 2개 이상(과분할) · 게이트 BLOCKING · request_text 없음 → 그 문항은 검색 결과 없음으로 셈(Recall·MRR·nDCG 0, HN 0)하고 사유를 기록 |
+| 함께 보고 | 실패 문항 수와 사유, 성공 문항만으로 계산한 값(참고) |
+| Gold 정보 | 추출·Scope 보정에 Gold Scope·정답 라벨을 넣지 않음. Gold 질문은 원문으로만 씀 |
 
-## A7. STEP 2 실행 전 Scope 입력 경계 수정 — 2026-11-13
+## A7. 1차 트랙 실행·판정 결과 — 2026-11-13
 
-기존 평가 컨테이너 `auditflow-rag-step1`이 정상 종료돼 있어 55434 접속이 실패했습니다.
-컨테이너를 재생성/재적재하지 않고 기동한 뒤 읽기 전용으로 기존 DB를 검증했습니다.
-109문서·1393청크, input fingerprint `b45693100469da8eb3c92b3ebb4d04d20ec01a7ed0b919cbf5fc43a1acad5e8e`,
-문서 버전 SHA `84a7c57ce3869a1d47f15892c3cf36e0f1df80d3dd1596f38df39c45736441f2`,
-모델 태그 `a294c9f1611c0820`이 기존 E16과 일치했습니다. PostgreSQL 16.15, pgvector 0.8.7.
+실행은 본 문서·A2·A5 설정 그대로, 오류 재실행 없음. 판정 코드 `final_judge.py`(A2 해시) 그대로.
 
-1차의 최초 CLI 진입은 모델 로드·검색·실행 시작 영수증 생성 전에 ValueError로 중단됐습니다.
-최종 로더의 dict형 Gold Scope를 기존 `scope_from_gold`의 `(key, value)` 쌍 목록 계약으로
-변환하지 않은 입력 어댑터 오류입니다. 호출 경계에서 `tuple(filters.items())`로 변환합니다.
-기존 scope_from_gold, Scope mask, 검색·CE·지표 알고리즘과 설정은 변경하지 않습니다.
-비어 있지 않은 Scope 개발 Fixture로 이 경계만 검증한 뒤 새 고정 config를 생성합니다.
-기존 config·manifest·해시·검증 기록을 덮어쓰지 않고 STEP 2 기록을 별도로 추가합니다.
+| 단계 | 실행 | 결과 파일 |
+|---|---|---|
+| S7 | 클라우드 세션, 1회 (`selfquery.py --v2 --input <후보> --set final50=final`) | `reports/rag/results/final-v1-s7.json` |
+| L2 | 사용자 PC(RTX 4070 Laptop, Ollama qwen3.5:9b), 3회, 회차당 호출 78·캐시 22·형식 오류 0·잘림 0, p50 2.0~2.2초 | `final-v1-l2-rep1~3.json` |
+| 판정 | `final_judge.py` — 사전 확인 문제 0건 | `final-v1-judgment.json` |
 
-이번 중단에서 최종 순위·지표를 보거나 생성하지 않았습니다. 첫 실제 최종 추론은 이 변경을
-커밋한 뒤 1회 실행하며, 결과 확인 후 설정 변경·선택적 재실행을 하지 않습니다.
-A5는 2차 고정 입력 해시 인계 조건이고 1차 생성의 선행 조건이 아닙니다.
+**판정 (C1~C4, 2칸 = Scope OFF·ON, 비교 = 같은 시험셋 B0: Recall 1.00/1.00 · MRR 0.857/0.867 · HN 합계 74)**
 
-## A8. 1차 최종 후보 인계 — 2026-11-13 (실행 후 기록, 설정 변경 없음)
+| 후보 | C1 | C2 | C3 | C4 | 판정 |
+|---|---|---|---|---|---|
+| B2 | ✗ (0.98/0.98) | ✓ (0.872/0.882) | ✗ (75) | — | **미통과** |
+| S7 | ✗ (0.98/0.98) | ✓ (0.872/0.882) | ✓ (70) | — | **미통과** |
+| L2 | ✓ (1.00/1.00) | ✓ (0.914/0.919) | ✗ (82) | ✗ (감소폭 −8) | **미통과** |
 
-- 실행 커밋: `d3b0bac05d5f4cebec0cf4d59dc2ce79423b0baf` (A7과 입력 경계 수정 등록 후).
-- 파일: `reports/rag/final-candidates/primary/primary-candidates.json`.
-- 크기: 395,432 bytes.
-- SHA-256: `05d50c882b69ab32e59197c064897bedb269ec04f48cdc8e7c8b867b90fb7f58`.
-- G061~G110 50문항, split=final, Gold query, Scope OFF/ON, E16 A.base/B.cerrf.
-- 첫 실제 최종 추론 1회 완료. A7의 CLI 중단은 모델·검색·실행 영수증 생성 전이었음.
-- 100 Scope 셀·200 B0/B2 셀의 ID/질문/Scope·Top10·CE-RRF 순위 규칙과 지표 재계산 PASS.
-- 임베딩 호환성 probe 최소 cosine: 0.9999997615814209 (기준 0.9999).
-- 결과 확인 후 알고리즘·설정 변경이나 재생성 없음. 출력 파일 해시 계산 후 수정 없음.
-- 2차 원문 계약은 아직 확인되지 않았으며, 2차 입력·후보와 A5는 미완료. A5를 1차 실행 조건으로 쓰지 않았음.
+→ 사전 등록 기준을 통과한 후보 없음. **운영 기준선 B0 유지.** 기준·후보·설정은 결과 확인 뒤 바꾸지 않았습니다.
 
-## A9. STEP 3 확정 2차 원문·문항 성공 계약 — 2026-11-13 (최종 추출 전)
+참고(판정에 쓰지 않음)
+- B2·S7의 정답 손실은 G100 1문항(정답 DOC-103이 B0 4위 → CE 재정렬 후 6위).
+- L2: MRR +0.05(OFF 개선 10·악화 4, 부호검정 p 0.18 / ON p 0.27), HN +8. 3회 문항별 결과 동일.
+- S7 결과 파일에 함께 계산된 "B0+S7"(S7 규칙을 B0에 적용)은 Recall 1.00/1.00·HN 68(35+33)이었으나 **사전 등록 후보가 아니므로 채택 근거로 쓰지 않음**. 다음 연구 과제로만 기록(새 시험셋·새 사전 등록 필요).
+- 2차(운영 입력) 트랙은 A4·A6 그대로 별도 진행(보고용).
 
-사용자 STEP 3에서 전달한 신예림 확인에 따라 다음 계약을 확정합니다. A4/A6/A8의 과거 상태 기록은 고치지 않습니다.
+## A10. 2차 입력 파일 수령·확인 (G061 재시도 포함) — 2026-11-13 (2차 후보 생성 전)
 
-- PR #163 데이터 커밋 `f7b82267e35c522c9e046f5f5f4ef921f1e438ed`의
-  `backend/dummy_data/gold_final_v1/AuditFlow_AI_GoldSet_final_G061_G110.xlsx`,
-  SHA-256 `c9328cf3ab1c0cbc3681dee0bd9c715c7f766fffb3765a9692afab1bc92d85d2` 사용.
-- query_id와 query 두 열만 읽어 G061~G110 순서대로 분리. query 50개를 감사 요청 원문으로 그대로 사용.
-  문항 1개=요청 1건. 문장 수정/재작성/정답 기반 보정 없음.
-- Gold Scope·정답·함정·answer·evidence는 외부 payload와 추출/Scope 보정 입력에서 제외.
-- 순수 운영 함수는 `754289434986b7e7dfc4d5a32ee89f139d137f17` 내용 그대로 사용.
-  GPT-5.4-mini → Python Scope 보정 → 중복/부서 처리 → request_text → 기존 두 게이트.
-- 전체 공통 auditor_id: `bae88871-8402-5b92-8dcb-2c0a09686555`.
-- 전체 공통 audit_session_id: `01f494c3-a3b7-503f-a8fa-3b22fd410754`.
-  고정 UUIDv5 평가 메타데이터이며 공유 DB에 요청·세션·감사관 레코드를 만들지 않음.
-- 성공=Action Item 정확히 1개 AND 두 게이트 BLOCKING 없음 AND request_text 존재.
-- 0개/2개 이상/BLOCKING/NULL request_text/모델·파싱 오류는 모두 실패.
-  한 문항에 실패 사유가 여럿이면 모두 보존하며 유형별 합계는 실패 문항 수보다 클 수 있음.
-- 실패·미실행 포함 50행 보존. SDK 자동 retry=0, 문항별 최대 1회, 실패 수동 수정·재호출 없음.
-  인증/권한/모델/쿼터/연결 등 전체 API 장애로 중단되면 뒤 문항은 NOT_EXECUTED로 구분.
-- 프롬프트 `action-item-extraction/v2.1.1`, METHOD_VERSION `request-text/v2.1-original-span-ids` 고정.
-  요청 모델은 gpt-5.4-mini. snapshot은 실제 응답 model만 기록하고 미제공 시 만들지 않음.
-- 실제 추출 전 키·모델은 GET 모델 조회로 확인. tracing=false, OTEL disabled.
-  공식 입력/캐시입력/출력 단가 $0.75/$0.075/$4.50 per 1M tokens (2026-11-13 확인).
-  실제 usage와 비용 추정치를 기록. 운영 요청에 새 출력 한도·프롬프트·모델 옵션을 추가하지 않음.
-- 최종 raw source: `reports/rag/final-candidates/secondary/raw-requests.json`,
-  SHA-256 `8d10f0a9e41fefa2c2718833f920aa535fafe7efaae34ed19408c47668b00926`.
-- 실행 시작 영수증·문항별 저널·최종 출력은 배타적 생성하고, 해시 계산 후 파일을 수정하지 않음.
-- 이번 STEP 3는 운영 입력 고정만 수행. 2차 B0/B2 후보는 생성하지 않음.
-- 입력 해시 등록은 사용자가 지정한 **예림님의 A7 기록 담당**으로 인계. 이 문서는 그 완료를 뜻하지 않음.
-  로컬의 기존 A7(과거 Scope 입력 경계 수정 기록)을 덮어쓰거나 번호를 재사용하지 않음.
+> 번호 메모: `experiment/rag-final-candidates`의 addendum에는 최윤지 기록 A6~A9(이 브랜치의 A6·A7과 **내용이 다름**)이 있습니다.
+> 두 브랜치에서 겹치지 않는 다음 번호로 A10을 씁니다. 두 기록을 합칠 때 A6·A7 번호 정리가 필요하며, 기존 기록 내용은 고치지 않습니다.
+
+| 항목 | 값 |
+|---|---|
+| 생성 | 최윤지 (A4·A6 그대로 — 문항당 1회, 감사관·세션 고정) |
+| 위치 | `experiment/rag-final-candidates` 커밋 `dede647`, `reports/rag/final-candidates/secondary/action-item-inputs-recovery.json` |
+| **SHA-256** | **`314cdb9cb3436d6b2547036d19067a4ae5dc038b164046a042d85bd6eb177f3a`** (받은 파일로 다시 계산해 일치, 132,866 bytes) |
+| 운영 코드 | `code_commit 7542894` (main, PR #161·#162 반영) · 실행 커밋 `951d730` · 실행기 `scripts/rag_final_step3c_recovery.py` (sha256 `fa48ab50…`) |
+| 모델 | 요청 `gpt-5.4-mini` · 실제 snapshot `gpt-5.4-mini-2026-03-17` (50건 동일) · 프롬프트 `action-item-extraction/v2.1.1` · `METHOD_VERSION request-text/v2.1-original-span-ids` |
+| 원문 | `raw-requests.json` (sha256 `8d10f0a9…`) — PR #163 데이터 파일(`c9328cf3…`)의 `query` 열. **50문항 원문이 A1 봉인 파일(`be1ed7a6…`)의 `query`와 글자 단위로 같음을 확인**(차이 0, 신예림 대조) |
+| 외부 전송 | 질문 원문만 추출 모델로 전송. 문서 본문·Gold 정답·Scope 라벨은 전송·입력하지 않음 |
+| 사용량 | 모델 호출 50회(문항당 1회, SDK 자동 재시도 0) · 입력 73,337 / 캐시 60,160 / 출력 4,371 토큰 · 추정 비용 $0.034 |
+
+### 첫 실행 중단과 재시도 (본 문서 §7 — 인프라 오류만 같은 설정으로 재실행)
+
+| 구분 | 내용 |
+|---|---|
+| 첫 실행 | `action-item-inputs.json` (sha256 `3c101f27…`, 실행 커밋 `f9098a6`) — G061 첫 호출에서 `APIConnectionError`(실행 환경 프록시)로 중단 `RUN_STOPPED_APIConnectionError`. G061 실패 1 · 미실행 49. 파일은 그대로 보존 |
+| 재시도 등록 | 재시도 실행기를 실행 전에 커밋(`951d730`) |
+| 재시도 범위 | G061 재시도 1회 + G062–G110 첫 실행(각 1회). 첫 실행에서 응답을 받은 문항은 없었으므로 결과를 보고 고른 재실행 아님 |
+| 바뀐 것 | 실행 환경의 네트워크·권한만 (같은 PC, 같은 Python 환경·키 파일, 프록시 없음) |
+| 바뀌지 않은 것 | 운영 코드 · 데이터 · 모델 · 프롬프트 · `METHOD_VERSION` · 원문 · 감사관·세션 값 · 고정 설정 |
+
+### 결과 (A6 성공 기준: Action Item 정확히 1개 · 게이트 BLOCKING 없음 · request_text 있음)
+
+성공 **46** · 실패 **4** · 미실행 0
+
+| 문항 | Action Item 수 | 실패 사유 |
+|---|---|---|
+| G078 | 2 | 과분할(복수 Action Item) |
+| G083 | 2 | 과분할 · 검색 게이트 BLOCKING(2건 모두) · request_text 없음 |
+| G100 | 2 | 과분할 |
+| G109 | 0 | 누락(Action Item 0개) |
+
+- 실패 4문항은 A6 그대로 **빼지 않고** 모든 후보에서 검색 결과 없음(Recall·MRR·nDCG 0, HN 0)으로 셉니다. 성공 46문항만의 값은 참고로 함께 보고합니다.
+- 실패를 HN 0으로 세므로 C3는 실패 문항에서 유리해 보일 수 있습니다. 실패는 모든 후보에 똑같이 적용되므로 후보 간 비교에는 영향이 없고, 해석할 때 성공 46문항 값을 함께 봅니다.
+- 메모: G100은 1차에서 B2·S7이 정답을 놓친 문항입니다(A7). 2차에서는 입력 단계 실패라 후보 간 차이가 생기지 않습니다. 판정 규칙은 바꾸지 않습니다.
+
+다음: 최윤지 2차 B0·B2 후보 생성(질문 = request_text, Scope = 추출 Scope 1칸, A4 후보 파일 형식) → 신예림 수령·해시 기록 → `final_judge.py` 2차 모드 추가와 1차 모드 회귀 확인 → S7 1회 · L2 3회 → 보고. 1차 판정(A7, B0 유지)은 바꾸지 않습니다.
+
+## A11. 2차 후보 파일 수령·확인과 2차 판정 코드 — 2026-11-13 (2차 S7·L2 실행 전)
+
+| 항목 | 값 |
+|---|---|
+| 생성 | 최윤지 — A10 고정 입력(`314cdb9c…`)으로 1회 실행. 검색 설정·코퍼스 지문 E16과 동일, 외부 API 호출 0, DB 쓰기·재색인 없음 |
+| 위치 | `experiment/rag-final-candidates` 커밋 `36fc81d`, `reports/rag/final-candidates/secondary/secondary-candidates.json` (PR #164) · 실행 커밋 `a284eda` |
+| **SHA-256** | **`4d1f9242bfdb698f2c78c7af9e6f3e339776299bda3d4b74833daa2f49193559`** (받은 파일로 다시 계산해 일치, 217,162 bytes) |
+| 구성 | `per_query['secondary']` 50문항 · Scope 칸 `extracted` 1개 · B0 = `extracted.B.base`, B2 = `extracted.B.cerrf` · 추출 실패 4문항(G078·G083·G100·G109)은 `extracted = null`, 검색하지 않음 |
+| 바뀌지 않은 파일 | 1차 후보 `05d50c88…`, A10 입력 `314cdb9c…`, 첫 실행 기록 `3c101f27…` (파일 안에 기록, 신예림 재계산 일치) |
+
+### 판정 전 확인 (`final_judge.py` 2차 모드의 입력 검사 — S7·L2 결과 없이)
+
+| 확인 | 결과 |
+|---|---|
+| 봉인 시험셋 `be1ed7a6…` · A10 입력 `314cdb9c…` 해시 | 통과 |
+| 문항 50개 = G061–G110 | 통과 |
+| `query` = A10 입력의 request_text (실패 4문항은 null) | 통과 (불일치 0) |
+| `gold_query` = 봉인 질문 · 정답·함정 라벨 = 봉인본 | 통과 (불일치 0) |
+| 추출 실패 여부 = A10 입력 | 통과 |
+| 성공 46문항 B2 재계산(CE-RRF@10) = 저장 `B.cerrf` | 통과 |
+| B0·B2 재계산 요약 = 후보 파일 요약 | 일치 — 50문항 기준 B0 Recall 0.92 · MRR 0.8017 · HN 29 / B2 0.92 · 0.8217 · 30 (후보 파일에 이미 있던 값) |
+
+### 코드 변경 (2차 칸과 실패 행 처리만 — 규칙·프롬프트·모델 설정·지표 계산은 그대로)
+
+| 파일 | 변경 | SHA-256 |
+|---|---|---|
+| `selfquery.py` | `--scopes` 옵션(기본 `off,on`) · `extracted = null` 행은 모든 변형에서 검색 결과 없음(지표 0, HN 0) | `db849ce7…` |
+| `hn_llm_rerank.py` | `--scopes` 옵션(기본 `off,on`) · null 행은 LLM 호출 없이 결과 없음 | `09865341…` |
+| `final_judge.py` | `--secondary-inputs` 옵션: A10 해시 확인 → 칸 `extracted`, 질문 대조 = request_text, `gold_query` = 봉인 질문, null 행 = 결과 없음, 성공 46문항 참고값 추가. 출력 `final-v1-secondary-judgment.json`. C3 설명 문구 "2칸" → "칸 수" | `6e1a4439…` |
+
+판정 기준(C1~C4)은 1차와 같고, 2차는 칸이 1개라 "2칸 모두/합계"가 "extracted 1칸"이 됩니다. 2차 결과는 보고용이며 1차 판정(A7, B0 유지)을 바꾸지 않습니다.
+
+### 1차 모드 회귀 확인 (변경 후)
+
+| 확인 | 결과 |
+|---|---|
+| `final_judge.py --selftest` | PASS |
+| S7 1차 재실행(`selfquery.py --v2 --input <1차 후보> --set final50=final`) vs `final-v1-s7.json` | 문항별·요약·조건 추출 모두 같음 — PASS |
+| 1차 판정 재실행 vs `final-v1-judgment.json` | 바이트 단위 동일 — PASS |
+| L2 흐름(`--dry-run`, LLM 호출 0) 1차 · 2차(`--scopes extracted`) | 둘 다 DRY-RUN PASS |
+| 2차 판정 흐름(S7·L2 자리에 B2를 넣은 가짜 입력) | 문제 0건 · 성공 46 / 실패 4 인식 |
+| 잘못된 입력 파일을 `--secondary-inputs`로 줌 | 해시 불일치로 실행 거부 — 의도대로 |
+
+다음 (이 기록 커밋 후): S7 1회(클라우드) `selfquery.py --v2 --input <2차 후보> --set final50=secondary --scopes extracted --out reports/rag/results/final-v1-secondary-s7.json`, L2 3회(사용자 PC, 1차와 같은 모델·설정) `hn_llm_rerank.py --local --local-model qwen3.5:9b --only L2-LIST-PLAIN --input <2차 후보> --set final50=secondary --scopes extracted --repeat-index N --out reports/rag/results/final-v1-secondary-l2-repN.json`, 그다음 `final_judge.py --secondary-inputs <A10 입력> --set-key secondary …`. 오류 재실행은 본 문서 §7 범위에서만.
+
+## A12. 2차 트랙 실행·판정 결과 (보고용) — 2026-11-13
+
+실행은 A11 코드(`b5982c8`)·설정 그대로. 판정 코드 `final_judge.py --secondary-inputs`(A11 해시) 그대로. 1차 판정(A7, B0 유지)은 바꾸지 않습니다.
+
+| 단계 | 실행 | 결과 파일 |
+|---|---|---|
+| S7 | 클라우드 세션, 1회 (`selfquery.py --v2 --input <2차 후보> --set final50=secondary --scopes extracted`) | `final-v1-secondary-s7.json` |
+| L2 | 사용자 PC(1차 L2와 같은 폴더 `Desktop\auditflow-ai`·같은 `.venv`·같은 본문 텍스트 캐시 109개), 3회, 형식 오류 0 | `final-v1-secondary-l2-rep1~3.json` (sha256 `e1d8ae28…` · `a8b989ad…` · `b97ecdf5…`) |
+| 판정 | 문제 0건 · 성공 46 / 실패 4 인식 | `final-v1-secondary-judgment.json` |
+
+### 실행 중 있었던 일 (사실 기록)
+
+- **L2 첫 시도 중단:** PC의 다른 폴더(`auditflow-ai-rr`)에서 시스템 Python으로 실행 → `openpyxl` 없음 오류로 **문서 메타데이터를 읽기 전, LLM 호출·결과 파일 생성 전에** 중단. 1차 L2를 실행한 폴더·환경을 PowerShell 기록으로 확인해 그 폴더에서 다시 실행(본 문서 §7 — 인프라 오류, 같은 설정).
+- **L2 응답 캐시 재사용:** 3회 모두 `calls 0 · cache_hits 46`. 캐시 키 = 모델 + 시스템 프롬프트 + 질문 전체 프롬프트(질문·기준일·후보 10개 본문) + 회차 태그 → 1차와 **완전히 같은 프롬프트**가 있을 때만 재사용됨. 확인 결과 성공 46문항 모두 ① request_text = 봉인 Gold 질문(글자 단위 동일) ② 추출 Scope로 만든 B2 상위 10개 = 1차 Scope OFF 또는 ON 상위 10개. 따라서 2차 L2는 같은 입력에 대한 1차 회차별 응답의 재사용이며, 2차의 L2 **호출 지연은 측정되지 않았습니다**. 새 호출로 다시 확인하지 않았습니다(필요하면 회차 태그를 바꾼 새 등록으로만).
+- **S7 효과 없음:** 성공 46문항 모두 S7 상위 5개 = B2 상위 5개. 질문에서 조건을 뽑은 문항은 26개였으나 순위 변화 0 — 추출 Scope로 이미 범위가 걸린 상태(1차 Scope ON과 같은 상황).
+
+### 판정 (extracted 1칸, 비교 = 같은 2차 입력의 B0: Recall 0.92 · MRR 0.8017 · HN 29, 실패 4문항 = 결과 없음)
+
+| 후보 | Recall@5 | MRR@5 | HN | C1 | C2 | C3 | C4 | 판정 |
+|---|---|---|---|---|---|---|---|---|
+| B2 | 0.92 | 0.8217 | 30 | ✓ | ✓ | ✗ | — | **미통과** |
+| S7 | 0.92 | 0.8217 | 30 | ✓ | ✓ | ✗ | — | **미통과** |
+| L2 | 0.92 (3회) | 0.8490 | 33 (3회 동일) | ✓ | ✓ | ✗ | ✗ (감소폭 −4) | **미통과** |
+
+→ 2차(운영 입력)에서도 기준을 통과한 후보 없음. 1차 결론(B0 유지)과 같은 방향입니다.
+
+참고(판정에 쓰지 않음)
+- 성공 46문항만: B0 Recall 1.00 · MRR 0.8714 · HN 29 / B2·S7 1.00 · 0.8931 · 30 / L2 1.00 · 0.9228 · 33.
+- B0 대비 문항별: B2·S7 MRR 개선 5 · 악화 1(부호검정 p 0.22), HN 개선 1 · 악화 2. L2 MRR 개선 8 · 악화 3(p 0.23), HN 개선 1 · 악화 5(p 0.22).
+- 실패 4문항(G078·G083·G100·G109)은 모든 후보에서 결과 없음이라 후보 간 차이를 만들지 않음. G100(1차에서 B2·S7이 정답을 놓친 문항)이 실패로 빠져 2차에서는 B2·S7의 C1이 통과했습니다.
+- 이번 시험셋에서 운영 입력은 사실상 1차 입력과 같았습니다(request_text = 원문, 추출 Scope는 1차 OFF/ON 중 하나와 같은 후보). 2차는 "운영 입력 경로의 실패(4/50) 영향"을 보여 주는 의미가 큽니다.
