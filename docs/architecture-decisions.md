@@ -150,6 +150,11 @@ AuditFlow AI의 기술 선택, 아키텍처, 업무 흐름에 대한 결정과 �
 - 부서 매핑도 LLM이 아닌 Python 규칙으로 결정한다.
 - 용어 정의: [glossary.md](glossary.md) / 인터페이스: [contracts.md §5-A, §5-B](contracts.md#5-모듈-간-인터페이스)
 
+### 확장 제안 (2026-11-11, 2026-11-13 수정) — PROPOSED, 팀 최종 확인 전
+- **내용:** 내부 직원 검색에 한해 LLM 사용을 두 가지 넓힌다. ① 질문 라우팅(Jev `jev-1.14.0`, 출력 형태만 `DOCUMENT_SEARCH`/`EVIDENCE_ANSWER`로 분류, 실패 시 `DOCUMENT_SEARCH`. 외부로는 질문만) ② 근거 기반 사실 답변(**로컬 모델 Qwen3-8B 예정**, 검색 Top 5 ∩ ACL ∩ Scope 문서 원문만 근거, 주장별 문서·페이지·원문 인용, 서버가 인용 원문·수치·부정 극성·글자 겹침을 검증 — 마지막 둘은 휴리스틱이며 반의어 치환은 못 잡음, 실패·근거 없음은 `NO_EVIDENCE`, 로컬 생성기 미설정은 `UNAVAILABLE`). 외부 모델에 보낼 수 있는 것은 감사 요청문(→ 외부 GPT, Action Item 추출)과 직원 검색 질문(→ 외부 Jev, 라우팅) 두 가지뿐이며, 실제·합성 문서의 본문·청크·검색 근거·인용 구절(문서 제목 포함 문서 정보)은 보내지 않는다. 색인용 Contextual 문맥 생성은 도입할 때 로컬 모델만 쓴다. 금지 범위는 [contracts §0-3](contracts.md#0-업무-요구사항과-안전-규칙)과 같다. API는 [contracts §5-J](contracts.md#j-검색-질문-라우팅--근거-기반-참고-답변--proposed) `POST /api/v1/search/answer`(기존 `/api/v1/search`는 변경 없음). X9 LLM 재정렬은 운영 범위 밖의 별도 실험 과제로 두며, 도입하더라도 로컬 모델로 검색 결과 순서만 바꾸고 적격성·QA·Release·공개 승인에는 관여하지 않는다.
+- **배경:** R1 실험(2026-11-11, `ai/rag_routing/README.md`). Dev38: J0 37/38, 교차 표현 v1 26문항(스트레스 테스트, 독립 블라인드 아님): J0 26/26, GPT-4o-mini 24/26, 규칙 20/26. J0·GPT-4o-mini 차이는 유의하지 않음(McNemar p = 0.5). Holdout22 라우팅 평가는 미실행.
+- **영향:** 확정 전까지 `EVIDENCE_ANSWER_ENABLED`·`EXTERNAL_LLM_TRANSFER`·`VITE_EVIDENCE_ANSWER` 기본값으로 비활성. `EXTERNAL_LLM_TRANSFER`는 질문 라우터에만 적용. Audit Trail은 contracts §6.1 `EVIDENCE_ANSWER_GENERATED`(2026-11-12 #155 병합)를 따른다. **변경 (2026-11-13, 신예림·유수환 피드백):** 처음 제안한 외부 GPT-4o-mini 답변 생성과 `synthetic_only`일 때의 발췌 전송은 철회하고 로컬 모델 전용으로 바꾼다(PR #154에서 외부 답변 생성기 코드 제거). 검토한 대안: 기존 `/search` 응답에 필드 추가 → §5-A CONFIRMED 계약 변경이라 택하지 않음.
+
 ---
 
 ## ADR-005. main 브랜치 보호 방식
