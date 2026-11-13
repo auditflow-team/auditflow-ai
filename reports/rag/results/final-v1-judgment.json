@@ -1,0 +1,696 @@
+{
+ "prereg": "reports/rag/prereg/final-v1-prereg.md (+ addendum)",
+ "sealed_gold_sha256": "be1ed7a699b61345be6d68d0be3a7b6ee2a38b71fdca868f94e5e17a583274c7",
+ "candidates_sha256": "05d50c882b69ab32e59197c064897bedb269ec04f48cdc8e7c8b867b90fb7f58",
+ "cells": [
+  "final50/off",
+  "final50/on"
+ ],
+ "B0": {
+  "final50/off": {
+   "recall@5": 1.0,
+   "mrr@5": 0.8567,
+   "ndcg@5": 0.8907,
+   "hn_all@5_total": 41
+  },
+  "final50/on": {
+   "recall@5": 1.0,
+   "mrr@5": 0.8667,
+   "ndcg@5": 0.8981,
+   "hn_all@5_total": 33
+  }
+ },
+ "B0_hn_total": 74,
+ "results": {
+  "B2": {
+   "runs": 1,
+   "summary_by_run": [
+    {
+     "final50/off": {
+      "recall@5": 0.98,
+      "mrr@5": 0.8717,
+      "ndcg@5": 0.8989,
+      "hn_all@5_total": 41
+     },
+     "final50/on": {
+      "recall@5": 0.98,
+      "mrr@5": 0.8817,
+      "ndcg@5": 0.9063,
+      "hn_all@5_total": 34
+     }
+    }
+   ],
+   "hn_total_by_run": [
+    75
+   ],
+   "criteria": [
+    {
+     "name": "C1-정답 지키기",
+     "pass": false,
+     "detail": "final50/off 최소 0.9800 (B0 1.0000) · final50/on 최소 0.9800 (B0 1.0000)"
+    },
+    {
+     "name": "C2-정답 순위",
+     "pass": true,
+     "detail": "final50/off 0.8717 (B0 0.8567) · final50/on 0.8817 (B0 0.8667)"
+    },
+    {
+     "name": "C3-함정 문서",
+     "pass": false,
+     "detail": "2칸 합계 75.0 vs B0 74 (회차별 [75])"
+    }
+   ],
+   "verdict": "미통과",
+   "reference_vs_B0": {
+    "final50/off": {
+     "recall@5": {
+      "delta_mean": -0.02,
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.06,
+       0.0
+      ]
+     },
+     "mrr@5": {
+      "delta_mean": 0.015,
+      "better": 5,
+      "worse": 2,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.0283,
+       0.0617
+      ]
+     },
+     "ndcg@5": {
+      "delta_mean": 0.0082,
+      "better": 6,
+      "worse": 2,
+      "sign_test_p": 0.2891,
+      "bootstrap95_delta": [
+       -0.0288,
+       0.0452
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.0,
+      "better": 2,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.08,
+       0.08
+      ]
+     }
+    },
+    "final50/on": {
+     "recall@5": {
+      "delta_mean": -0.02,
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.06,
+       0.0
+      ]
+     },
+     "mrr@5": {
+      "delta_mean": 0.015,
+      "better": 5,
+      "worse": 2,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.0283,
+       0.0617
+      ]
+     },
+     "ndcg@5": {
+      "delta_mean": 0.0082,
+      "better": 6,
+      "worse": 2,
+      "sign_test_p": 0.2891,
+      "bootstrap95_delta": [
+       -0.0288,
+       0.0452
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.02,
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.04,
+       0.1
+      ]
+     }
+    }
+   },
+   "reference_vs_B2": null
+  },
+  "S7": {
+   "runs": 1,
+   "summary_by_run": [
+    {
+     "final50/off": {
+      "recall@5": 0.98,
+      "mrr@5": 0.8717,
+      "ndcg@5": 0.8989,
+      "hn_all@5_total": 36
+     },
+     "final50/on": {
+      "recall@5": 0.98,
+      "mrr@5": 0.8817,
+      "ndcg@5": 0.9063,
+      "hn_all@5_total": 34
+     }
+    }
+   ],
+   "hn_total_by_run": [
+    70
+   ],
+   "criteria": [
+    {
+     "name": "C1-정답 지키기",
+     "pass": false,
+     "detail": "final50/off 최소 0.9800 (B0 1.0000) · final50/on 최소 0.9800 (B0 1.0000)"
+    },
+    {
+     "name": "C2-정답 순위",
+     "pass": true,
+     "detail": "final50/off 0.8717 (B0 0.8567) · final50/on 0.8817 (B0 0.8667)"
+    },
+    {
+     "name": "C3-함정 문서",
+     "pass": true,
+     "detail": "2칸 합계 70.0 vs B0 74 (회차별 [70])"
+    }
+   ],
+   "verdict": "미통과",
+   "reference_vs_B0": {
+    "final50/off": {
+     "recall@5": {
+      "delta_mean": -0.02,
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.06,
+       0.0
+      ]
+     },
+     "mrr@5": {
+      "delta_mean": 0.015,
+      "better": 5,
+      "worse": 2,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.0283,
+       0.0617
+      ]
+     },
+     "ndcg@5": {
+      "delta_mean": 0.0082,
+      "better": 6,
+      "worse": 2,
+      "sign_test_p": 0.2891,
+      "bootstrap95_delta": [
+       -0.0288,
+       0.0452
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": -0.1,
+      "better": 6,
+      "worse": 2,
+      "sign_test_p": 0.2891,
+      "bootstrap95_delta": [
+       -0.24,
+       0.02
+      ]
+     }
+    },
+    "final50/on": {
+     "recall@5": {
+      "delta_mean": -0.02,
+      "better": 0,
+      "worse": 1,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.06,
+       0.0
+      ]
+     },
+     "mrr@5": {
+      "delta_mean": 0.015,
+      "better": 5,
+      "worse": 2,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.0283,
+       0.0617
+      ]
+     },
+     "ndcg@5": {
+      "delta_mean": 0.0082,
+      "better": 6,
+      "worse": 2,
+      "sign_test_p": 0.2891,
+      "bootstrap95_delta": [
+       -0.0288,
+       0.0452
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.02,
+      "better": 1,
+      "worse": 2,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       -0.04,
+       0.1
+      ]
+     }
+    }
+   },
+   "reference_vs_B2": {
+    "final50/off": {
+     "mrr@5": {
+      "delta_mean": 0.0,
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": -0.1,
+      "better": 4,
+      "worse": 0,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       -0.22,
+       -0.02
+      ]
+     }
+    },
+    "final50/on": {
+     "mrr@5": {
+      "delta_mean": 0.0,
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.0,
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  "L2": {
+   "runs": 3,
+   "summary_by_run": [
+    {
+     "final50/off": {
+      "recall@5": 1.0,
+      "mrr@5": 0.914,
+      "ndcg@5": 0.9354,
+      "hn_all@5_total": 46
+     },
+     "final50/on": {
+      "recall@5": 1.0,
+      "mrr@5": 0.919,
+      "ndcg@5": 0.9394,
+      "hn_all@5_total": 36
+     }
+    },
+    {
+     "final50/off": {
+      "recall@5": 1.0,
+      "mrr@5": 0.914,
+      "ndcg@5": 0.9354,
+      "hn_all@5_total": 46
+     },
+     "final50/on": {
+      "recall@5": 1.0,
+      "mrr@5": 0.919,
+      "ndcg@5": 0.9394,
+      "hn_all@5_total": 36
+     }
+    },
+    {
+     "final50/off": {
+      "recall@5": 1.0,
+      "mrr@5": 0.914,
+      "ndcg@5": 0.9354,
+      "hn_all@5_total": 46
+     },
+     "final50/on": {
+      "recall@5": 1.0,
+      "mrr@5": 0.919,
+      "ndcg@5": 0.9394,
+      "hn_all@5_total": 36
+     }
+    }
+   ],
+   "hn_total_by_run": [
+    82,
+    82,
+    82
+   ],
+   "criteria": [
+    {
+     "name": "C1-정답 지키기",
+     "pass": true,
+     "detail": "final50/off 최소 1.0000 (B0 1.0000) · final50/on 최소 1.0000 (B0 1.0000)"
+    },
+    {
+     "name": "C2-정답 순위",
+     "pass": true,
+     "detail": "final50/off 0.9140 (B0 0.8567) · final50/on 0.9190 (B0 0.8667)"
+    },
+    {
+     "name": "C3-함정 문서",
+     "pass": false,
+     "detail": "2칸 합계 82.0 vs B0 74 (회차별 [82, 82, 82])"
+    },
+    {
+     "name": "C4-안정성",
+     "pass": false,
+     "detail": "표준편차×2 = 0.00 vs 감소폭 -8.0 — 3회 문항별 결과 동일"
+    }
+   ],
+   "verdict": "미통과",
+   "reference_vs_B0": {
+    "final50/off": {
+     "recall@5": {
+      "delta_mean": 0.0,
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ]
+     },
+     "mrr@5": {
+      "delta_mean": 0.0573,
+      "better": 10,
+      "worse": 4,
+      "sign_test_p": 0.1796,
+      "bootstrap95_delta": [
+       -0.0337,
+       0.15
+      ]
+     },
+     "ndcg@5": {
+      "delta_mean": 0.0447,
+      "better": 11,
+      "worse": 4,
+      "sign_test_p": 0.1185,
+      "bootstrap95_delta": [
+       -0.0238,
+       0.1148
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.1,
+      "better": 1,
+      "worse": 6,
+      "sign_test_p": 0.125,
+      "bootstrap95_delta": [
+       0.0,
+       0.2
+      ]
+     }
+    },
+    "final50/on": {
+     "recall@5": {
+      "delta_mean": 0.0,
+      "better": 0,
+      "worse": 0,
+      "sign_test_p": 1.0,
+      "bootstrap95_delta": [
+       0.0,
+       0.0
+      ]
+     },
+     "mrr@5": {
+      "delta_mean": 0.0523,
+      "better": 9,
+      "worse": 4,
+      "sign_test_p": 0.2668,
+      "bootstrap95_delta": [
+       -0.032,
+       0.1407
+      ]
+     },
+     "ndcg@5": {
+      "delta_mean": 0.0414,
+      "better": 10,
+      "worse": 4,
+      "sign_test_p": 0.1796,
+      "bootstrap95_delta": [
+       -0.0223,
+       0.1082
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.06,
+      "better": 2,
+      "worse": 5,
+      "sign_test_p": 0.4531,
+      "bootstrap95_delta": [
+       -0.04,
+       0.16
+      ]
+     }
+    }
+   },
+   "reference_vs_B2": {
+    "final50/off": {
+     "mrr@5": {
+      "delta_mean": 0.0423,
+      "better": 8,
+      "worse": 4,
+      "sign_test_p": 0.3877,
+      "bootstrap95_delta": [
+       -0.047,
+       0.134
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.1,
+      "better": 1,
+      "worse": 5,
+      "sign_test_p": 0.2188,
+      "bootstrap95_delta": [
+       0.0,
+       0.22
+      ]
+     }
+    },
+    "final50/on": {
+     "mrr@5": {
+      "delta_mean": 0.0373,
+      "better": 7,
+      "worse": 4,
+      "sign_test_p": 0.5488,
+      "bootstrap95_delta": [
+       -0.046,
+       0.1233
+      ]
+     },
+     "hn_all@5": {
+      "delta_mean": 0.04,
+      "better": 2,
+      "worse": 4,
+      "sign_test_p": 0.6875,
+      "bootstrap95_delta": [
+       -0.06,
+       0.14
+      ]
+     }
+    }
+   }
+  }
+ },
+ "by_group_reference": {
+  "문서 요청형": {
+   "n": 24,
+   "B0": {
+    "final50/off": {
+     "mrr@5": 0.9306,
+     "hn_all@5_total": 19.0
+    },
+    "final50/on": {
+     "mrr@5": 0.9514,
+     "hn_all@5_total": 12.0
+    }
+   },
+   "B2": {
+    "final50/off": {
+     "mrr@5": 0.9375,
+     "hn_all@5_total": 19.0
+    },
+    "final50/on": {
+     "mrr@5": 0.9583,
+     "hn_all@5_total": 14.0
+    }
+   },
+   "S7": {
+    "final50/off": {
+     "mrr@5": 0.9375,
+     "hn_all@5_total": 15.0
+    },
+    "final50/on": {
+     "mrr@5": 0.9583,
+     "hn_all@5_total": 14.0
+    }
+   },
+   "L2": {
+    "final50/off": {
+     "mrr@5": 0.9792,
+     "hn_all@5_total": 22.0
+    },
+    "final50/on": {
+     "mrr@5": 0.9583,
+     "hn_all@5_total": 15.0
+    }
+   }
+  },
+  "본문 사실형": {
+   "n": 26,
+   "B0": {
+    "final50/off": {
+     "mrr@5": 0.7885,
+     "hn_all@5_total": 22.0
+    },
+    "final50/on": {
+     "mrr@5": 0.7885,
+     "hn_all@5_total": 21.0
+    }
+   },
+   "B2": {
+    "final50/off": {
+     "mrr@5": 0.8109,
+     "hn_all@5_total": 22.0
+    },
+    "final50/on": {
+     "mrr@5": 0.8109,
+     "hn_all@5_total": 20.0
+    }
+   },
+   "S7": {
+    "final50/off": {
+     "mrr@5": 0.8109,
+     "hn_all@5_total": 21.0
+    },
+    "final50/on": {
+     "mrr@5": 0.8109,
+     "hn_all@5_total": 20.0
+    }
+   },
+   "L2": {
+    "final50/off": {
+     "mrr@5": 0.8538,
+     "hn_all@5_total": 24.0
+    },
+    "final50/on": {
+     "mrr@5": 0.8827,
+     "hn_all@5_total": 21.0
+    }
+   }
+  },
+  "의도적 구판·미승인·다른 범위 요청": {
+   "n": 9,
+   "B0": {
+    "final50/off": {
+     "mrr@5": 0.9444,
+     "hn_all@5_total": 8.0
+    },
+    "final50/on": {
+     "mrr@5": 1.0,
+     "hn_all@5_total": 2.0
+    }
+   },
+   "B2": {
+    "final50/off": {
+     "mrr@5": 0.9444,
+     "hn_all@5_total": 7.0
+    },
+    "final50/on": {
+     "mrr@5": 1.0,
+     "hn_all@5_total": 2.0
+    }
+   },
+   "S7": {
+    "final50/off": {
+     "mrr@5": 0.9444,
+     "hn_all@5_total": 3.0
+    },
+    "final50/on": {
+     "mrr@5": 1.0,
+     "hn_all@5_total": 2.0
+    }
+   },
+   "L2": {
+    "final50/off": {
+     "mrr@5": 0.9167,
+     "hn_all@5_total": 9.0
+    },
+    "final50/on": {
+     "mrr@5": 0.9444,
+     "hn_all@5_total": 2.0
+    }
+   }
+  }
+ },
+ "l2_latency_reference": [
+  {
+   "repeat": 1,
+   "p50_ms": 1989.5,
+   "p95_ms": 2761.5,
+   "calls": 78,
+   "cache_hits": 22,
+   "models": [
+    "qwen3.5:9b"
+   ]
+  },
+  {
+   "repeat": 2,
+   "p50_ms": 2134.6,
+   "p95_ms": 2955.3,
+   "calls": 78,
+   "cache_hits": 22,
+   "models": [
+    "qwen3.5:9b"
+   ]
+  },
+  {
+   "repeat": 3,
+   "p50_ms": 2159.5,
+   "p95_ms": 2951.6,
+   "calls": 78,
+   "cache_hits": 22,
+   "models": [
+    "qwen3.5:9b"
+   ]
+  }
+ ],
+ "problems": []
+}
