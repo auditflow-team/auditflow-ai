@@ -34,3 +34,25 @@
 - 기존 Gold v2·Content v1 질문과 문장 틀이 비슷한 문항(예: G065 ↔ G026, G064 ↔ G017)이 있으나 Lot·변경번호·정답 문서가 모두 다릅니다. 문항을 빼지 않습니다.
 - "일부러 구판·미승인·다른 범위 문서를 요청"하는 문항(G061–G066 등)은 S7·L2 설계상 불리할 수 있습니다. 본 문서 §7에 따라 그대로 평가하고, 결과 보고 때 이 유형을 따로 나눠 보여 줍니다(판정 기준은 그대로).
 - 후보 생성(본 문서 §5-③) 실행기는 `Gold Set` 시트에서 `split = final`인 행만 읽어야 합니다.
+
+## A2. 코드 변경과 회귀 확인 — 2026-11-13 (후보 파일 수령 전, 결과 확인 전)
+
+본 문서 §6에서 허용한 **입력·출력 경로 옵션만** 추가했습니다. 규칙·프롬프트·모델 설정·지표 계산은 바꾸지 않았습니다.
+
+| 파일 | 변경 | 새 SHA-256 |
+|---|---|---|
+| `selfquery.py` | `--input <후보 파일>`, `--set <셀>=<키>`, `--out <경로>` 추가. 없으면 기존과 같음 | `1bc126f04c998f2d1be67521c514739f46b3862579887cb1fa6261faf1dec4a7` |
+| `hn_llm_rerank.py` | `--input`, `--set`, `--out` 추가, `--only`를 `--local`에도 적용(최종 실행은 L2만) | `15773d2510c5ec8a2dc3f78ee79ebb8421e3111e029b46781f0d682f8e348c50` |
+| `final_judge.py` (새 파일) | 사전 등록 §4 판정 계산. 봉인 해시·문항 50개·질문·라벨·B2 재계산 대조 후 실행 | `e8c23fb866f8152e27ec8c175a06b5b14b2dd086162328c8fb532c14affe3423` |
+| `final_regress_check.py` (새 파일) | L2 회귀 비교용 | `4305d8e11f9d21cb8ee51f6a2d68ff2e6b9350aecf07545b66b893687a0736c4` |
+
+회귀 확인
+
+| 대상 | 방법 | 결과 |
+|---|---|---|
+| S7 | 기존 E16 입력으로 `selfquery.py --v2` 3가지(옵션 없음 / `--input` / `--input --set`) 실행 → 커밋된 `selfquery-v2.json`과 비교 | **PASS** — prereg·conditions·summary·per_query 모두 같음, 입력 해시 같음 |
+| LLM 스크립트 흐름 | `--dry-run` 기본·`--s7`·`--local`, 그리고 `--local --only L2-LIST-PLAIN --input --set` | **PASS** (모든 변형 == 기준 순위) |
+| L2 실제 회귀 | PC에서 `--local --local-model qwen3.5:9b --repeat-index 1 --only L2-LIST-PLAIN --out regress-l2-rep1.json` → `final_regress_check.py`로 커밋된 rep1과 비교 | **대기 (PC 실행 필요)** — PASS 전에는 최종 실행하지 않음 |
+| 전체 흐름 시험 | 가짜 후보 파일(E16 개발용 문항을 G061–G110 번호로 담은 것, **실제 최종 결과 아님**) → S7 → L2(가짜 로컬 서버: 항상 원래 순서 반환) → `final_judge.judge()` | **PASS** — 가짜 서버 L2 지표 == B2 지표, 입력 해시·B2 대조 문제 없음. `final_judge.py --selftest`도 PASS |
+
+최종 시험셋 문항 자체는 이 시험들에 쓰지 않았습니다.

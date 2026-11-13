@@ -283,6 +283,9 @@ def main() -> int:
     ap.add_argument("--local-model", default="qwen2.5:7b-instruct", help="로컬 모델 이름 (예: qwen2.5:7b-instruct)")
     ap.add_argument("--local-api", choices=["ollama", "openai"], default="ollama", help="ollama = 기본 API(생각 끄기·컨텍스트 8192 지정, 권장) / openai = OpenAI 호환 주소(LM Studio 등)")
     ap.add_argument("--s7", action="store_true", help="S7 범위·날짜 필터 → LLM 목록 재정렬 조합 실험 (결과 hn-llm-s7-v1*.json)")
+    ap.add_argument("--input", type=Path, help="후보 순위 파일(E16 ce5-report.json 형식). 없으면 E16 원본 (최종 시험셋용, final-v1-prereg §6)")
+    ap.add_argument("--set", action="append", default=[], help="셀 이름=per_query 키 (예: final50=final). 없으면 dev30·challenge13")
+    ap.add_argument("--out", type=Path, help="결과 파일 경로 (없으면 기본 이름)")
     a = ap.parse_args()
     global REPEAT_INDEX, OUT, CACHE_TAG
     REPEAT_INDEX = a.repeat_index
@@ -299,6 +302,8 @@ def main() -> int:
         stem = "hn-llm-local-" + re.sub(r"[^A-Za-z0-9.]+", "-", a.local_model).strip("-")
         CACHE_TAG = f"#local2:{a.local_api}:{a.local_model}:rep{REPEAT_INDEX}"  # local2: 잘린 1차 시도 캐시와 분리
     OUT = OUT.with_name(f"{stem}-rep{REPEAT_INDEX}.json" if REPEAT_INDEX else f"{stem}.json")
+    if a.out:
+        OUT = a.out.resolve()
     client, model = None, "gpt-4o-mini"
     if a.local:
         model = a.local_model
@@ -316,12 +321,13 @@ def main() -> int:
             raise SystemExit("OPENAI_API_KEY가 env 파일에 없습니다.")
         from openai import OpenAI
         client = OpenAI()
-    raw = base.git_show(base.E16)
+    raw = a.input.read_bytes() if a.input else base.git_show(base.E16)
+    src_file = (str(a.input.resolve().relative_to(REPO)) if a.input.resolve().is_relative_to(REPO) else str(a.input)) if a.input else base.E16
     rep = json.loads(raw)
     meta = base.load_meta()
     base.doc_texts(meta.keys())  # 텍스트 캐시 생성
     texts = {d: re.sub(r"\s+", " ", (base.TEXT_CACHE / f"{d}.txt").read_text(encoding="utf-8")).strip() for d in meta}  # 띄어쓰기 유지
-    variants = list(PREREG_LOCAL["variants"]) if a.local else list(PREREG_S7V2["variants"]) if a.s7v2 else list(PREREG_S7["variants"]) if a.s7 else [v for v in PREREG["variants"] if not a.only or v in a.only]
+    variants = [v for v in PREREG_LOCAL["variants"] if not a.only or v in a.only] if a.local else list(PREREG_S7V2["variants"]) if a.s7v2 else list(PREREG_S7["variants"]) if a.s7 else [v for v in PREREG["variants"] if not a.only or v in a.only]
     use_s7 = a.s7 or a.local
     if use_s7:
         import selfquery as sq
@@ -330,7 +336,7 @@ def main() -> int:
     stats = {"calls": 0, "cache_hits": 0, "retries": 0, "format_failures": 0, "partial_fills": 0,
              "prompt_tokens": 0, "completion_tokens": 0, "latency_ms": [], "models": set()}
     t_start = time.perf_counter()
-    for skey, src in {"dev30": "dev30", "challenge13": "challenge"}.items():
+    for skey, src in (dict(x.split("=", 1) for x in a.set) or {"dev30": "dev30", "challenge13": "challenge"}).items():
         for sc in ("off", "on"):
             cell = f"{skey}/{sc}"
             for v in per:
@@ -375,7 +381,7 @@ def main() -> int:
         return 1 if bad else 0
     lat = sorted(stats["latency_ms"])
     out = {"prereg": PREREG_LOCAL if a.local else PREREG_S7V2 if a.s7v2 else PREREG_S7 if a.s7 else PREREG,
-           "adoption_criteria": ADOPTION_LOCAL if a.local else ADOPTION_S7V2 if a.s7v2 else ADOPTION_S7 if a.s7 else ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
+           "adoption_criteria": ADOPTION_LOCAL if a.local else ADOPTION_S7V2 if a.s7v2 else ADOPTION_S7 if a.s7 else ADOPTION, "repeat_index": REPEAT_INDEX, "source": {"file": src_file, "ref": None if a.input else base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
            "run": {"finished_at": dt.datetime.now().isoformat(timespec="seconds"), "total_s": round(time.perf_counter() - t_start, 1),
                    "limit": a.limit, **{k: v for k, v in stats.items() if k not in ("latency_ms", "models")},
                    "models": sorted(stats["models"]),

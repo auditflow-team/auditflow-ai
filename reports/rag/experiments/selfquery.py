@@ -103,16 +103,25 @@ def mismatched(cond: dict, meta: dict, part: str) -> set[str]:
     return bad
 
 
+def _opt(name: str) -> list[str]:
+    """--name 값 (여러 번 가능). 최종 시험셋 실행용 입력·출력 경로 옵션 (final-v1-prereg §6: 규칙 변경 없음)."""
+    return [sys.argv[i + 1] for i, x in enumerate(sys.argv[:-1]) if x == name]
+
+
 def main() -> int:
     v2 = "--v2" in sys.argv
     global OUT
     if v2:
         OUT = OUT.with_name("selfquery-v2.json")
-    raw = base.git_show(base.E16)
+    inp = _opt("--input")
+    if _opt("--out"):
+        OUT = Path(_opt("--out")[0]).resolve()
+    raw = Path(inp[0]).read_bytes() if inp else base.git_show(base.E16)
+    src_file = str(Path(inp[0]).resolve().relative_to(base.REPO)) if inp and Path(inp[0]).resolve().is_relative_to(base.REPO) else (inp[0] if inp else base.E16)
     rep = json.loads(raw)
     meta = base.load_meta()
     docnos = sorted({str(m["문서번호"]) for m in meta.values()})
-    sets = {"dev30": "dev30", "challenge13": "challenge"}
+    sets = dict(x.split("=", 1) for x in _opt("--set")) or {"dev30": "dev30", "challenge13": "challenge"}  # 셀 이름=per_query 키
     parts = {"S1-SCOPE": ["scope"], "S2-DATE": ["date"], "S3-TYPE": ["type"], "S4-DOCNO": ["docno"],
              "S5-ALL": ["scope", "date", "type", "docno"]}
     if v2:
@@ -141,7 +150,7 @@ def main() -> int:
                     ranks[f"B0+{v}"] = base.demote(b0, bad)
                 for v, rk in ranks.items():
                     per[v][cell][q] = {**base.metrics(rk, rel, hn), "top5": rk[:5]}
-    out = {"prereg": PREREG_V2 if v2 else PREREG, "source": {"file": base.E16, "ref": base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
+    out = {"prereg": PREREG_V2 if v2 else PREREG, "source": {"file": src_file, "ref": None if inp else base.BRANCH, "sha256": hashlib.sha256(raw).hexdigest()},
            "conditions": conds,
            "summary": {v: {c: base.summarize(qs) for c, qs in cells.items()} for v, cells in per.items()},
            "per_query": per}
