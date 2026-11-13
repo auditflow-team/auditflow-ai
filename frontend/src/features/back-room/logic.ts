@@ -5,6 +5,7 @@
 import type { ActionItem, ActionItemStatus, ActorContext } from "@/shared/contracts";
 import { ELAPSED_WATCH_STATUSES, PRE_ASSIGNMENT_STATUSES, elapsedMinutes, isOverdue, sortForActor } from "@/features/action-items/cardLogic";
 import { auditorCodeOf } from "@/features/command-center/logic";
+import { rejectReasonLabel } from "./rejectReasons";
 
 // ---------------------------------------------------------------- Action Item 탭
 
@@ -164,6 +165,10 @@ export const EMPTY_ERROR_FILTERS: ErrorFilters = { kind: null, by: null, reason:
 
 const ticketText = (t: Pick<TicketLike, "ticket_reason" | "message">) => t.ticket_reason ?? t.message;
 
+/** 사유 칸 이름. 책임자 반려(OTHER·REVIEWER)는 반려 창에서 고른 사유 이름을 씁니다 (2026-11-13, 고르지 않은 예전 문장은 ETC) */
+const reasonLabel = (t: Pick<TicketLike, "error_code" | "created_stage" | "ticket_reason">) =>
+  t.error_code === "OTHER" && t.created_stage === "REVIEWER" ? rejectReasonLabel(t.ticket_reason) : ERROR_REASON_LABEL[t.error_code] ?? t.error_code;
+
 /**
  * 열린 티켓을 **Action Item당 한 줄**로 (대표 사유 1개), 오래된 건부터 (지연된 것부터).
  * 이 감사 세션 목록에 없는 건의 티켓도 남겨 두되 item은 비움
@@ -175,8 +180,8 @@ export function buildErrorRows<T extends TicketLike, I extends ActionItem>(ticke
       ticket: t,
       item: byId.get(t.action_item_id),
       kind: errorKind(t),
-      reason: ERROR_REASON_LABEL[t.error_code] ?? t.error_code,
-      detail: all.length === 1 ? ticketText(t) : all.map((x) => `[${ERROR_REASON_LABEL[x.error_code] ?? x.error_code}] ${ticketText(x)}`).join(" / "),
+      reason: reasonLabel(t),
+      detail: all.length === 1 ? ticketText(t) : all.map((x) => `[${reasonLabel(x)}] ${ticketText(x)}`).join(" / "),
       ticketCount: all.length,
     }))
     .sort((a, b) => a.ticket.created_at.localeCompare(b.ticket.created_at) || a.ticket.id.localeCompare(b.ticket.id));

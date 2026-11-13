@@ -55,9 +55,15 @@ function SessionInfo() {
 /** 공통 하단 Room 현황 줄을 숨길 화면 — Command Center는 같은 내용을 사무실 현황(그림)으로 보여 줘 중복 (2026-11-11 유수환 결정) */
 const HIDE_ROOM_BAR = ["/command-center"];
 
+/** Front Room 감사 대기(문서 제시) 탭도 숨김 — PDF를 크게 보이게 (2026-11-13 화면 피드백). 탭은 주소 ?tab=present */
+export function hideRoomBar(pathname: string, search: string): boolean {
+  if (HIDE_ROOM_BAR.some((p) => pathname.startsWith(p))) return true;
+  return pathname.startsWith("/front-room") && new URLSearchParams(search).get("tab") === "present";
+}
+
 export function AppLayout() {
   const actorKey = useResetOnActorChange();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   return (
     <div className="flex h-screen flex-col">
       <SimulationBanner />
@@ -94,7 +100,7 @@ export function AppLayout() {
           <main key={actorKey} className="min-h-0 flex-1 overflow-auto p-6">
             <Outlet />
           </main>
-          {!HIDE_ROOM_BAR.some((p) => pathname.startsWith(p)) && <RoomStatusBar />}
+          {!hideRoomBar(pathname, search) && <RoomStatusBar />}
         </div>
       </div>
     </div>

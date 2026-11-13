@@ -8,6 +8,7 @@ import { USE_MOCK } from "@/mocks";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
+import { RejectReasonDialog } from "@/features/back-room/RejectReasonDialog";
 import * as api from "./api";
 import { useEvidence, useEvidenceMutation, useQaQueue, useTickets } from "./hooks";
 import type { Finding, SubmissionResult, Ticket } from "./types";
@@ -332,6 +333,7 @@ function QaReviewTab({ onShowTickets }: { onShowTickets: (ticketIds: string[]) =
   const approve = useEvidenceMutation((ref: DocRef) => api.approveRelease(ctx.audit_session_id, ref, ctx.actor));
   const revoke = useEvidenceMutation((v: { approvalId: string; reason: string }) => api.revokeRelease(v.approvalId, v.reason, ctx.actor));
   const blockedBy = openBlockingTicketIds(approve.error); // 조건 A: 409 OPEN_BLOCKING_TICKETS → 티켓 바로가기 (유수환, 2026-11-11)
+  const [rejecting, setRejecting] = useState<{ id: string; title: string } | null>(null); // 반려 사유 창 (유수환, 2026-11-13)
 
   return (
     <div className="space-y-2 p-4">
@@ -361,10 +363,7 @@ function QaReviewTab({ onShowTickets }: { onShowTickets: (ticketIds: string[]) =
                 <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: q.action_item_id, decision: "APPROVE" })}>QA 승인</Button>
                 <Button
                   size="sm" variant="outline" disabled={decide.isPending}
-                  onClick={() => {
-                    const reason = window.prompt("반려 사유를 입력하세요");
-                    if (reason) decide.mutate({ id: q.action_item_id, decision: "REJECT", reason });
-                  }}
+                  onClick={() => setRejecting({ id: q.action_item_id, title: q.title })}
                 >
                   반려
                 </Button>
@@ -406,6 +405,16 @@ function QaReviewTab({ onShowTickets }: { onShowTickets: (ticketIds: string[]) =
         ))}
         {data && !data.items.length && <li className="text-xs text-muted">QA 검토 대기 중인 항목이 없습니다.</li>}
       </ul>
+      {rejecting && (
+        <RejectReasonDialog
+          title={rejecting.title}
+          onClose={() => setRejecting(null)}
+          onConfirm={(reason) => {
+            decide.mutate({ id: rejecting.id, decision: "REJECT", reason });
+            setRejecting(null);
+          }}
+        />
+      )}
     </div>
   );
 }

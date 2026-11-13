@@ -148,13 +148,15 @@
 ### 장면 6. Front Room — 문서 열기와 결과 표시 · 유수환 (Release Gate: 신예림)
 
 > 2026-11-11: Front Room "문서 제시 (감사 대기 건)" 탭은 위에 필터(감사관 · 담당자 · Action Item 검색), 아래에 **감사 대기 건만** 표(번호 · 담당자 · Action Item · 📄)로 보여 줍니다. 📄 한 번 클릭 = 오른쪽에 그 건의 제출 문서 미리보기(첫 문서 자동, 탭으로 전환), 두 번 클릭 = 제출 문서 내려받기. 둘 다 서버 '문서 제시' API를 거쳐 Release Gate 판정과 제시 기록이 남습니다. 결과 기록(대응 중·Pass·Fail)은 오른쪽 아래. MOCK 모드에서는 PDF가 열리지 않습니다(`?api=real`).
+>
+> 2026-11-13 화면 피드백(유수환): 탭 이름은 **"감사 대기"**, 왼쪽 표 제목은 **"제시한 증빙"**. 왼쪽 표를 좁히고 PDF를 크게, PDF 썸네일 칸은 처음에 접힘(브라우저 PDF 뷰어 ☰로 다시 열림), 이 탭에서는 하단 Room 현황을 숨김. 결과 기록은 **Pass·Fail 두 버튼만** — 누르면 시각·사람·결과가 보이고 잠기며, 바꾸려면 [수정]을 눌러 다시 고릅니다(기록은 새 줄로 쌓임). 화면에서 '대응 중' 버튼과 메모 칸은 뺐습니다(API 값 `IN_FRONT_ROOM`·`memo`는 그대로).
 
 감독관이 직접 열지 않고, **담당자·책임자·관련인이 Front Room에서 PDF를 열어 보여줍니다.** 감독관에게 보여주는 것도 외부 공개이므로 '문서 제시' API가 Release Gate를 거칩니다 (contracts §0-9·§5-G, 합의 P7).
 
 1. 담당자 김도윤이 A-01의 DOC-036을 "열기" → 그 순간 Release Gate 판정 → 공개 승인됨 → PDF가 열리고, Front Room 결과가 **감사 중**(`IN_FRONT_ROOM`)으로 기록됩니다.
 2. 시연 포인트 — **미승인 문서는 열리지 않음**: 같은 A-01에 제출됐지만 아직 공개 승인을 받지 않은 **DOC-037**을 열려고 하면 `NOT_APPROVED`로 막힙니다 (403, 화면은 "공개 승인되지 않은 문서"로 안내). 이후 최현우가 DOC-037을 공개 승인하면 열립니다.
    - DOC-023처럼 그 Action Item에 **제출되지 않은 문서**는 Release Gate 전에 `NOT_SUBMITTED_EVIDENCE`로 막히므로, 미승인 시연에는 쓰지 않습니다 ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)).
-3. 결과를 표시합니다: `감사 중` → `Pass` / `Fail` (합의 P8, 이력으로 쌓임). Action Item 상태는 `AUDIT_READY` 그대로입니다.
+3. 결과를 표시합니다: `Pass` / `Fail` (합의 P8, 이력으로 쌓임 — 2026-11-13부터 화면에서 `감사 중`(대응 중) 버튼은 없고, 한 번 기록하면 [수정]으로만 다시 고름). Action Item 상태는 `AUDIT_READY` 그대로입니다.
 4. 감독관이 "Protocol 원자료도 보여주세요"라고 하면 Scribe가 **새 감사 요청 → 새 Action Item**으로 등록합니다.
 
 Fail 이후 Major / Minor Impact 분류(Quality Issue)는 이번 범위 밖입니다.
