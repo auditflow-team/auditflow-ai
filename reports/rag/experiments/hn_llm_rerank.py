@@ -79,6 +79,7 @@ PREREG_LOCAL = {
                  "L9-S7-LIST-PLAIN": "X9와 같은 방법(S7 필터 → 상위 10개 LLM 목록 재정렬)을 로컬 LLM으로"},
     "model": "로컬 OpenAI 호환 서버(Ollama 등)의 모델 — 실행 시 --local-model로 지정, 결과 파일에 기록. temperature 0, seed 7, JSON 응답",
     "network": "localhost/127.0.0.1/::1 주소가 아니면 실행 거부 (외부 전송 차단)",
+    "ollama_api": "기본값: Ollama /api/chat로 요청마다 think=false, num_ctx=8192, num_predict=512, format=json 지정. 2026-11-13 1차 시도(OpenAI 호환, 컨텍스트 4096)는 서버 로그에 truncated가 확인되어 결과·캐시 폐기",
     "qwen3_note": "Qwen3 계열은 사용자 메시지 끝에 '/no_think'를 붙여 생각 모드를 끄고, 응답의 <think>…</think>는 지운 뒤 JSON만 읽음",
     "not_used": "Holdout, 정답·함정 라벨",
 }
@@ -144,6 +145,30 @@ def doc_card(i: int, d: str, meta: dict, text: str, with_meta: bool) -> str:
     return head + "\n본문 앞부분: " + text[:EXCERPT_CHARS]
 
 
+class OllamaNative:
+    """Ollama 기본 API(/api/chat) 어댑터 — 요청마다 생각 끄기·컨텍스트 길이·답 길이 상한을 직접 지정.
+    (OpenAI 호환 주소는 컨텍스트가 서버 기본값(4096)으로 잡혀 긴 프롬프트가 잘릴 수 있음: 2026-11-13 로그로 확인)"""
+    NUM_CTX, NUM_PREDICT = 8192, 512
+
+    def __init__(self, base_url: str):
+        import types
+        self.url = base_url.rstrip("/").removesuffix("/v1") + "/api/chat"
+        self.chat = types.SimpleNamespace(completions=types.SimpleNamespace(create=self._create))
+
+    def _create(self, model, messages, temperature=0, seed=7, **_):
+        import types
+        import urllib.request
+        body = {"model": model, "messages": messages, "stream": False, "format": "json", "think": False,
+                "options": {"temperature": temperature, "seed": seed, "num_ctx": self.NUM_CTX, "num_predict": self.NUM_PREDICT}}
+        req = urllib.request.Request(self.url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=600) as f:
+            d = json.loads(f.read().decode("utf-8"))
+        return types.SimpleNamespace(
+            model=d.get("model", model), finish_reason=d.get("done_reason"),
+            usage=types.SimpleNamespace(prompt_tokens=d.get("prompt_eval_count", 0), completion_tokens=d.get("eval_count", 0)),
+            choices=[types.SimpleNamespace(message=types.SimpleNamespace(content=d.get("message", {}).get("content", "")))])
+
+
 THINK_RE = re.compile(r"<think>.*?</think>", re.S)
 
 
@@ -184,6 +209,10 @@ def ask(client, model: str, prompt: str, schema_hint: str, stats: dict, dry_valu
         stats["prompt_tokens"] += getattr(u, "prompt_tokens", 0) or 0
         stats["completion_tokens"] += getattr(u, "completion_tokens", 0) or 0
         stats["models"].add(r.model)
+        if getattr(r, "finish_reason", None) == "length":  # 답 길이 상한에 걸림(잘림)
+            stats["length_cut"] = stats.get("length_cut", 0) + 1
+        pt = getattr(u, "prompt_tokens", 0) or 0
+        stats["max_prompt_tokens"] = max(stats.get("max_prompt_tokens", 0), pt)
         try:
             parsed = parse_json_reply(r.choices[0].message.content)
             CACHE.mkdir(parents=True, exist_ok=True)
@@ -252,6 +281,7 @@ def main() -> int:
     ap.add_argument("--local", action="store_true", help="로컬 LLM 재실험 (L2·L9). 외부 전송 없음. 결과 hn-llm-local-<모델>-rep{N}.json")
     ap.add_argument("--local-url", default="http://127.0.0.1:11434/v1", help="로컬 OpenAI 호환 서버 주소 (기본: Ollama)")
     ap.add_argument("--local-model", default="qwen2.5:7b-instruct", help="로컬 모델 이름 (예: qwen2.5:7b-instruct)")
+    ap.add_argument("--local-api", choices=["ollama", "openai"], default="ollama", help="ollama = 기본 API(생각 끄기·컨텍스트 8192 지정, 권장) / openai = OpenAI 호환 주소(LM Studio 등)")
     ap.add_argument("--s7", action="store_true", help="S7 범위·날짜 필터 → LLM 목록 재정렬 조합 실험 (결과 hn-llm-s7-v1*.json)")
     a = ap.parse_args()
     global REPEAT_INDEX, OUT, CACHE_TAG
@@ -267,14 +297,17 @@ def main() -> int:
         if urlparse(a.local_url).hostname not in ("localhost", "127.0.0.1", "::1"):
             raise SystemExit(f"--local-url은 이 PC 주소(localhost/127.0.0.1)만 허용합니다: {a.local_url}")
         stem = "hn-llm-local-" + re.sub(r"[^A-Za-z0-9.]+", "-", a.local_model).strip("-")
-        CACHE_TAG = f"#local:{a.local_model}:rep{REPEAT_INDEX}"
+        CACHE_TAG = f"#local2:{a.local_api}:{a.local_model}:rep{REPEAT_INDEX}"  # local2: 잘린 1차 시도 캐시와 분리
     OUT = OUT.with_name(f"{stem}-rep{REPEAT_INDEX}.json" if REPEAT_INDEX else f"{stem}.json")
     client, model = None, "gpt-4o-mini"
     if a.local:
         model = a.local_model
         if not a.dry_run:
-            from openai import OpenAI
-            client = OpenAI(base_url=a.local_url, api_key="local-no-key")
+            if a.local_api == "ollama":
+                client = OllamaNative(a.local_url)
+            else:
+                from openai import OpenAI
+                client = OpenAI(base_url=a.local_url, api_key="local-no-key")
     elif not a.dry_run:
         if not a.allow_external_synthetic:
             raise SystemExit("외부 LLM 전송 동의 플래그(--allow-external-synthetic)가 필요합니다.")
