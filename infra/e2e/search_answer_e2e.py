@@ -14,8 +14,9 @@ Phase main uses 3 Jev calls + up to 3 GPT-4o-mini calls (DS query, EA query, no-
 DS query needs no GPT call). Phase fallback makes failed Jev calls only (invalid key). Phase disabled makes none.
 
 2026-11-13: the external answer generator was removed (document excerpts never leave; contracts §0-3 PROPOSED).
-Until a local generator (Qwen3-8B) is wired, EA returns UNAVAILABLE, so the EA/citation checks of phases main and
-scope do not pass against current code. Re-measure after the local generator lands (infra/e2e/README.md).
+2026-11-13: the local generator (Ollama qwen3:8b, ai/rag_service/local_backend.py) is wired via
+EVIDENCE_ANSWER_LOCAL_URL; without it EA returns UNAVAILABLE. This script has NOT been re-run against the local model
+yet, and its GPT-4o-mini wording above is outdated until it is (infra/e2e/README.md).
 """
 
 from __future__ import annotations
