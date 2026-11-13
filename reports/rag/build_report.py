@@ -66,7 +66,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 @media (max-width:560px){.kpis,.qa,.groups{grid-template-columns:1fr}.wrap{padding:16px}}
 </style></head><body><div class="wrap">
 <header><div><span class="tag">SIMULATION / NOT FOR REGULATORY USE</span><h1>RAG 검색 성능 분석 보고서</h1></div><div class="meta" id="meta"></div></header>
-<nav><a href="#s1">1 요약</a><a href="#s2">2 비교 대시보드</a><a href="#s2b">2-1 함정 문서 실험</a><a href="#s3">3 최종 추천</a><a href="#s4">4 실험별 상세</a><a href="#s5">5 데이터 출처·검증</a></nav>
+<nav><a href="#s1">1 요약</a><a href="#s1f">1-1 최종 시험셋 판정</a><a href="#s2">2 비교 대시보드</a><a href="#s2b">2-1 함정 문서 실험</a><a href="#s3">3 최종 추천</a><a href="#s4">4 실험별 상세</a><a href="#s5">5 데이터 출처·검증</a></nav>
 
 <section id="s1"><h2><span class="n">1</span>요약 — 결론부터</h2>
 <div class="verdict" id="verdict"></div>
@@ -74,6 +74,11 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 <div class="two"><div class="card"><b>현재 가장 큰 문제</b><div id="issue"></div></div><div class="card"><b>다음 진행 방향</b><div id="next"></div></div></div>
 <div class="track" id="track"></div>
 <div class="qa" id="qa"></div>
+</section>
+
+<section id="s1f"><h2><span class="n">1-1</span>최종 시험셋 판정 — 결론의 근거</h2>
+<p class="small">개발용 셋(Dev30·Challenge13)에서 고른 후보를, 결과를 보기 전에 기준을 정해 두고(사전 등록), 한 번도 쓰지 않은 50문항(G061–G110, 해시 봉인)으로 <b>한 번만</b> 확인했습니다. 근거: <code>reports/rag/prereg/final-v1-prereg.md</code> + addendum A1~A7.</p>
+<div id="finalv1"></div>
 </section>
 
 <section id="s2"><h2><span class="n">2</span><span class="own yj">최윤지</span>검색 구성 비교 — 기준선 B0 대비</h2><p class="small">어떤 검색 기술 조합이 기본 검색(B0)보다 나은지. 예림님 실험은 2-1에서 따로 봅니다.</p>
@@ -230,6 +235,34 @@ function codes(){
   document.getElementById("codes").innerHTML=h+"</table>";
 }
 // ---- 3. 추천
+function finalSec(){
+  const F=E.final_v1, el=document.getElementById("finalv1");
+  if(!F){el.innerHTML='<p class="na">최종 시험셋 결과가 아직 없습니다.</p>';return}
+  const B=F.rows.find(r=>r.code==="B0"), bd=v=>v==="통과"?'<span class="badge b-ok">통과</span>':'<span class="badge b-no">미통과</span>';
+  const cr=r=>r.criteria?r.criteria.map(c=>`<span class="badge ${c.pass?"b-ok":"b-no"}" title="${esc(c.detail)}">${esc(c.name.split("-")[0])} ${c.pass?"✓":"✗"}</span>`).join(" "):'<span class="badge b-eq">기준선</span>';
+  let t=`<div class="tw"><table><tr><th class="l">방법</th><th>개발용 셋 함정/문항</th><th>최종 함정/문항</th><th>최종 함정 합계</th><th>최종 MRR</th><th>최종 최저 Recall</th><th class="l">기준 C1~C4</th><th>판정</th></tr>`;
+  F.rows.forEach(r=>{t+=`<tr><td class="l"><b>${esc(r.code)}</b> ${esc(r.label)}</td><td>${r.dev.hn_per_cell.toFixed(2)}</td><td>${r.final.hn_per_cell.toFixed(2)}</td><td>${r.final.hn_total}${r.code==="B0"?"":` <span class="small">(B0 ${B.final.hn_total})</span>`}</td><td>${r.final.mrr.toFixed(3)}</td><td>${r.final.min_recall.toFixed(2)}</td><td class="l">${cr(r)}</td><td>${r.verdict?bd(r.verdict):'<span class="badge b-eq">유지</span>'}</td></tr>`});
+  t+=`</table></div>`;
+  // 개발용 vs 최종: 문항당 함정 문서 (낮을수록 좋음)
+  const W=1180,L=300,rh=46,H=F.rows.length*rh+46,mx=Math.max(...F.rows.flatMap(r=>[r.dev.hn_per_cell,r.final.hn_per_cell])),u=(W-L-120)/mx;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="개발용 셋과 최종 시험셋의 문항당 함정 문서 비교"><text class="ax" x="${L}" y="14">문항·범위 칸당 함정 문서 수 (낮을수록 좋음) — 회색: 개발용 셋, 색: 최종 시험셋</text>`;
+  F.rows.forEach((r,i)=>{const y=26+i*rh, bad=r.final.hn_per_cell>B.final.hn_per_cell;
+    s+=`<text x="${L-12}" y="${y+24}" text-anchor="end" font-size="13" font-weight="700">${esc(r.code)} <tspan class="ax">${esc(r.label)}</tspan></text>`;
+    s+=`<rect x="${L}" y="${y+2}" width="${r.dev.hn_per_cell*u}" height="15" rx="3" fill="var(--eq)" opacity=".45"/><text class="ax" x="${L+r.dev.hn_per_cell*u+6}" y="${y+14}">${r.dev.hn_per_cell.toFixed(2)}</text>`;
+    s+=`<rect x="${L}" y="${y+20}" width="${r.final.hn_per_cell*u}" height="15" rx="3" fill="${r.code==="B0"?"var(--base)":bad?"var(--bad)":"var(--good)"}"/><text x="${L+r.final.hn_per_cell*u+6}" y="${y+32}" font-size="12" font-weight="700">${r.final.hn_per_cell.toFixed(2)}</text>`});
+  s+=`</svg>`;
+  const ref=F.reference_vs_B0, p=(c,m)=>ref[c]?ref[c]["final50/off"][m]:null;
+  const lt=F.l2_latency.map(x=>x.p50_ms).filter(Boolean);
+  el.innerHTML=`<div class="verdict">사전 등록한 후보 B2·S7·L2 <b>모두 채택 기준 미통과</b> → 운영 기준선 <b>B0 유지</b>. 개발용 셋에서 좋아 보였던 효과가 처음 보는 질문에서는 재현되지 않았습니다.</div>`+t+`<div class="card" style="margin-top:12px">${s}</div>`+
+  `<div class="two" style="margin-top:12px"><div class="card"><b>무엇이 일어났나 (판정에 쓰지 않은 참고)</b><ul class="small">
+  <li><b>B2·S7 정답 손실</b>: G100 1문항 — 정답 DOC-103이 B0 4위 → CE 재정렬 후 6위로 밀려 상위 5개에서 빠짐. S7은 B2 위에서 동작해 같은 손실을 물려받음.</li>
+  <li><b>L2</b>: 정답 순위는 가장 높음(MRR +${p("L2","mrr@5").delta_mean.toFixed(3)}, OFF 개선 ${p("L2","mrr@5").better}·악화 ${p("L2","mrr@5").worse}, 부호검정 p=${p("L2","mrr@5").sign_test_p})이지만 함정 문서 74 → 82건. 3회 결과 문항별 동일(온도 0). 질문당 p50 ${Math.min(...lt).toFixed(0)}~${Math.max(...lt).toFixed(0)}ms (RTX 4070 Laptop).</li>
+  <li><b>S7</b>: 함정 문서 감소는 Scope OFF에서만(41 → 36). Scope ON에서는 B2와 같음.</li>
+  <li><b>사후 관찰</b>: S7 규칙을 B0에 바로 적용한 값(B0+S7)은 Recall 1.00·함정 68건이었지만 <b>사전 등록 후보가 아니므로 채택 근거가 아님</b> — 새 시험셋·새 사전 등록이 필요한 다음 과제.</li></ul></div>
+  <div class="card"><b>한계와 남은 것</b><ul class="small"><li>50문항·합성 문서 109건. 차이가 몇 문항에 몰려 통계적으로 확실한 차이는 없음(유의수준 미설정, 보고만).</li>
+  <li><b>2차 트랙(운영 입력)</b>: 실제 Action Item 추출 → request_text → 게이트를 거친 입력으로 같은 후보를 비교 — <span class="badge b-wait">진행 중</span> (보고용, 채택 판정에 쓰지 않음, addendum A4·A6).</li>
+  <li>근거 파일: 판정 <code>${esc(F.file)}</code> (sha256 ${F.sha256.slice(0,12)}…), 후보 ${F.candidates_sha256.slice(0,12)}…, 봉인 시험셋 ${F.sealed_gold_sha256.slice(0,12)}…</li></ul></div></div>`;
+}
 function groups(){
   document.getElementById("groups").innerHTML=DEC.groups.map(g=>`<div class="card grp ${g.key}"><h3>${esc(g.title)}</h3><div>${g.ids.map(i=>`<span class="pill">${OWN(byId[i])}${esc(byId[i].name.split(" (")[0])}</span>`).join("")}</div><p><b>이유</b> ${esc(g.reason)}</p><p class="small"><b>주의</b> ${esc(g.caution)}</p></div>`).join("");
 }
@@ -260,7 +293,7 @@ function checks(){
   document.getElementById("log").innerHTML=`<b>보고서 갱신 이력</b><table><tr><th class="l">날짜</th><th class="l">버전</th><th class="l">변경</th><th class="l">이유</th></tr>${D.log.map(l=>`<tr><td class="l">${esc(l.date)}</td><td class="l">${esc(l.version)}</td><td class="l">${esc(l.change)}</td><td class="l">${esc(l.reason)}</td></tr>`).join("")}</table>`;
 }
 function render(){seg("setSeg",[["dev30","Dev30"],["challenge13","Challenge13"],["holdout18","Holdout18*"]],"set");seg("scSeg",[["on","ON"],["off","OFF"]],"sc");seg("mSeg",M.map(m=>[m,MS[m]]),"m");bars();heat();cons();rank();hnx();codes()}
-summary();track();render();lat();groups();details();checks();
+summary();track();finalSec();render();lat();groups();details();checks();
 </script></body></html>"""
 
 if __name__ == "__main__":

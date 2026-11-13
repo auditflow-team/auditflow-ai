@@ -443,6 +443,57 @@ def main() -> int:
                                         "files": [f.name for f in lo_files], "model": runs[0]["run"]["models"], "identical_runs": same}
             checks.append(f"로컬 LLM 반복 판정 {v}: {reg[f'HN-{v}']['repeat']['verdict']}")
 
+    # ---- 최종 시험셋(final v1) 1차 판정 (prereg/final-v1-prereg.md, addendum A1~A7) ----
+    fj = ROOT / "results" / "final-v1-judgment.json"
+    final_v1 = None
+    if fj.exists():
+        jd = json.loads(fj.read_text(encoding="utf-8"))
+        reg = {x["id"]: x for x in experiments}
+        dev_cells = ["dev30/off", "dev30/on", "challenge13/off", "challenge13/on"]
+
+        def dev_stat(xid):
+            x = reg[xid]
+            if x.get("repeat") and x["repeat"].get("per_cell"):
+                pc = x["repeat"]["per_cell"]
+                hn = sum(sum(pc[c]["hn_all@5_total"]) / len(pc[c]["hn_all@5_total"]) for c in dev_cells)
+                mrr = sum(sum(pc[c]["mrr@5"]) / len(pc[c]["mrr@5"]) for c in dev_cells) / 4
+                rec = min(min(pc[c]["recall@5"]) for c in dev_cells)
+            else:
+                m = x["metrics"]
+                hn = sum(m[c]["hn_all@5_total"] for c in dev_cells)
+                mrr = sum(m[c]["mrr@5"] for c in dev_cells) / 4
+                rec = min(m[c]["recall@5"] for c in dev_cells)
+            return {"hn_total": round(hn, 1), "hn_per_cell": round(hn / 86, 3), "mrr": round(mrr, 4), "min_recall": rec}
+
+        def fin_stat(name):
+            cells = jd["cells"]
+            if name == "B0":
+                b = jd["B0"]
+                hn = sum(b[c]["hn_all@5_total"] for c in cells)
+                return {"hn_total": hn, "hn_per_cell": round(hn / 100, 3), "mrr": round(sum(b[c]["mrr@5"] for c in cells) / 2, 4),
+                        "min_recall": min(b[c]["recall@5"] for c in cells)}
+            r = jd["results"][name]
+            runs = r["summary_by_run"]
+            hn = sum(r["hn_total_by_run"]) / len(runs)
+            mrr = sum(s[c]["mrr@5"] for s in runs for c in cells) / (2 * len(runs))
+            return {"hn_total": round(hn, 1), "hn_per_cell": round(hn / 100, 3), "mrr": round(mrr, 4),
+                    "min_recall": min(s[c]["recall@5"] for s in runs for c in cells)}
+
+        rows = []
+        for name, xid, label in (("B0", "RAG-B0", "기본 검색 (운영 기준선)"), ("B2", "RAG-B2", "정밀 재정렬(CE)"),
+                                 ("S7", "HN-S7-SCOPE-DATE", "범위·날짜 규칙 필터"), ("L2", "HN-L2-LIST-PLAIN", "로컬 LLM 재정렬")):
+            rows.append({"code": name, "label": label, "dev": dev_stat(xid), "final": fin_stat(name),
+                         "verdict": None if name == "B0" else jd["results"][name]["verdict"],
+                         "criteria": None if name == "B0" else jd["results"][name]["criteria"]})
+        final_v1 = {"file": "reports/rag/results/final-v1-judgment.json", "sha256": hashlib.sha256(fj.read_bytes()).hexdigest(),
+                    "candidates_sha256": jd["candidates_sha256"], "sealed_gold_sha256": jd["sealed_gold_sha256"],
+                    "n_questions": 50, "cells": jd["cells"], "rows": rows, "by_group": jd["by_group_reference"],
+                    "l2_latency": jd["l2_latency_reference"], "problems": jd["problems"],
+                    "reference_vs_B0": {k: v["reference_vs_B0"] for k, v in jd["results"].items()}}
+        if jd["problems"]:
+            problems.append("최종 판정 파일에 문제 기록이 있음")
+        checks.append("최종 시험셋 1차 판정: " + ", ".join(f"{r['code']} {r['verdict']}" for r in rows if r["verdict"]))
+
     # 담당자·작업 구분 (보고서에서 두 작업을 나눠 보여주기 위함)
     for x in experiments:
         if x["id"].startswith("HN-"):
@@ -472,6 +523,7 @@ def main() -> int:
         "latency_gpu_e18": lat,
         "latency_note": reps["E18"]["latency_note"],
         "experiments": experiments,
+        "final_v1": final_v1,
         "checks": checks,
         "problems": problems,
     }
