@@ -179,3 +179,14 @@ PDF 본문에 정답이 적혀 있으면 검색·Rule Engine·평가가 정답�
 - Gold Set을 xlsx로 둘지, 평가 코드가 읽기 쉬운 형식(CSV/JSONL)으로 따로 둘지 — 최윤지·신예림
 - 공개 구분 3개 값(`내부·감사 공개 가능`, `제한 공개`, `내부 참고 전용`)을 접근 등급 코드로 어떻게 표현할지 — 최윤지·신예림
 - 문서ID → `document_id`(UUID)·`sha256` 적재(seed) 방식 — 신예림
+
+## 최종 평가용 Gold Set (G061~G110, 2026-11-13)
+
+| | |
+|---|---|
+| 파일 | [`gold_final_v1/AuditFlow_AI_GoldSet_final_G061_G110.xlsx`](gold_final_v1/AuditFlow_AI_GoldSet_final_G061_G110.xlsx) |
+| 담당 | 유수환 |
+| 내용 | 50문항 (G061~G110), `split=final` · `eval_status=holdout` · `source_dataset=final_v1`. 라우팅 `DOCUMENT_SEARCH` 24 · `EVIDENCE_ANSWER` 26 |
+| 용도 | 최종 1회 평가용 holdout — 개발·튜닝 중에는 보지 않습니다 |
+
+하위 폴더에 둔 이유: 여러 코드·테스트가 `backend/dummy_data/*.xlsx` 중 **첫 번째 파일**을 문서 메타데이터로 읽습니다(`next(DUMMY_DIR.glob("*.xlsx"))`). 같은 폴더에 xlsx를 하나 더 두면 순서에 따라 이 파일을 잘못 읽을 수 있어, 글롭에 걸리지 않는 하위 폴더에 둡니다.
