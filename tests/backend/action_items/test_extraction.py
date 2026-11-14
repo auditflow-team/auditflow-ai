@@ -41,9 +41,14 @@ class FakeLLM:
 
 
 def ideal_output(case) -> LlmExtraction:
-    """케이스 기대값을 그대로 돌려주는 'LLM이 정답을 낸 경우'."""
+    """케이스 기대값을 그대로 돌려주는 'LLM이 정답을 낸 경우'.
+
+    한 문장을 독립 요구사항 여러 건으로 나누는 케이스(X3)는 v3 프롬프트 규칙 7대로 각 항목의 원문 부분을 description에 둡니다
+    (``llm_descriptions``). 없으면 모두 "d" — 같은 문장으로 봅니다.
+    """
+    descs = case.get("llm_descriptions") or ["d"] * len(case["expected"])
     return LlmExtraction(
-        items=[LlmActionItem(title="t", description="d", **e) for e in case["expected"]]
+        items=[LlmActionItem(title="t", description=d, **e) for d, e in zip(descs, case["expected"])]
     )
 
 
@@ -294,3 +299,190 @@ def test_same_department_codes_stay_together():
 def test_every_expected_item_has_one_department(case):
     for e in case["expected"]:
         assert len(departments_for(e["evidence_type_codes"])) == 1
+
+
+# --- v3 (ADR-017): 프롬프트 고정 · Q1 문서번호 유형 우선 · Q1b 상위 사건 번호 · Q2 조사+CAPA ----------------------
+
+import hashlib  # noqa: E402
+import re  # noqa: E402
+
+from app.action_items.extraction import EXTRACTION_HINTS, doc_code, target_doc_codes  # noqa: E402
+
+PROMPT_V3_SHA256 = "fe26d81936b4ebe63551c3eaa92e229646cfbc95cb2046ad458f5e0d1e04236f"  # 진단 V3 후보 2와 같은 문구
+
+
+def test_prompt_is_the_evaluated_v3_candidate_2():
+    """운영 프롬프트 = 110문항 진단에서 고른 V3 후보 2 (문구가 바뀌면 진단 결과를 그대로 쓸 수 없음)."""
+    assert PROMPT_VERSION == "action-item-extraction/v3"
+    assert hashlib.sha256(build_system_prompt().encode("utf-8")).hexdigest() == PROMPT_V3_SHA256
+    assert set(EXTRACTION_HINTS) == set(CODE_HINTS)
+
+
+def test_prompt_has_no_gold_document_ids():
+    assert not re.search(r"DOC-\d", build_system_prompt())
+
+
+def test_doc_code_maps_document_numbers_only():
+    assert [doc_code(t) for t in ("DEV-2507-03", "CAPA-01", "VR-2507", "EQ-VAL-041", "CHG-2507-APP", "RM-17-COA-01")] == [
+        "DEVIATION", "CAPA", "VALIDATION", "CALIBRATION", "CHANGE_CONTROL", "COA"]
+    assert [doc_code(t) for t in ("CHG-2507", "L-2507", "P-01", "RM-17", "SUP-02")] == [None] * 5
+
+
+def test_parent_incident_number_is_not_a_requested_document():
+    """번호 바로 뒤가 '후속·관련·건의…'이면 상위 사건 식별자 — 요청 대상 문서 유형으로 쓰지 않음."""
+    assert target_doc_codes("DEV-2507-03 후속 CAPA와 효과성 확인 기록 가져와") == []
+    assert target_doc_codes("DEV-2510 관련 교육 기록 가져와") == []
+    assert target_doc_codes("L-2507 시험 결과 이상 조사(DEV-2510) 기록과 후속 CAPA 가져와") == ["DEVIATION"]
+    assert target_doc_codes("CHG-2507 Validation에 쓴 시험 장비 EQ-VAL-041 교정 성적서 가져와") == ["CALIBRATION"]
+
+
+def test_q1_removes_other_department_codes_when_a_requested_document_number_is_present():
+    """G014 유형: 교정 성적서(EQ-…, Validation 부서)를 요청했는데 변경관리(QA)가 덧붙으면 부서 분리 대신 교정만 남김.
+    같은 부서 코드(예: CALIBRATION+VALIDATION)는 Q1이 건드리지 않음 (부서 분리가 생기지 않으므로)."""
+    text = "CHG-2507 Validation에 쓴 시험 장비 EQ-VAL-041 교정 성적서 가져와"
+    res = _one(text, codes=("CALIBRATION", "CHANGE_CONTROL"), desc=text)  # Q1은 항목의 제목·description을 봄
+    assert [i.evidence_type_codes for i in res.items] == [["CALIBRATION"]]
+    assert any("문서번호 유형" in c for c in res.corrections)
+    same_dept = _one(text, codes=("CALIBRATION", "VALIDATION"), desc=text)
+    assert [i.evidence_type_codes for i in same_dept.items] == [["CALIBRATION", "VALIDATION"]]
+
+
+def test_q1_never_adds_a_type_and_ignores_parent_numbers():
+    """상위 사건 번호(DEV-… 관련)는 Q1에 쓰지 않음 → 요청한 교육 기록 유형을 지우지 않고 기존 부서 분리 그대로."""
+    text = "DEV-2510 관련 교육 기록 가져와"
+    res = _one(text, codes=("TRAINING",), desc=text)
+    assert [i.evidence_type_codes for i in res.items] == [["TRAINING"]]  # DEVIATION을 더하지 않음
+    res = _one(text, codes=("TRAINING", "DEVIATION"), desc=text)
+    assert sorted(c for i in res.items for c in i.evidence_type_codes) == ["DEVIATION", "TRAINING"]
+    assert not any("문서번호 유형" in c for c in res.corrections)
+
+
+def test_q1b_parent_incident_number_does_not_add_deviation():
+    """G023: 'DEV-… 후속 CAPA와 효과성 확인 기록' — 일탈·조사 자료 요청이 없으면 DEVIATION을 빼고 CAPA만 (사용자 결정 2026-11-14)."""
+    res = _one("DEV-2507-03 후속 CAPA와 효과성 확인 기록 가져와", codes=("DEVIATION", "CAPA"))
+    assert [i.evidence_type_codes for i in res.items] == [["CAPA"]]
+    assert any("Q1b" in c for c in res.corrections)
+
+
+@pytest.mark.parametrize("text", [
+    "L-2507 시험 결과 이상 조사(DEV-2510) 기록과 후속 CAPA 가져와",  # G025
+    "Stability 시점 누락 평가(DEV-2515)와 재발 방지 CAPA 가져와",  # G041
+    "공정 중 편차 조사(DEV-2514)와 후속 CAPA 가져와",  # G042
+    "[요청] DEV-2507-03 조사 기록과 CAPA 효과성 확인 근거를 주세요.",  # X3·S4 (1건으로 나와도 유형은 그대로)
+])
+def test_q1b_keeps_deviation_when_the_investigation_itself_is_requested(text):
+    res = _one(text, codes=("DEVIATION", "CAPA"))
+    assert [i.evidence_type_codes for i in res.items] == [["DEVIATION", "CAPA"]]
+    assert not any("Q1b" in c for c in res.corrections)
+
+
+def test_q2_merges_investigation_and_follow_up_capa_from_the_same_sentence():
+    text = "공정 중 편차 조사(DEV-2514)와 후속 CAPA 가져와"
+    out = LlmExtraction(items=[_item("편차 조사", text, ["DEVIATION"]), _item("후속 CAPA", text, ["CAPA"])])
+    res = extract_action_items(text, FakeLLM(out))
+    assert [i.evidence_type_codes for i in res.items] == [["DEVIATION", "CAPA"]]
+    assert any("(Q2)" in c for c in res.corrections)
+
+
+def test_q2_keeps_a_separate_capa_effectiveness_request_apart():
+    """X3: 조사 기록과 CAPA 효과성 확인 근거는 독립 요구사항 — 같은 문장이어도 합치지 않음."""
+    text = "[요청] DEV-2507-03 조사 기록과 CAPA 효과성 확인 근거를 주세요."
+    out = LlmExtraction(items=[_item("DEV-2507-03 조사 기록", text, ["DEVIATION"]), _item("CAPA 효과성 확인 근거", text, ["CAPA"])])
+    res = extract_action_items(text, FakeLLM(out))
+    assert [i.evidence_type_codes for i in res.items] == [["DEVIATION"], ["CAPA"]]
+    assert not any("(Q2)" in c for c in res.corrections)
+
+
+@pytest.mark.parametrize("case_id, llm_items, expected", [
+    # 같은 유형 문서 묶음 = 1건 (X4·S2: 한 변경 건의 승인 기록과 규격)
+    ("X4", [("승인 기록", ["CHANGE_CONTROL"]), ("변경 전후 규격", ["CHANGE_CONTROL"])], [["CHANGE_CONTROL"]]),
+    # 단일 요구사항 (X2)
+    ("X2", [("Stability 원자료·결과표", ["STABILITY"])], [["STABILITY"]]),
+])
+def test_same_sentence_same_type_bundle_stays_one_item(case_id, llm_items, expected):
+    case = next(c for c in CASES if c["id"] == case_id)
+    scope = {k: case["expected"][0][k] for k in ("product_code", "lot_code", "change_number")}
+    out = LlmExtraction(items=[_item(t, case["text"], codes, **scope) for t, codes in llm_items])
+    res = extract_action_items(case["text"], FakeLLM(out))
+    assert [i.evidence_type_codes for i in res.items] == expected
+
+
+def test_different_named_documents_in_one_sentence_stay_separate():
+    """G082 유형: 서로 다른 절차서 두 개(같은 유형) — LLM이 서로 다른 원문 부분으로 나누면 2건 그대로."""
+    text = "세척 SOP와 라인 클리어런스 SOP 가져와"
+    out = LlmExtraction(items=[_item("세척 SOP", "세척 SOP", ["SOP"]), _item("라인 클리어런스 SOP", "라인 클리어런스 SOP 가져와", ["SOP"])])
+    res = extract_action_items(text, FakeLLM(out))
+    assert [i.evidence_type_codes for i in res.items] == [["SOP"], ["SOP"]]
+
+
+def test_scope_values_from_the_request_are_preserved():
+    """G029·G030: 원문의 Lot·변경번호는 범위 칸에 그대로 남음 (유형은 SOP)."""
+    text29 = "2025년 8월에 생산한 P-01 L-2507 제조 설비의 세척·라인 클리어런스 SOP 가져와"
+    assert _scope(_one(text29, codes=("SOP",))) == ("P-01", "L-2507", None)
+    text30 = "2025년 7월 CHG-2507 진행 당시 유효했던 원자재 변경관리 SOP 가져와"
+    assert _scope(_one(text30, codes=("SOP",))) == (None, None, "CHG-2507")
+
+
+def test_department_split_siblings_share_source_item():
+    desc = "CHG-2507 변경 승인 기록과 Validation Report를 함께 보여주세요."
+    out = LlmExtraction(items=[_item("승인·VR", desc, ["CHANGE_CONTROL", "VALIDATION"], change_number="CHG-2507"),
+                               _item("Deviation", "관련 Deviation도 있었나요?", ["DEVIATION"])])
+    res = extract_action_items(desc + " 관련 Deviation도 있었나요?", FakeLLM(out))
+    assert [(i.evidence_type_codes, i.source_item) for i in res.items] == [
+        (["CHANGE_CONTROL"], 1), (["VALIDATION"], 1), (["DEVIATION"], 2)]
+
+
+# --- Q1b 경계 사례 (PR 전 점검 2026-11-14) — G023·G025·G041·G042·S4 동작은 위 테스트가 그대로 고정 -------------------
+
+
+@pytest.mark.parametrize("text", [
+    "DEV-2507-03 후속 CAPA 가져와",  # 상위 사건 번호 + 후속 조치만
+    "(DEV-2510) 후속 CAPA 가져와",  # 괄호 안 번호 뒤 '후속'
+    "DEV-2507-03 관련 CAPA 효과성 평가 기록 가져와",  # '효과성 평가'의 '평가'는 조사 요청이 아님
+    "DEV-2507-03 CAPA 효과성을 확인한 기록 가져와",  # 조사 붙은 효과성 확인
+    "DEV-2507-03 CAPA 효과 평가 결과",
+    "DEV-2507-03 CAPA 이행 결과 가져와",
+])
+def test_q1b_removes_deviation_when_only_follow_up_capa_is_requested(text):
+    res = _one(text, codes=("DEVIATION", "CAPA"), desc=text)
+    assert [i.evidence_type_codes for i in res.items] == [["CAPA"]]
+
+
+@pytest.mark.parametrize("text", [
+    "DEV-2507-03 일탈 보고서와 후속 CAPA 가져와",
+    "DEV-2507-03 원인 분석과 CAPA 가져와",
+    "DEV-2507-03 deviation report and CAPA",
+    "DEV-2507-03 조사 결과와 재발 방지 조치 가져와",
+])
+def test_q1b_keeps_deviation_for_explicit_investigation_requests(text):
+    res = _one(text, codes=("DEVIATION", "CAPA"), desc=text)
+    assert [i.evidence_type_codes for i in res.items] == [["DEVIATION", "CAPA"]]
+
+
+@pytest.mark.parametrize("text", [
+    "DEV-2507-03 후속 CAPA 보고서 가져와",  # '보고서'가 CAPA 보고서를 가리켜도 조사 대상어로 봄
+    "3개월 이상 지난 CAPA 효과성 확인 기록 가져와",  # 수량 '이상'
+    "공정 편차(DEV-2514) 후속 CAPA 가져와",  # 사건 설명어 '편차'
+])
+def test_q1b_is_conservative_when_an_investigation_word_appears(text):
+    """알려진 한계 (보수적 유지): 대상어가 사건 설명·수량으로 쓰여도 DEVIATION을 남김 = V3와 같은 결과(회귀 아님).
+    Q1b는 지우기만 하므로 틀려도 '덜 지우는' 쪽입니다. 규칙을 고치면 이 테스트를 의도적으로 바꿔야 합니다."""
+    res = _one(text, codes=("DEVIATION", "CAPA"), desc=text)
+    assert [i.evidence_type_codes for i in res.items] == [["DEVIATION", "CAPA"]]
+
+
+@pytest.mark.parametrize("codes", [("DEVIATION",), ("CAPA",), ("DEVIATION", "VALIDATION")])
+def test_q1b_never_adds_or_touches_items_without_both_codes(codes):
+    text = "DEV-2507-03 후속 CAPA 가져와"
+    res = _one(text, codes=codes, desc=text)
+    assert sorted(c for i in res.items for c in i.evidence_type_codes) == sorted(codes)
+    assert not any("Q1b" in c for c in res.corrections)
+
+
+def test_q1b_uses_each_items_own_sentence_when_the_request_has_several():
+    """업무가 여럿이면 그 항목의 원문 부분만 봄 — 다른 항목 문장의 '조사'가 이 항목의 DEVIATION을 지켜 주지 않음."""
+    text = "DEV-2510 조사 기록 보여줘. DEV-2507-03 후속 CAPA도 가져와."
+    out = LlmExtraction(items=[_item("조사 기록", "DEV-2510 조사 기록 보여줘.", ["DEVIATION"]),
+                               _item("후속 CAPA", "DEV-2507-03 후속 CAPA도 가져와.", ["DEVIATION", "CAPA"])])
+    res = extract_action_items(text, FakeLLM(out))
+    assert [i.evidence_type_codes for i in res.items] == [["DEVIATION"], ["CAPA"]]

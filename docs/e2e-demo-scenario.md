@@ -185,7 +185,7 @@ Action Item 추출 모듈(유수환)의 테스트 입력과 기대값입니다. 
 |---|---|:---:|---|---|
 | X1 | M1 (장면 1) | 3 | `VALIDATION` · `STABILITY` · `DEVIATION` | null / null / CHG-2507 |
 | X2 | [요청] P-01 Lot L-2507의 Stability 원자료와 결과표를 보여주세요. | 1 | `STABILITY` | P-01 / L-2507 / null |
-| X3 | [요청] DEV-2507-03 조사 기록과 CAPA 효과성 확인 근거를 주세요. | 1 (2도 허용) | `DEVIATION` · `CAPA` (둘 다 QA라 1건 가능) | null / null / null |
+| X3 | [요청] DEV-2507-03 조사 기록과 CAPA 효과성 확인 근거를 주세요. | 2 | `DEVIATION` · `CAPA` (조사 기록과 CAPA 효과성 확인 근거는 독립 요구사항 2건 — 2026-11-14 결정, ADR-017. 이전: 1건, 2건도 허용) | null / null / null (두 건 모두) |
 | X4 | [요청] CHG-2507 변경 승인 기록과 변경 전후 규격을 보여주세요. | 1 | `CHANGE_CONTROL` | null / null / CHG-2507 |
 | X6 | [요청] CHG-2507 변경 승인 기록과 Validation Report를 함께 보여주세요. | 2 | `CHANGE_CONTROL` · `VALIDATION` (부서가 달라 분리, 제안 P2) | null / null / CHG-2507 (두 건 모두) |
 | X5 | [요청] 오후 일정은 3시에 마무리할까요? | 0 | — (문서 요청 아님 → 추출 없음, 필요하면 직접 추가) | — |

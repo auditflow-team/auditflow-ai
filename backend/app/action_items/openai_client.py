@@ -1,8 +1,9 @@
-"""OpenAI Structured Outputs 연결 (Action Item 추출 전용, 기본 GPT-5.4-mini — ADR-016 검토 중).
+"""OpenAI Structured Outputs 연결 (Action Item 추출·request_text 분리 전용, 기본 GPT-5.4-mini — ADR-016 검토 중).
 
 - 환경변수: OPENAI_API_KEY (필수), LLM_MODEL (선택, 기본 gpt-5.4-mini. 이전 기본값 gpt-4o-mini는 LLM_MODEL로 계속 고를 수 있음)
   — 루트 .env.example에 이미 있음
-- 보내는 내용: 시스템 프롬프트 + 감사관 요청문(raw_text)뿐입니다. 사내 문서 본문·검색 결과는 보내지 않습니다
+- 보내는 내용: 시스템 프롬프트 + 감사관 요청문(raw_text)뿐입니다. request_text v3(app.action_items.request_text_v3)는 여기에
+  그 요청문에서 추출한 Action Item의 제목·증빙 유형 코드·범위 값을 더해 보냅니다. 사내 문서 본문·검색 결과·문서 제목은 보내지 않습니다
   (contracts §0-3: 외부로는 감사 요청문·검색 질문만. 문서 본문을 다루는 근거 답변은 로컬 모델 전용이며 이 모듈과 무관).
 - `openai` 패키지는 이 클래스를 만들 때만 import합니다. 테스트는 가짜 LLM을 쓰므로 패키지가 없어도 됩니다.
 - CI에서는 실제 API를 호출하지 않습니다 (docs/ci-design.md).
