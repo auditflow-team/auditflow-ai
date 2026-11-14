@@ -110,7 +110,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 
 | 항목 | 내용 |
 |---|---|
-| 고르는 곳 | 앱 상단 바의 **시연용 역할 전환** 선택기 (유수환, `frontend/src/app/RoleSwitcher.tsx`). "실제 로그인 아님"을 함께 표시 |
+| 고르는 곳 | 왼쪽 사이드바 맨 위 프로필(사진·이름을 누르면 선택)의 **시연용 역할 전환** 선택기 (유수환, `frontend/src/app/RoleSwitcher.tsx`, 2026-11-14 상단 바에서 이동). "실제 로그인 아님"은 사이드바 아래에 항상 표시 |
 | 선택지 | 사람·역할 쌍 7개: `scribe-1`/`SCRIBE`, `val-1`/`ASSIGNEE`, `qa-1`/`REVIEWER`, `head-1`/`QA`, `lead-1`/`BACK_ROOM_LEAD`, `lead-1`/`SCHEDULER`, `head-1`/`QA_HEAD` (2026-11-06 합의한 역할 배정). 인원 등록표(`people`) 시드와 같은 값이어야 함 |
 | 서버로 전달 | **모든 API 요청**에 헤더 `X-Actor-Id`(필수), `X-Actor-Role`(필수), `X-Actor-Department`(선택). 화면은 현재 선택값으로 이 헤더를 붙이고, Back Room 패널은 틀의 `context.actor`를 씀 (§5-E) |
 | 서버 확인 | 공통 확인 함수(`verify_actor`, 신예림)가 **모든 API에서** 헤더 값을 등록표와 대조 (#88). 실패하면 403 `ACCESS_DENIED` + `details.reason` (위 fail-closed 규칙). 선택지 7개는 모두 시드의 등록 역할이라 통과 |

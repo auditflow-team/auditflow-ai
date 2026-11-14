@@ -1,4 +1,4 @@
-// 🔔 화면 알림 목록 (담당: 유수환). 2026-11-06 결정: 상단 🔔 목록만 (팝업 없음). 15초마다 다시 읽습니다.
+// 🔔 화면 알림 목록 (담당: 유수환). 2026-11-06 결정: 🔔 목록만 (팝업 없음), 2026-11-14부터 사이드바 프로필 아래. 15초마다 다시 읽습니다.
 // 읽음 표시는 이 브라우저의 편의 기능이라 localStorage에 둡니다 (사람마다 따로, 없어도 동작).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -77,13 +77,22 @@ export function NotificationBell() {
         aria-label={`알림 ${unread}건`}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="relative flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-sm"
+        className="flex h-8 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 text-xs text-white hover:bg-white/15"
       >
-        <Bell className="size-4 text-navy" aria-hidden />
-        <span className={cn("text-xs font-semibold", unread ? "text-amber" : "text-muted")}>{unread}</span>
+        <Bell className="size-4" aria-hidden />
+        알림
+        <span
+          className={cn(
+            "flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10px] font-bold",
+            unread ? "bg-amber text-white" : "bg-white/15 text-white/70",
+          )}
+        >
+          {unread}
+        </span>
       </button>
       {open && (
-        <div role="dialog" aria-label="알림 목록" className="absolute right-0 z-20 mt-2 w-80 rounded-lg border border-line bg-surface shadow-lg">
+        // 사이드바(남색) 안에서 열리므로 글자색을 따로 지정하고, 오른쪽 본문 쪽으로 펼침
+        <div role="dialog" aria-label="알림 목록" className="absolute left-0 z-20 mt-2 w-80 rounded-lg border border-line bg-surface text-ink shadow-lg">
           <div className="flex items-center justify-between border-b border-line px-3 py-2 text-sm">
             <span className="font-semibold text-navy">알림 · {current.name}</span>
             <button type="button" onClick={markAllRead} className="text-xs text-muted hover:text-ink">

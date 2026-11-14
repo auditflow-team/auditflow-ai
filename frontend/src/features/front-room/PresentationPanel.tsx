@@ -43,7 +43,7 @@ export function PresentationPanel() {
   const { data: items = [], isLoading } = useActionItems(sessionId);
   const { data: slots = [] } = useConfirmedSlots(sessionId);
   const { data: people = [] } = usePeople();
-  const { actor } = useCurrentActorOption(); // [MOCK] 상단 시연용 역할 전환 (실제 로그인 아님)
+  const { actor } = useCurrentActorOption(); // [MOCK] 사이드바 시연용 역할 전환 (실제 로그인 아님)
   const now = useNow();
   const [filters, setFilters] = useState<PresentFilters>(EMPTY_PRESENT_FILTERS);
   const [itemId, setItemId] = useState<string | null>(null);

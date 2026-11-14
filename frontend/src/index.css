@@ -20,6 +20,10 @@
   --color-ok-soft: #e5f3ea;
   --color-bad: #c23b32;         /* Error · 지연 · Fail */
   --color-bad-soft: #fbe9e7;
+
+  /* 남색 사이드바 위 글자 (어두운 배경에서 읽히는 밝은 톤) */
+  --color-amber-light: #f3c489;
+  --color-ok-light: #a8dcbc;
 }
 
 body {

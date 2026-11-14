@@ -51,7 +51,7 @@ export function BackRoomPage() {
   const { data: people = [] } = usePeople();
   const { data: ticketPage } = useTickets(SESSION, true);
   const { data: results = [] } = useFrontRoomResults(SESSION);
-  // [MOCK] 상단 시연용 역할 전환에서 고른 사람·역할 (실제 로그인 아님)
+  // [MOCK] 사이드바 시연용 역할 전환에서 고른 사람·역할 (실제 로그인 아님)
   const { actor } = useCurrentActorOption();
   const now = useNow(15_000);
 
