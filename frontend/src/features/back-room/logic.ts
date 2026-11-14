@@ -23,12 +23,14 @@ export interface ItemFilters {
 export const EMPTY_ITEM_FILTERS: ItemFilters = { auditor: null, assignee: null, status: null, sort: "RESPONSE" };
 
 /** lastResult: Action Item id → 마지막 Front Room 결과 값 (없으면 목록에 없음) */
-export function filterItems<T extends ActionItem>(items: readonly T[], f: ItemFilters, lastResult: ReadonlyMap<string, string> = new Map()): T[] {
+export function filterItems<T extends ActionItem>(
+  items: readonly T[], f: ItemFilters, lastResult: ReadonlyMap<string, string> = new Map(), fixing: ReadonlySet<string> = new Set(),
+): T[] {
   return items.filter(
     (i) =>
       (!f.auditor || auditorCodeOf(i) === f.auditor) &&
       (!f.assignee || i.assignee_id === f.assignee) &&
-      (!f.status || stageOf(i, lastResult.get(i.id)) === f.status),
+      (!f.status || stageOf(i, lastResult.get(i.id), fixing.has(i.id)) === f.status),
   );
 }
 

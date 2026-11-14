@@ -76,7 +76,9 @@ describe("Action Item 탭", () => {
     expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, assignee: "qa-2" }).map((i) => i.id)).toEqual(["B-01"]);
     // Status = 화면 단계 이름 (2026-11-13): AUDIT_READY는 QA 승인 전이면 'QA 검토'
     expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "QA 검토" }).map((i) => i.id)).toEqual(["A-02"]);
-    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "검토 중" }).map((i) => i.id)).toEqual(["A-01", "B-01"]);
+    // 2026-11-14: 제출 전 COLLECTING은 배정 완료, 열린 BLOCKING 오류가 있으면 보완 중
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "배정 완료" }).map((i) => i.id)).toEqual(["A-01", "B-01"]);
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "보완 중" }, new Map(), new Set(["B-01"])).map((i) => i.id)).toEqual(["B-01"]);
     // QA 승인 뒤: 일정 없으면 '일정 수립 중', 있으면 '감사 대기 중', Front Room 결과가 있으면 Pass/Fail
     const ready = [item("A-03", { status: "AUDIT_READY", qa_approved: true }), item("A-04", { status: "AUDIT_READY", qa_approved: true, scheduled: true }),
       item("A-05", { status: "AUDIT_READY", qa_approved: true, scheduled: true })]; // prettier-ignore

@@ -29,8 +29,9 @@ KST = timezone(timedelta(hours=9))
 
 MANIFEST_COLUMNS = (
     "path", "display_no", "action_item_id", "action_item_title",
-    "doc_key", "document_number", "document_title", "document_id", "version", "sha256",
+    "doc_key", "document_number", "document_title", "document_id", "version", "sha256", "source",
 )  # fmt: skip
+UPLOAD_KEY_PREFIX = "UPL-"  # 담당자 업로드 문서 (governance.evidence.upload_evidence)
 
 # 경로 조작·Windows에서 못 쓰는 글자. 제어문자는 따로 지움
 _BAD_CHARS = re.compile(r'[\\/:*?"<>|]')
@@ -116,7 +117,8 @@ def manifest_csv(placements: list[Placement]) -> bytes:
     for p in placements:
         d, i = p.document, p.item
         w.writerow([p.path, (i.display_no or "") if i else "", i.action_item_id if i else "", i.title if i else "",
-                    d.doc_key, d.document_number, d.title, d.document_id, d.version, d.sha256])  # fmt: skip
+                    d.doc_key, d.document_number, d.title, d.document_id, d.version, d.sha256,
+                    "업로드 문서" if d.doc_key.startswith(UPLOAD_KEY_PREFIX) else "문서관리"])  # fmt: skip
     return "﻿".encode() + buf.getvalue().encode("utf-8")  # BOM: 엑셀에서 한글이 깨지지 않게
 
 
@@ -138,7 +140,7 @@ def readme_text(meta: ExportMeta, placements: list[Placement]) -> bytes:
         "- Release Gate에서 빠진 문서는 이름도 넣지 않았습니다. 빠진 목록과 사유는 Audit Trail(RELEASE_GATE_EVALUATED)에 있습니다.",
         "- 폴더는 문서가 제출된 Action Item별이며, 감사 대응 준비가 끝난(AUDIT_READY) 건만 폴더가 됩니다. 여러 건에 제출된 문서는 각 폴더에 모두 있습니다.",
         f"- {UNLINKED_FOLDER}/ : 공개 승인됐지만 같은 버전으로 제출된 AUDIT_READY Action Item이 없는 문서 (아직 보완·검토 중인 건에 제출된 문서 포함)",
-        "- manifest.csv : 파일마다 Action Item·문서 ID·버전·SHA-256",
+        "- manifest.csv : 파일마다 Action Item·문서 ID·버전·SHA-256·출처(source: 문서관리 / 업로드 문서)",
         "- 감사 종료와 공개 승인은 별개입니다. 이 ZIP은 공개 승인 기준입니다.",
         "",
     ]

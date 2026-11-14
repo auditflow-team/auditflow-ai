@@ -275,7 +275,7 @@ export const evidenceMock = {
     if (!fileName.toLowerCase().endsWith(".pdf")) throw invalid("PDF 파일만 올릴 수 있습니다");
     const document: DocRef = { document_id: uuid(), version: "v1.0", sha256: uuid().replace(/-/g, "").padEnd(64, "0") };
     uploaded.add(document.document_id);
-    it.selections.push({ document, status: "SELECTED", attached_manually: true, exclusion_reason: null, selected_by: "demo-user", title: fileName.replace(/\.pdf$/i, "") });
+    it.selections.push({ document, status: "SELECTED", attached_manually: true, exclusion_reason: null, selected_by: "demo-user", title: fileName.replace(/\.pdf$/i, ""), uploaded: true });
     return mockDelay(view(itemId));
   },
 

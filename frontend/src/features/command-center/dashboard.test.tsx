@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_ITEM_STATUSES } from "@/shared/contracts";
+import { PIPELINE_STAGES, STAGE_HELP } from "@/features/action-items/stage";
 import { ERROR_REASON_LABEL } from "@/features/back-room/logic";
-import { ERROR_REASON_HELP, STATUS_HELP, errorSummary, resultSummary } from "./dashboard";
+import { ERROR_REASON_HELP, errorSummary, resultSummary } from "./dashboard";
 
 describe("Command Center 대시보드", () => {
-  it("상태 7개 · 사유 7개 모두 설명이 있음", () => {
-    for (const s of ACTION_ITEM_STATUSES) expect(STATUS_HELP[s]).toBeTruthy();
+  it("단계 7칸 · 사유 7개 모두 설명이 있음", () => {
+    for (const s of PIPELINE_STAGES) expect(STAGE_HELP[s]).toBeTruthy();
     for (const c of Object.keys(ERROR_REASON_LABEL)) expect(ERROR_REASON_HELP[c]).toBeTruthy();
   });
 
