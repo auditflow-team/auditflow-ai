@@ -131,6 +131,7 @@ GET /api/v1/document-presentations/{document_id}/file?audit_session_id=&action_i
 
 - 4·6에서 막히면 `ACCESS_DENIED`(`action: DOCUMENT_PRESENT`)와 Gate 판정 기록을 **commit한 뒤** 403을 냅니다.
 - 3번은 Front Room 단계인지 보는 것이지 공개 승인이 아닙니다 (`AUDIT_READY ≠ APPROVED_FOR_RELEASE`, §4.4). 공개 여부는 6번이 정합니다.
+- 6번은 QA 공개 승인까지 봅니다. 2026-11-12~14에는 제시만 공개 승인을 건너뛰었지만(ADR-015), QA 검토 단계(ADR-018)가 생기며 2026-11-14 다시 승인을 봅니다 (QA 승인 → 일정 → Front Room, contracts §5-G).
 - 4번 이유: 응답이 어떤 증빙에 근거하는지 추적되게 하려고, 그 Action Item에 제출한 증빙만 제시합니다.
 - 브라우저가 같은 URL을 다시 받으면(새로고침 등) 그때마다 다시 판정하고 다시 기록합니다.
 - 내부 열람(`GET /documents/{id}/file`, [acl.md §5](acl.md#5-문서-파일-내부-열람-api))과는 다른 기능입니다. 내부 열람은 공개 승인을 보지 않습니다.
