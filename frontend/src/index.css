@@ -26,6 +26,10 @@
   --color-mint: #c2e1de;        /* 민트 하늘 (헤더 · 강조 패널) */
   --color-mint-soft: #e4f1ef;
   --color-sun: #f2c230;         /* 노란 강조 (어두운 바탕 위 숫자 · 서류) */
+
+  /* 남색 사이드바 위 글자 (어두운 배경에서 읽히는 밝은 톤) */
+  --color-amber-light: #f3c489;
+  --color-ok-light: #a8dcbc;
 }
 
 body {

@@ -8,7 +8,7 @@ import { useNow } from "@/features/action-items/useNow";
 import { RoomStatusBar } from "@/features/room-status/RoomStatusBar";
 import { cn } from "@/shared/lib/utils";
 import { SimulationBanner } from "./SimulationBanner";
-import { RoleSwitcher } from "./RoleSwitcher";
+import { ApiModeToggle, DemoNotice, RoleSwitcher } from "./RoleSwitcher";
 import { useCurrentActorOption } from "./actor";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 
@@ -45,9 +45,9 @@ function SessionInfo() {
   return (
     <>
       <div className="font-semibold">
-        {MOCK_SESSION.name} <span className={USE_MOCK ? "text-sun" : "text-mint"}>{USE_MOCK ? "MOCK" : "실제 API"}</span>
+        {MOCK_SESSION.name} <span className={USE_MOCK ? "text-amber-light" : "text-ok-light"}>{USE_MOCK ? "MOCK" : "실제 API"}</span>
       </div>
-      <div className="text-canvas/70">{USE_MOCK ? `Day ${MOCK_SESSION.day} · ${MOCK_SESSION.now} (시연 시각)` : `지금 ${KST_TIME.format(now)} (한국 시각)`}</div>
+      <div className="text-white/60">{USE_MOCK ? `Day ${MOCK_SESSION.day} · ${MOCK_SESSION.now} (시연 시각)` : `지금 ${KST_TIME.format(now)} (한국 시각)`}</div>
     </>
   );
 }
@@ -66,23 +66,24 @@ export function AppLayout() {
   const { pathname, search } = useLocation();
   return (
     <div className="flex h-screen flex-col">
-      <SimulationBanner />
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-56 shrink-0 flex-col bg-navy text-canvas">
-          {/* 디자인 B: PPT 표지처럼 '감사'만 붉게 */}
-          <div className="px-5 py-5">
-            <div className="text-[28px] font-black leading-tight tracking-tight">
-              <span className="text-[#f08a6e]">감사</span>합니다
-            </div>
-            <div className="text-xs text-canvas/70">AuditFlow AI</div>
+        {/* 2026-11-14 화면 결정: 남색 사이드바 — 위 프로필(역할 전환)·🔔, 가운데 메뉴, 아래 API 전환·시연 표시·세션·SIMULATION 표시. 상단 바·빨간 띠는 없앰 */}
+        <aside className="flex w-60 shrink-0 flex-col bg-navy text-white">
+          <div className="flex flex-col items-center gap-3 px-4 pt-7 pb-4">
+            <RoleSwitcher />
+            <NotificationBell />
           </div>
+          <div className="mx-5 mb-3 border-t border-white/15" />
           <nav className="flex flex-col gap-1 px-3">
             {NAV.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 className={({ isActive }: { isActive: boolean }) =>
-                  cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm", isActive ? "bg-canvas font-bold text-navy" : "text-canvas hover:bg-white/10")
+                  cn(
+                    "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm",
+                    isActive ? "bg-white font-semibold text-navy" : "text-white/75 hover:bg-white/10 hover:text-white",
+                  )
                 }
               >
                 <Icon className="size-4" />
@@ -90,15 +91,16 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="mt-auto border-t border-white/15 px-5 py-4 text-xs">
-            <SessionInfo />
+          <div className="mt-auto flex flex-col items-start gap-2 border-t border-white/15 px-5 py-4 text-xs">
+            <ApiModeToggle />
+            <DemoNotice />
+            <div className="mt-1">
+              <SessionInfo />
+            </div>
+            <SimulationBanner />
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-end gap-3 bg-mint px-6 py-2.5">
-            <NotificationBell />
-            <RoleSwitcher />
-          </header>
           {/* key: 역할을 바꾸면 페이지를 새로 그려 이전 사람의 선택·후보·증빙 상태가 남지 않게 */}
           <main key={actorKey} className="min-h-0 flex-1 overflow-auto p-6">
             <Outlet />

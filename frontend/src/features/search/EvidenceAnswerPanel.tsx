@@ -1,18 +1,28 @@
 import type { AnswerCitation, SearchAnswerResponse } from "./answerApi";
+import type { AutoSearchResponse } from "./autoSearchApi";
 import { Button } from "@/shared/ui/button";
 
-/** "AI 참고 답변" for EVIDENCE_ANSWER only. Renders nothing for DOCUMENT_SEARCH. Never a judgment or approval. */
+/** "AI 참고 답변" for EVIDENCE_ANSWER only. Renders nothing for DOCUMENT_SEARCH. Never a judgment or approval.
+ *  Accepts POST /search/answer and POST /action-items/{id}/auto-search responses (the latter also shows the stored
+ *  request sentence the server searched with, and non-blocking gate warnings). */
 export function EvidenceAnswerPanel({ answer, onOpenCitation }: {
-  answer: SearchAnswerResponse | null;
+  answer: SearchAnswerResponse | AutoSearchResponse | null;
   onOpenCitation: (citation: AnswerCitation) => void;
 }) {
   if (!answer || answer.route !== "EVIDENCE_ANSWER") return null;
   const byId = new Map(answer.citations.map((c) => [c.citation_id, c]));
+  const auto = "query_source" in answer && answer.query_source === "REQUEST_TEXT" ? answer : null;
   return (
     <section aria-label="AI 참고 답변" className="space-y-2 rounded-md border border-line p-3">
       <h3 className="text-sm font-semibold">AI 참고 답변</h3>
       <p className="text-xs text-muted">{answer.notice}</p>
-      <p className="text-xs text-muted">위 검색 결과 Top 5 문서의 원문만 근거로 썼습니다. 증빙 적격성·승인·제출 가능 여부 판단이 아닙니다.</p>
+      <p className="text-xs text-muted">아래 검색 결과 Top 5 문서의 원문만 근거로 썼습니다. 증빙 적격성·승인·제출 가능 여부 판단이 아닙니다.</p>
+      {auto && <p className="text-xs text-muted" data-testid="auto-search-query">검색에 쓴 요청 문장: {auto.request_text}</p>}
+      {auto && auto.gate_warnings.length > 0 && (
+        <ul aria-label="요청 문장 확인 필요" className="list-disc pl-4 text-xs text-muted">
+          {auto.gate_warnings.map((w, i) => <li key={i}>{w.message}</li>)}
+        </ul>
+      )}
       {answer.answer_status === "ANSWERED" && <>
         <ul className="space-y-2">
           {answer.claims.map((claim, i) => {
