@@ -267,10 +267,7 @@ function ErrorListTab({ focusIds = [], onClearFocus }: { focusIds?: string[]; on
   );
 
   const move = (t: Ticket, to: ErrorTicketStatus) => {
-    if (to === "REJECTED") {
-      const reason = window.prompt("무효로 종결하는 사유를 입력하세요");
-      if (reason) change.mutate({ t, to, reason });
-    } else if (to === "ASSIGNED") {
+    if (to === "ASSIGNED") {
       const dept = window.prompt("담당 부서 코드를 입력하세요 (예: VALIDATION, QA)", ctx.department_code ?? "");
       if (dept) change.mutate({ t, to, dept });
     } else change.mutate({ t, to });
@@ -698,7 +695,6 @@ function ErrorHistory() {
                     </Button>
                   )}
                   <span className="text-[11px] text-muted">{ticketHint(t)}</span>
-                  <Button size="sm" variant="ghost" className="ml-auto" disabled={change.isPending} onClick={() => move(t, "REJECTED")}>잘못 등록(종결)</Button>
                 </div>
               )}
             </li>
