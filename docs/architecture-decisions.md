@@ -372,7 +372,7 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
  로그인·회원가입·실제 인증 / RBAC·사용자별 ACL 고도화 / 관리자 인원 등록 API·화면과 ADMIN 사용
 ```
 
-- **시연 사용자**: `people` 테이블에 시드한 고정 Mock 인원 9명(`backend/app/demo_people.py`, `python -m scripts.seed_people`)을 씁니다. 화면 상단의 시연용 역할 전환(contracts §1)으로 사람·역할을 고르고, 이것은 로그인이 아닙니다.
+- **시연 사용자**: `people` 테이블에 시드한 고정 Mock 인원 9명(`backend/app/demo_people.py`, `python -m scripts.seed_people`)을 씁니다. 왼쪽 사이드바 프로필의 시연용 역할 전환(contracts §1)으로 사람·역할을 고르고, 이것은 로그인이 아닙니다.
 - **그대로 두는 것**: `people`·`default_assignees` 테이블, 모든 API 앞의 공통 요청 주체 확인(미등록·비활성·역할 불일치 403), 기존 검색 ACL·문서 접근 검증 코드, 역할 값 `ADMIN`(contracts §1). 이미 만든 검증을 무리하게 지우지 않습니다.
 - **고도화로 넘기는 것**: 인원 관리·기본 담당자 표 API(`/api/v1/people...`, `/api/v1/default-assignees...`)와 그 화면, `PERSON_*`·`DEFAULT_ASSIGNEE_CHANGED` 이벤트 기록. MVP에서 인원·기본 담당자를 바꾸려면 시드 데이터를 고치고 시드 스크립트를 다시 실행합니다.
 - **상태 값은 바꾸지 않습니다** (contracts §4.1, 7개). 책임자 검토는 기존 `QA_REVIEW`, 공개 승인은 QA가 문서 버전 단위로 따로 합니다 ([제안 문서](proposal-assignment-front-room.md) P6·P7). **P6 확정 (2026-11-10, 최윤지 동의)**: ① `QA_REVIEW`의 승인·반려는 **그 Action Item의 `reviewer_id`** 만 합니다 (아니면 403 `NOT_ITEM_REVIEWER`). ② 화면·문서 용어는 "QA Review" 대신 **"책임자 검토"** 입니다. ③ `reviewer_id`가 없으면 **임의로 배정하거나 검토 완료로 처리하지 않습니다** — 서버는 결정을 거부(403)하고, 책임자 지정이 필요한 상태(`needs_reassignment`, 담당자 변경·재배정 §3.1)로 다룹니다. `ASSIGNED`부터는 DB CHECK가 `reviewer_id`를 필수로 둡니다. ④ 알림(최윤지)은 보낼 때 최신 `reviewer_id`를 다시 읽습니다.

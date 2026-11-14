@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { DEMO_ACTORS, actorHeaders, getCurrentActor, jsonActorHeaders, resetActorForTest, setCurrentActor } from "./actor";
-import { RoleSwitcher } from "./RoleSwitcher";
+import { DemoNotice, RoleSwitcher } from "./RoleSwitcher";
 
 // contracts §1 역할 값 (ADMIN은 MVP에서 쓰지 않음)
 const CONTRACT_ROLES = ["SCRIBE", "BACK_ROOM_LEAD", "ASSIGNEE", "REVIEWER", "QA", "SCHEDULER", "QA_HEAD"];
@@ -62,7 +62,13 @@ describe("current actor", () => {
 
 describe("RoleSwitcher", () => {
   it("shows the simulation notice and switches the actor", () => {
-    render(<RoleSwitcher />);
+    // 2026-11-14: 프로필(선택기)은 사이드바 위, "실제 로그인 아님" 표시는 사이드바 아래로 나뉨 — 사이드바처럼 함께 그림
+    render(
+      <>
+        <RoleSwitcher />
+        <DemoNotice />
+      </>,
+    );
     expect(screen.getByText("시연용 역할 전환 — 실제 로그인 아님")).toBeTruthy();
     const select = screen.getByLabelText("지금 행동하는 사람") as HTMLSelectElement;
     expect(select.value).toBe("val-1/ASSIGNEE");
