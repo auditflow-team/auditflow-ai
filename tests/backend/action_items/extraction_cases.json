@@ -51,7 +51,14 @@
       "expected": [
         {
           "evidence_type_codes": [
-            "DEVIATION",
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
             "CAPA"
           ],
           "product_code": null,
@@ -59,10 +66,10 @@
           "change_number": null
         }
       ],
-      "_note": "조사 기록과 CAPA를 1건(유형 2개)으로 볼지 2건으로 볼지는 평가 시 개수만 다르게 허용 (accept_counts)",
-      "accept_counts": [
-        1,
-        2
+      "_note": "조사 기록과 CAPA 효과성 확인 근거는 독립 요구사항 2건 (사용자 결정 2026-11-14, ADR-017). 이전 기대값: 1건(DEVIATION·CAPA), 2건도 허용",
+      "llm_descriptions": [
+        "DEV-2507-03 조사 기록",
+        "CAPA 효과성 확인 근거를 주세요."
       ]
     },
     {

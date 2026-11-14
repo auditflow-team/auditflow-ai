@@ -235,9 +235,9 @@ def test_single_item_gets_the_original_text_unchanged(api):
     llm = FakeLLM(_v2(("승인 기록", "CHG-2507 변경 승인 기록", ["CHANGE_CONTROL"], "CHG-2507")))
     r = _register(app, llm, ids, raw)
     body = r.json()
-    assert r.status_code == 201 and llm.schemas == [LlmExtraction]  # v2 스키마 그대로, 추가 LLM 호출 없음
-    # 프롬프트 버전: 추출 모듈의 현재 값이 응답에 그대로 기록됨 (STEP 10·11에서 v2.1 계열로 의도적으로 올림)
-    assert body["extraction"]["prompt_version"] == PROMPT_VERSION and PROMPT_VERSION.startswith("action-item-extraction/v2")
+    assert r.status_code == 201 and llm.schemas == [LlmExtraction]  # 추출 스키마 그대로, 단일 업무라 검색어 분리 LLM 호출 없음
+    # 프롬프트 버전: 추출 모듈의 현재 값이 응답에 그대로 기록됨 (STEP 10·11에서 v2.1 계열, 2026-11-14 ADR-017에서 v3로 의도적으로 올림)
+    assert body["extraction"]["prompt_version"] == PROMPT_VERSION and PROMPT_VERSION.startswith("action-item-extraction/v3")
     [item] = body["action_items"]
     assert item["request_text"] == raw  # 어미·마침표 그대로
     assert (item["evidence_type_codes"], item["change_number"]) == (["CHANGE_CONTROL"], "CHG-2507")  # v2 결과 그대로
@@ -269,7 +269,11 @@ def test_two_items_in_one_sentence_are_not_guessed(api):
     llm = FakeLLM(_v2(("VR", "Validation Report", ["VALIDATION"], "CHG-2507"), ("STB", "Stability 자료", ["STABILITY"], "CHG-2507")))
     body = _register(app, llm, ids, raw).json()
     assert [i["request_text"] for i in body["action_items"]] == [None, None]  # 다른 업무의 문장을 복사하지 않음 → 자동 검색 차단
-    assert sum("request_text를 만들지 않음 (SHARED_SENTENCE)" in c for c in body["extraction"]["corrections"]) == 2
+    # v3 (ADR-017): C0가 비운 공유 문장은 LLM으로 나눠 보고, 이 가짜 LLM은 분리 출력을 못 주므로(추출 결과만 돌려줌)
+    # 재생성 1회 후 C0처럼 비움 — 이유 코드가 SHARED_SENTENCE에서 GPT_FALLBACK_NONE으로 바뀜. 분리 성공 경우는
+    # tests/backend/search/test_request_text_v3_e2e_with_db.py에서 확인합니다.
+    assert sum("request_text를 만들지 않음 (GPT_FALLBACK_NONE)" in c for c in body["extraction"]["corrections"]) == 2
+    assert llm.schemas[0] is LlmExtraction and len(llm.schemas) == 3  # 추출 1회 + 분리 시도 2회
 
 
 def test_too_long_original_is_not_truncated(api):

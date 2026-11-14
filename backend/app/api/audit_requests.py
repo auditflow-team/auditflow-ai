@@ -7,6 +7,10 @@
 - **추출이 실패해도 요청 원문은 저장합니다.** Scribe가 다시 입력하지 않고 Action Item을 직접 추가할 수 있게 하기 위함입니다.
   응답의 extraction.status = "FAILED"로 알리고, 실패도 ACTION_ITEMS_EXTRACTED(status=FAILED)로 남깁니다 (PROPOSED).
 - LLM은 get_llm 의존성으로 받습니다. 테스트·CI는 가짜 LLM으로 바꿉니다 (실제 API 호출 없음, docs/ci-design.md).
+- request_text v3 (ADR-017, PROPOSED): 추출 뒤 같은 LLM으로, 같은 문장을 공유하는 Action Item의 검색어만 나눕니다
+  (app.action_items.request_text_v3). 실패하면 C0 규칙으로 돌아가고 요청 처리는 계속합니다. 응답 구조는 그대로이고,
+  ACTION_ITEMS_EXTRACTED payload에 request_text_model·request_text_prompt_version·request_text_gpt_calls·
+  request_text_fallbacks가 더해졌습니다 (contracts §6.1).
 - 요청한 감사관 `auditor_id`는 필수입니다 (contracts §3.1, DB는 아직 NULL 허용 — 적용 순서 ①). 만든 Action Item마다
   그 감사관의 화면 번호(A-01)를 서버가 붙입니다. 감사관 명단 조회 `GET /audit-sessions/{id}/auditors`도 여기 있습니다.
 """
@@ -21,7 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.action_items.extraction import PROMPT_VERSION, ExtractionError, StructuredLLM, extract_action_items
-from app.action_items.request_text import METHOD_VERSION as REQUEST_TEXT_METHOD, build_request_texts
+from app.action_items.request_text_v3 import build_request_texts_v3
 from sqlalchemy import func, select
 
 from app.api.action_items import add_with_display_no, ensure_business_actor, items_out
@@ -154,9 +158,11 @@ def create_audit_request(
                            "model": model, "prompt_version": PROMPT_VERSION, "corrections": []},
         }  # fmt: skip
 
-    # 자동 검색 입력 문장 (PROPOSED, contracts §3.1): v2 결과(개수·유형·범위)는 그대로 두고 Python 규칙으로만 만듦.
+    # 자동 검색 입력 문장 (PROPOSED, contracts §3.1, ADR-017): 추출 결과(개수·유형·범위)는 그대로 두고 C0 Python 규칙으로 만든 뒤,
+    # 같은 문장을 공유하는 항목만 같은 LLM으로 검색어를 나눔(검증 v1.1·재생성 1회·실패 시 C0). 실패해도 요청 처리는 계속합니다.
     # 만들지 못한 건은 NULL → 자동 검색이 막히고 직원이 DRAFT에서 직접 적음 (fail-closed)
-    texts = build_request_texts(text, result.items)
+    rt_result = build_request_texts_v3(text, result.items, llm)
+    texts = rt_result.texts
     items = [
         ActionItem(
             audit_session_id=session.id, audit_request_id=req.id, title=x.title[:255], description=x.description,
@@ -176,7 +182,9 @@ def create_audit_request(
         audit_session_id=session.id,
         payload={"status": "OK", "model": result.model, "prompt_version": result.prompt_version,
                  "corrections": corrections, "action_item_ids": [i.id for i in items],
-                 "request_text_method": REQUEST_TEXT_METHOD, "request_text_reasons": [rt.reason for rt in texts]},
+                 "request_text_method": rt_result.method, "request_text_reasons": [rt.reason for rt in texts],
+                 "request_text_model": rt_result.model, "request_text_prompt_version": rt_result.prompt_version,
+                 "request_text_gpt_calls": rt_result.gpt_calls, "request_text_fallbacks": rt_result.fallbacks},
     )  # fmt: skip
     return {
         "audit_request_id": str(req.id),
