@@ -564,13 +564,11 @@ function SubmittedEvidence({ editable }: { editable: boolean }) {
   const id = ctx.action_item_id;
   const { data: status, error } = useEvidence(id);
   const exclude = useEvidenceMutation((v: { documentId: string; reason: string }) => api.excludeEvidence(id!, v.documentId, v.reason, ctx.actor));
-  const submit = useEvidenceMutation(() => api.submitEvidence(id!, status!.row_version, ctx.actor));
-  const [done, setDone] = useState<string | null>(null);
   if (!id || !status) return error ? <ErrorLine error={error} /> : null;
 
   const open = editable && (status.status === "ASSIGNED" || status.status === "COLLECTING");
   const docs = status.selections.filter((s) => s.status !== "EXCLUDED");
-  if (!docs.length) return <ErrorLine error={exclude.error ?? submit.error} />; // 2026-11-14: 고른 문서가 없으면 칸·안내 문구 없이
+  if (!docs.length) return <ErrorLine error={exclude.error} />; // 2026-11-14: 고른 문서가 없으면 칸·안내 문구 없이
   return (
     <Section title="제출한 증빙">
       <ul className="space-y-1">
@@ -594,17 +592,7 @@ function SubmittedEvidence({ editable }: { editable: boolean }) {
           </li>
         ))}
       </ul>
-      {/* 2026-11-14 피드백: 제출란 — 고른 문서를 이 자리에서 바로 제출 (Action Item · Error Item 모두) */}
-      {open && (
-        <div className="flex items-center gap-2">
-          <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate(undefined, { onSuccess: (r) => setDone(r.validation.passed ? "ok" : "fix") })}>
-            <Send className="size-3.5" aria-hidden /> {submit.isPending ? "제출 중…" : "제출"}
-          </Button>
-          {done === "ok" && <span className="text-xs text-ok">제출했습니다 — 책임자 확인 대기입니다.</span>}
-          {done === "fix" && <span className="text-xs text-bad">보완이 필요합니다 — 왼쪽 Error Item 목록을 확인하세요.</span>}
-        </div>
-      )}
-      <ErrorLine error={exclude.error ?? submit.error} />
+      <ErrorLine error={exclude.error} />
     </Section>
   );
 }
@@ -769,18 +757,24 @@ function ReviewDecision() {
 function UploadPdf({ fixing = false, disabled = false }: { fixing?: boolean; disabled?: boolean }) {
   const ctx = useBackRoomContext();
   const id = ctx.action_item_id;
+  const { data: status } = useEvidence(id);
   const { data: tickets } = useTickets(ctx.audit_session_id, true);
   const input = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
-  const run = useEvidenceMutation(async (files: File[]) => {
+  const upload = useEvidenceMutation(async (files: File[]) => {
+    for (const f of files) await api.uploadEvidence(id!, f, ctx.actor);
+  });
+  // 2026-11-14: 올리기와 제출을 나눔 — [PDF 올리기]로 붙이고 옆 [제출]로 책임자 검토에 보냄
+  const submit = useEvidenceMutation(async () => {
     if (fixing)
       for (const t of (tickets?.items ?? []).filter((x) => x.action_item_id === id && x.error_code === "OTHER" && x.status === "FIX_IN_PROGRESS"))
-        await api.changeTicketStatus(t, "RECHECK", ctx.actor, { reason: "보완 PDF 업로드" });
-    for (const f of files) await api.uploadEvidence(id!, f, ctx.actor);
+        await api.changeTicketStatus(t, "RECHECK", ctx.actor, { reason: "보완 PDF 제출" });
     const fresh = await api.getEvidence(id!);
     return api.submitEvidence(id!, fresh.row_version, ctx.actor);
   });
   if (!id) return null;
+  const docs = (status?.selections ?? []).filter((x) => x.status !== "EXCLUDED").length;
+  const busy = upload.isPending || submit.isPending;
 
   const pick = (list: FileList | null) => {
     const files = [...(list ?? [])];
@@ -789,30 +783,37 @@ function UploadPdf({ fixing = false, disabled = false }: { fixing?: boolean; dis
     if (files.some((f) => !f.name.toLowerCase().endsWith(".pdf") && f.type !== "application/pdf"))
       return setNotice({ tone: "bad", text: "PDF 파일만 올릴 수 있습니다." });
     setNotice(null);
-    run.mutate(files, {
+    upload.mutate(files, { onSuccess: () => setNotice({ tone: "ok", text: `${files.length}개 파일을 올렸습니다 — [제출]을 누르면 책임자 검토로 넘어갑니다.` }) });
+  };
+  const send = () =>
+    submit.mutate(undefined, {
       onSuccess: (r) =>
         setNotice(
           r.validation.passed
-            ? { tone: "ok", text: `${files.length}개 파일을 올리고 제출했습니다 — 책임자 검토 중입니다.` }
-            : { tone: "bad", text: "올리고 제출했지만 보완이 필요합니다. 아래 오류를 확인하세요." },
+            ? { tone: "ok", text: "제출했습니다 — 책임자 검토 중입니다." }
+            : { tone: "bad", text: "제출했지만 보완이 필요합니다. 오류 이력을 확인하세요." },
         ),
     });
-  };
   return (
     <Section title="PDF 올리기">
       <div className="flex items-center justify-between gap-2 rounded-lg border-2 border-dashed border-line px-2.5 py-2 text-xs">
         <span className="text-muted">
           {disabled
             ? "지금 단계에서는 올릴 수 없습니다. 배정 완료·보완 중(검토 전)일 때 올릴 수 있습니다."
-            : `${fixing ? "고친 PDF를 올리면 오류를 '수정 완료'로 바꾸고 " : "PDF를 올리면 "}바로 제출돼 책임자 검토로 넘어갑니다. PDF만, 20MB까지.`}
+            : `${fixing ? "고친 PDF를 올리고 [제출]을 누르면 오류를 '수정 완료'로 바꾸고 " : "PDF를 올린 뒤 [제출]을 누르면 "}책임자 검토로 넘어갑니다. PDF만, 20MB까지.`}
         </span>
         <input ref={input} type="file" accept="application/pdf,.pdf" multiple className="hidden" aria-label="PDF 파일 고르기" onChange={(e) => pick(e.target.files)} />
-        <Button size="sm" className="shrink-0" disabled={disabled || run.isPending} onClick={() => input.current?.click()}>
-          {run.isPending ? "올리는 중…" : "PDF 올리기"}
-        </Button>
+        <span className="flex shrink-0 gap-2">
+          <Button size="sm" variant="outline" disabled={disabled || busy} onClick={() => input.current?.click()}>
+            {upload.isPending ? "올리는 중…" : "PDF 올리기"}
+          </Button>
+          <Button size="sm" disabled={disabled || busy || !docs} title={docs ? undefined : "먼저 PDF를 올리거나 Top 5에서 문서를 고르세요"} onClick={send}>
+            <Send className="size-3.5" aria-hidden /> {submit.isPending ? "제출 중…" : "제출"}
+          </Button>
+        </span>
       </div>
       {notice && <p className={cn("text-xs", notice.tone === "ok" ? "text-ok" : "text-bad")}>{notice.text}</p>}
-      <ErrorLine error={run.error} />
+      <ErrorLine error={upload.error ?? submit.error} />
     </Section>
   );
 }
@@ -833,6 +834,8 @@ function QaCheck({ onGoToError }: { onGoToError?: (ticketId: string) => void }) 
 
   const approved = entry.submitted.length > 0 && entry.submitted.every((ref) => entry.release_status[ref.document_id] === "ACTIVE");
   const isQa = ctx.actor.role === "QA";
+  const done = approved || decide.isSuccess;
+  const locked = !isQa || done || decide.isPending;
   const blockedBy = openBlockingTicketIds(decide.error);
   const titleOf = (ref: DocRef) => status?.selections.find((s) => s.document.document_id === ref.document_id)?.title ?? short(ref);
   return (
@@ -841,18 +844,16 @@ function QaCheck({ onGoToError }: { onGoToError?: (ticketId: string) => void }) 
         {approved ? "QA 승인됨 — 일정 수립 중입니다. 일정 담당자가 일정을 잡습니다." : "책임자 확인을 마쳤습니다. 제출 문서를 열어 보고 제출하거나 Error Item으로 이관하세요."}
       </div>
       <DocPdfList docs={entry.submitted.map((ref) => ({ ref, title: titleOf(ref) }))} />
-      {isQa ? (
-        <div className="flex gap-2">
-          {!approved && (
-            <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ decision: "APPROVE" })}>
-              <Send className="size-3.5" aria-hidden /> 제출
-            </Button>
-          )}
-          <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => setFailing(true)}>Error Item으로 이관</Button>
-        </div>
-      ) : (
-        <p className="text-[11px] text-muted">QA 역할만 제출·Error Item 이관을 할 수 있습니다.</p>
-      )}
+      {/* 2026-11-14: 한 줄 오른쪽에 [제출] [Error Item으로 이관]. 결정은 한 번만 (누르면 둘 다 꺼짐) */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] text-muted">{done ? "결정했습니다." : "QA 역할만 제출·Error Item 이관을 할 수 있습니다. 한 번만 고를 수 있습니다."}</p>
+        <span className="flex shrink-0 gap-2">
+          <Button size="sm" disabled={locked} onClick={() => decide.mutate({ decision: "APPROVE" })}>
+            <Send className="size-3.5" aria-hidden /> 제출
+          </Button>
+          <Button size="sm" variant="outline" disabled={locked} onClick={() => setFailing(true)}>Error Item으로 이관</Button>
+        </span>
+      </div>
       {blockedBy ? (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-bad-soft px-2.5 py-1.5 text-xs text-bad">
           <span>열린 오류 {blockedBy.length}건이 있어 제출(QA 승인)할 수 없습니다.</span>

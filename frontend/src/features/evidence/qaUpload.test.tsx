@@ -37,35 +37,58 @@ describe("화면 단계 이름", () => {
 });
 
 describe("PDF 올리기 → QA 검토", () => {
-  it("PDF만 받고, 올리면 바로 제출돼 책임자 검토로 감", async () => {
+  // 2026-11-14: [PDF 올리기]는 붙이기만, 옆 [제출]로 책임자 검토에 보냄
+  it("PDF만 받고, 올린 뒤 [제출]을 누르면 책임자 검토로 감", async () => {
     renderStep("evidence", ASSIGNEE);
     const input = (await screen.findByLabelText("PDF 파일 고르기")) as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "메모.txt", { type: "text/plain" })] } });
     expect(await screen.findByText("PDF 파일만 올릴 수 있습니다.")).toBeTruthy();
 
     fireEvent.change(input, { target: { files: [new File(["%PDF-1.4"], "안정성 보고서.pdf", { type: "application/pdf" })] } });
-    await screen.findByText(/올리고 제출했습니다/, undefined, { timeout: 4000 }); // MOCK 지연 3번 (올리기·조회·제출)
+    await screen.findByText(/파일을 올렸습니다/, undefined, { timeout: 4000 });
+    expect((await api.getEvidence(ITEM)).status).toBe("COLLECTING"); // 올리기만 해서는 제출 안 됨
+    const send = screen.getByRole("button", { name: "제출" });
+    await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(send);
+    await screen.findByText(/제출했습니다/, undefined, { timeout: 4000 });
     expect((await api.getEvidence(ITEM)).status).toBe("QA_REVIEW");
   });
 
-  // 2026-11-14 화면 피드백으로 버튼 이름만 바꿈: QA 승인 → 제출, Fail (보완 요청) → Error Item으로 이관 (확인 버튼 Fail → 이관)
-  it("QA 검토의 제출(QA 승인)은 QA만 — 제출하면 'QA 승인됨', Error Item 이관은 담당자 보완으로 돌아감(최종 Fail 아님)", async () => {
+  // QA 검토: 한 줄 오른쪽 [제출] [Error Item으로 이관], 한 번만 고름. QA가 아니면 꺼짐
+  it("QA만 제출(QA 승인) — 한 번 고르면 두 버튼 모두 꺼짐", async () => {
     await api.qaDecision(ITEM, "APPROVE", REVIEWER); // 책임자 승인 → 감사 대기(QA 검토)
 
     renderStep("qa", ASSIGNEE);
-    await screen.findByText("QA 역할만 제출·Error Item 이관을 할 수 있습니다.");
-    expect(screen.queryByRole("button", { name: "제출" })).toBeNull();
+    await screen.findByText(/QA 역할만 제출·Error Item 이관을 할 수 있습니다/);
+    expect((screen.getByRole("button", { name: "제출" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Error Item으로 이관" }) as HTMLButtonElement).disabled).toBe(true);
     cleanup();
 
     renderStep("qa", QA);
     fireEvent.click(await screen.findByRole("button", { name: "제출" }));
     await screen.findByText(/QA 승인됨/);
+    expect((screen.getByRole("button", { name: "제출" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Error Item으로 이관" }) as HTMLButtonElement).disabled).toBe(true);
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Error Item으로 이관" }));
+  it("QA의 Error Item 이관은 최종 Fail이 아니라 담당자 보완으로 돌아감", async () => {
+    const other = "00000000-0000-4000-8000-0000000000b1"; // MOCK A-01, COLLECTING
+    await api.uploadEvidence(other, new File(["%PDF-1.4"], "검증 보고서.pdf"), ASSIGNEE);
+    await api.submitEvidence(other, (await api.getEvidence(other)).row_version, ASSIGNEE);
+    await api.qaDecision(other, "APPROVE", REVIEWER);
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <BackRoomProvider context={{ audit_session_id: SESSION, department_code: "VALIDATION", action_item_id: other, actor: QA }}>
+          <EvidencePanel view="qa" />
+        </BackRoomProvider>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Error Item으로 이관" }));
     fireEvent.click(screen.getByRole("radio", { name: "누락" }));
     fireEvent.click(screen.getByRole("button", { name: "이관" }));
-    await waitFor(async () => expect((await api.getEvidence(ITEM)).status).toBe("COLLECTING"));
-    const mine = (await api.listTickets(SESSION, true)).items.filter((t) => t.action_item_id === ITEM);
+    await waitFor(async () => expect((await api.getEvidence(other)).status).toBe("COLLECTING"));
+    const mine = (await api.listTickets(SESSION, true)).items.filter((t) => t.action_item_id === other);
     expect(mine.map((t) => [t.created_stage, t.status, t.ticket_reason])).toEqual([["QA", "FIX_IN_PROGRESS", "누락"]]);
   });
 });
