@@ -65,6 +65,9 @@ class ActionItem(Base):
         # 화면 번호 A-01 (contracts §3.1): 세션 안에서 유일, 형식 '대문자-두 자리 이상 숫자'
         UniqueConstraint("audit_session_id", "display_no", name="uq_action_items_session_display_no"),
         CheckConstraint("display_no IS NULL OR display_no ~ '^[A-Z]-[0-9]{2,}$'", name="display_no_format"),
+        # 건별 QA 승인 (2026-11-14, ADR-018 후속): 승인자·시각은 함께, 그리고 감사 대기(AUDIT_READY)일 때만 값이 있음
+        CheckConstraint("(qa_approved_by IS NULL) = (qa_approved_at IS NULL)", name="qa_approval_both_or_none"),
+        CheckConstraint("qa_approved_at IS NULL OR status = 'AUDIT_READY'", name="qa_approval_only_audit_ready"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -100,6 +103,9 @@ class ActionItem(Base):
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     # 지금 상태로 바뀐 시각 (contracts §3.1). 만들 때는 생성 시각, 이후에는 상태 머신만 갱신
     status_changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    # 이 건에 QA가 직접 승인한 기록 (qa_check.decide_qa만 씀, AUDIT_READY를 떠나면 상태 머신이 비움)
+    qa_approved_by: Mapped[str | None] = mapped_column(String(64))
+    qa_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created_at()
     updated_at: Mapped[datetime] = updated_at()
 

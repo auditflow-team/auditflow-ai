@@ -17,6 +17,7 @@ from app.db.models import ActionItem, AuditEvent, AuditRequest, Document, Eviden
 from app.db.models.search import DocumentPage
 from app.export.service import export_zip
 from app.governance.audit_trail import ActorContext
+from app.governance import qa_check
 from scripts import seed_demo_progress as prep
 from scripts.seed_demo_session import DEMO_SESSION_ID, seed_demo_session
 from scripts.seed_documents import build_records, upsert_documents
@@ -63,6 +64,7 @@ def test_prepares_a01_audit_ready_released_and_a02_in_review(seeded):
         approved = s.scalars(select(Document.doc_key).join(ReleaseApproval, ReleaseApproval.document_id == Document.id)
                              .where(ReleaseApproval.status == "ACTIVE")).all()  # fmt: skip
         assert sorted(approved) == ["DOC-036", "DOC-037"]  # A-02 문서는 시연에서 직접 공개 승인
+        assert qa_check.is_qa_approved(s, items["A-01"])  # 일정·제시 바로 시연 가능 (건별 QA 승인 기록, 2026-11-14)
         pages = s.scalar(select(func.count(func.distinct(DocumentPage.document_id))))
         assert pages == 4  # 본문 검사용 페이지
         kinds = set(s.scalars(select(AuditEvent.event_type).where(AuditEvent.audit_session_id == DEMO_SESSION_ID)))

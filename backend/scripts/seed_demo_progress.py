@@ -5,7 +5,7 @@ Top 5 확인·선택 장면용 1건을 배정 상태로 둡니다. (담당: 유�
 **화면·API와 같은 서버 함수**로 대신 진행합니다. 새 판정 로직은 없습니다 — Rule Engine 검증, 상태 머신, 책임자 검토,
 공개 승인, Audit Trail 기록이 모두 화면에서 한 것과 똑같이 일어납니다.
 
-    A-01 Validation Report  → 증빙 제출 → 책임자 승인 → 공개 승인     = 감사 대기 + 공개 승인 (일정·제시·ZIP 바로 시연)
+    A-01 Validation Report  → 증빙 제출 → 책임자 승인 → QA 승인     = 감사 대기 + QA 승인(공개 승인 포함) (일정·제시·ZIP 바로 시연)
     A-02 Stability Test     → 증빙 제출                              = 책임자 검토 대기 (시연에서 책임자 승인·공개 승인을 직접)
     A-03 Deviation·CAPA     → 배정까지만                             = 배정됨 (시연에서 관련 문서 Top 5 확인·선택·제출을 직접)
 
@@ -39,7 +39,7 @@ from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import AuditSessionStatus
 from app.db.models import ActionItem, AuditRequest, AuditSession, Auditor, Document, Person
 from app.db.session import get_engine
-from app.governance import evidence, release_gate, rule_engine, state_machine
+from app.governance import evidence, qa_check, release_gate, rule_engine, state_machine
 from app.governance.actor_check import ActorRejected
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.governance.document_pages import db_page_source
@@ -158,9 +158,8 @@ def progress(session: Session, items: list[ActionItem], files_dir: Path | None) 
             reviewer = _person_actor(session, item.reviewer_id, "REVIEWER")
             state_machine.decide_review(session, item.id, approve=True, actor=reviewer)
             session.flush()
-            for ref in refs:
-                release_gate.approve_release(session, audit_session_id=DEMO_SESSION_ID, document=ref, actor=QA,
-                                             comment=f"{MARK} 시연용 공개 승인")  # fmt: skip
+            # QA 검토 단계(ADR-018)의 QA 승인 = 제출 증빙 공개 승인 + 건별 QA 승인 기록 (2026-11-14, 일정·제시 조건)
+            qa_check.decide_qa(session, item.id, approve=True, actor=QA)
             session.flush()
             session.refresh(item)
 

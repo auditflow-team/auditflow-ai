@@ -1,7 +1,10 @@
 """QA 검토 단계 (2026-11-13, 팀 확인 — 유수환 결정).
 
 흐름: 책임자 승인(AUDIT_READY) → **QA 검토** → QA 승인 → 일정 수립 → 감사 대기 → Front Room Pass/Fail.
-DB 상태 값은 늘리지 않습니다. "QA 승인됨" = AUDIT_READY이고 제출 증빙이 모두 이 세션에서 공개 승인(ACTIVE)된 것.
+DB 상태 값은 늘리지 않습니다. "QA 승인됨" = AUDIT_READY이고 **이 건에 QA가 직접 승인한 기록**(action_items.qa_approved_by·at)이
+있고 제출 증빙이 모두 이 세션에서 공개 승인(ACTIVE)된 것. 같은 문서라도 질문이 다르면 QA가 그 건을 직접 봐야 하므로,
+다른 건의 QA 승인으로 문서가 공개 승인됐다고 이 건이 QA 승인되지는 않습니다 (2026-11-14, 유수환 결정). 기록은 감사 대기를
+떠나면 상태 머신이 비웁니다.
 
 - QA 승인: 제출 증빙마다 공개 승인(approve_release, Release Gate 조건 그대로 — 열린 BLOCKING 티켓이면 409).
   ZIP 전에 문서별 공개 승인을 따로 받지 않게 한 번에 처리합니다. QA가 만든 OTHER 티켓 중 RECHECK인 것은 RESOLVED.
@@ -17,7 +20,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.enums import ActionItemStatus as AIS
@@ -62,8 +65,8 @@ def _active_approvals(session: Session, item: ActionItem, refs: list[DocRef]) ->
 
 
 def is_qa_approved(session: Session, item: ActionItem) -> bool:
-    """AUDIT_READY이고 제출 증빙이 있고 모두 공개 승인됨 = QA 승인됨 (일정 배치 조건)."""
-    if item.status != AIS.AUDIT_READY.value:
+    """AUDIT_READY + 이 건의 QA 승인 기록 + 제출 증빙이 있고 모두 공개 승인됨 = QA 승인됨 (일정 배치·문서 공유 판단 조건)."""
+    if item.status != AIS.AUDIT_READY.value or item.qa_approved_at is None:
         return False
     refs = _submitted(session, item.id)
     return bool(refs) and len(_active_approvals(session, item, refs)) == len(refs)
@@ -106,6 +109,10 @@ def decide_qa(
         for ref in refs:
             if ref not in active:
                 approve_release(session, audit_session_id=item.audit_session_id, document=ref, actor=actor, comment="QA 승인")
+        if item.qa_approved_at is None:  # 이 건에 QA가 직접 승인한 기록 (이미 있으면 처음 승인 그대로)
+            item.qa_approved_by = actor.actor_id
+            item.qa_approved_at = func.now()
+            session.flush()
     else:
         # 다른 건의 QA 승인을 먼저 모두 판단한 뒤 무효화 (무효화가 다음 문서 판단에 영향을 주지 않게)
         shared = {ref: _qa_approved_items_using(session, item, ref) for ref in active}
