@@ -89,6 +89,8 @@ def run_eval(items, service, chunks, page_source, *, limit=None, budget=None, on
                 "section_path": f.section_path, "page": f.page, "summary": f.summary, "evidence_quote": f.evidence_quote,
                 "model": f.model, "input_tokens": f.input_tokens, "output_tokens": f.output_tokens, "latency_ms": f.latency_ms,
                 "called": f.reason not in PRE_CALL_REASONS,
+                # 검증 실패 분석용 모델 원출력 (결과 파일은 /storage 아래, 커밋 안 함)
+                "raw_summary": (f.meta or {}).get("raw_summary"), "raw_quote": (f.meta or {}).get("raw_quote"),
             })
         if on_item:
             on_item(n + 1, rows[-len(hits):])

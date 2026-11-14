@@ -1,0 +1,103 @@
+{
+ "kind": "REAL_API_RUN",
+ "note": "metrics only; rows with summaries/quotes kept outside the repo (storage/rag/focus)",
+ "meta": {
+  "label": "gpt-5.4-mini",
+  "backend": "openai",
+  "model": "gpt-5.4-mini",
+  "input_sha256": "f8adf0d030ed8f1f89a59c86a22a4d131c3b156b7f0ee35ebb791d6f79703ff1",
+  "prompt_version": "document-focus-v1",
+  "schema": "23903fd0ebce76c9",
+  "corpus_fingerprint": "3757c0d7c4ec6ae44f2c224739ea54f8",
+  "model_tag": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181:975037032d992290",
+  "chunker_version": "structure-v1-800",
+  "max_parallel": 5,
+  "max_output_tokens": 400,
+  "limit": null,
+  "started_at": "2026-11-14T15:31:37+00:00",
+  "stopped": null
+ },
+ "response_model": [
+  "gpt-5.4-mini-2026-03-17"
+ ],
+ "metrics": {
+  "items": 38,
+  "documents": 190,
+  "called": 190,
+  "labelled_pairs": 43,
+  "status_counts": {
+   "UNVERIFIED": 52,
+   "ANSWERED": 67,
+   "NO_EVIDENCE": 71
+  },
+  "reason_counts": {
+   "UNSUPPORTED_FACT": 6,
+   "INVALID_QUOTE": 6,
+   "QUOTE_NOT_IN_SECTION": 20,
+   "MODEL_NOT_FOUND": 71,
+   "LOW_OVERLAP": 20
+  },
+  "section_at1_corrected": 0.535,
+  "section_at1_strict": 0.471,
+  "strict_pairs": 34,
+  "selection_at1_corrected": 0.791,
+  "labelled_answered_rate": 0.628,
+  "unlabelled_no_evidence_rate": 0.483,
+  "validation_pass_rate": 0.563,
+  "identifier_recall": 0.805,
+  "summary_ids_in_quote": 0.882,
+  "latency_ms_per_document": {
+   "p50": 1268.6,
+   "p95": 1836.5,
+   "max": 2499.5
+  },
+  "latency_ms_per_top5": {
+   "p50": 1566.5,
+   "p95": 2214.3,
+   "max": 2507.1
+  },
+  "tokens": {
+   "input_total": 649461,
+   "output_total": 17067,
+   "input_mean": 3418.216,
+   "output_mean": 89.826,
+   "reported_calls": 190
+  },
+  "cost_usd": 0.5639,
+  "price_per_m": {
+   "input": 0.75,
+   "output": 4.5
+  }
+ },
+ "pretest": {
+  "meta": {
+   "limit": 1,
+   "started_at": "2026-11-14T15:29:20+00:00"
+  },
+  "tokens": {
+   "input_total": 19415,
+   "output_total": 689,
+   "input_mean": 3883.0,
+   "output_mean": 137.8,
+   "reported_calls": 5
+  },
+  "cost_usd": 0.0177
+ },
+ "total_cost_usd": 0.5816,
+ "baseline_same_pairs": {
+  "hybrid_chunk_rank_at1_corrected": 0.558,
+  "pairs": 43,
+  "gpt_selection_at1_corrected": 0.791,
+  "both": 21,
+  "gpt_only": 13,
+  "hybrid_only": 3,
+  "neither": 6,
+  "mcnemar_exact_p": 0.021
+ },
+ "offline_revalidation_whitespace_insensitive_quote": {
+  "answered": 84,
+  "quote_not_in_section": 2,
+  "section_at1_corrected": 0.558,
+  "section_at1_strict": 0.5
+ }
+}

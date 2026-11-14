@@ -235,7 +235,10 @@ class DocumentFocusService:
         return DocumentFocus(ref, status, reason, section.section_path if (shown and section) else None,
                              page if shown else None, summary if shown else None, quote if shown else None, **common,
                              meta={"section_id": raw.get("section_id") if isinstance(raw, dict) else None,
-                                   "section_label": section.label if section else None})
+                                   "section_label": section.label if section else None,
+                                   # 내부 진단 전용(평가 분석): API 응답·기록 payload·로그로 나가지 않음
+                                   "raw_summary": raw.get("summary") if isinstance(raw, dict) else None,
+                                   "raw_quote": raw.get("evidence_quote") if isinstance(raw, dict) else None})
 
 
 def focus_service_from_env(environ=None) -> DocumentFocusService | None:

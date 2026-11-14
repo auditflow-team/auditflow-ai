@@ -54,6 +54,8 @@ def test_unverified_counts_as_a_miss_for_shown_summary_but_not_for_selection():
     out = run_eval(ITEMS[:1], DocumentFocusService(FakeBackend({**REPLIES, "원자재 변경 Validation Report": bad})), CHUNKS, page_source)
     m = metrics(out["rows"], out["top5_wall_ms"])
     assert out["rows"][0]["status"] == "UNVERIFIED" and m["reason_counts"]["UNSUPPORTED_FACT"] == 1
+    # 화면에는 요약이 없지만(summary None) 실패 분석용 원출력은 평가 행에 남음
+    assert out["rows"][0]["summary"] is None and out["rows"][0]["raw_summary"] == bad["summary"]
     assert m["section_at1_corrected"] == 0.0 and m["selection_at1_corrected"] == 1.0
     assert m["validation_pass_rate"] == 0.0 and m["cost_usd"] is None
 
