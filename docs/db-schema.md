@@ -23,7 +23,7 @@ DB 내부 설계는 담당자 자율입니다 ([ownership.md §5](ownership.md#5
 | `audit_events` | AuditEvent | contracts §6.2 공통 필드. append-only |
 | `people` | Person | 인원 등록표. PK `person_id`(= `actor_id`). `roles`는 contracts §1 역할 값 배열(최소 1개, CHECK). `reviewer_id`·`backup_id` → `people`, 책임자 본인 불가(CHECK). 삭제 없이 `active`로 비활성화. `row_version` 낙관적 잠금 |
 | `default_assignees` | DefaultAssignee | 증빙 코드(PK) → 기본 담당자 1명(`people`) |
-| `front_room_results` | (contracts §5-H) | Front Room 결과 이력. `result`: `IN_FRONT_ROOM`·`PASS`·`FAIL`(CHECK). Action Item·감사 세션 FK, `memo`, `recorded_by`(actor_id), `recorded_at`. **append-only** — 현재 결과는 그 Action Item의 최근 행. 기록 API는 유수환 |
+| `front_room_results` | (contracts §5-H) | Front Room 결과 이력. `result`: `IN_FRONT_ROOM`·`AUDITED`·`PASS`·`FAIL`(CHECK), `fail_severity`: `MAJOR`·`MINOR`·NULL(CHECK, `FAIL`일 때만 — 2026-11-14 마이그레이션 `5e2b9d7c1a40`). Action Item·감사 세션 FK, `memo`, `recorded_by`(actor_id), `recorded_at`. **append-only** — 현재 결과는 그 Action Item의 최근 행. 기록 API는 유수환 |
 | `document_pages` | (검색용, contracts §8-5) | 페이지별 원문 추출 텍스트. PK `(document_id, document_sha256, page)`. Context Checker가 읽음. 필드 정의: 최윤지 |
 | `document_chunks` | (검색용, contracts §8-5) | 검색 청크와 임베딩 `VECTOR(1024)`. UNIQUE `(document_id, document_sha256, chunk_index)`. 필드 정의: 최윤지 |
 

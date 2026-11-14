@@ -22,7 +22,7 @@ from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import Role, RuleErrorCode, Severity, TicketCreatedStage
 from app.db.enums import ScheduleSlotStatus
-from app.db.models import ActionItem, ErrorTicket, ScheduleSlot
+from app.db.models import ActionItem, DepartmentAssignment, ErrorTicket, Person, ScheduleSlot
 from app.governance.acl import AclDenied, search_allowed_document_ids
 from app.governance.actor_check import ActorRejected, ensure_document_access, ensure_item_assignee, ensure_item_reviewer
 from app.governance.audit_trail import ActorContext, EventType, record_event
@@ -124,8 +124,9 @@ def _check_version(entity: str, current: int, expected: int | None) -> None:
 def open_blocking_tickets(session: Session, action_item_id: uuid.UUID, *, target: AIS | None = None) -> list[ErrorTicket]:
     """Action Item을 막는 열린 BLOCKING 티켓.
 
-    target=QA_REVIEW이면, 책임자가 만든 OTHER 티켓 중 담당자가 고쳐 RECHECK로 옮긴 것은 빼줍니다.
-    만든 단계(책임자 검토)보다 앞 단계에서는 막지 않고, 그 단계에서 책임자가 결정합니다 (contracts §4.3).
+    target=QA_REVIEW이면, 책임자·QA가 만든 OTHER 티켓 중 담당자가 고쳐 RECHECK로 옮긴 것은 빼줍니다.
+    target=AUDIT_READY이면 QA가 만든 것 중 RECHECK인 것을 빼줍니다.
+    만든 단계보다 앞 단계에서는 막지 않고, 그 단계에서 만든 사람이 결정합니다 (contracts §4.3).
     """
     tickets = list(session.scalars(select(ErrorTicket).where(
         ErrorTicket.action_item_id == action_item_id,
@@ -133,7 +134,9 @@ def open_blocking_tickets(session: Session, action_item_id: uuid.UUID, *, target
         ErrorTicket.status.in_([s.value for s in OPEN_TICKET_STATUSES]),
     )))  # fmt: skip
     if target == AIS.QA_REVIEW:
-        tickets = [t for t in tickets if not _awaiting_stage(t, TicketCreatedStage.REVIEWER)]
+        tickets = [t for t in tickets if not (_awaiting_stage(t, TicketCreatedStage.REVIEWER) or _awaiting_stage(t, TicketCreatedStage.QA))]
+    elif target == AIS.AUDIT_READY:  # QA가 만든 티켓은 QA 단계에서 QA가 판단 (2026-11-13)
+        tickets = [t for t in tickets if not _awaiting_stage(t, TicketCreatedStage.QA)]
     return tickets
 
 
@@ -356,6 +359,8 @@ def create_other_ticket(
 
     재검증으로 자동 해결되지 않습니다. 담당자가 고쳐 RECHECK로 옮기면, 만든 단계의 결정으로 닫힙니다
     (REVIEWER → decide_review, ASSIGNEE → 담당자 제출 submit_evidence).
+    2026-11-13: 만들자마자 그 건의 부서로 배정해 FIX_IN_PROGRESS까지 옮깁니다 (전이마다 기록) — 사람이 '부서 배정'·'수정 중'을
+    누르지 않고, 고친 뒤 '재검증 요청'(수정 완료)만 누릅니다. 부서 = 그 건의 배정 부서, 없으면 담당자의 부서, 둘 다 없으면 OPEN.
     """
     if not (reason and reason.strip()):
         raise InvalidTransition("OTHER 티켓에는 사유가 필요합니다")
@@ -377,6 +382,16 @@ def create_other_ticket(
                  "rule_id": ticket.rule_id, "rule_set_version": ticket.rule_set_version, "document_id": document_id,
                  **_origin(ticket)},
     )  # fmt: skip
+    department = session.scalar(
+        select(DepartmentAssignment.department_code).where(DepartmentAssignment.action_item_id == action_item_id)
+        .order_by(DepartmentAssignment.department_code).limit(1)
+    )  # fmt: skip
+    if not department and item.assignee_id:
+        assignee = session.get(Person, item.assignee_id)
+        department = assignee.department_code if assignee else None
+    if department:
+        transition_error_ticket(session, ticket.id, ETS.ASSIGNED, actor=actor, assigned_department=department, reason="자동 배정")
+        transition_error_ticket(session, ticket.id, ETS.FIX_IN_PROGRESS, actor=actor, reason="자동 배정")
     return ticket
 
 

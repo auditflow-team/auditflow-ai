@@ -33,7 +33,7 @@ describe("Back Room Error 목록 사유 칸", () => {
     created_stage: "REVIEWER", created_by: "qa-1", ticket_reason: null, ...over,
   });
 
-  it("책임자 반려는 고른 사유, 담당자 문제 보고·규칙 검증은 그대로", () => {
+  it("사람이 만든 티켓(책임자 반려·담당자 오류 등록)은 고른 사유, 규칙 검증은 그대로", () => {
     const rows = buildErrorRows(
       [
         t("1", { ticket_reason: "DI 위반" }),
@@ -43,7 +43,7 @@ describe("Back Room Error 목록 사유 칸", () => {
       ],
       [],
     );
-    expect(rows.map((r) => [r.ticket.id, r.reason])).toEqual([["1", "DI 위반"], ["2", "ETC"], ["3", "ETC"], ["4", "공개 제한"]]);
+    expect(rows.map((r) => [r.ticket.id, r.reason])).toEqual([["1", "DI 위반"], ["2", "ETC"], ["3", "구버전"], ["4", "공개 제한"]]);
     expect(rows[1].detail).toBe("ETC: 서명 누락");
   });
 });

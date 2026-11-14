@@ -47,6 +47,8 @@ const items = new Map<string, ItemState>(
   MOCK_ACTION_ITEMS.map((i) => [i.id, { status: i.status, row_version: 1, title: i.title, codes: [...i.evidence_type_codes], selections: [], lastValidation: null }]),
 );
 let tickets: Ticket[] = [];
+/** 업로드한 문서 (2026-11-13): 규칙의 문서별 판정·필수 증빙 누락을 받지 않고 사람이 봄 (서버와 같음) */
+const uploaded = new Set<string>();
 const approvals: (ReleaseApproval & { audit_session_id: string })[] = [];
 
 function item(id: string): ItemState {
@@ -86,11 +88,13 @@ function view(id: string): EvidenceStatus {
 const titleOf = (documentId: string) =>
   Object.values(MOCK_CANDIDATES_BY_ITEM).flat().find((d) => d.document.document_id === documentId)?.title ?? null;
 
-/** 책임자가 만든 OTHER 티켓이 고쳐져 책임자 결정을 기다리는지 — QA_REVIEW 진입을 막지 않음 (contracts §4.3) */
-const awaitingReviewer = (t: Ticket) => t.error_code === "OTHER" && t.created_stage === "REVIEWER" && t.status === "RECHECK";
-const otherTicket = (itemId: string, stage: "ASSIGNEE" | "REVIEWER", reason: string, actorId: string, documentId: string | null): Ticket => ({
+/** 책임자·QA가 만든 OTHER 티켓이 고쳐져 그 단계의 결정을 기다리는지 — 앞 단계 진입을 막지 않음 (contracts §4.3, QA는 2026-11-13) */
+const awaitingReviewer = (t: Ticket) => t.error_code === "OTHER" && (t.created_stage === "REVIEWER" || t.created_stage === "QA") && t.status === "RECHECK";
+const awaitingQa = (t: Ticket) => t.error_code === "OTHER" && t.created_stage === "QA" && t.status === "RECHECK";
+/** 서버처럼 만들 때 부서 자동 배정 → '수정 중'으로 시작 (2026-11-13) */
+const otherTicket = (itemId: string, stage: "ASSIGNEE" | "REVIEWER" | "QA", reason: string, actorId: string, documentId: string | null): Ticket => ({
   id: uuid(), action_item_id: itemId, document_id: documentId, error_code: "OTHER", severity: "BLOCKING", rule_id: "HUMAN",
-  rule_set_version: "HUMAN", message: reason, status: "OPEN", assigned_department: null, row_version: 1, created_at: now(),
+  rule_set_version: "HUMAN", message: reason, status: "FIX_IN_PROGRESS", assigned_department: "QA", row_version: 1, created_at: now(),
   created_stage: stage, created_by: actorId, ticket_reason: reason,
 }); // prettier-ignore
 const keyOf = (f: { error_code: string; rule_id: string; document_id: string | null }) => `${f.error_code}|${f.rule_id}|${f.document_id ?? ""}`;
@@ -135,6 +139,7 @@ export const evidenceMock = {
 
     const findings: Finding[] = [];
     const present = new Set<string>();
+    const hasUpload = active.some((s) => uploaded.has(s.document.document_id));
     for (const s of active) {
       const d = mockDoc(itemId, s.document.document_id);
       if (!d) continue;
@@ -146,7 +151,7 @@ export const evidenceMock = {
     if (!active.length) findings.push({ error_code: "DOC_MISSING", severity: "BLOCKING", rule_id: "REQ-00", document: null, message: "제출된 증빙이 없습니다" });
     else if (!it.codes.length || it.codes.includes("OTHER"))
       findings.push({ error_code: "POTENTIAL_GAP", severity: "WARNING", rule_id: "REQ-02", document: null, message: "필수 증빙을 판단할 수 없습니다. 사람이 확인해야 합니다" });
-    else
+    else if (!hasUpload)
       for (const c of [...new Set(it.codes)].sort())
         if (!present.has(c)) findings.push({ error_code: "DOC_MISSING", severity: "BLOCKING", rule_id: "REQ-01", document: null, message: `필수 증빙 '${c}'이(가) 제출되지 않았습니다` });
 
@@ -223,9 +228,9 @@ export const evidenceMock = {
     return mockDelay({ ...t });
   },
 
-  qaQueue(sessionId: string): Promise<QaPage> {
+  qaQueue(sessionId: string, includeReady = false): Promise<QaPage> {
     const rows = [...items.entries()]
-      .filter(([, it]) => it.status === "QA_REVIEW")
+      .filter(([, it]) => it.status === "QA_REVIEW" || (includeReady && it.status === "AUDIT_READY"))
       .map(([id, it]) => {
         const submitted = it.selections.filter((s) => s.status === "SUBMITTED").map((s) => s.document);
         const release_status: Record<string, ReleaseStatus> = {};
@@ -261,6 +266,44 @@ export const evidenceMock = {
     if (decision === "REJECT") tickets.push(otherTicket(itemId, "REVIEWER", reason!, actorId, null)); // 반려 사유 = OTHER 티켓
     tickets = [...tickets];
     return mockDelay({ action_item_id: itemId, status: it.status, row_version: it.row_version });
+  },
+
+  /** 담당자 PDF 업로드 (MOCK: 파일은 저장하지 않고 이름만 증빙으로 붙임) */
+  upload(itemId: string, fileName: string) {
+    const it = item(itemId);
+    requireCollecting(it);
+    if (!fileName.toLowerCase().endsWith(".pdf")) throw invalid("PDF 파일만 올릴 수 있습니다");
+    const document: DocRef = { document_id: uuid(), version: "v1.0", sha256: uuid().replace(/-/g, "").padEnd(64, "0") };
+    uploaded.add(document.document_id);
+    it.selections.push({ document, status: "SELECTED", attached_manually: true, exclusion_reason: null, selected_by: "demo-user", title: fileName.replace(/\.pdf$/i, "") });
+    return mockDelay(view(itemId));
+  },
+
+  /** QA 검토 (서버 qa_check.decide_qa와 같은 흐름) */
+  qaCheck(itemId: string, decision: "APPROVE" | "REJECT", actorId: string, reason?: string) {
+    const it = item(itemId);
+    if (it.status !== "AUDIT_READY") throw invalid(`QA 검토는 책임자 승인 뒤(AUDIT_READY)에만 할 수 있습니다 (현재 ${it.status})`);
+    if (decision === "REJECT" && !reason?.trim()) throw invalid("QA Fail에는 사유가 필요합니다");
+    const submitted = it.selections.filter((s) => s.status === "SUBMITTED").map((s) => s.document);
+    for (const t of tickets.filter((x) => x.action_item_id === itemId && awaitingQa(x))) {
+      t.status = decision === "APPROVE" ? "RESOLVED" : "FIX_IN_PROGRESS";
+      t.row_version += 1;
+    }
+    const session = MOCK_ACTION_ITEMS.find((i) => i.id === itemId)?.audit_session_id ?? "";
+    for (const ref of submitted) {
+      const active = approvals.find((a) => a.status === "ACTIVE" && sameRef(a.document, ref));
+      if (decision === "APPROVE" && !active)
+        approvals.push({ id: uuid(), audit_session_id: session, document: ref, status: "ACTIVE", approved_by: actorId, approved_at: now() });
+      if (decision === "REJECT" && active) (active as { status: string }).status = "REVOKED";
+    }
+    if (decision === "REJECT") {
+      it.status = "COLLECTING";
+      it.row_version += 1;
+      tickets.push(otherTicket(itemId, "QA", reason!, actorId, null));
+    }
+    tickets = [...tickets];
+    const qa_approved = it.status === "AUDIT_READY" && submitted.length > 0;
+    return mockDelay({ action_item_id: itemId, status: it.status, row_version: it.row_version, qa_approved });
   },
 
   /** 담당자 문제 보고 — 서버 규칙: 그 건의 담당자만(MOCK은 담당자 정보가 없어 확인 생략), ASSIGNED·COLLECTING만, 사유 필수 */

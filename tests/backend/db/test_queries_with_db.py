@@ -156,11 +156,11 @@ def test_evidence_status_shows_selections_tickets_and_latest_validation(migrated
         view = evidence_status(s, item)
         with pytest.raises(NotFound):
             evidence_status(s, uuid.uuid4())
-    assert view.status == "COLLECTING"  # UNAPPROVED 티켓이 아직 열려 있음 (RECHECK 전)
+    assert view.status == "QA_REVIEW"  # 다시 제출로 UNAPPROVED 티켓이 재검증돼 해결됨 (2026-11-13)
     assert [(sel.document, sel.status) for sel in view.selections] == [(bad, "EXCLUDED"), (good, "SUBMITTED")]
     assert view.selections[0].exclusion_reason == "초안"
     assert [sel.title for sel in view.selections] == ["VR", "VR"]  # 후보 목록이 비어도 화면에 제목을 보일 수 있음
-    assert [t.error_code for t in view.open_tickets] == ["UNAPPROVED"]
+    assert view.open_tickets == ()  # 해결된 티켓은 열린 목록에 없음
     assert view.latest_validation.passed is True  # 두 번째 제출 결과 (최신)
     assert view.latest_validation.context_check_status == "RUN"  # 본문 검사 상태가 조회에 나옴
 
@@ -201,6 +201,21 @@ def test_qa_queue_shows_submitted_warnings_and_release_status_per_docref(migrate
 
     with Session(migrated_db) as s:
         assert qa_review_queue(s, _session(migrated_db)).total == 0  # 다른 세션
+
+
+def test_qa_queue_include_ready_adds_audit_ready_items_for_release_screen(migrated_db):
+    sid = _session(migrated_db)
+    item = _item(migrated_db, sid, "감사 대기")
+    ref = _doc(migrated_db)
+    _select_submit(migrated_db, item, ref, required=None)  # QA_REVIEW
+    with Session(migrated_db) as s, s.begin():  # 책임자 승인 뒤 상태 (상태 전이 자체는 state_machine 테스트가 확인)
+        s.get(ActionItem, item).status = "AUDIT_READY"
+
+    with Session(migrated_db) as s:
+        assert qa_review_queue(s, sid).total == 0  # 기본값은 지금처럼 검토 대기만
+        page = qa_review_queue(s, sid, include_ready=True)
+    assert [(e.action_item_id, e.submitted) for e in page.items] == [(item, (ref,))]
+    assert page.items[0].release_status == {str(ref.document_id): "NONE"}  # 공개 승인 화면에 쓸 문서별 상태
 
 
 @pytest.mark.parametrize(

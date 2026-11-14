@@ -1,5 +1,5 @@
 // Front Room 대화 창: 시간순 기록 + 메시지를 감사 요청으로 등록
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { FilePlus2, Send } from "lucide-react";
 import { Card, CardHeader } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
@@ -27,6 +27,14 @@ export function ChatPanel() {
   const [auditorId, setAuditorId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const picked = auditors.find((a) => a.auditor_id === auditorId) ?? null;
+  const listRef = useRef<HTMLUListElement>(null);
+  const last = messages.at(-1);
+
+  // 최신 대화가 늘 보이게: 새 메시지·등록 표시가 생기면 맨 아래로 (이전 대화는 위로 밀려 올라감)
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length, last?.id, last?.audit_request_id]);
 
   const registerAs = (m: MockMessage, a: Auditor) => register.mutate({ message: m, auditor_id: a.auditor_id, auditor_code: a.code });
 
@@ -54,7 +62,7 @@ export function ChatPanel() {
   return (
     <Card className="flex h-full min-h-0 flex-col">
       <CardHeader title="Front Room 대화" extra={<span className="text-xs text-muted">요청 감사관을 고르고 전송하면 감사 요청으로 등록</span>} />
-      <ul className="flex-1 space-y-2 overflow-auto p-4">
+      <ul ref={listRef} className="flex-1 space-y-2 overflow-auto p-4">
         {messages.map((m) => (
           <MessageRow
             key={m.id}
@@ -68,7 +76,7 @@ export function ChatPanel() {
       {register.error && <p className="px-4 pb-2 text-xs text-bad">{(register.error as Error).message}</p>}
       {register.data?.extraction?.status === "FAILED" && (
         <p role="status" className="px-4 pb-2 text-xs text-amber">
-          요청은 등록됐지만 자동 추출에 실패했습니다. 오른쪽에서 Action Item을 직접 추가하세요.
+          요청은 등록됐지만 {register.data.extraction.message ?? "자동 추출에 실패했습니다."} 오른쪽에서 Action Item을 직접 추가하세요.
         </p>
       )}
       <div className="space-y-2 border-t border-line p-3">

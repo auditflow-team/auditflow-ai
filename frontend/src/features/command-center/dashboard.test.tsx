@@ -42,14 +42,18 @@ describe("Command Center 대시보드", () => {
     expect(s.reasons).toHaveLength(8);
   });
 
-  it("Front Room 결과: 감사 완료 = Pass + Fail (대응 중 제외), Fail은 아직 모두 Considering, Minor·Major는 미구현(null)", () => {
+  // 2026-11-14 피드백으로 바꿈: Post-Audit에서 Major/Minor를 고를 수 있게 되어 minor·major가 null(미구현) → 실제 건수
+  it("Front Room 결과: 감사 완료 = 감사 완료 표시 + Pass + Fail, Fail은 Considering·Minor·Major로 나눔 (기록 없음 제외)", () => {
     const latest = new Map([
       ["a", "PASS" as const],
-      ["b", "FAIL" as const],
-      ["c", "IN_FRONT_ROOM" as const],
+      ["b", "FAIL_CONSIDERING" as const],
+      ["c", null],
       ["d", "PASS" as const],
+      ["e", "AUDITED" as const],
+      ["f", "FAIL_MAJOR" as const],
+      ["g", "FAIL_MINOR" as const],
     ]);
-    expect(resultSummary(latest)).toEqual({ done: 3, pass: 2, fail: 1, considering: 1, minor: null, major: null });
+    expect(resultSummary(latest)).toEqual({ done: 6, pass: 2, fail: 3, considering: 1, minor: 1, major: 1 });
     expect(resultSummary(new Map()).done).toBe(0);
   });
 });

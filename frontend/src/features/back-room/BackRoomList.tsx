@@ -1,15 +1,15 @@
 // Back Room 통합 목록 (담당: 유수환, 2026-11-11). Action Item · Error를 탭으로 한 목록에서, 지연된 것부터.
+// 2026-11-13: 탭 Action Item · Error Item · QA Review(QA 승인 전 감사 대기 건 — 2026-11-14부터 누구에게나 표시, 결정은 QA만). Status는 화면 단계 이름(stage.ts)
 // 행을 누르면 목록이 왼쪽으로 접히고(Action item · Status만) 오른쪽에 작업 창이 열립니다.
-import { ACTION_ITEM_STATUSES, type ActionItem, type ActorContext, type Person } from "@/shared/contracts";
+import type { ActionItem, ActorContext, Person } from "@/shared/contracts";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
-import { ActionStatusBadge, STATUS_LABEL } from "@/features/action-items/ActionStatusBadge";
+import { STAGES, STAGE_TONE, stageOf } from "@/features/action-items/stage";
 import { personName } from "@/features/action-items/people";
-import { RESULT_LABEL, RESULT_TONE, type FrontRoomResultValue } from "@/features/front-room/results";
+import type { FrontRoomResultValue } from "@/features/front-room/results";
 import {
   ERROR_KIND_LABEL,
   ERROR_REASON_LABEL,
-  FRONT_ROOM_FAIL,
   auditorCodes,
   responseOf,
   type ErrorFilters,
@@ -18,9 +18,9 @@ import {
   type ItemFilters,
 } from "./logic";
 
-export type ListTab = "items" | "errors";
+export type ListTab = "items" | "errors" | "qa";
 
-const KIND_ICON: Record<ErrorKind, string> = { RULE: "🤖", REVIEWER: "👤", ASSIGNEE: "👤" };
+const KIND_ICON: Record<ErrorKind, string> = { RULE: "🤖", REVIEWER: "👤", QA: "👤", ASSIGNEE: "👤" };
 const selectCls = "h-8 rounded-full border border-line bg-surface px-3 text-xs text-ink";
 
 interface Props {
@@ -30,6 +30,8 @@ interface Props {
   compact: boolean;
   items: readonly ActionItem[];
   allItems: readonly ActionItem[];
+  /** QA Review 탭: QA 승인 전 감사 대기 건 (넘기지 않으면 탭을 숨김) */
+  qaItems?: readonly ActionItem[];
   errors: readonly ErrorRow[];
   allErrors: readonly ErrorRow[];
   itemFilters: ItemFilters;
@@ -52,11 +54,12 @@ export function BackRoomList(p: Props) {
       <div className="flex items-center justify-between gap-2 px-4 pt-3">
         <div role="tablist" aria-label="목록 종류" className="inline-flex rounded-full bg-canvas p-1">
           <TabButton active={p.tab === "items"} onClick={() => p.onTab("items")} label="Action Item" count={p.allItems.length} />
-          <TabButton active={p.tab === "errors"} onClick={() => p.onTab("errors")} label="Error" count={p.allErrors.length} />
+          <TabButton active={p.tab === "errors"} onClick={() => p.onTab("errors")} label="Error Item" count={p.allErrors.length} />
+          {p.qaItems && <TabButton active={p.tab === "qa"} onClick={() => p.onTab("qa")} label="QA Review" count={p.qaItems.length} />}
         </div>
         {!p.compact && p.tab === "items" && <span className="text-xs text-muted">Error 탭: 🤖 규칙 검증 · 👤 책임자 반려·문제 보고</span>}
       </div>
-      {p.tab === "items" ? <ItemTable {...p} /> : <ErrorTable {...p} />}
+      {p.tab === "errors" ? <ErrorTable {...p} /> : p.tab === "qa" && p.qaItems ? <ItemTable {...p} items={p.qaItems} qaTab /> : <ItemTable {...p} />}
     </section>
   );
 }
@@ -77,12 +80,15 @@ function TabButton({ active, onClick, label, count }: { active: boolean; onClick
 
 // ---------------------------------------------------------------- Action Item 탭
 
-function ItemTable(p: Props) {
+function ItemTable(p: Props & { qaTab?: boolean }) {
   const f = p.itemFilters;
   const assignees = [...new Set(p.allItems.map((i) => i.assignee_id).filter((id): id is string => !!id))];
   const set = (patch: Partial<ItemFilters>) => p.onItemFilters({ ...f, ...patch });
   return (
     <>
+      {p.qaTab ? (
+        <p className="px-4 py-3 text-xs text-muted">책임자 승인을 받은 건입니다. 제출 문서를 열어 보고 QA 승인(→ 일정 수립) 또는 Fail(→ 담당자 보완)을 정하세요.</p>
+      ) : (
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <select aria-label="감사관" className={selectCls} value={f.auditor ?? ""} onChange={(e) => set({ auditor: e.target.value || null })}>
           <option value="">감사관: 전체</option>
@@ -94,8 +100,7 @@ function ItemTable(p: Props) {
         </select>
         <select aria-label="Status" className={selectCls} value={f.status ?? ""} onChange={(e) => set({ status: (e.target.value || null) as ItemFilters["status"] })}>
           <option value="">Status: 전체</option>
-          {ACTION_ITEM_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-          <option value={FRONT_ROOM_FAIL}>Front Room Fail</option>
+          {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         {!p.compact && (
           <select
@@ -109,6 +114,7 @@ function ItemTable(p: Props) {
           </select>
         )}
       </div>
+      )}
       <div className="min-h-0 flex-1 overflow-auto px-2">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-muted">
@@ -124,7 +130,7 @@ function ItemTable(p: Props) {
             {p.items.map((i) => {
               const selected = i.id === p.selectedItemId;
               const r = responseOf(i, p.now);
-              const result = i.status === "AUDIT_READY" ? p.lastResult.get(i.id) : undefined;
+              const stage = stageOf(i, p.lastResult.get(i.id));
               return (
                 <tr
                   key={i.id}
@@ -146,7 +152,7 @@ function ItemTable(p: Props) {
                     </td>
                   )}
                   <td className="px-3 py-2.5">
-                    {result ? <Badge tone={RESULT_TONE[result]}>{RESULT_LABEL[result]}</Badge> : <ActionStatusBadge status={i.status} />}
+                    <Badge tone={STAGE_TONE[stage]}>{stage}</Badge>
                   </td>
                   {!p.compact && (
                     <td className={cn("px-3 py-2.5 tabular-nums", r.overdue ? "font-semibold text-bad" : "text-ink")}>
@@ -168,7 +174,7 @@ function ItemTable(p: Props) {
       </div>
       {!p.compact && (
         <p className="border-t border-line px-4 py-2 text-[11px] text-muted">
-          배정 완료·수집 중 클릭 → 관련 문서 Top 5 · 검토 대기 클릭 → 제출 문서 확인 · 감사 대기 클릭 → 공개 승인 · 재배정 필요 = 담당자·책임자 비활성 ·
+          배정 완료 → 검토 중 → QA 검토 → 일정 수립 중 → 감사 대기 중 → Pass/Fail · 재배정 필요 = 담당자·책임자 비활성 ·
           Response = 지금 상태가 된 뒤 흐른 시간 (1시간 넘으면 빨간불, 표시만)
         </p>
       )}

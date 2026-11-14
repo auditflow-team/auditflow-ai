@@ -27,6 +27,8 @@ RUN pip install -r /tmp/requirements-search.txt && rm /tmp/requirements-search.t
 COPY ai/ /app/ai/
 COPY backend/ ./
 
+# 담당자 PDF 업로드 저장 위치 (DOCUMENT_STORAGE_PATH/uploads). Compose가 이름 있는 볼륨을 붙이며, 빈 볼륨은 이 폴더의 소유자(app)를 물려받음
+RUN mkdir -p /app/backend/dummy_data/uploads
 RUN useradd --create-home --uid 10001 app && chown -R app /app
 USER app
 

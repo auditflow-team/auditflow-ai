@@ -45,6 +45,8 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 (RESOLVED 전 어느 단계에서나) → REJECTED (사유 필수, 유효하지 않은 티켓 종결)
 ```
 
+> 2026-11-13 자동 진행 ([contracts §4](contracts.md)): 다시 제출하면 규칙 티켓을 서버가 `RECHECK`까지 옮겨 재검증하고(`evidence._advance_to_recheck`), 사람이 만든 `OTHER` 티켓은 만들 때 부서 자동 배정 후 `FIX_IN_PROGRESS`로 시작합니다(`create_other_ticket`). 담당자는 OTHER 티켓에 '수정 완료'(`RECHECK`)만 누릅니다.
+
 - `create_error_ticket()`이 `OPEN` 상태로 만들고 `ERROR_TICKET_CREATED`를 기록합니다.
 - 모든 상태 변경은 `ERROR_TICKET_STATUS_CHANGED`(before·after·사유·담당 부서)로 기록합니다.
 - `RESOLVED`·`REJECTED`는 종결 상태라 다시 움직일 수 없습니다.
@@ -55,6 +57,7 @@ OPEN → ASSIGNED(담당 부서 필수) → FIX_IN_PROGRESS → RECHECK → RESO
 |---|---|---|
 | `REVIEWER` (책임자 검토) | `decide_review` 반려 — 상태 전이와 **같은 트랜잭션**에서 반려 사유로 1건 | 담당자가 고쳐 `RECHECK`로 옮기면 다시 제출해도 QA_REVIEW 진입을 막지 않음. 책임자가 **승인하면 `RESOLVED`**, **다시 반려하면 `FIX_IN_PROGRESS`**(+ 이번 사유로 새 OTHER 1건) |
 | `ASSIGNEE` (담당자) | `report_assignee_problem` — Back Room Error 탭 '문제 보고' → `POST /api/v1/action-items/{id}/error-tickets` (2026-11-09 유수환 제안). 그 건의 담당자만(403 `NOT_ITEM_ASSIGNEE`), `ASSIGNED`·`COLLECTING`에서만(409), 사유 필수(공백만이면 422), 문서를 지정하면 검색 허용 범위 안의 등록 문서만(범위 밖·없는 문서 모두 403 `OUTSIDE_ACL_SCOPE`) | `RECHECK`인 것은 담당자 제출(`submit_evidence`)로 `RESOLVED` |
+| `QA` (QA 검토, 2026-11-13 ADR-018) | `qa_check.decide_qa` Fail — `AUDIT_READY → COLLECTING`, 공개 승인 무효화와 **같은 트랜잭션**에서 사유로 1건 | 담당자가 고쳐 `RECHECK` → 다시 제출(QA_REVIEW 진입을 막지 않음) → 책임자 승인(AUDIT_READY 진입을 막지 않음) → QA가 **승인하면 `RESOLVED`**, **다시 Fail이면 `FIX_IN_PROGRESS`**(+ 새 QA 티켓) |
 
 - OTHER는 항상 `BLOCKING`이고 **재검증으로 자동 해결되지 않습니다**. `RECHECK` 전(OPEN·ASSIGNED·FIX_IN_PROGRESS)이면 제출·승인을 막습니다.
 - 책임자 승인 때는 `RECHECK`인 책임자 단계 OTHER를 먼저 닫고 나서 BLOCKING 검사를 하므로, 아직 고치지 않은 OTHER가 남아 있으면 승인이 거부됩니다.

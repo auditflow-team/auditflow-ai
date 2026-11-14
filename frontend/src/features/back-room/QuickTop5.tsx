@@ -9,11 +9,12 @@
 //   자동 검색이 막히면(409 AUTO_SEARCH_BLOCKED) ─▶ 기존 /search로 Top 5만 (답변 없음)
 //   플래그가 꺼져 있거나 MOCK이면 ─▶ 기존 동작 그대로. 답변은 참고용 — 제출·검증·승인 판단에 쓰지 않습니다.
 //
-// 검색·미리 검사·PDF 열람·증빙 API는 각 담당자 것을 **호출만** 합니다 (파일 수정 없음):
-//   검색 searchDocuments · 자동 검색 autoSearch · 답변 EvidenceAnswerPanel
-//   미리 검사 createPrecheck/useSearchPrecheck · PDF createInternalPdfResolver (최윤지)
-//   증빙 selectEvidence → submitEvidence (신예림). 판정은 모두 서버가 합니다 — 검색 순위·미리 검사는 참고용.
-import { useEffect, useMemo, useRef, useState } from "react";
+// 검색·PDF 열람·증빙 API는 각 담당자 것을 **호출만** 합니다 (파일 수정 없음):
+//   검색 searchDocuments · 자동 검색 autoSearch · 답변 EvidenceAnswerPanel · PDF createInternalPdfResolver (최윤지)
+//   미리 검사 createPrecheck/useSearchPrecheck (최윤지) — 2026-11-13에 뺐다가 2026-11-14 화면 피드백으로 되살림 (참고 표시, 판정은 제출 때 서버)
+// 2026-11-14 화면 피드백: 카드 한 줄 — "제목 · 문서번호 | 버전  [미리 검사 배지] [PDF 열기] [제출]". 버전·페이지·관련도 줄은 뺌
+//   증빙 selectEvidence → submitEvidence (신예림). 판정은 모두 서버가 합니다 — 검색 순위는 참고용.
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ActionItem, DocRef, SearchHit } from "@/shared/contracts";
 import { ApiError } from "@/shared/api/client";
@@ -22,12 +23,13 @@ import { USE_MOCK } from "@/mocks";
 import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { searchDocuments } from "@/features/search/searchApi";
 import { autoSearch } from "@/features/search/autoSearchApi";
-import { EVIDENCE_ANSWER_UI, type SearchAnswerResponse } from "@/features/search/answerApi";
-import { EvidenceAnswerPanel } from "@/features/search/EvidenceAnswerPanel";
 import { createPrecheck } from "@/features/search/precheckApi";
 import { PrecheckBadge, useSearchPrecheck } from "@/features/search/SearchPrecheck";
+import { EVIDENCE_ANSWER_UI, type SearchAnswerResponse } from "@/features/search/answerApi";
+import { EvidenceAnswerPanel } from "@/features/search/EvidenceAnswerPanel";
 import { createInternalPdfResolver } from "@/features/pdf-viewer/internalPdfApi";
 import type { ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
+import { InlinePdf } from "@/features/pdf-viewer/InlinePdf";
 import * as evidenceApi from "@/features/evidence/api";
 import { suggestedQuery } from "./logic";
 
@@ -66,6 +68,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
     () => (USE_MOCK ? null : createInternalPdfResolver(item.id, { actor_id, role, department_code })),
     [item.id, actor_id, role, department_code],
   );
+
   const check = useSearchPrecheck(item.id, hits.map((h) => h.document), revision, precheck);
 
   // Action Item을 고르면 바로 Top 5 (검색어 = 제목 + 변경번호/Lot)
@@ -102,8 +105,8 @@ export function QuickTop5({ item }: { item: ActionItem }) {
         if (controller.signal.aborted) return;
         setHits(found.slice(0, 5));
         setAnswer(answered);
-        setPhase("done");
         setRevision((r) => r + 1);
+        setPhase("done");
       } catch {
         if (!controller.signal.aborted) setPhase("error");
       }
@@ -128,8 +131,8 @@ export function QuickTop5({ item }: { item: ActionItem }) {
       setSubmitted((list) => [...list, hit.document]);
       setNotice(
         result.validation.passed
-          ? { tone: "ok", text: `제출했습니다 — 규칙 검증 통과, 책임자 검토 대기입니다.` }
-          : { tone: "bad", text: `제출했지만 규칙 검증에서 막혔습니다 (${result.created_tickets.length + result.reopened_tickets.length}건). 왼쪽 Error 탭에서 확인하세요.` },
+          ? { tone: "ok", text: "제출했습니다 — 책임자 검토 대기입니다." }
+          : { tone: "bad", text: "제출했지만 보완이 필요합니다. 왼쪽 Error 목록에서 확인하세요." },
       );
     } catch (e) {
       setNotice({ tone: "bad", text: e instanceof ApiError ? `제출하지 못했습니다: ${e.message}${e.code ? ` (${e.code})` : ""}` : "제출하지 못했습니다. 다시 시도하세요." });
@@ -154,20 +157,25 @@ export function QuickTop5({ item }: { item: ActionItem }) {
           const isOpen = !!openPdf && sameDocRef(openPdf.document, hit.document);
           const done = submitted.some((d) => sameDocRef(d, hit.document));
           return (
-            <li key={JSON.stringify(hit.document)} className="space-y-1.5 rounded-lg border border-line p-3">
-              <h3 className="text-sm font-semibold">{hit.title}</h3>
-              <p className="text-xs text-muted">버전 {hit.document.version} · 페이지 {hit.page} · 관련도 {hit.relevance_score.toFixed(2)}</p>
-              <p className="text-xs">{firstLine(hit.snippet)}</p>
-              <PrecheckBadge check={check} document={hit.document} />
-              <div className="flex gap-2 pt-1">
-                <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : { document: hit.document, page: hit.page })}>
-                  {isOpen ? "PDF 닫기" : "PDF 열기"}
-                </Button>
-                {isOwner && (
-                  <Button size="sm" disabled={!editable || !!busy || done} onClick={() => void submit(hit)}>
+            <li key={JSON.stringify(hit.document)} className="space-y-1.5 rounded-lg border border-line px-3 py-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h3 className="min-w-0 text-sm font-semibold">{hit.title}</h3>
+                <span className="text-xs text-muted">{firstLine(hit.snippet)}</span>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  <PrecheckBadge check={check} document={hit.document} />
+                  <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : { document: hit.document, page: hit.page })}>
+                    {isOpen ? "PDF 닫기" : "PDF 열기"}
+                  </Button>
+                  {/* 2026-11-14: 5건 모두 [제출] 표시. 그 건의 담당자가 아니면 꺼짐 */}
+                  <Button
+                    size="sm"
+                    disabled={!isOwner || !editable || !!busy || done}
+                    title={isOwner ? undefined : "그 건의 담당자만 제출할 수 있습니다"}
+                    onClick={() => void submit(hit)}
+                  >
                     {done ? "제출함" : busy && sameDocRef(busy, hit.document) ? "제출 중…" : "제출"}
                   </Button>
-                )}
+                </div>
               </div>
               {isOpen && <InlinePdf document={hit.document} page={openPdf?.page ?? hit.page} resolvePdf={resolvePdf} />}
             </li>
@@ -176,40 +184,4 @@ export function QuickTop5({ item }: { item: ActionItem }) {
       </ul>
     </section>
   );
-}
-
-/** 그 문서 바로 아래에 PDF (내부 열람 API가 권한·버전·해시를 확인한 파일만) */
-function InlinePdf({ document, page, resolvePdf }: { document: DocRef; page: number; resolvePdf: ResolvePdf | null }) {
-  const [state, setState] = useState<{ status: "loading" | "ready" | "fail"; url?: string; message?: string }>({ status: "loading" });
-  const objectUrl = useRef<string | null>(null);
-  useEffect(() => {
-    if (!resolvePdf) {
-      setState({ status: "fail", message: "MOCK 모드에서는 PDF를 열 수 없습니다 (실제 API에서 열림)." });
-      return;
-    }
-    const controller = new AbortController();
-    void resolvePdf(document, controller.signal).then(
-      (r) => {
-        if (controller.signal.aborted) return;
-        if (r.status !== "allowed") return setState({ status: "fail", message: r.status === "forbidden" ? "열람 권한이 없습니다." : "PDF를 열 수 없습니다." });
-        if (r.source.kind === "blob") {
-          objectUrl.current = URL.createObjectURL(r.source.blob);
-          return setState({ status: "ready", url: objectUrl.current });
-        }
-        const url = new URL(r.source.url, window.location.href);
-        const safe = url.protocol === "https:" || (url.protocol === "http:" && url.origin === window.location.origin);
-        setState(safe ? { status: "ready", url: url.href } : { status: "fail", message: "PDF 주소를 확인할 수 없습니다." });
-      },
-      () => !controller.signal.aborted && setState({ status: "fail", message: "PDF를 열 수 없습니다." }),
-    );
-    return () => {
-      controller.abort();
-      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-      objectUrl.current = null;
-    };
-  }, [document, resolvePdf]);
-
-  if (state.status === "loading") return <p role="status" className="text-xs text-muted">PDF 여는 중…</p>;
-  if (state.status === "fail") return <p role="alert" className="text-xs text-bad">{state.message}</p>;
-  return <iframe title="PDF 증빙" src={`${state.url}#page=${page > 0 ? page : 1}`} className="h-[560px] w-full rounded-md border border-line" />;
 }

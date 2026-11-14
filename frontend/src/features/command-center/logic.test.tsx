@@ -145,6 +145,10 @@ group("최근 활동 — Front Room 결과·감사 종료·ZIP", () => {
     expect(FEED_EVENT_TYPES).toContain("FRONT_ROOM_RESULT_RECORDED");
     expect(text(ev("FRONT_ROOM_RESULT_RECORDED", { result: "PASS" }))).toBe("A-01 Front Room 결과 Pass");
     expect(text(ev("FRONT_ROOM_RESULT_RECORDED", { result: "IN_FRONT_ROOM" }))).toBe("A-01 Front Room 결과 대응 중");
+    // 2026-11-14: 감사 완료 · Fail 구분 (기존 기대값은 그대로, 추가만)
+    expect(text(ev("FRONT_ROOM_RESULT_RECORDED", { result: "AUDITED" }))).toBe("A-01 Front Room 결과 감사 완료");
+    expect(text(ev("FRONT_ROOM_RESULT_RECORDED", { result: "FAIL", fail_severity: "MAJOR" }))).toBe("A-01 Front Room 결과 Fail – Major");
+    expect(text(ev("FRONT_ROOM_RESULT_RECORDED", { result: "FAIL", fail_severity: null }))).toBe("A-01 Front Room 결과 Fail");
     expect(text(ev("AUDIT_SESSION_CLOSED", {}, "audit_session"))).toBe("QA Head 감사 종료");
     expect(text(ev("EXPORT_COMPLETED", { included: [{}, {}] }, "audit_session"))).toBe("ZIP Export (문서 2건)");
   });

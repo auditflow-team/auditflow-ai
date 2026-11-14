@@ -4,6 +4,7 @@
 // 판정이 아니라 세기만 합니다. 사유 이름은 Back Room Error 탭과 같은 한글을 씁니다.
 import type { ActionItemStatus } from "@/shared/contracts";
 import { ERROR_REASON_LABEL, openTicketsByItem } from "@/features/back-room/logic";
+import type { AuditOutcome } from "@/features/front-room/results";
 
 /** 상태 칸 아래 한 줄 설명 — 지금 누가 무엇을 기다리는지 */
 export const STATUS_HELP: Record<ActionItemStatus, string> = {
@@ -63,9 +64,9 @@ export function errorSummary(tickets: readonly ErrorTicketLite[]): ErrorSummary 
 }
 
 /**
- * ③ Front Room 결과 (2026-11-11): 감사 완료(마지막 결과가 Pass·Fail인 건) · Pass · Fail 전체 · Fail 분류
- * Fail의 Minor/Major 분류는 아직 기능이 없습니다 (contracts §5-H '범위 밖'). 그래서 지금 Fail은 모두 Considering(분류 전)이고
- * minor·major는 null(미구현)로 둡니다 — 0건으로 보이지 않게 화면에서 '—'로 표시.
+ * ③ Front Room 결과 (2026-11-11, 2026-11-14 갱신): 감사 완료(결과가 기록된 건 전체 = 감사 완료 표시 + Pass + Fail) · Pass · Fail 전체 · Fail 분류
+ * 2026-11-14: Post-Audit에서 Fail을 Major/Minor로 나눔 — Front Room 결과 fail_severity (contracts §5-H, results.ts outcomeOf).
+ * 분류 전 Fail = Considering.
  */
 export interface ResultSummary {
   done: number;
@@ -76,9 +77,13 @@ export interface ResultSummary {
   major: number | null;
 }
 
-export function resultSummary(latest: ReadonlyMap<string, "IN_FRONT_ROOM" | "PASS" | "FAIL">): ResultSummary {
-  const values = [...latest.values()];
-  const pass = values.filter((v) => v === "PASS").length;
-  const fail = values.filter((v) => v === "FAIL").length;
-  return { done: pass + fail, pass, fail, considering: fail, minor: null, major: null };
+export function resultSummary(outcomes: ReadonlyMap<string, AuditOutcome | null>): ResultSummary {
+  const values = [...outcomes.values()];
+  const n = (o: AuditOutcome) => values.filter((v) => v === o).length;
+  const pass = n("PASS");
+  const considering = n("FAIL_CONSIDERING");
+  const minor = n("FAIL_MINOR");
+  const major = n("FAIL_MAJOR");
+  const fail = considering + minor + major;
+  return { done: n("AUDITED") + pass + fail, pass, fail, considering, minor, major };
 }

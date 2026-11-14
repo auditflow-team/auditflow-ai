@@ -36,15 +36,37 @@ class OpenAIStructuredLLM:
 
     def parse(self, system: str, user: str, schema: type[T]) -> T:
         completions = self._client.beta.chat.completions
-        res = completions.parse(
-            model=self.model,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            response_format=schema,
-            temperature=0,
-        )
+        try:
+            res = completions.parse(
+                model=self.model,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                response_format=schema,
+                temperature=0,
+            )
+        except Exception as e:
+            raise ExtractionError(failure_reason(e, self.model)) from e
         msg = res.choices[0].message
         if getattr(msg, "refusal", None):
             raise ExtractionError(f"LLM이 응답을 거부했습니다: {msg.refusal}")
         if msg.parsed is None:
             raise ExtractionError("LLM 응답을 스키마로 읽지 못했습니다")
         return msg.parsed
+
+
+def failure_reason(e: Exception, model: str) -> str:
+    """OpenAI 오류 → 화면에 보일 원인 (키 값·응답 원문은 넣지 않음 — 401 메시지에는 키 일부가 들어 있음)."""
+    import openai
+
+    if isinstance(e, openai.AuthenticationError):
+        return "OpenAI 키가 올바르지 않습니다 (401) — infra/.env의 OPENAI_API_KEY를 확인하세요"
+    if isinstance(e, openai.RateLimitError):
+        if getattr(e, "code", None) == "insufficient_quota":
+            return "OpenAI 계정 크레딧(잔액)이 없습니다 (429 insufficient_quota)"
+        return "OpenAI 요청 한도를 넘었습니다 (429) — 잠시 뒤 다시 등록하세요"
+    if isinstance(e, (openai.PermissionDeniedError, openai.NotFoundError)):
+        return f"이 키로 모델 {model}을(를) 쓸 수 없습니다 ({e.status_code}) — 프로젝트 모델 권한 또는 LLM_MODEL을 확인하세요"
+    if isinstance(e, openai.APIConnectionError):
+        return "OpenAI 서버에 연결하지 못했습니다 — 네트워크·방화벽·프록시를 확인하세요"
+    if isinstance(e, openai.APIStatusError):
+        return f"OpenAI가 요청을 거부했습니다 ({e.status_code}, {getattr(e, 'code', None) or type(e).__name__})"
+    return f"Action Item 추출 실패: {type(e).__name__}"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ActionItem } from "@/shared/contracts";
-import { closeBody, closedInfoOf, exportLineOf, fileNameFromDisposition, hasIncomplete, incompletePreview } from "./logic";
+import { closeBody, closedInfoOf, exportLineOf, fileNameFromDisposition, hasIncomplete, incompletePreview, resultPending } from "./logic";
 
 const item = (id: string, display_no: string | null, status: ActionItem["status"]) => ({ id, display_no, status, title: id }) as ActionItem;
 
@@ -47,5 +47,21 @@ describe("ZIP Export — 파일 이름·기록 한 줄", () => {
     });
     expect(exportLineOf({ ...base, event_type: "EXPORT_BLOCKED", payload: { reason: "NOTHING_TO_EXPORT" } }).text).toBe("막힘 — Release Gate를 통과한 문서 없음");
     expect(exportLineOf({ ...base, event_type: "EXPORT_BLOCKED", payload: {} }).ok).toBe(false);
+  });
+});
+
+describe("감사 종료 — 결과 미처리 (2026-11-14 화면 피드백)", () => {
+  it("감사 대기 건 중 기록 없음 · 감사 완료만 · 분류 전 Fail을 번호순으로, Pass·Major·Minor는 제외", () => {
+    const items = [item("p", "A-03", "AUDIT_READY"), item("q", "A-01", "AUDIT_READY"), item("r", "A-02", "AUDIT_READY"), item("s", "A-04", "AUDIT_READY"), item("t", "A-05", "QA_REVIEW")];
+    const outcomes = new Map([
+      ["p", "AUDITED" as const],
+      ["r", "FAIL_CONSIDERING" as const],
+      ["s", "FAIL_MAJOR" as const],
+    ]);
+    expect(resultPending(items, outcomes).map((x) => [x.item.display_no, x.reason])).toEqual([
+      ["A-01", "NO_RESULT"],
+      ["A-02", "FAIL_UNCLASSIFIED"],
+      ["A-03", "AUDITED_ONLY"],
+    ]);
   });
 });

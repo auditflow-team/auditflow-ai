@@ -154,7 +154,7 @@ def create_audit_request(
         return {
             "audit_request_id": str(req.id),
             "action_items": [],
-            "extraction": {"status": "FAILED", "message": "자동 추출에 실패했습니다. Action Item을 직접 추가하세요.",
+            "extraction": {"status": "FAILED", "message": f"자동 추출에 실패했습니다 — {exc}. Action Item을 직접 추가하세요.",
                            "model": model, "prompt_version": PROMPT_VERSION, "corrections": []},
         }  # fmt: skip
 

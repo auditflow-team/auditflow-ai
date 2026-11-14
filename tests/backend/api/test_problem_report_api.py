@@ -77,12 +77,14 @@ def test_assignee_reports_problem_as_other_ticket(api):
     assert r.status_code == 201, r.text
     t = r.json()
     assert {k: t[k] for k in ("error_code", "severity", "status", "created_stage", "created_by", "ticket_reason", "document_id")} == {
-        "error_code": "OTHER", "severity": "BLOCKING", "status": "OPEN", "created_stage": "ASSIGNEE",
+        "error_code": "OTHER", "severity": "BLOCKING", "status": "FIX_IN_PROGRESS", "created_stage": "ASSIGNEE",
         "created_by": "val-1", "ticket_reason": "원자료 확인 필요", "document_id": doc["document_id"]}  # fmt: skip
     with Session(engine) as s:
-        ev = s.scalars(select(AuditEvent).where(AuditEvent.entity_id == t["id"])).one()
-    assert (ev.event_type, ev.payload["created_stage"], ev.payload["ticket_reason"]) == (
-        "ERROR_TICKET_CREATED", "ASSIGNEE", "원자료 확인 필요")
+        events = list(s.scalars(select(AuditEvent).where(AuditEvent.entity_id == t["id"])))
+    # 생성 1건 + 자동 배정 전이 2건(ASSIGNED·FIX_IN_PROGRESS)도 이력으로 남음 (2026-11-13)
+    assert sorted(e.event_type for e in events) == ["ERROR_TICKET_CREATED", "ERROR_TICKET_STATUS_CHANGED", "ERROR_TICKET_STATUS_CHANGED"]
+    ev = next(e for e in events if e.event_type == "ERROR_TICKET_CREATED")
+    assert (ev.payload["created_stage"], ev.payload["ticket_reason"]) == ("ASSIGNEE", "원자료 확인 필요")
     listed = client.get(f"{API_PREFIX}/error-tickets", params={"action_item_id": str(item)}, headers=ASSIGNEE).json()["items"]
     assert [x["id"] for x in listed] == [t["id"]]
 
@@ -93,11 +95,12 @@ def test_report_blocks_submission_until_fixed(api):
     client.post(f"{API_PREFIX}/action-items/{item}/evidence", json={"document": doc}, headers=ASSIGNEE)
     ticket = _report(client, item).json()
     submit = lambda: client.post(f"{API_PREFIX}/action-items/{item}/evidence/submit", json={}, headers=ASSIGNEE)  # noqa: E731
-    assert submit().json()["action_item_status"] == "COLLECTING"
-    for to in ("ASSIGNED", "FIX_IN_PROGRESS", "RECHECK"):
-        r = client.post(f"{API_PREFIX}/error-tickets/{ticket['id']}/status", headers=ASSIGNEE,
-                        json={"to_status": to, "assigned_department": "VALIDATION"})  # fmt: skip
-        assert r.status_code == 200, r.text
+    assert submit().json()["action_item_status"] == "COLLECTING"  # 고쳤다고 표시하기 전에는 다시 제출해도 막힘
+    # 2026-11-13: 만들 때 그 건의 부서로 자동 배정돼 FIX_IN_PROGRESS — 담당자는 '재검증 요청'(수정 완료)만 누름
+    with Session(engine) as s:
+        assert s.get(ErrorTicket, uuid.UUID(ticket["id"])).status == "FIX_IN_PROGRESS"
+    r = client.post(f"{API_PREFIX}/error-tickets/{ticket['id']}/status", headers=ASSIGNEE, json={"to_status": "RECHECK"})
+    assert r.status_code == 200, r.text
     assert submit().json()["action_item_status"] == "QA_REVIEW"
     with Session(engine) as s:
         assert s.get(ErrorTicket, uuid.UUID(ticket["id"])).status == "RESOLVED"

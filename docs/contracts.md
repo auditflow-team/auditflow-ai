@@ -160,6 +160,8 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 담당자 문제 보고 (`POST /api/v1/action-items/{id}/error-tickets`) — PROPOSED (2026-11-09 유수환 제안·신예림 구현) | 신예림 | Back Room Error 탭 '문제 보고(사유 필수)' | 신예림 |
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
 | 책임자 검토(`QA_REVIEW` 결정)·공개 승인·승인 무효화 | 신예림 | 책임자 검토 화면 | 신예림 |
+| **담당자 PDF 업로드** (`POST /api/v1/action-items/{id}/evidence/upload`, 본문 = PDF 바이트, `X-File-Name` URL 인코딩) — 2026-11-13 유수환 결정 ([ADR-018](architecture-decisions.md#adr-018-qa-검토-단계--담당자-pdf-업로드--부서-혼합-허용)) | 유수환 (상태·이벤트는 신예림 함수 재사용) | Back Room ① 증빙·② Error 탭 | 그 건의 담당자만, `ASSIGNED`·`COLLECTING`만, PDF(`%PDF-`)·20MB까지 |
+| **QA 검토** (`POST /api/v1/action-items/{id}/qa-check`, `{decision: APPROVE\|REJECT, reason}`) — 2026-11-13 유수환 결정 (ADR-018) | 유수환 (Release Gate·상태 머신 함수 재사용) | Back Room QA Review 탭 | `QA` 역할만, `AUDIT_READY`만 |
 | **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G, `GET /api/v1/document-presentations/{document_id}/file`) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
 | Front Room 결과 기록·조회 (§5-H, `POST /api/v1/action-items/{id}/front-room-results` · `GET /api/v1/front-room-results?audit_session_id=`, 경로 PROPOSED 2026-11-10) | 유수환 | Front Room, Command Center | 유수환 |
 | 일정 배치·확정·취소 (`/api/v1/schedule-slots...`, §3.4, PROPOSED) | 유수환 (PROPOSED) | Ready & Schedule 화면, 알림(최윤지) | 유수환 |
@@ -191,6 +193,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | `source` | `LLM` \| `MANUAL` | 생성 출처 |
 | `product_code`, `lot_code`, `change_number` | string \| null | 검증·검색 범위 (2026-11-05 세 명 합의). Action Item 추출 단계에서 요청문으로 채우고, 확인 화면에서 수정합니다. |
 | `request_text` | string \| null | **PROPOSED (STEP 5, 유수환·신예림 합의 전)** — 원래 요청 동사와 공통 식별자를 보존한 독립 요청 문장. 자동 검색(§5-K)의 검색어. 추출 직후 Python 규칙(`app.action_items.request_text`, STEP 9 — C0)으로 채움 — 업무 1건이면 요청 원문 그대로, 여러 건이면 그 업무의 원문 문장 + 그 건 범위 칸 값과, 그 건 description에 있으면서 요청 원문에도 있는 식별자(지시어로 가리킨 대상, STEP 10)만 보충. **v3 (2026-11-14, [ADR-017](architecture-decisions.md) 검토 중)**: 여러 Action Item이 같은 문장을 공유하면(C0가 같은 문장을 주었거나, 같은 문장을 여러 업무가 가리킨다며 비운 경우) 그 묶음만 추출과 같은 LLM으로 항목별 검색어를 나눔(`app.action_items.request_text_v3`) — 원문 구간만 쓰고 원문에 없는 단어·식별자는 넣지 않으며, 결정적 검증(검증 규칙 v1.1)에 실패하면 1회 재생성, 그래도 실패하면 C0로 돌아감(공유 문장이 있던 건은 그 문장, C0가 비웠던 건은 `null`). 부서 분리로 나뉜 같은 업무의 형제 건은 분리 대상에서 빼고 같은 문장을 씀. LLM에는 요청 원문과 그 요청문에서 추출한 항목의 제목·증빙 유형 코드·범위 값만 보냄(문서 본문·제목·검색 결과 없음). 대응 문장을 하나로 정할 수 없으면 `null`(자동 검색 차단, 직원이 입력). 추출 결과의 개수·증빙 유형·범위 칸·부서는 바꾸지 않음. 수동 추가·기존 행은 `null`. DRAFT `PATCH`로 수정(최대 2000자, 공백이면 `null`). **일관성**: 같은 `PATCH`에 `request_text` 없이 `title`·`description`·범위 칸을 바꾸면 저장된 `request_text`를 `null`로 비우고 `ACTION_ITEM_EDITED`에 `request_text_cleared_because`를 남김 (증빙 유형만 바꾸면 유지). DB `action_items.request_text TEXT NULL` (마이그레이션 `61f1299135a9` 초안, 신예림 검토 전) |
+| `qa_approved` · `scheduled` | boolean | 읽기 전용, 2026-11-13 (ADR-018). `qa_approved` = `AUDIT_READY`이고 제출 증빙이 모두 이 세션에서 공개 승인 `ACTIVE`(QA 승인됨 — 일정 배치 조건). `scheduled` = `CONFIRMED` 일정이 있음. 화면 단계 이름(QA 검토 → 일정 수립 중 → 감사 대기 중)에만 씁니다 |
 
 **범위 칸의 NULL 의미** — 2026-11-05 세 명 합의
 - `DRAFT`(사용자 확인 전)의 NULL은 **미확인**입니다. 이 단계에서는 검색·검증에 쓰지 않습니다.
@@ -200,9 +203,10 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
   - **삭제 제안 — PROPOSED (2026-11-11 유수환, 신예림 합의 필요)**: 확인 대기(`DRAFT`) Action Item을 잘못 등록했을 때 지울 수 있게 합니다. 물리 삭제가 아니라 `DISCARDED` 상태(사유 포함) + Audit Trail 이벤트로 남기는 안. 필요: 상태 값·마이그레이션·상태 전이·이벤트(신예림), `POST /action-items/{id}/discard`. **지금은 화면 MOCK에서만 동작**(`[MOCK]` 표시, 실제 API 모드에서는 버튼 꺼짐)
 - 검색(최윤지)과 Rule Engine(신예림)은 같은 범위 칸을 `action_item_id`로 읽습니다. 문서 쪽 NULL(`공통`·`해당 없음`)은 통과합니다 (값 = X 또는 NULL).
 
-**부서 1개와 분리** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P1·P2)
-- Action Item 하나의 `evidence_type_codes`는 `app.master_data.departments_for()` 결과가 **부서 1개**여야 합니다. 서로 다른 부서로 가는 증빙이 섞이면 **추출 직후 DRAFT 단계에서** Action Item을 나눕니다 (유수환, 추출 모듈).
-- 확인 화면에서 다른 부서의 증빙 코드를 같은 Action Item에 넣으면 저장하지 않습니다 (422). 새 Action Item으로 추가합니다.
+**부서 혼합 허용** — 2026-11-13 유수환 결정 ([ADR-018](architecture-decisions.md#adr-018-qa-검토-단계--담당자-pdf-업로드--부서-혼합-허용)). 이전 "Action Item 1개 = 부서 1개"(2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P1·P2)를 대체
+- 확인 화면에서 서로 다른 부서로 가는 증빙 코드를 한 Action Item에 넣어도 저장·확정합니다 (이전 422 `MULTIPLE_DEPARTMENTS` 없음).
+- 배정은 **첫 번째 증빙 코드**의 부서·기본 담당자·책임자로 합니다. 걸친 부서는 모두 `DEPARTMENT_ASSIGNED` payload `departments`와 부서 배정 행에 남습니다.
+- 추출 모듈은 지금처럼 부서가 다르면 DRAFT 단계에서 나눠 제안합니다 (사용자가 합칠 수 있음).
 - 부서 매핑은 **누가 자료를 모으는지**만 정합니다. 문서의 소유 부서와 비교하지 않고, 검색 권한에도 쓰지 않습니다 (§5-A 권한).
 
 **담당자·책임자 배정** — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P3·P4·P5, 인원 등록표는 [제안 문서](proposal-people-registry.md)로 변경)
@@ -265,7 +269,7 @@ AUDIT_READY 목록 ──(일정 담당자 배치)──▶ 일정 칸 CONFIRMED
 | 담당 | API·화면 **유수환** (ownership의 "Ready & Schedule 백엔드 담당 TBD"를 이 값으로 제안), 테이블 마이그레이션 신예림, 알림 최윤지 |
 | 일정 칸 (`ScheduleSlot`) | `id`, `audit_session_id`, `auditor_id`(§3.1 감사관), `kind`(`ACTION_ITEM` 리뷰 · `FIXED` 감사관 고정 일정(투어·인터뷰) · `BREAK`), `action_item_id`(`ACTION_ITEM`만 필수, 나머지 null), `label`, `starts_at`·`ends_at`(UTC), `status`(`CONFIRMED`/`CANCELLED`), `cancel_reason` |
 | 누가 | `SCHEDULER` 역할만 배치·취소. `FIXED`·`BREAK`는 MVP에서 시드로 넣음 |
-| 배치 조건 | Action Item이 `AUDIT_READY`일 것 (아니면 409 `INVALID_STATE_TRANSITION`). Action Item 하나에 `CONFIRMED` 일정은 **한 번에 1개** |
+| 배치 조건 | Action Item이 `AUDIT_READY`일 것 (아니면 409 `INVALID_STATE_TRANSITION`). **QA 승인**(제출 증빙이 모두 이 세션에서 공개 승인 `ACTIVE`)이 있을 것 — 없으면 409 `INVALID_STATE_TRANSITION`, `details.reason = QA_NOT_APPROVED` (2026-11-13, ADR-018). Action Item 하나에 `CONFIRMED` 일정은 **한 번에 1개** |
 | 겹침 | 같은 감사관의 `CONFIRMED` 칸끼리 시간이 겹치면 409 `SCHEDULE_CONFLICT` (§4.5). 동시에 두 명이 배치해도 막히도록 **DB에서도 막습니다**: `CONFIRMED` 칸에 한해 같은 `auditor_id`의 시간 범위 겹침 금지 제약 (PostgreSQL 배제 제약, 마이그레이션 신예림). API는 미리 검사해 409를 주고, DB 제약에 걸려도 같은 409로 바꿉니다 |
 | 확정 후 변경 | 고치지 않고 **취소(사유 필수) 후 새로 배치**합니다. 기록이 덮어써지지 않게 하려는 것 |
 | 다시 열기와의 관계 | 확정 일정이 있는 Action Item은 `AUDIT_READY → COLLECTING`(다시 열기)을 막습니다 (409). 일정 담당자가 먼저 취소합니다. 상태 머신은 일정 테이블을 **읽기만** 하고 쓰지 않습니다 (§8-2, §8 직접 읽기 등록) |
@@ -326,6 +330,9 @@ AUDIT_READY 목록 ──(일정 담당자 배치)──▶ 일정 칸 CONFIRMED
 `OPEN` · `ASSIGNED` · `FIX_IN_PROGRESS` · `RECHECK` · `RESOLVED` · `REJECTED`
 
 - 기본 흐름은 `OPEN → ASSIGNED → FIX_IN_PROGRESS → RECHECK → RESOLVED`이고, `REJECTED`는 유효하지 않은 티켓을 종결할 때 씁니다.
+- **자동 진행 (2026-11-13, 팀 확인):** 사람이 단계를 누르는 횟수를 줄입니다. 상태 값과 기록 이벤트는 그대로이고, 전이도 하나씩 Audit Trail에 남습니다.
+  - **규칙 엔진 티켓**: 담당자가 다시 제출하면, 그 건의 열린 규칙 티켓을 서버가 `RECHECK`까지 자동으로 옮긴 뒤 이번 검증 결과로 판정합니다 (사라졌으면 `RESOLVED`, 남았으면 `FIX_IN_PROGRESS`). 부서는 이미 배정된 것, 없으면 제출한 담당자의 부서.
+  - **사람이 만든 `OTHER` 티켓(오류 등록·책임자 반려)**: 만들 때 그 건의 배정 부서(없으면 담당자의 부서)로 자동 배정해 `FIX_IN_PROGRESS`로 시작합니다. 담당자는 고친 뒤 '수정 완료'(`RECHECK`)만 누릅니다. 다시 제출로 자동 해결되지 않는 규칙(아래 §4.3)은 그대로입니다.
 - 세부 전이 규칙은 신예림 자율입니다.
 
 **사람이 만드는 티켓 `OTHER`** — PROPOSED (2026-11-06 유수환 제안·신예림 동의)
@@ -336,7 +343,7 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 |---|---|
 | 언제 만드나 | 검토 단계에서 반려할 때(사유 필수) 그 단계의 상태 전이와 같은 트랜잭션에서 1건 생성. 담당자 단계(`ASSIGNEE`)는 담당자가 '문제 보고'(`POST /api/v1/action-items/{id}/error-tickets`, 사유 필수)로 1건 생성 — PROPOSED (2026-11-09) |
 | `error_code` · `severity` | `OTHER` (§4.2) · `BLOCKING` |
-| 새 필드 | `created_stage`(`ASSIGNEE`/`REVIEWER`, 티켓을 만든 단계, `OTHER`면 필수. 2026-11-09 유수환 합의로 `QA` 단계 제외 — ADR-011), `created_by`(`actor_id`, 만든 사람, `OTHER`면 필수), `ticket_reason`(티켓을 만든 사유 — 반려·문제 보고 원문, `OTHER`면 필수. 2026-11-09 최윤지 합의로 `reason`에서 이름 변경), `document`(DocRef \| null, 특정 문서 지적이면) |
+| 새 필드 | `created_stage`(`ASSIGNEE`/`REVIEWER`/`QA`, 티켓을 만든 단계, `OTHER`면 필수. 2026-11-09 제외했던 `QA`를 2026-11-13 QA 검토 단계(ADR-018)로 다시 추가 — QA Fail 티켓), `created_by`(`actor_id`, 만든 사람, `OTHER`면 필수), `ticket_reason`(티켓을 만든 사유 — 반려·문제 보고 원문, `OTHER`면 필수. 2026-11-09 최윤지 합의로 `reason`에서 이름 변경), `document`(DocRef \| null, 특정 문서 지적이면) |
 | 닫는 규칙 (신예림) | Rule Engine이 판정할 수 없어 **재검증으로 자동 해결되지 않습니다.** 담당자가 고쳐 `RECHECK`로 옮기면, **만든 단계보다 앞 단계에서는 진행을 막지 않고**, 만든 단계에서 승인하면 자동 `RESOLVED`, 다시 반려하면 `FIX_IN_PROGRESS` |
 | 기록 | 기존 `ERROR_TICKET_CREATED`·`ERROR_TICKET_STATUS_CHANGED` payload에 `created_stage`·`created_by`·`ticket_reason` 포함. **티켓을 만든 사유는 `ticket_reason`, 상태 변경 사유는 `reason`**으로 나눔 (2026-11-09 최윤지 합의). API 응답(`GET /error-tickets` 항목)과 DB 칸 이름도 `ticket_reason`. 문제 보고 요청 본문은 다른 API처럼 `reason` |
 | 알림 (최윤지) | `OTHER` 티켓이 생기면 담당자에게 반려 사유와 함께 알림 |
@@ -478,17 +485,19 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 공개 승인 권한 | 공개 승인·무효화는 **`QA` 역할만** 합니다. 책임자가 QA면 책임자 review 화면에서 공개 승인도 함께(API·기록은 따로), 아니면 QA가 공개 승인만 추가로 합니다 |
 | 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) — ZIP 기준. 문서 제시는 2026-11-12부터 `AUDIT_READY` 문서를 공개 승인 없이 보여 줌 (ADR-015) |
 
-### H. Front Room 결과 표시 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8)
+### H. Front Room 결과 표시 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 · 2026-11-14 감사 완료·Fail 구분 추가, 팀 확인)
 
 | 항목 | 내용 |
 |---|---|
-| 값 | `IN_FRONT_ROOM`(대응 중) · `PASS` · `FAIL` |
+| 값 | `AUDITED`(감사 완료) · `PASS` · `FAIL` (+ `IN_FRONT_ROOM` 대응 중 — 예전 값, 화면은 더 쓰지 않고 기존 행 호환용으로만 받음). 2026-11-14 `AUDITED` 추가 |
+| Fail 구분 (2026-11-14) | `fail_severity`: `MAJOR` · `MINOR` 또는 `null`. **`FAIL`일 때만** 값을 줄 수 있음(다른 결과에 주면 422, DB CHECK도 같음). `FAIL`인데 `null`이면 '검토 중' |
+| 흐름 (2026-11-14) | Front Room 감사 대기: QA 서기가 감사 완료 / Pass / Fail 중 하나를 기록 → 기록된 건은 Post-Audit '감사 완료' 탭으로 → 감사 완료는 Pass/Fail을, Fail은 Major/Minor를 고름(새 행으로 쌓임). 감사 종료 탭은 결과 미처리(결과 없음 · 감사 완료만 · 구분 전 Fail)를 보여 줌 — 화면 안내이며 감사 종료 판단 기준(§3.5)은 그대로 |
 | 상태 | Action Item 상태(`AUDIT_READY`)는 **그대로** 둡니다. 상태 머신을 바꾸지 않습니다 |
 | 저장 | 별도 테이블에 **이력으로 쌓습니다** (덮어쓰지 않음). `AUDIT_READY` 이후에만 기록할 수 있고, 그 전이면 409 `INVALID_STATE_TRANSITION`. 테이블 마이그레이션은 신예림 (§8-1) |
-| 기록 | `FRONT_ROOM_RESULT_RECORDED` (§6.1) — payload: 결과, 기록자, 메모 |
+| 기록 | `FRONT_ROOM_RESULT_RECORDED` (§6.1) — payload: 결과, Fail 구분(`fail_severity`, 2026-11-14), 기록자, 메모 |
 | 추가 자료 요청 | 결과 값이 아닙니다. Front Room에서 **새 감사 요청 → 새 Action Item**으로 처리합니다 (원 요청과 연결할지는 TBD, §9) |
-| 범위 밖 | `FAIL` 이후 Quality Issue · Major/Minor Impact 분류 |
-| 구현 (2026-11-10 유수환) | 요청 `{result, memo?}`(메모 1000자) → 201 `{id, audit_session_id, action_item_id, result, memo, recorded_by, recorded_at}`. 기록하는 사람: `SCRIBE`, 또는 그 건의 담당자 본인(`ASSIGNEE`) — 아니면 403 `ROLE_NOT_ALLOWED`/`NOT_ITEM_ASSIGNEE`. `AUDIT_READY`가 아니면 409 (`details.reason`: `NOT_AUDIT_READY`), 감사 종료 뒤 409 (§3.5). 조회는 이력 전체 최근 순, 현재 결과 = 건별 가장 최근 행 |
+| 범위 밖 | `FAIL` 이후 Quality Issue 처리 (Major/Minor 구분은 2026-11-14부터 범위 안 — 위 'Fail 구분') |
+| 구현 (2026-11-10 유수환, 2026-11-14 갱신) | 요청 `{result, fail_severity?, memo?}`(메모 1000자) → 201 `{id, audit_session_id, action_item_id, result, fail_severity, memo, recorded_by, recorded_at}`. 마이그레이션 `5e2b9d7c1a40`(유수환 작성, 신예림 공유). 기록하는 사람: `SCRIBE`, 또는 그 건의 담당자 본인(`ASSIGNEE`) — 아니면 403 `ROLE_NOT_ALLOWED`/`NOT_ITEM_ASSIGNEE`. `AUDIT_READY`가 아니면 409 (`details.reason`: `NOT_AUDIT_READY`), 감사 종료 뒤 409 (§3.5). 조회는 이력 전체 최근 순, 현재 결과 = 건별 가장 최근 행 |
 
 ---
 
@@ -558,7 +567,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 담당자 변경 | `ASSIGNEE_CHANGED`(이전·새 담당자, 이전·새 책임자, 사유) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P5 | 유수환 |
 | 검색 | `SEARCH_EXECUTED`(질의, 결과 DocRef) | 최윤지 |
 | 근거 기반 참고 답변 | `EVIDENCE_ANSWER_GENERATED` — `EVIDENCE_ANSWER` 경로의 답변 처리가 **끝났다는** 기록, 요청당 1건. **생성 성공을 뜻하지 않으며** 결과는 `answer_status`(`ANSWERED`/`NO_EVIDENCE`/`UNAVAILABLE`)로 구분. 검색 자체는 기존 `SEARCH_EXECUTED`가 그대로 남고, `DOCUMENT_SEARCH` 경로와 권한·상태·입력 거부(403/404/409/422)는 이 이벤트를 남기지 않음. `entity_type`=`action_item`, `entity_id`=`action_item_id`. payload: `action_item_id`, `route`, `route_source`, `router_model`, `router_prompt_version`, `answer_status`, `answer_reason`, `answer_model`, `answer_prompt_version`, `search_config_id`(실행한 B0 검색 설정의 고정 식별자 또는 설정 해시), `evidence_count`(실제 인용된 고유 `(DocRef, page)` 수), `citations[{document: DocRef, page}]`(실제 인용된 것만, ACL·Scope를 통과한 Top 5의 부분집합), `answer_sha256`(사용자에게 반환한 답변 문자열의 UTF-8 SHA-256, `NO_EVIDENCE`·`UNAVAILABLE`이면 null). **질문 원문·문서 발췌·인용 구절·답변 문장은 남기지 않음.** AI 참고 답변 처리 이력일 뿐 **증빙 적격성 판단·공개 승인이 아님**. 이벤트 이름 합의 (2026-11-11 최윤지 제안·신예림 동의). 답변 기능 자체(§0-3 확장, §5-J)는 PROPOSED — 합의 전 기능 플래그 비활성 | 최윤지 |
-| 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED` | 신예림 |
+| 증빙 | `EVIDENCE_SELECTED`, `EVIDENCE_EXCLUDED`, `EVIDENCE_ATTACHED`, `EVIDENCE_SUBMITTED`, `EVIDENCE_UPLOADED`(담당자 PDF 업로드 — payload `action_item_id`, `document`(DocRef), `original_name`, `size`. 2026-11-13 유수환 결정) | 신예림 |
 | 검증 | `VALIDATION_RUN`(`rule_set_version`, 결과 요약) | 신예림 |
 | 미리 검사 | `EVIDENCE_PRECHECKED` — 미리 검사(§3 `POST .../evidence/precheck`)를 **실행했다는** 기록, 호출 1번에 1건. payload: `action_item_id`, `documents[{document, verdict, error_codes}]`, `rule_set_version`, `reference_date`, `context_rule_set_version`, `context_check_status`, `final: false`. 본문 일부가 들어가는 finding 메시지는 남기지 않음. **최종 판정·책임자 검토·공개 승인이 아니며** 다음 단계를 여는 근거로 쓰지 않음. 권한 거부(403)·입력 오류(422)는 실행이 아니라 기록 없음 — CONFIRMED (2026-11-09 최윤지 동의·신예림 구현, 2026-11-11 기준일·규칙 버전 칸 추가 합의) | 신예림 |
 | Error Ticket | `ERROR_TICKET_CREATED`, `ERROR_TICKET_STATUS_CHANGED` | 신예림 |
@@ -567,7 +576,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | ZIP Export | `EXPORT_COMPLETED`(`file_name`, `zip_sha256`, `included`[DocRef], `placements`[`path`, `document_id`, `action_item_id`], `gate_evaluated_at`), `EXPORT_BLOCKED`(`reason`: `NOTHING_TO_EXPORT`/`FILE_CHANGED_AFTER_GATE`). 허용·제외 목록과 사유는 Release Gate의 `RELEASE_GATE_EVALUATED`에 있으므로 다시 남기지 않음. `EXPORT_REQUESTED`는 쓰지 않음 (2026-11-10 유수환·신예림 합의) | 유수환 |
 | 파일 열람 | `DOCUMENT_VIEWED`, `ACCESS_DENIED` | 신예림 |
 | Front Room 제시 | `DOCUMENT_PRESENTED`(DocRef, Action Item, 보여준 사람) — '문서 제시' API가 기록, 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7 | 신예림 |
-| Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, 기록자, 메모) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
+| Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, Fail 구분, 기록자, 메모) — 2026-11-06 합의, 2026-11-14 Fail 구분 추가, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
 | 인원 관리 | `PERSON_REGISTERED`, `PERSON_UPDATED`, `PERSON_DEACTIVATED`(변경 전·후 값), `DEFAULT_ASSIGNEE_CHANGED`(증빙 코드, 이전·새 담당자) — 2026-11-06 합의, [제안 문서](proposal-people-registry.md). 이름 코드 등록은 신예림. 관리자 API와 함께 **고도화** (ADR-011), MVP에서는 기록되지 않음 | 유수환 (관리자 API) |
 | 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED`(미완료 목록·사유 포함, §3.5) | TBD / 신예림 |
 | 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` — 형식은 아래 표 (2026-11-09 신예림 제안·최윤지 동의) | 최윤지 |
@@ -648,7 +657,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | ReleaseApproval | `document`(DocRef), `status`(`ACTIVE`/`REVOKED`) |
 | Person | `person_id`, `name`, `department_code`, `roles`, `reviewer_id`, `backup_id`, `active`, `row_version` (§3.1) |
 | DefaultAssignee | `evidence_type_code`, `person_id` (§3.1) |
-| FrontRoomResult | `action_item_id`, `result`(§5-H), `recorded_by`, `recorded_at` — 이력 (덮어쓰지 않음) |
+| FrontRoomResult | `action_item_id`, `result`(§5-H), `fail_severity`(FAIL일 때만), `recorded_by`, `recorded_at` — 이력 (덮어쓰지 않음) |
 | ScheduleSlot | §3.4 필드 전체 (같은 감사관 `CONFIRMED` 시간 겹침 금지 DB 제약) |
 | AuditEvent | §6.2 |
 

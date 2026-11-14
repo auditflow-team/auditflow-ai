@@ -55,3 +55,19 @@ def test_extraction_sends_only_the_prompt_and_the_request_text():
     [(system, user, schema)] = llm.calls
     assert user == "CHG-2507 변경 승인 기록 보여줘." and schema is LlmExtraction
     assert "DOC-" not in system and "snippet" not in system.lower()
+
+
+def test_openai_errors_become_plain_reasons_without_key_text():
+    """실패 원인을 화면에 보여 줌. 401 응답 원문(키 일부 포함)은 넣지 않음."""
+    openai = pytest.importorskip("openai")
+    import httpx
+
+    def err(cls, status, code=None):
+        resp = httpx.Response(status, request=httpx.Request("POST", "https://api.openai.com/v1/chat/completions"))
+        return cls("Incorrect API key provided: sk-proj-****abcd", response=resp, body={"code": code} if code else None)
+
+    r = openai_client.failure_reason
+    assert "401" in r(err(openai.AuthenticationError, 401), "m") and "sk-" not in r(err(openai.AuthenticationError, 401), "m")
+    assert "insufficient_quota" in r(err(openai.RateLimitError, 429, "insufficient_quota"), "m")
+    assert "gpt-5.4-mini" in r(err(openai.NotFoundError, 404, "model_not_found"), "gpt-5.4-mini")
+    assert "연결" in r(openai.APIConnectionError(request=httpx.Request("POST", "https://x")), "m")
