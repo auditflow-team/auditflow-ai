@@ -32,7 +32,7 @@ export async function selectEvidence(actionItemId: string, document: DocRef, act
   return post(`/action-items/${actionItemId}/evidence`, actor, { document });
 }
 
-/** 담당자 PDF 업로드 (2026-11-13 ADR-017, 유수환). 본문 = PDF 바이트, 파일 이름은 X-File-Name(URL 인코딩). 그 건의 담당자만 */
+/** 담당자 PDF 업로드 (2026-11-13 ADR-018, 유수환). 본문 = PDF 바이트, 파일 이름은 X-File-Name(URL 인코딩). 그 건의 담당자만 */
 export async function uploadEvidence(actionItemId: string, file: File, actor: ActorContext): Promise<unknown> {
   if (USE_MOCK) return evidenceMock.upload(actionItemId, file.name);
   return apiFetch(`/action-items/${actionItemId}/evidence/upload`, {
@@ -83,7 +83,7 @@ export async function qaDecision(actionItemId: string, decision: "APPROVE" | "RE
   return post(`/action-items/${actionItemId}/qa-decision`, actor, { decision, reason });
 }
 
-/** QA 검토 (2026-11-13 ADR-017): 책임자 승인 뒤 QA 승인(제출 증빙 공개 승인 → 일정 수립) 또는 Fail(사유 필수 → 담당자 보완) */
+/** QA 검토 (2026-11-13 ADR-018): 책임자 승인 뒤 QA 승인(제출 증빙 공개 승인 → 일정 수립) 또는 Fail(사유 필수 → 담당자 보완) */
 export async function qaCheck(actionItemId: string, decision: "APPROVE" | "REJECT", actor: ActorContext, reason?: string): Promise<unknown> {
   if (USE_MOCK) return evidenceMock.qaCheck(actionItemId, decision, actor.actor_id, reason);
   return post(`/action-items/${actionItemId}/qa-check`, actor, { decision, reason });

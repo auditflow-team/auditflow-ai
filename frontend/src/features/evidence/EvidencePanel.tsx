@@ -763,7 +763,7 @@ function ReviewDecision() {
 }
 
 /**
- * 담당자 PDF 업로드 (2026-11-13 ADR-017): 고른 PDF를 올리고 바로 제출 → 검토 중(책임자 검토).
+ * 담당자 PDF 업로드 (2026-11-13 ADR-018): 고른 PDF를 올리고 바로 제출 → 검토 중(책임자 검토).
  * fixing(② Error 탭): 이 건의 '수정 중'인 사람이 만든 오류(책임자 반려·QA Fail·문제 보고)를 먼저 '수정 완료'로 바꾼 뒤 올림.
  * 그 건의 담당자만 올릴 수 있습니다(서버가 확인). 업로드 문서는 규칙 자동 판정 없이 책임자·QA가 직접 봅니다.
  */
@@ -817,7 +817,7 @@ function UploadPdf({ fixing = false }: { fixing?: boolean }) {
 }
 
 /**
- * QA 검토 (2026-11-13 ADR-017, 2026-11-14 화면 개편): 책임자 확인 뒤(감사 대기) QA가 제출 문서를 열어 보고 결정합니다.
+ * QA 검토 (2026-11-13 ADR-018, 2026-11-14 화면 개편): 책임자 확인 뒤(감사 대기) QA가 제출 문서를 열어 보고 결정합니다.
  *  제출(QA 승인) → 제출 문서 모두 공개 승인(ZIP 기준) → 일정 수립 중 / Error Item으로 이관(QA Fail, 사유) → 담당자 보완 (최종 Fail 아님)
  */
 function QaCheck({ onGoToError }: { onGoToError?: (ticketId: string) => void }) {

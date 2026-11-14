@@ -403,7 +403,7 @@ def submit_evidence(
     context = run_context_checks([r for r in refs if r.document_id in registry and r.document_id not in uploaded], page_source)
     result = validate(action_item_id, refs, scope, registry, extra_findings=context.findings)
     if uploaded:
-        # 업로드 문서는 사람이 봅니다(ADR-017): 그 문서에 걸린 문서별 판정과, 건 단위 '필수 증빙 누락'(문서 없음 판정)은 뺌.
+        # 업로드 문서는 사람이 봅니다(ADR-018): 그 문서에 걸린 문서별 판정과, 건 단위 '필수 증빙 누락'(문서 없음 판정)은 뺌.
         # 업로드 문서는 증빙 유형을 하나만 갖지만 PDF 한 개에 여러 유형이 들어 있을 수 있어 책임자·QA가 판단합니다.
         kept = tuple(f for f in result.findings if not ((f.document and f.document.document_id in uploaded)
                                                          or (f.document is None and f.error_code == "DOC_MISSING")))  # fmt: skip

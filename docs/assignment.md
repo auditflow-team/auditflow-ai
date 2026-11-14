@@ -12,7 +12,7 @@
 
 ```
 CONFIRMED Action Item (evidence_type_codes)
-   │ departments_for()  ── 부서가 여러 개여도 진행 (2026-11-13 ADR-017), 모두 부서 배정 행·payload `departments`에 기록
+   │ departments_for()  ── 부서가 여러 개여도 진행 (2026-11-13 ADR-018), 모두 부서 배정 행·payload `departments`에 기록
    ▼
 첫 번째 증빙 코드의 부서 + 규칙 ID (master_data, QA fallback 포함)
    │ default_assignees[첫 번째 증빙 코드]  (코드가 없으면 OTHER)

@@ -1,4 +1,4 @@
-// 화면 단계 이름 (담당: 유수환, 2026-11-13 ADR-017). DB 상태 값(contracts §4.1)은 그대로 두고 화면에서만 묶어 보여 줍니다.
+// 화면 단계 이름 (담당: 유수환, 2026-11-13 ADR-018). DB 상태 값(contracts §4.1)은 그대로 두고 화면에서만 묶어 보여 줍니다.
 // 배정 완료 → 검토 중 → QA 검토 → 일정 수립 중 → 감사 대기 중 → Pass/Fail
 //  - 검토 중 = 담당자 수집·제출(COLLECTING·SUBMITTED) + 책임자 검토(QA_REVIEW)
 //  - AUDIT_READY는 서버가 주는 qa_approved(QA 승인됨)·scheduled(확정 일정)와 Front Room 결과로 나눔

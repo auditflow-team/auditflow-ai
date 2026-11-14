@@ -499,6 +499,46 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 
 ---
 
+## ADR-017. Action Item 추출 v3 · request_text v3 (공유 문장만 LLM 분리)
+
+- **상태**: 검토 중 (최윤지 작성). **유수환(Action Item·request_text 코드 영역)·신예림(Audit Trail payload·contracts) 사전 검토·합의 없이 병합** — 2026-11-14 최윤지 결정(월요일 최종 발표 일정), 팀 공유는 2026-11-16(월) 예정. CLAUDE.md 규칙 6·7·13의 사전 합의 절차를 거치지 않았으므로 공유 뒤 반대 의견이 있으면 되돌리거나 수정합니다.
+- **날짜**: 2026-11-14
+- **관련 PR**: 브랜치 `feature/action-item-extraction-v3`의 PR (PR 번호는 GitHub 기록 참조)
+
+### 내용
+
+- **분리 원칙**: Action Item 하나 = 독립적으로 처리하고 완료 여부를 판단할 수 있는 요구사항 하나. 문서 개수·유형 개수로 나누지 않습니다.
+- **추출 `action-item-extraction/v3`** (`app.action_items.extraction`): 출력 스키마·`ExtractionResult`·범위 칸 보정·부서 분리(`departments_for`)는 그대로입니다.
+  - 프롬프트 = 진단 V3 후보 2(sha256 `fe26d819…`): 증빙 유형 설명 확장(문서목록의 기록 종류), 답이 담긴 자료 자체의 유형만 고름(주제 단어로 더하지 않음), 조사 기록+후속 CAPA·같은 시험 결과 묶음은 1건, 서로 다른 이름의 자료는 나눔, QI·절차 질문도 대상, 나눈 항목의 description은 그 부분.
+  - 후처리 Q1: 요청 대상인 문서번호의 유형이 코드에 있으면 다른 부서로 가는 덧붙은 코드를 뺌(코드를 더하지 않음). 번호 바로 뒤에 '후속·관련·건의·에 대한' 등이 오면 상위 사건 식별자로 보고 Q1에 쓰지 않음.
+  - Q1b: DEVIATION+CAPA인데 업무 문장에 일탈·조사 자료를 가리키는 말(조사·일탈·편차·원인·이상·보고서·평가, '효과성 평가·확인' 제외)이 없으면 DEVIATION을 뺌 — DEV 번호가 적혀 있다는 이유만으로 유형을 더하지 않음.
+  - Q2: 같은 문장·같은 범위의 DEVIATION 항목+CAPA 항목은 1건. 단 CAPA 쪽이 효과성 평가·확인을 따로 요청하면 나눠 둠.
+- **request_text v3** (`app.action_items.request_text_v3`, 생성 규칙 `request-text/v3-gpt-split-rule-v1.1`): C0(`app.action_items.request_text`, 그대로)를 먼저 쓰고, 여러 Action Item이 같은 문장을 공유할 때만(C0가 비운 SHARED_SENTENCE·UNRESOLVED 2건 이상 포함) 같은 LLM으로 항목별 검색어를 나눕니다(프롬프트 `request-text-split/v1` = 진단 `b2plus-request-text/v1`, sha256 `845645…`).
+  - 결정적 검증 v1.1: item_id 일치, 원문에 없는 식별자·단어 금지, 내용 단어 2개 이상, 공통 문장의 문서·일탈 번호 유지(RM-·SUP-는 대상 속성이라 제외). 항목 범위 값이 빠지면 앞에 붙임.
+  - 실패하면 1회 재생성, 그래도 실패하면 C0로 fallback(공유 문장 또는 `null`). LLM 오류도 fallback이며 요청 등록은 계속됩니다.
+  - 부서 분리 형제(같은 LLM 항목)는 분리 대상에서 빼고 같은 문장을 씁니다(형제만 있으면 LLM 호출 없음).
+- 이유 코드·payload 키: contracts §3.1·§6.1 (`GPT_SPLIT`·`GPT_SPLIT_SCOPE_PREPENDED`·`GPT_FALLBACK_C0`·`GPT_FALLBACK_NONE`, `request_text_model`·`request_text_prompt_version`·`request_text_gpt_calls`·`request_text_fallbacks`).
+- 바꾸지 않은 것: `POST /api/v1/audit-requests` 요청·응답 구조, `description`·`evidence_type_codes`·범위 칸, 부서 매핑·담당자 배정, 검증 게이트, B0 검색, Jev, ACL·Scope, DB 스키마.
+- 보안: 외부 LLM에는 감사 요청문과 그 요청문에서 추출한 항목의 제목·증빙 유형 코드·범위 값만 보냅니다. 문서 본문·문서 제목·검색 결과는 보내지 않습니다. 규제 적합성·적격성·승인 판단에 쓰지 않습니다.
+
+### 배경
+
+- 진단(최윤지 로컬 진단 코드 — 진단 코드·라벨·실행 결과는 이 병합에 **포함하지 않음**, 아래 수치는 그 결과의 요약; 합성 데이터 110문항 + 추가 10 = 120 후보, **in-sample** — 2026-11-14 사용자 지시로 holdout·Final 포함 전체를 분석·튜닝에 사용, 독립 검증 아님), gpt-5.4-mini 3회, B0 = 로컬 CPU 코퍼스(E0와 같다고 주장하지 않음), 라벨 v2.2(원칙 IND, 사용자 결정 15건 + Claude 제안 105건):
+  - 추출(후처리 후): 개수 일치 OPS v2.1.1 0.853 → V3 0.931, 커버리지 0.983 → 1.000, 유형 F1 0.906 → 0.964(운영 통합본 0.967, G023 Q1b 반영), 식별자 정확도 1.000 유지.
+  - E2E(요구사항 단위, best item): Recall@5 0.925 → 0.951, MRR@5 0.840 → 0.873, strict 0.822 → 0.928.
+  - 운영 통합 코드 재현(저장된 V3 GPT 출력 360회 재생): Action Item 357/360 동일(차이 3회 = G023 Q1b, 의도한 변경), request_text 360/360 동일, LLM 분리 호출 41 → 36(형제 제외), B0 Recall@5·MRR@5 116문항 모두 동일.
+- 검토한 대안: V3.1(규칙 문구 교체)·V3.1b(documents·completion_condition 스키마)·V3.1c(규칙 9)는 오류 위치만 바뀌고 V3보다 나은 것이 없음(신뢰구간 0 포함). B1(모든 항목 LLM 재작성)은 단일 항목 원문을 바꿔 손해.
+- 알려진 오류(V3에서 그대로, 성공으로 보고하지 않음): 같은 유형 분리 S2·X4·S5·G088·S3, 병합 S4, 유형 추가→부서 분리 G012·G046, 유형 오분류 G034·G036·G059·G070·G071·G087·G101, 불안정 G041, B0 검색 G006·G049·G050·G051·G052·G055·S1 (회귀 기준선 파일은 진단 자료와 함께 병합 범위 밖).
+
+### 영향
+
+- 코드: `extraction.py`(프롬프트·후처리·내부 칸 `source_item`), `request_text_v3.py`(신규), `audit_requests.py`(연결·payload 키), `openai_client.py`(설명). API 응답 구조·DB 스키마·마이그레이션 변경 없음.
+- 운영: 다음 추출부터 `prompt_version = action-item-extraction/v3`. 공유 문장이 있는 요청은 LLM 호출이 1~2회 늘어 등록 지연이 늘 수 있음(미측정). `LLM_MODEL`이 분리 호출에도 쓰임.
+- 테스트: `extraction_cases.json` X3 기대값을 2건(DEVIATION / CAPA)으로 바꿈(사용자 결정, docs/e2e-demo-scenario.md §4 함께 수정).
+- 남은 확인: 독립 평가 세트 측정(미측정), 유수환·신예림 검토(미완료), 등록 지연·부하 측정(미측정), 실제 운영 코퍼스를 쓰는 API E2E(미수행 — API E2E 테스트는 메모리 코퍼스, 실제 GPT 스모크의 B0 확인은 로컬 CPU 코퍼스로 진단 코드에서 수행).
+
+---
+
 ## 새 항목 양식
 
 ```markdown
@@ -531,7 +571,7 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 
 ---
 
-## ADR-017. QA 검토 단계 · 담당자 PDF 업로드 · 부서 혼합 허용
+## ADR-018. QA 검토 단계 · 담당자 PDF 업로드 · 부서 혼합 허용
 
 - **상태**: 채택 (2026-11-13 유수환 결정 — 팀원 영역 변경 포함, 유수환이 전체 확인·승인)
 - **날짜**: 2026-11-13
@@ -553,7 +593,7 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 - **상태**: 채택 (2026-11-14 화면 피드백, 팀 확인 완료 — 유수환)
 - **날짜**: 2026-11-14
 - **관련 PR**: #
-- **번호 메모**: `main`에 다른 ADR-017(Action Item 추출 v3)이 있어, 이 브랜치의 ADR-017과 병합 때 번호 정리가 필요합니다. 겹치지 않게 019를 씁니다.
+- **번호 메모**: `main`의 ADR-017(Action Item 추출 v3)과 겹치던 QA 검토 단계 결정은 ADR-018로 바꿨습니다 (2026-11-14 main 병합 때).
 - **배경**: Front Room에서 Pass/Fail을 바로 정하기 어려운 건이 있고, Fail은 Major/Minor로 나눠야 합니다. 예전 값 `IN_FRONT_ROOM`(대응 중)은 화면에서 이미 뺐습니다.
 - **결정**
   1. **결과 값 `AUDITED`(감사 완료) 추가.** Front Room 감사 대기에서 QA 서기가 감사 완료 / Pass / Fail 중 하나를 누릅니다. 기록된 건은 다른 건을 고르거나 화면을 나가면 감사 대기 목록에서 빠지고 Post-Audit로 넘어갑니다.

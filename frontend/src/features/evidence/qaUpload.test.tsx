@@ -1,4 +1,4 @@
-// PDF 올리기 → 책임자 승인 → QA 검토(승인 / Fail → 담당자 보완) — 2026-11-13 ADR-017. MOCK 모드로 실행
+// PDF 올리기 → 책임자 승인 → QA 검토(승인 / Fail → 담당자 보완) — 2026-11-13 ADR-018. MOCK 모드로 실행
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

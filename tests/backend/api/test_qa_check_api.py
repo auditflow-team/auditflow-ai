@@ -170,7 +170,7 @@ def test_qa_check_only_after_reviewer_approval(api):
 
 
 def test_one_upload_covers_mixed_evidence_types_for_human_review(api):
-    """부서 혼합 건(ADR-017): 업로드 PDF 하나로 제출해도 '필수 증빙 누락'으로 막지 않고 책임자 검토로 감."""
+    """부서 혼합 건(ADR-018): 업로드 PDF 하나로 제출해도 '필수 증빙 누락'으로 막지 않고 책임자 검토로 감."""
     client, engine, _ = api
     item, _ = _item(engine, codes=("VALIDATION", "STABILITY"))
     assert _upload(client, item).status_code == 201

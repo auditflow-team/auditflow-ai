@@ -71,7 +71,7 @@ def test_list_returns_contract_fields(api):
                          "qa_approved", "scheduled"}  # fmt: skip
     assert item["status_changed_at"] is not None  # 만들 때는 생성 시각 (contracts §3.1)
     assert (item["status"], item["department_codes"], item["assignee_id"], item["needs_reassignment"]) == ("DRAFT", [], None, False)
-    assert (item["qa_approved"], item["scheduled"]) == (False, False)  # 화면 단계 이름용 (2026-11-13 ADR-017)
+    assert (item["qa_approved"], item["scheduled"]) == (False, False)  # 화면 단계 이름용 (2026-11-13 ADR-018)
 
 
 def test_confirm_assigns_department_assignee_and_reviewer(api):

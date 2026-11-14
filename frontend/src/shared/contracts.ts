@@ -72,7 +72,7 @@ export interface ActionItem {
   needs_reassignment?: boolean;
   /** 낙관적 잠금 (담당자 변경 요청의 expected_row_version) */
   row_version?: number;
-  /** 읽기 전용 (2026-11-13 ADR-017): QA 승인됨(AUDIT_READY + 제출 증빙 모두 공개 승인) · 확정 일정 있음. 화면 단계 이름용 */
+  /** 읽기 전용 (2026-11-13 ADR-018): QA 승인됨(AUDIT_READY + 제출 증빙 모두 공개 승인) · 확정 일정 있음. 화면 단계 이름용 */
   qa_approved?: boolean;
   scheduled?: boolean;
 }

@@ -144,7 +144,7 @@ def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
         for row in db.scalars(select(DepartmentAssignment).where(DepartmentAssignment.action_item_id.in_(ids))):
             depts[row.action_item_id].append(row.department_code)
     needs = needs_reassignment_map(db, items)
-    # 화면 단계 이름용 (2026-11-13 ADR-017): QA 승인됨 = 일정 수립 중, 확정 일정 있음 = 감사 대기 중
+    # 화면 단계 이름용 (2026-11-13 ADR-018): QA 승인됨 = 일정 수립 중, 확정 일정 있음 = 감사 대기 중
     qa_ok = {i.id for i in items if qa_check.is_qa_approved(db, i)}
     scheduled = set(db.scalars(select(ScheduleSlot.action_item_id).where(
         ScheduleSlot.action_item_id.in_(ids), ScheduleSlot.status == ScheduleSlotStatus.CONFIRMED.value))) if ids else set()  # fmt: skip

@@ -41,7 +41,7 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
   const busy = update.isPending || confirm.isPending || discard.isPending;
   const error = (update.error ?? confirm.error ?? discard.error) as Error | null;
 
-  // 부서가 섞여도 됨 (2026-11-13 ADR-017). 담당 부서·담당자는 첫 번째 증빙 코드 기준
+  // 부서가 섞여도 됨 (2026-11-13 ADR-018). 담당 부서·담당자는 첫 번째 증빙 코드 기준
   const currentDept = codes.length ? departmentOf(codes[0]) : null;
   const toggle = (c: string) => setCodes(codes.includes(c) ? codes.filter((x) => x !== c) : [...codes, c]);
 

@@ -82,7 +82,7 @@ export function BackRoomPage() {
     () => sortItems(filterItems(items, itemFilters, lastResult), itemFilters.sort, actor, now),
     [items, itemFilters, lastResult, actor, now],
   );
-  // QA Review 탭 (2026-11-13 ADR-017, 2026-11-14 누구에게나 표시): QA 승인 전 감사 대기 건. Action Item 탭에서도 빠지지 않음
+  // QA Review 탭 (2026-11-13 ADR-018, 2026-11-14 누구에게나 표시): QA 승인 전 감사 대기 건. Action Item 탭에서도 빠지지 않음
   const qaItems = useMemo(() => items.filter((i) => stageOf(i) === "QA 검토"), [items]);
   const allErrors = useMemo(() => buildErrorRows(ticketPage?.items ?? [], items), [ticketPage, items]);
   const visibleErrors = useMemo(() => filterErrorRows(allErrors, errorFilters), [allErrors, errorFilters]);
