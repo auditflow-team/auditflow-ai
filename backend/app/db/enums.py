@@ -77,10 +77,11 @@ class RuleErrorCode(StrEnum):
 
 
 class TicketCreatedStage(StrEnum):
-    """OTHER 티켓을 만든 단계 (contracts §4.3). 2026-11-09 유수환 합의로 ASSIGNEE·REVIEWER 두 단계"""
+    """OTHER 티켓을 만든 단계 (contracts §4.3). 2026-11-09 ASSIGNEE·REVIEWER, 2026-11-13 QA 추가 (QA Fail)"""
 
     ASSIGNEE = "ASSIGNEE"  # 담당자 단계 (제출 전)
     REVIEWER = "REVIEWER"  # 책임자 검토 단계 (QA_REVIEW)
+    QA = "QA"  # QA 검토 단계 (AUDIT_READY, QA 승인 전) — 2026-11-13 QA Fail
 
 
 class Severity(StrEnum):

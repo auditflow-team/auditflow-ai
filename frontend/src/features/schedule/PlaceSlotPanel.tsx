@@ -49,7 +49,7 @@ export function PlaceSlotPanel({ ready, auditors, slots, day, canPlace }: Props)
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-sm font-semibold">감사 대기 · 일정 미배치 ({ready.length})</h3>
+        <h3 className="text-sm font-semibold">QA 승인 · 일정 미배치 ({ready.length})</h3>
         <p className="text-xs text-muted">{canPlace ? "건을 고르고 감사관·시간을 정하면 바로 확정됩니다" : "일정 배치는 일정 담당자(SCHEDULER)만 할 수 있습니다"}</p>
       </div>
       {ready.length === 0 && <p className="rounded-lg bg-canvas px-3 py-4 text-center text-xs text-muted">배치할 건이 없습니다</p>}

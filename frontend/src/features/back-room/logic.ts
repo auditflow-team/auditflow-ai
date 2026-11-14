@@ -2,7 +2,8 @@
 // - Action Item 탭: 감사관·담당자·Status 필터, 정렬 = Response 지연 순(기본) 또는 내 담당 먼저
 // - Error 탭: 규칙 검증(Error Ticket)과 사람이 만든 티켓(책임자 반려·담당자 문제 보고)을 한 목록에서
 // Response = 지금 상태가 된 뒤 흐른 시간 (cardLogic과 같은 기준, 1시간 넘으면 빨간 표시. 표시만 하고 판단에 쓰지 않음)
-import type { ActionItem, ActionItemStatus, ActorContext } from "@/shared/contracts";
+import type { ActionItem, ActorContext } from "@/shared/contracts";
+import { stageOf, type Stage } from "@/features/action-items/stage";
 import { ELAPSED_WATCH_STATUSES, PRE_ASSIGNMENT_STATUSES, elapsedMinutes, isOverdue, sortForActor } from "@/features/action-items/cardLogic";
 import { auditorCodeOf } from "@/features/command-center/logic";
 import { rejectReasonLabel } from "./rejectReasons";
@@ -11,13 +12,11 @@ import { rejectReasonLabel } from "./rejectReasons";
 
 export type SortMode = "RESPONSE" | "MINE";
 
-/** Front Room 결과로 거르기 위한 특수 Status 값 (Action Item 상태가 아님, contracts §5-H) */
-export const FRONT_ROOM_FAIL = "FRONT_ROOM_FAIL" as const;
-
 export interface ItemFilters {
   auditor: string | null;
   assignee: string | null;
-  status: ActionItemStatus | typeof FRONT_ROOM_FAIL | null;
+  /** 화면 단계 이름 (stage.ts, 2026-11-13) — Pass·Fail은 Front Room 결과 */
+  status: Stage | null;
   sort: SortMode;
 }
 
@@ -29,7 +28,7 @@ export function filterItems<T extends ActionItem>(items: readonly T[], f: ItemFi
     (i) =>
       (!f.auditor || auditorCodeOf(i) === f.auditor) &&
       (!f.assignee || i.assignee_id === f.assignee) &&
-      (!f.status || (f.status === FRONT_ROOM_FAIL ? lastResult.get(i.id) === "FAIL" : i.status === f.status)),
+      (!f.status || stageOf(i, lastResult.get(i.id)) === f.status),
   );
 }
 
@@ -83,15 +82,15 @@ export interface TicketLike {
   ticket_reason: string | null;
 }
 
-/** RULE = 규칙 검증(🤖) · REVIEWER = 책임자 반려(👤) · ASSIGNEE = 담당자 문제 보고(👤) */
-export type ErrorKind = "RULE" | "REVIEWER" | "ASSIGNEE";
+/** RULE = 규칙 검증(🤖) · REVIEWER = 책임자 반려(👤) · QA = QA Fail(👤, 2026-11-13) · ASSIGNEE = 담당자 문제 보고(👤) */
+export type ErrorKind = "RULE" | "REVIEWER" | "QA" | "ASSIGNEE";
 
 export function errorKind(t: Pick<TicketLike, "error_code" | "created_stage">): ErrorKind {
   if (t.error_code !== "OTHER") return "RULE";
-  return t.created_stage === "REVIEWER" ? "REVIEWER" : "ASSIGNEE";
+  return t.created_stage === "REVIEWER" ? "REVIEWER" : t.created_stage === "QA" ? "QA" : "ASSIGNEE";
 }
 
-export const ERROR_KIND_LABEL: Record<ErrorKind, string> = { RULE: "규칙 검증", REVIEWER: "책임자 반려", ASSIGNEE: "문제 보고" };
+export const ERROR_KIND_LABEL: Record<ErrorKind, string> = { RULE: "규칙 검증", REVIEWER: "책임자 반려", QA: "QA Fail", ASSIGNEE: "문제 보고" };
 
 /** 사유 칸 이름 (증빙 패널과 같은 한글) */
 export const ERROR_REASON_LABEL: Record<string, string> = {
@@ -165,9 +164,9 @@ export const EMPTY_ERROR_FILTERS: ErrorFilters = { kind: null, by: null, reason:
 
 const ticketText = (t: Pick<TicketLike, "ticket_reason" | "message">) => t.ticket_reason ?? t.message;
 
-/** 사유 칸 이름. 책임자 반려(OTHER·REVIEWER)는 반려 창에서 고른 사유 이름을 씁니다 (2026-11-13, 고르지 않은 예전 문장은 ETC) */
-const reasonLabel = (t: Pick<TicketLike, "error_code" | "created_stage" | "ticket_reason">) =>
-  t.error_code === "OTHER" && t.created_stage === "REVIEWER" ? rejectReasonLabel(t.ticket_reason) : ERROR_REASON_LABEL[t.error_code] ?? t.error_code;
+/** 사유 칸 이름. 사람이 만든 티켓(OTHER: 책임자 반려·담당자 오류 등록)은 사유 창에서 고른 이름을 씁니다 (2026-11-13, 고르지 않은 예전 문장은 ETC) */
+const reasonLabel = (t: Pick<TicketLike, "error_code" | "ticket_reason">) =>
+  t.error_code === "OTHER" ? rejectReasonLabel(t.ticket_reason) : ERROR_REASON_LABEL[t.error_code] ?? t.error_code;
 
 /**
  * 열린 티켓을 **Action Item당 한 줄**로 (대표 사유 1개), 오래된 건부터 (지연된 것부터).

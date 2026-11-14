@@ -67,9 +67,11 @@ def test_list_returns_contract_fields(api):
     assert item["id"] == item_id
     assert set(item) >= {"id", "audit_session_id", "audit_request_id", "title", "description", "evidence_type_codes", "status",
                          "department_codes", "assignee_id", "reviewer_id", "needs_reassignment", "source",
-                         "product_code", "lot_code", "change_number", "row_version", "status_changed_at", "display_no"}  # fmt: skip
+                         "product_code", "lot_code", "change_number", "row_version", "status_changed_at", "display_no",
+                         "qa_approved", "scheduled"}  # fmt: skip
     assert item["status_changed_at"] is not None  # 만들 때는 생성 시각 (contracts §3.1)
     assert (item["status"], item["department_codes"], item["assignee_id"], item["needs_reassignment"]) == ("DRAFT", [], None, False)
+    assert (item["qa_approved"], item["scheduled"]) == (False, False)  # 화면 단계 이름용 (2026-11-13 ADR-017)
 
 
 def test_confirm_assigns_department_assignee_and_reviewer(api):
@@ -120,11 +122,13 @@ def test_confirm_with_unavailable_default_assignee_saves_nothing(api):
     assert _events(engine, "ACTION_ITEM_CONFIRMED") == []
 
 
-def test_confirm_rejects_mixed_departments(api):
+def test_confirm_accepts_mixed_departments(api):
+    # 2026-11-13: 부서가 섞여도 확정·배정됨 (담당은 첫 번째 증빙 코드 기준, contracts §3.1)
     client, engine, ids = api
     item_id = _draft(engine, ids, codes=("VALIDATION", "DEVIATION"))
     r = client.post(f"{API_PREFIX}/action-items/{item_id}/confirm", json={}, headers=SCRIBE)
-    assert (r.status_code, r.json()["error"]["details"]["reason"]) == (422, "MULTIPLE_DEPARTMENTS")
+    assert r.status_code == 200, r.text
+    assert (r.json()["status"], r.json()["assignee_id"]) == ("ASSIGNED", "val-1")
 
 
 def test_confirm_twice_is_a_state_error(api):
@@ -149,8 +153,7 @@ def test_patch_draft_records_changed_fields_only(api):
 
 @pytest.mark.parametrize(
     ("body", "reason"),
-    [({"evidence_type_codes": ["VALIDATION", "DEVIATION"]}, "MULTIPLE_DEPARTMENTS"),
-     ({"evidence_type_codes": ["NOT_A_CODE"]}, "UNKNOWN_EVIDENCE_CODE")],
+    [({"evidence_type_codes": ["NOT_A_CODE"]}, "UNKNOWN_EVIDENCE_CODE")],  # 부서 섞임은 2026-11-13부터 허용
 )  # fmt: skip
 def test_patch_rejects_bad_codes(api, body, reason):
     client, engine, ids = api

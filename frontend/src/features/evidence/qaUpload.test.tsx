@@ -1,0 +1,70 @@
+// PDF 올리기 → 책임자 승인 → QA 검토(승인 / Fail → 담당자 보완) — 2026-11-13 ADR-017. MOCK 모드로 실행
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ActorContext } from "@/shared/contracts";
+import { BackRoomProvider } from "@/features/back-room-frame/BackRoomFrame";
+import { stageOf } from "@/features/action-items/stage";
+import { EvidencePanel, type EvidenceView } from "./EvidencePanel";
+import * as api from "./api";
+
+const SESSION = "00000000-0000-4000-8000-000000000001";
+const ITEM = "00000000-0000-4000-8000-0000000000b2"; // MOCK A-02, ASSIGNED
+const ASSIGNEE: ActorContext = { actor_id: "val-1", role: "ASSIGNEE", department_code: "VALIDATION" };
+const REVIEWER: ActorContext = { actor_id: "qa-1", role: "REVIEWER", department_code: "QA" };
+const QA: ActorContext = { actor_id: "head-1", role: "QA", department_code: "QA" };
+
+afterEach(cleanup);
+
+const renderStep = (view: EvidenceView, actor: ActorContext) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <BackRoomProvider context={{ audit_session_id: SESSION, department_code: "VALIDATION", action_item_id: ITEM, actor }}>
+        <EvidencePanel view={view} />
+      </BackRoomProvider>
+    </QueryClientProvider>,
+  );
+
+describe("화면 단계 이름", () => {
+  it("배정 완료 → 검토 중 → QA 검토 → 일정 수립 중 → 감사 대기 중 → Pass/Fail", () => {
+    expect(stageOf({ status: "ASSIGNED" })).toBe("배정 완료");
+    expect(["COLLECTING", "SUBMITTED", "QA_REVIEW"].map((status) => stageOf({ status: status as "COLLECTING" }))).toEqual(["검토 중", "검토 중", "검토 중"]);
+    expect(stageOf({ status: "AUDIT_READY", qa_approved: false })).toBe("QA 검토");
+    expect(stageOf({ status: "AUDIT_READY", qa_approved: true, scheduled: false })).toBe("일정 수립 중");
+    expect(stageOf({ status: "AUDIT_READY", qa_approved: true, scheduled: true })).toBe("감사 대기 중");
+    expect(stageOf({ status: "AUDIT_READY", qa_approved: true, scheduled: true }, "FAIL")).toBe("Fail");
+  });
+});
+
+describe("PDF 올리기 → QA 검토", () => {
+  it("PDF만 받고, 올리면 바로 제출돼 책임자 검토로 감", async () => {
+    renderStep("evidence", ASSIGNEE);
+    const input = (await screen.findByLabelText("PDF 파일 고르기")) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "메모.txt", { type: "text/plain" })] } });
+    expect(await screen.findByText("PDF 파일만 올릴 수 있습니다.")).toBeTruthy();
+
+    fireEvent.change(input, { target: { files: [new File(["%PDF-1.4"], "안정성 보고서.pdf", { type: "application/pdf" })] } });
+    await screen.findByText(/올리고 제출했습니다/, undefined, { timeout: 4000 }); // MOCK 지연 3번 (올리기·조회·제출)
+    expect((await api.getEvidence(ITEM)).status).toBe("QA_REVIEW");
+  });
+
+  it("QA 승인은 QA만 — 승인하면 'QA 승인됨', Fail은 담당자 보완으로 돌아감(최종 Fail 아님)", async () => {
+    await api.qaDecision(ITEM, "APPROVE", REVIEWER); // 책임자 승인 → 감사 대기(QA 검토)
+
+    renderStep("qa", ASSIGNEE);
+    await screen.findByText("QA 역할만 QA 승인·Fail을 정할 수 있습니다.");
+    expect(screen.queryByRole("button", { name: "QA 승인" })).toBeNull();
+    cleanup();
+
+    renderStep("qa", QA);
+    fireEvent.click(await screen.findByRole("button", { name: "QA 승인" }));
+    await screen.findByText(/QA 승인됨/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fail (보완 요청)" }));
+    fireEvent.click(screen.getByRole("radio", { name: "누락" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fail" }));
+    await waitFor(async () => expect((await api.getEvidence(ITEM)).status).toBe("COLLECTING"));
+    const mine = (await api.listTickets(SESSION, true)).items.filter((t) => t.action_item_id === ITEM);
+    expect(mine.map((t) => [t.created_stage, t.status, t.ticket_reason])).toEqual([["QA", "FIX_IN_PROGRESS", "누락"]]);
+  });
+});

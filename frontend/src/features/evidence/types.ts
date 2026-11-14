@@ -43,7 +43,7 @@ export interface Selection {
 /** 사람이 만드는 티켓 코드 (contracts §4.2·§4.3 OTHER, PROPOSED). Rule Engine은 내지 않음 */
 export type TicketErrorCode = RuleErrorCode | "OTHER";
 /** OTHER 티켓을 만든 단계 (contracts §4.3) */
-export type TicketCreatedStage = "ASSIGNEE" | "REVIEWER";
+export type TicketCreatedStage = "ASSIGNEE" | "REVIEWER" | "QA";
 
 export interface Ticket {
   id: Uuid;

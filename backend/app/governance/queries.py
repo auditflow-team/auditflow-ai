@@ -268,12 +268,16 @@ def evidence_status(session: Session, action_item_id: uuid.UUID) -> EvidenceStat
 
 
 def qa_review_queue(
-    session: Session, audit_session_id: uuid.UUID, *, limit: int = 50, offset: int = 0
+    session: Session, audit_session_id: uuid.UUID, *, limit: int = 50, offset: int = 0, include_ready: bool = False
 ) -> Page[QaReviewItem]:
-    """QA_REVIEW 상태 Action Item 목록 (오래된 것부터)."""
+    """QA_REVIEW 상태 Action Item 목록 (오래된 것부터).
+
+    include_ready=True면 AUDIT_READY 건도 함께 — 감사 대기 건의 문서별 공개 승인 상태를 화면에 보여 주려고 (2026-11-13).
+    """
     _check_page(limit, offset)
+    statuses = (AIS.QA_REVIEW.value, AIS.AUDIT_READY.value) if include_ready else (AIS.QA_REVIEW.value,)
     base = select(ActionItem).where(
-        ActionItem.audit_session_id == audit_session_id, ActionItem.status == AIS.QA_REVIEW.value
+        ActionItem.audit_session_id == audit_session_id, ActionItem.status.in_(statuses)
     )
     total = session.scalar(select(func.count()).select_from(base.subquery()))
     items = list(session.scalars(base.order_by(ActionItem.updated_at, ActionItem.id).limit(limit).offset(offset)))

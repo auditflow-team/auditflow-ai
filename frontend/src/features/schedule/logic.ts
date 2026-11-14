@@ -86,11 +86,12 @@ export function gridRange(slots: readonly ScheduleSlot[]): { start: number; end:
 
 export const slotMinutes = (s: Pick<ScheduleSlot, "starts_at" | "ends_at">) => Math.round((Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 60_000);
 
-/** 배치할 수 있는 건 = 감사 대기(AUDIT_READY)이면서 확정 일정이 아직 없는 건, 번호순 */
+/** 배치할 수 있는 건 = 감사 대기(AUDIT_READY)이고 QA 승인됨(2026-11-13 ADR-017, 서버도 409 QA_NOT_APPROVED)이면서 확정 일정이 아직 없는 건, 번호순.
+ *  qa_approved가 없는 값(MOCK 전용 후보)은 승인된 것으로 봅니다 — 실제 API는 항상 보냄 */
 export function readyToPlace(items: readonly ActionItem[], slots: readonly ScheduleSlot[]): ActionItem[] {
   const placed = new Set(slots.filter((s) => s.status === "CONFIRMED" && s.action_item_id).map((s) => s.action_item_id));
   return items
-    .filter((i) => i.status === "AUDIT_READY" && !placed.has(i.id))
+    .filter((i) => i.status === "AUDIT_READY" && i.qa_approved !== false && !placed.has(i.id))
     .sort((a, b) => (a.display_no ?? "￿").localeCompare(b.display_no ?? "￿", "en", { numeric: true }));
 }
 

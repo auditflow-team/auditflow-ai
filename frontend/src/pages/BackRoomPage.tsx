@@ -18,6 +18,7 @@ import { latestByItem, useFrontRoomResults, type FrontRoomResultValue } from "@/
 import { BackRoomProvider } from "@/features/back-room-frame/BackRoomFrame";
 import { BackRoomList, type ListTab } from "@/features/back-room/BackRoomList";
 import { WorkPane } from "@/features/back-room/WorkPane";
+import { stageOf } from "@/features/action-items/stage";
 import {
   EMPTY_ERROR_FILTERS,
   EMPTY_ITEM_FILTERS,
@@ -78,6 +79,8 @@ export function BackRoomPage() {
     () => sortItems(filterItems(items, itemFilters, lastResult), itemFilters.sort, actor, now),
     [items, itemFilters, lastResult, actor, now],
   );
+  // QA Review 탭 (2026-11-13 ADR-017): QA 역할만, QA 승인 전 감사 대기 건
+  const qaItems = useMemo(() => (actor.role === "QA" ? items.filter((i) => stageOf(i) === "QA 검토") : undefined), [items, actor.role]);
   const allErrors = useMemo(() => buildErrorRows(ticketPage?.items ?? [], items), [ticketPage, items]);
   const visibleErrors = useMemo(() => filterErrorRows(allErrors, errorFilters), [allErrors, errorFilters]);
 
@@ -114,6 +117,7 @@ export function BackRoomPage() {
             compact={!!selected}
             items={visibleItems}
             allItems={items}
+            qaItems={qaItems}
             errors={visibleErrors}
             allErrors={allErrors}
             itemFilters={itemFilters}
@@ -147,6 +151,10 @@ export function BackRoomPage() {
                 clearLink();
               }}
               onReassign={() => setReassignOpen(true)}
+              onGoToError={(ticketId) => {
+                setTab("errors");
+                setSelection({ itemId: selected.id, ticketId });
+              }}
             />
           )}
         </div>

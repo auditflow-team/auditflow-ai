@@ -1,6 +1,6 @@
-// 증빙 · 검증 · QA 패널 (담당: 신예림). Back Room 틀(유수환)의 evidencePanel 슬롯에 들어갑니다.
+// 증빙 · 검증 · QA 패널 (담당: 신예림, 2026-11-13 단계별 화면은 유수환 — 팀 확인). Back Room 틀(유수환)의 evidencePanel 슬롯에 들어갑니다.
 // 판정은 모두 서버(Rule Engine·Context Checker·Release Gate)가 합니다. 이 화면은 결과를 보여 주기만 합니다.
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { ApiError } from "@/shared/api/client";
 import type { DocRef, ErrorTicketStatus } from "@/shared/contracts";
@@ -9,6 +9,8 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { RejectReasonDialog } from "@/features/back-room/RejectReasonDialog";
+import { InlinePdf } from "@/features/pdf-viewer/InlinePdf";
+import { createInternalPdfResolver } from "@/features/pdf-viewer/internalPdfApi";
 import * as api from "./api";
 import { useEvidence, useEvidenceMutation, useQaQueue, useTickets } from "./hooks";
 import type { Finding, SubmissionResult, Ticket } from "./types";
@@ -22,7 +24,7 @@ const ERROR_LABEL: Record<string, string> = {
   POTENTIAL_GAP: "사람 확인 필요",
   OTHER: "사람이 지적",
 };
-const STAGE_LABEL: Record<string, string> = { ASSIGNEE: "담당자 문제 보고", REVIEWER: "책임자 반려" };
+const STAGE_LABEL: Record<string, string> = { ASSIGNEE: "담당자 문제 보고", REVIEWER: "책임자 반려", QA: "QA Fail" };
 
 const TICKET_NEXT: Record<ErrorTicketStatus, ErrorTicketStatus[]> = {
   OPEN: ["ASSIGNED", "REJECTED"],
@@ -427,7 +429,14 @@ const TABS = [
   { id: "qa", label: "QA 검토" },
 ] as const;
 
-export function EvidencePanel() {
+/** Back Room 작업 창 단계 탭 (2026-11-13): ① 증빙 ② Error ③ QA 검토. 없으면 예전 3탭 패널 (검색 패널 연동 테스트·live 확인용) */
+export type EvidenceView = "evidence" | "error" | "qa";
+
+export function EvidencePanel({ view, onGoToError }: { view?: EvidenceView; onGoToError?: (ticketId: string) => void } = {}) {
+  return view ? <StagePanel view={view} onGoToError={onGoToError} /> : <TabbedEvidencePanel />;
+}
+
+function TabbedEvidencePanel() {
   const ctx = useBackRoomContext();
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("evidence");
   const [focusIds, setFocusIds] = useState<string[]>([]); // QA 검토 탭의 "열린 티켓 보기"로 넘어온 티켓
@@ -458,5 +467,349 @@ export function EvidencePanel() {
         {tab === "qa" && <QaReviewTab onShowTickets={showTickets} />}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- 단계별 화면 (2026-11-13 화면 피드백)
+// 고른 건 하나만 보여 줍니다. 규칙 검증(Rule Engine)은 서버에서 그대로 돌고, 화면에는 결과 상세를 내지 않습니다
+// — 막히면 Error 목록으로만 보냅니다. 수집: 제출한 증빙 + 오류 등록 / 검토: 승인·반려 / 감사 대기: 공개 승인 / 보완: 오류 처리.
+
+function StagePanel({ view, onGoToError }: { view: EvidenceView; onGoToError?: (ticketId: string) => void }) {
+  const ctx = useBackRoomContext();
+  const { data: status } = useEvidence(ctx.action_item_id);
+  const editable = status?.status === "ASSIGNED" || status?.status === "COLLECTING";
+  return (
+    <div className="space-y-4 p-3">
+      {view === "evidence" && editable && <UploadPdf />}
+      {view === "error" && (
+        <>
+          <ItemTickets />
+          {editable && <UploadPdf fixing />}
+          <ErrorRegister onRegistered={onGoToError} />
+        </>
+      )}
+      {view === "qa" && status?.status === "QA_REVIEW" && <ReviewDecision />}
+      {view === "qa" && status?.status === "AUDIT_READY" && <QaCheck onGoToError={onGoToError} />}
+      {view === "qa" && status && !["QA_REVIEW", "AUDIT_READY"].includes(status.status) && (
+        <p className="rounded-lg bg-canvas px-2.5 py-2 text-xs text-muted">증빙을 제출하면 책임자 검토 → QA 검토 순서로 여기에서 진행합니다.</p>
+      )}
+      {view !== "error" && <SubmittedEvidence editable={view === "evidence" && editable} />}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-1.5">
+      <h3 className="text-xs font-bold text-muted">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+const SELECTION_LABEL: Record<string, string> = { SELECTED: "제출 전", SUBMITTED: "제출됨" };
+
+function SubmittedEvidence({ editable }: { editable: boolean }) {
+  const ctx = useBackRoomContext();
+  const id = ctx.action_item_id;
+  const { data: status, error } = useEvidence(id);
+  const exclude = useEvidenceMutation((v: { documentId: string; reason: string }) => api.excludeEvidence(id!, v.documentId, v.reason, ctx.actor));
+  const submit = useEvidenceMutation(() => api.submitEvidence(id!, status!.row_version, ctx.actor));
+  const [done, setDone] = useState<string | null>(null);
+  if (!id || !status) return error ? <ErrorLine error={error} /> : null;
+
+  const open = editable && (status.status === "ASSIGNED" || status.status === "COLLECTING");
+  const docs = status.selections.filter((s) => s.status !== "EXCLUDED");
+  return (
+    <Section title="제출한 증빙">
+      <ul className="space-y-1">
+        {docs.map((s) => (
+          <li key={s.document.document_id} className="flex items-center justify-between gap-2 rounded-lg border-2 border-line px-2.5 py-1.5 text-xs">
+            <div className="min-w-0">
+              <div className="truncate font-semibold">{s.title ?? s.document.document_id.slice(0, 8)}</div>
+              <div className="text-muted">{s.document.version} · {SELECTION_LABEL[s.status] ?? s.status}</div>
+            </div>
+            {open && (
+              <Button
+                size="sm" variant="ghost" disabled={exclude.isPending}
+                onClick={() => {
+                  const reason = window.prompt("이 문서를 빼는 사유를 입력하세요");
+                  if (reason) exclude.mutate({ documentId: s.document.document_id, reason });
+                }}
+              >
+                빼기
+              </Button>
+            )}
+          </li>
+        ))}
+        {!docs.length && <li className="text-xs text-muted">아직 제출한 증빙이 없습니다.{open && " PDF를 올리거나 관련 문서 Top 5에서 [제출]을 누르세요."}</li>}
+      </ul>
+      {open && status.status === "COLLECTING" && docs.length > 0 && (
+        <div className="flex items-center gap-2">
+          <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate(undefined, { onSuccess: (r) => setDone(r.validation.passed ? "ok" : "fix") })}>
+            이 문서들로 다시 제출
+          </Button>
+          {done === "ok" && <span className="text-xs text-ok">제출했습니다 — 책임자 검토 대기입니다.</span>}
+          {done === "fix" && <span className="text-xs text-bad">보완이 필요합니다 — 왼쪽 Error 목록을 확인하세요.</span>}
+        </div>
+      )}
+      <ErrorLine error={exclude.error ?? submit.error} />
+    </Section>
+  );
+}
+
+/** 오류 등록 (담당자 문제 보고 API). 사유는 7가지 중 하나 (반려와 같음). 등록하면 Back Room Error 목록의 그 티켓으로 이동.
+ *  등록하면 서버가 그 건의 부서로 바로 배정해 '수정 중'이 됨 (2026-11-13) — 부서 배정을 누르지 않음 */
+function ErrorRegister({ onRegistered }: { onRegistered?: (ticketId: string) => void }) {
+  const ctx = useBackRoomContext();
+  const id = ctx.action_item_id;
+  const { data: status } = useEvidence(id);
+  const [open, setOpen] = useState(false);
+  const report = useEvidenceMutation((reason: string) => api.reportProblem(id!, reason, ctx.actor, null));
+  if (!id || !status || !(status.status === "ASSIGNED" || status.status === "COLLECTING")) return null;
+
+  return (
+    <Section title="오류 등록">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="text-muted">Top 5에 맞는 문서가 없거나 다른 문제가 있으면 등록하세요. 담당자·책임자에게 바로 갑니다.</span>
+        <Button size="sm" variant="outline" className="shrink-0" disabled={report.isPending} onClick={() => setOpen(true)}>오류 등록</Button>
+      </div>
+      <ErrorLine error={report.error} />
+      {open && (
+        <RejectReasonDialog
+          title="그 건의 담당자만 등록할 수 있습니다."
+          heading="오류 등록 사유"
+          confirmLabel="등록"
+          onClose={() => setOpen(false)}
+          onConfirm={(reason) => {
+            setOpen(false);
+            report.mutate(reason, { onSuccess: (t) => onRegistered?.(t.id) });
+          }}
+        />
+      )}
+    </Section>
+  );
+}
+
+/** 사람이 누를 다음 단계 (2026-11-13). 규칙 오류는 다시 제출하면 서버가 재검증하므로 없음.
+ *  사람이 만든 오류는 '수정 중'으로 만들어지므로 '수정 완료'(RECHECK) 하나. 부서가 없어 OPEN으로 남은 예전 티켓만 부서 배정부터 */
+const nextStep = (t: Ticket): ErrorTicketStatus | null =>
+  t.error_code !== "OTHER" ? null : t.status === "OPEN" ? "ASSIGNED" : t.status === "ASSIGNED" ? "FIX_IN_PROGRESS" : t.status === "FIX_IN_PROGRESS" ? "RECHECK" : null;
+
+const ticketHint = (t: Ticket) =>
+  t.error_code !== "OTHER"
+    ? "문서를 바꿔 다시 제출하면 자동으로 재검증됩니다."
+    : t.status === "RECHECK"
+      ? t.created_stage === "REVIEWER" ? "다시 제출하면 책임자가 승인할 때 해결됩니다." : "다시 제출하면 해결됩니다."
+      : "고친 뒤 [수정 완료]를 누르고 다시 제출하세요.";
+
+/** 보완: 이 건의 열린 오류만 */
+function ItemTickets() {
+  const ctx = useBackRoomContext();
+  const { data, error } = useTickets(ctx.audit_session_id, true);
+  const change = useEvidenceMutation((v: { t: Ticket; to: ErrorTicketStatus; reason?: string; dept?: string }) =>
+    api.changeTicketStatus(v.t, v.to, ctx.actor, { reason: v.reason, assigned_department: v.dept }),
+  );
+  const mine = (data?.items ?? []).filter((t) => t.action_item_id === ctx.action_item_id);
+  const move = (t: Ticket, to: ErrorTicketStatus) => {
+    if (to === "REJECTED") {
+      const reason = window.prompt("무효로 종결하는 사유를 입력하세요");
+      if (reason) change.mutate({ t, to, reason });
+    } else if (to === "ASSIGNED") {
+      const dept = window.prompt("담당 부서 코드를 입력하세요 (예: VALIDATION, QA)", ctx.department_code ?? "");
+      if (dept) change.mutate({ t, to, dept });
+    } else change.mutate({ t, to });
+  };
+  return (
+    <Section title="보완할 오류">
+      <ErrorLine error={error ?? change.error} />
+      <ul className="space-y-1.5">
+        {mine.map((t) => (
+          <li key={t.id} className="rounded-lg border-2 border-line px-2.5 py-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1">
+              <Badge tone={t.severity === "BLOCKING" ? "bad" : "amber"}>{ERROR_LABEL[t.error_code] ?? t.error_code}</Badge>
+              <Badge tone="navy">{TICKET_LABEL[t.status]}</Badge>
+              {t.created_stage && <span className="text-muted">{STAGE_LABEL[t.created_stage] ?? t.created_stage}</span>}
+            </div>
+            <p className="mt-1 break-words">{t.ticket_reason ?? t.message}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {nextStep(t) && (
+                <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => move(t, nextStep(t)!)}>
+                  {nextStep(t) === "RECHECK" ? "수정 완료" : TICKET_LABEL[nextStep(t)!]}
+                </Button>
+              )}
+              <span className="text-[11px] text-muted">{ticketHint(t)}</span>
+              <Button size="sm" variant="ghost" className="ml-auto" disabled={change.isPending} onClick={() => move(t, "REJECTED")}>잘못 등록(종결)</Button>
+            </div>
+          </li>
+        ))}
+        {data && !mine.length && <li className="text-xs text-muted">열린 오류가 없습니다.</li>}
+      </ul>
+    </Section>
+  );
+}
+
+/** 검토 대기: 이 건의 책임자 승인·반려 */
+function ReviewDecision() {
+  const ctx = useBackRoomContext();
+  const { data, error } = useQaQueue(ctx.audit_session_id);
+  const decide = useEvidenceMutation((v: { decision: "APPROVE" | "REJECT"; reason?: string }) =>
+    api.qaDecision(ctx.action_item_id!, v.decision, ctx.actor, v.reason),
+  );
+  const [rejecting, setRejecting] = useState(false);
+  const entry = data?.items.find((q) => q.action_item_id === ctx.action_item_id);
+  if (!entry) return error ? <ErrorLine error={error} /> : null;
+  return (
+    <Section title="책임자 검토">
+      <div className="flex items-center justify-between gap-2 rounded-lg bg-canvas px-2.5 py-2 text-xs">
+        <span className="text-muted">아래 제출 문서를 확인하고 승인하거나 반려하세요. 그 건의 책임자만 결정할 수 있습니다.</span>
+        <span className="flex shrink-0 gap-1">
+          <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ decision: "APPROVE" })}>승인</Button>
+          <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => setRejecting(true)}>반려</Button>
+        </span>
+      </div>
+      <ErrorLine error={decide.error} />
+      {rejecting && (
+        <RejectReasonDialog
+          title={entry.title}
+          onClose={() => setRejecting(false)}
+          onConfirm={(reason) => {
+            decide.mutate({ decision: "REJECT", reason });
+            setRejecting(false);
+          }}
+        />
+      )}
+    </Section>
+  );
+}
+
+/**
+ * 담당자 PDF 업로드 (2026-11-13 ADR-017): 고른 PDF를 올리고 바로 제출 → 검토 중(책임자 검토).
+ * fixing(② Error 탭): 이 건의 '수정 중'인 사람이 만든 오류(책임자 반려·QA Fail·문제 보고)를 먼저 '수정 완료'로 바꾼 뒤 올림.
+ * 그 건의 담당자만 올릴 수 있습니다(서버가 확인). 업로드 문서는 규칙 자동 판정 없이 책임자·QA가 직접 봅니다.
+ */
+function UploadPdf({ fixing = false }: { fixing?: boolean }) {
+  const ctx = useBackRoomContext();
+  const id = ctx.action_item_id;
+  const { data: tickets } = useTickets(ctx.audit_session_id, true);
+  const input = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  const run = useEvidenceMutation(async (files: File[]) => {
+    if (fixing)
+      for (const t of (tickets?.items ?? []).filter((x) => x.action_item_id === id && x.error_code === "OTHER" && x.status === "FIX_IN_PROGRESS"))
+        await api.changeTicketStatus(t, "RECHECK", ctx.actor, { reason: "보완 PDF 업로드" });
+    for (const f of files) await api.uploadEvidence(id!, f, ctx.actor);
+    const fresh = await api.getEvidence(id!);
+    return api.submitEvidence(id!, fresh.row_version, ctx.actor);
+  });
+  if (!id) return null;
+
+  const pick = (list: FileList | null) => {
+    const files = [...(list ?? [])];
+    if (input.current) input.current.value = "";
+    if (!files.length) return;
+    if (files.some((f) => !f.name.toLowerCase().endsWith(".pdf") && f.type !== "application/pdf"))
+      return setNotice({ tone: "bad", text: "PDF 파일만 올릴 수 있습니다." });
+    setNotice(null);
+    run.mutate(files, {
+      onSuccess: (r) =>
+        setNotice(
+          r.validation.passed
+            ? { tone: "ok", text: `${files.length}개 파일을 올리고 제출했습니다 — 책임자 검토 중입니다.` }
+            : { tone: "bad", text: "올리고 제출했지만 보완이 필요합니다. 아래 오류를 확인하세요." },
+        ),
+    });
+  };
+  return (
+    <Section title={fixing ? "보완 PDF 올리기" : "PDF 올리기"}>
+      <div className="flex items-center justify-between gap-2 rounded-lg border-2 border-dashed border-line px-2.5 py-2 text-xs">
+        <span className="text-muted">
+          {fixing ? "고친 PDF를 올리면 오류를 '수정 완료'로 바꾸고 다시 제출합니다." : "PDF를 올리면 바로 제출돼 책임자 검토로 넘어갑니다."} PDF만, 20MB까지.
+        </span>
+        <input ref={input} type="file" accept="application/pdf,.pdf" multiple className="hidden" aria-label="PDF 파일 고르기" onChange={(e) => pick(e.target.files)} />
+        <Button size="sm" className="shrink-0" disabled={run.isPending} onClick={() => input.current?.click()}>
+          {run.isPending ? "올리는 중…" : "PDF 올리기"}
+        </Button>
+      </div>
+      {notice && <p className={cn("text-xs", notice.tone === "ok" ? "text-ok" : "text-bad")}>{notice.text}</p>}
+      <ErrorLine error={run.error} />
+    </Section>
+  );
+}
+
+/**
+ * QA 검토 (2026-11-13 ADR-017): 책임자 승인 뒤(감사 대기) QA가 제출 문서를 열어 보고 결정합니다.
+ *  QA 승인 → 제출 문서 모두 공개 승인(ZIP 기준) → 일정 수립 / Fail(사유) → 담당자 보완으로 돌아감 (최종 Fail 아님)
+ */
+function QaCheck({ onGoToError }: { onGoToError?: (ticketId: string) => void }) {
+  const ctx = useBackRoomContext();
+  const id = ctx.action_item_id;
+  const { data, error } = useQaQueue(ctx.audit_session_id, true);
+  const { data: status } = useEvidence(id);
+  const decide = useEvidenceMutation((v: { decision: "APPROVE" | "REJECT"; reason?: string }) => api.qaCheck(id!, v.decision, ctx.actor, v.reason));
+  const [failing, setFailing] = useState(false);
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
+  const { actor_id, role, department_code } = ctx.actor;
+  const resolvePdf = useMemo(
+    () => (USE_MOCK ? null : createInternalPdfResolver(id, { actor_id, role, department_code })),
+    [id, actor_id, role, department_code],
+  );
+  const entry = data?.items.find((q) => q.action_item_id === id);
+  if (!entry) return error ? <ErrorLine error={error} /> : null;
+
+  const approved = entry.submitted.length > 0 && entry.submitted.every((ref) => entry.release_status[ref.document_id] === "ACTIVE");
+  const isQa = ctx.actor.role === "QA";
+  const blockedBy = openBlockingTicketIds(decide.error);
+  const titleOf = (ref: DocRef) => status?.selections.find((s) => s.document.document_id === ref.document_id)?.title ?? short(ref);
+  return (
+    <Section title="QA 검토">
+      <div className={cn("rounded-lg px-2.5 py-2 text-xs", approved ? "bg-ok-soft text-ok" : "bg-canvas text-muted")}>
+        {approved ? "QA 승인됨 — 일정 담당자가 일정을 잡습니다." : "책임자 승인을 받았습니다. 제출 문서를 열어 보고 QA 승인 또는 Fail을 정하세요."}
+      </div>
+      <ul className="space-y-1">
+        {entry.submitted.map((ref) => (
+          <li key={ref.document_id} className="rounded-lg border-2 border-line px-2.5 py-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{titleOf(ref)}</span>
+                <span className="text-muted">{ref.version}</span>
+              </span>
+              <Button size="sm" variant="outline" aria-expanded={openDoc === ref.document_id} onClick={() => setOpenDoc(openDoc === ref.document_id ? null : ref.document_id)}>
+                {openDoc === ref.document_id ? "PDF 닫기" : "PDF 열기"}
+              </Button>
+            </div>
+            {openDoc === ref.document_id && <div className="mt-2"><InlinePdf document={ref} page={1} resolvePdf={resolvePdf} /></div>}
+          </li>
+        ))}
+      </ul>
+      {isQa ? (
+        <div className="flex gap-2">
+          {!approved && <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ decision: "APPROVE" })}>QA 승인</Button>}
+          <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => setFailing(true)}>Fail (보완 요청)</Button>
+        </div>
+      ) : (
+        <p className="text-[11px] text-muted">QA 역할만 QA 승인·Fail을 정할 수 있습니다.</p>
+      )}
+      {blockedBy ? (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-bad-soft px-2.5 py-1.5 text-xs text-bad">
+          <span>열린 오류 {blockedBy.length}건이 있어 QA 승인할 수 없습니다.</span>
+          {blockedBy[0] && onGoToError && <Button size="sm" variant="outline" onClick={() => onGoToError(blockedBy[0])}>Error 목록에서 보기</Button>}
+        </div>
+      ) : (
+        <ErrorLine error={decide.error} />
+      )}
+      {failing && (
+        <RejectReasonDialog
+          title="최종 Fail이 아니라 담당자 보완으로 돌아갑니다."
+          heading="QA Fail 사유"
+          confirmLabel="Fail"
+          onClose={() => setFailing(false)}
+          onConfirm={(reason) => {
+            setFailing(false);
+            decide.mutate({ decision: "REJECT", reason });
+          }}
+        />
+      )}
+    </Section>
   );
 }

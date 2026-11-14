@@ -12,9 +12,9 @@
 
 ```
 CONFIRMED Action Item (evidence_type_codes)
-   │ departments_for()  ── 부서가 2개 이상 → 422 (DRAFT에서 나누기)
+   │ departments_for()  ── 부서가 여러 개여도 진행 (2026-11-13 ADR-017), 모두 부서 배정 행·payload `departments`에 기록
    ▼
-부서 1개 + 규칙 ID (master_data, QA fallback 포함)
+첫 번째 증빙 코드의 부서 + 규칙 ID (master_data, QA fallback 포함)
    │ default_assignees[첫 번째 증빙 코드]  (코드가 없으면 OTHER)
    ▼
 기본 담당자 ── 비활성·ASSIGNEE 없음·부서 불일치 → 409 DEFAULT_ASSIGNEE_UNAVAILABLE
@@ -37,7 +37,7 @@ department_assignments 1행 + action_items.assignee_id·reviewer_id 저장 → �
 
 - **값을 그대로 저장합니다.** 배정 뒤에 등록표(기본 담당자·책임자)가 바뀌어도 이미 배정된 Action Item은 바뀌지 않습니다.
 - **자동으로 다른 사람을 고르지 않습니다.** 기본 담당자나 책임자를 쓸 수 없으면 오류로 멈춥니다. 오류가 나면 아무것도 쓰지 않습니다(트랜잭션 롤백).
-- 기본 담당자는 **첫 번째 증빙 코드** 기준입니다. 같은 Action Item의 코드는 모두 같은 부서로 가므로(§3.1 부서 1개) 시연 데이터에서는 같은 사람입니다.
+- 기본 담당자는 **첫 번째 증빙 코드** 기준입니다. 부서가 섞인 Action Item(2026-11-13부터 허용, contracts §3.1)도 첫 번째 코드의 부서·담당자에게 배정합니다.
 - 부서 매핑과 배정은 Python 표로 정합니다. LLM을 쓰지 않습니다 (contracts §0-4).
 - 상태 전이는 상태 머신(신예림)을 거칩니다. CONFIRMED→ASSIGNED는 상태 머신이 이벤트를 남기지 않아 여기서 `DEPARTMENT_ASSIGNED`를 기록합니다.
 

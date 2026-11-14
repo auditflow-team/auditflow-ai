@@ -10,8 +10,8 @@ export const useEvidence = (actionItemId: string | null) =>
 export const useTickets = (auditSessionId: string, openOnly: boolean) =>
   useQuery({ queryKey: [...KEY, "tickets", auditSessionId, openOnly], queryFn: () => api.listTickets(auditSessionId, openOnly) });
 
-export const useQaQueue = (auditSessionId: string) =>
-  useQuery({ queryKey: [...KEY, "qa", auditSessionId], queryFn: () => api.getQaQueue(auditSessionId) });
+export const useQaQueue = (auditSessionId: string, includeReady = false) =>
+  useQuery({ queryKey: [...KEY, "qa", auditSessionId, includeReady], queryFn: () => api.getQaQueue(auditSessionId, includeReady) });
 
 /** 모든 변경 공통: 성공하면 증빙 관련 조회를 모두 다시 불러옴 */
 export function useEvidenceMutation<A, R>(fn: (args: A) => Promise<R>) {

@@ -32,6 +32,16 @@ export async function selectEvidence(actionItemId: string, document: DocRef, act
   return post(`/action-items/${actionItemId}/evidence`, actor, { document });
 }
 
+/** 담당자 PDF 업로드 (2026-11-13 ADR-017, 유수환). 본문 = PDF 바이트, 파일 이름은 X-File-Name(URL 인코딩). 그 건의 담당자만 */
+export async function uploadEvidence(actionItemId: string, file: File, actor: ActorContext): Promise<unknown> {
+  if (USE_MOCK) return evidenceMock.upload(actionItemId, file.name);
+  return apiFetch(`/action-items/${actionItemId}/evidence/upload`, {
+    method: "POST",
+    headers: { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(file.name), ...actorHeaders(actor) },
+    body: file,
+  });
+}
+
 export async function excludeEvidence(actionItemId: string, documentId: string, reason: string, actor: ActorContext): Promise<unknown> {
   if (USE_MOCK) return evidenceMock.exclude(actionItemId, documentId, reason);
   return post(`/action-items/${actionItemId}/evidence/${documentId}/exclude`, actor, { reason });
@@ -62,14 +72,21 @@ export async function reportProblem(actionItemId: string, reason: string, actor:
   return post(`/action-items/${actionItemId}/error-tickets`, actor, { reason, document_id: documentId ?? null });
 }
 
-export async function getQaQueue(auditSessionId: string): Promise<QaPage> {
-  if (USE_MOCK) return evidenceMock.qaQueue(auditSessionId);
-  return apiFetch(`/audit-sessions/${auditSessionId}/qa-review`, { headers: jsonActorHeaders() });
+/** includeReady: 감사 대기(AUDIT_READY) 건도 함께 — 공개 승인 화면용 (2026-11-13) */
+export async function getQaQueue(auditSessionId: string, includeReady = false): Promise<QaPage> {
+  if (USE_MOCK) return evidenceMock.qaQueue(auditSessionId, includeReady);
+  return apiFetch(`/audit-sessions/${auditSessionId}/qa-review${includeReady ? "?include_ready=true" : ""}`, { headers: jsonActorHeaders() });
 }
 
 export async function qaDecision(actionItemId: string, decision: "APPROVE" | "REJECT", actor: ActorContext, reason?: string): Promise<unknown> {
   if (USE_MOCK) return evidenceMock.qaDecision(actionItemId, decision, actor.actor_id, reason);
   return post(`/action-items/${actionItemId}/qa-decision`, actor, { decision, reason });
+}
+
+/** QA 검토 (2026-11-13 ADR-017): 책임자 승인 뒤 QA 승인(제출 증빙 공개 승인 → 일정 수립) 또는 Fail(사유 필수 → 담당자 보완) */
+export async function qaCheck(actionItemId: string, decision: "APPROVE" | "REJECT", actor: ActorContext, reason?: string): Promise<unknown> {
+  if (USE_MOCK) return evidenceMock.qaCheck(actionItemId, decision, actor.actor_id, reason);
+  return post(`/action-items/${actionItemId}/qa-check`, actor, { decision, reason });
 }
 
 /** 공개 승인은 문서 버전(DocRef) 단위 — Action Item의 AUDIT_READY와 별개 (contracts §4.4) */

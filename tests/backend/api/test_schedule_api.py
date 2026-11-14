@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from support_people import test_assignment
+from support_people import qa_approved, test_assignment
 
 from app.api import schedule
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Auditor, ScheduleSlot
@@ -45,6 +45,8 @@ def world(migrated_db):
                             display_no=f"A-{n:02d}", **test_assignment(s))  # fmt: skip
             s.add(it)
             s.flush()
+            if status == "AUDIT_READY":
+                qa_approved(s, it)  # 일정 배치 전제: QA 승인 (2026-11-13)
             items.append(str(it.id))
         tour = ScheduleSlot(audit_session_id=sess.id, auditor_id=b.auditor_id, kind="FIXED", label="생산 현장 투어",
                             starts_at=T0 + timedelta(minutes=60), ends_at=T0 + timedelta(minutes=120))  # fmt: skip

@@ -33,6 +33,7 @@ from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import Role, ScheduleSlotKind, ScheduleSlotStatus
 from app.db.models import ActionItem, AuditSession, Auditor, ScheduleSlot
 from app.governance.actor_check import require_role
+from app.governance import qa_check
 from app.governance.audit_trail import ActorContext, EventType, record_event, to_json_value
 from app.governance.session_guard import ensure_session_open
 
@@ -122,6 +123,8 @@ def create_schedule_slot(body: SlotCreateIn, db: Session = Depends(get_db), acto
     if item.status != AIS.AUDIT_READY.value:
         raise ApiError(409, "INVALID_STATE_TRANSITION", f"감사 대기(AUDIT_READY)인 Action Item만 배치할 수 있습니다 (지금: {item.status})",
                        {"reason": "NOT_AUDIT_READY", "status": item.status})  # fmt: skip
+    if not qa_check.is_qa_approved(db, item):  # 2026-11-13: QA 승인 뒤에만 일정 수립
+        raise ApiError(409, "INVALID_STATE_TRANSITION", "QA 승인 전이라 일정을 배치할 수 없습니다", {"reason": "QA_NOT_APPROVED"})
     already = db.scalar(select(ScheduleSlot.id).where(ScheduleSlot.action_item_id == item.id, ScheduleSlot.status == CONFIRMED))
     if already is not None:
         raise ApiError(409, "INVALID_STATE_TRANSITION", "이미 확정된 일정이 있습니다. 바꾸려면 먼저 취소하세요",

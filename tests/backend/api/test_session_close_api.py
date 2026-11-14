@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from support_people import TEST_REVIEWER, test_assignment, test_auditor
+from support_people import TEST_REVIEWER, qa_approved, test_assignment, test_auditor
 
 from app.api.page_source import get_page_source
 from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document
@@ -223,7 +223,7 @@ def _slot_body(item, auditor, hour):
             "starts_at": f"2026-11-05T{hour:02d}:00:00+09:00", "ends_at": f"2026-11-05T{hour:02d}:20:00+09:00"}
 
 
-def test_every_change_api_in_contract_list_is_blocked_after_close(api):
+def test_every_change_api_in_contract_list_is_blocked_after_close(api, monkeypatch, tmp_path):
     """contracts §3.5 '종료 후' 표를 API 목록으로 고정: 변경은 모두 409, 조회는 가능.
 
     변경 API를 새로 만들 때 이 표에 한 줄 추가합니다. 종료 확인(ensure_session_open)을 빠뜨리면 여기서 잡힙니다.
@@ -233,6 +233,9 @@ def test_every_change_api_in_contract_list_is_blocked_after_close(api):
     draft = _item(engine, sid, status="DRAFT")
     assigned = _item(engine, sid, status="ASSIGNED", display_no="A-01")
     ready = _item(engine, sid, status="AUDIT_READY", display_no="A-02")
+    with Session(engine) as s, s.begin():
+        qa_approved(s, s.get(ActionItem, ready))  # 일정 배치 전제: QA 승인 (2026-11-13)
+    monkeypatch.setenv("DOCUMENT_STORAGE_PATH", str(tmp_path))  # 업로드 API가 저장 위치 확인을 넘어 종료 확인까지 가게
     with Session(engine) as s, s.begin():
         req_id = s.get(ActionItem, assigned).audit_request_id
         auditor = s.get(AuditRequest, req_id).auditor_id
@@ -256,6 +259,9 @@ def test_every_change_api_in_contract_list_is_blocked_after_close(api):
         "증빙 선택": client.post(u(f"/action-items/{assigned}/evidence"), json={"document": doc}, headers=OWNER),
         "증빙 제출": client.post(u(f"/action-items/{assigned}/evidence/submit"), json={}, headers=OWNER),
         "문제 보고(티켓)": client.post(u(f"/action-items/{assigned}/error-tickets"), json={"reason": "x"}, headers=OWNER),
+        "증빙 PDF 업로드": client.post(u(f"/action-items/{assigned}/evidence/upload"), content=b"%PDF-1.4 x",
+                                   headers={**OWNER, "Content-Type": "application/pdf"}),
+        "QA 승인/Fail": client.post(u(f"/action-items/{ready}/qa-check"), json={"decision": "APPROVE"}, headers=QA),
         "공개 승인": client.post(u("/release-approvals"), json={"audit_session_id": str(sid), "document": doc}, headers=QA),
         "일정 배치": client.post(u("/schedule-slots"), json=_slot_body(ready, auditor, 11), headers=SCHEDULER),
         "일정 취소": client.post(u(f"/schedule-slots/{slot.json()['id']}/cancel"), json={"cancel_reason": "x"},

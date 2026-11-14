@@ -48,3 +48,26 @@ def test_auditor(session, audit_session_id):
 
 
 test_auditor.__test__ = False
+
+
+def qa_approved(session, item) -> None:
+    """일정 배치 전제(2026-11-13): AUDIT_READY 건은 제출 증빙이 모두 공개 승인(ACTIVE)돼야 QA 승인으로 봅니다.
+    테스트에서 AUDIT_READY 건을 직접 만들 때 이걸 불러 문서 1건 + 제출 + 공개 승인을 함께 만듭니다 (이벤트는 남기지 않음)."""
+    import uuid
+    from datetime import date
+
+    from app.db.models import Document, EvidenceSelection, ReleaseApproval
+
+    sha, key = "0" * 64, uuid.uuid4().hex[:8]
+    doc = Document(
+        id=uuid.uuid4(), doc_key=f"T-QA-{key}", document_number=f"VR-T-{key}", version="v1.0", sha256=sha,
+        title="테스트 증빙", document_type="Validation", approval_status="APPROVED", file_name="t.pdf",
+        effective_from=date(2025, 1, 1), owner_department="QA", disclosure_class="AUDIT_DISCLOSABLE", raw_metadata={},
+    )  # fmt: skip
+    session.add(doc)
+    session.flush()
+    session.add(EvidenceSelection(action_item_id=item.id, document_id=doc.id, document_version="v1.0", document_sha256=sha,
+                                  status="SUBMITTED", selected_by=item.assignee_id))  # fmt: skip
+    session.add(ReleaseApproval(audit_session_id=item.audit_session_id, document_id=doc.id, document_version="v1.0",
+                                document_sha256=sha, status="ACTIVE", approved_by="qa-test"))  # fmt: skip
+    session.flush()

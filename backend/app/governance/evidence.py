@@ -16,8 +16,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -25,10 +27,10 @@ from sqlalchemy.orm import Session
 from app.db.enums import ActionItemStatus as AIS
 from app.db.enums import ErrorTicketStatus as ETS
 from app.db.enums import EvidenceSelectionStatus as ESS
-from app.db.enums import Role, RuleErrorCode, TicketCreatedStage
+from app.db.enums import Role, RuleErrorCode, Severity, TicketCreatedStage
 from app.db.models import ActionItem, AuditSession, Document, ErrorTicket, EvidenceSelection
 from app.governance.acl import AclDenied, ensure_search_grant, search_allowed_document_ids
-from app.governance.actor_check import ActorRejected, ensure_document_access
+from app.governance.actor_check import ActorRejected, ensure_document_access, ensure_item_assignee
 from app.governance.audit_trail import ActorContext, EventType, record_event
 from app.master_data import MATRIX_VERSION, RequiredEvidence, required_codes_for
 from app.governance.context_checker import CONTEXT_RULE_SET_VERSION, PageSource, run_context_checks
@@ -169,6 +171,75 @@ def select_evidence(
     return selection
 
 
+# ---------------------------------------------------------------------------
+# PDF 업로드 (2026-11-13) — 담당자가 문서를 직접 올려 증빙으로 붙임
+# ---------------------------------------------------------------------------
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+UPLOAD_SUBDIR = "uploads"  # DOCUMENT_STORAGE_PATH 아래. Git 제외, Docker는 볼륨
+
+
+def _uploaded_ids(session: Session, document_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    if not document_ids:
+        return set()
+    docs = session.scalars(select(Document).where(Document.id.in_(document_ids)))
+    return {d.id for d in docs if (d.raw_metadata or {}).get("source") == "UPLOAD"}
+
+
+def upload_evidence(
+    session: Session,
+    action_item_id: uuid.UUID,
+    *,
+    data: bytes,
+    filename: str,
+    actor: ActorContext,
+    files_dir: Path,
+) -> EvidenceSelection:
+    """PDF를 저장하고 문서로 등록(같은 파일이면 재사용)한 뒤 이 건의 증빙으로 붙입니다 (EVIDENCE_UPLOADED + EVIDENCE_ATTACHED).
+
+    그 건의 담당자만, 제출 전(ASSIGNED·COLLECTING)만. PDF만(파일 머리 %PDF-), 20MB까지. 파일 이름은 해시로 저장해
+    경로 조작이 없습니다. 문서 정보는 그 건에서 가져옵니다(증빙 유형·범위). 규칙 엔진의 문서별 판정은 받지 않고 사람이 검토합니다.
+    """
+    item = _item_for_update(session, action_item_id)
+    ensure_item_assignee(item.assignee_id, actor)
+    ensure_session_open(session, item.audit_session_id)
+    if item.status not in (AIS.ASSIGNED.value, AIS.COLLECTING.value):
+        raise EvidenceError(f"Action Item이 {item.status} 상태라 증빙을 올릴 수 없습니다 (ASSIGNED·COLLECTING만)")
+    if not data.startswith(b"%PDF-"):
+        raise EvidenceError("PDF 파일만 올릴 수 있습니다")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise EvidenceError("20MB보다 큰 파일은 올릴 수 없습니다")
+
+    sha = hashlib.sha256(data).hexdigest()
+    target = files_dir / UPLOAD_SUBDIR / f"{sha}.pdf"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        target.write_bytes(data)
+
+    title = (filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].removesuffix(".pdf").removesuffix(".PDF").strip() or "업로드 문서")[:255]
+    doc_key = f"UPL-{sha[:16]}"
+    doc = session.scalar(select(Document).where(Document.doc_key == doc_key))
+    if doc is None:
+        codes = list(item.evidence_type_codes or [])
+        doc = Document(
+            id=uuid.uuid4(), doc_key=doc_key, document_number=doc_key, version="v1.0", sha256=sha,
+            file_name=f"{UPLOAD_SUBDIR}/{sha}.pdf", title=title, document_type="업로드",
+            evidence_type_code=codes[0] if codes else None, approval_status="APPROVED",
+            product_code=item.product_code, lot_code=item.lot_code, change_number=item.change_number,
+            owner_department=actor.department_code or "QA", disclosure_class="AUDIT_DISCLOSABLE",
+            raw_metadata={"source": "UPLOAD", "uploaded_by": actor.actor_id, "original_name": filename[:255]},
+        )  # fmt: skip
+        session.add(doc)
+        session.flush()
+    ref = DocRef(doc.id, doc.version, doc.sha256)
+    record_event(
+        session, event_type=EventType.EVIDENCE_UPLOADED, actor=actor, entity_type="document", entity_id=doc.id,
+        audit_session_id=item.audit_session_id,
+        payload={"action_item_id": action_item_id, "document": ref, "original_name": filename[:255], "size": len(data)},
+    )  # fmt: skip
+    return select_evidence(session, action_item_id, ref, actor=actor, attached_manually=True)
+
+
 def exclude_evidence(
     session: Session,
     action_item_id: uuid.UUID,
@@ -262,6 +333,25 @@ def _finding_key(f: Finding) -> tuple:
     return _ticket_key(f.error_code.value, f.rule_id, f.document.document_id if f.document else None)
 
 
+_TO_RECHECK = {
+    ETS.OPEN.value: (ETS.ASSIGNED, ETS.FIX_IN_PROGRESS, ETS.RECHECK),
+    ETS.ASSIGNED.value: (ETS.FIX_IN_PROGRESS, ETS.RECHECK),
+    ETS.FIX_IN_PROGRESS.value: (ETS.RECHECK,),
+}
+
+
+def _advance_to_recheck(session: Session, ticket: ErrorTicket, actor: ActorContext) -> None:
+    """다시 제출 = 규칙 오류의 재검증 요청. 부서는 이미 배정된 것, 없으면 제출한 담당자의 부서 (부서가 없으면 옮기지 않음)."""
+    if ticket.error_code == RuleErrorCode.OTHER.value:
+        return  # 사람이 지적한 문제는 고쳤다는 표시(RECHECK)를 사람이 함 (contracts §4.3)
+    department = ticket.assigned_department or actor.department_code
+    if ticket.status == ETS.OPEN.value and not department:
+        return
+    for target in _TO_RECHECK.get(ticket.status, ()):
+        transition_error_ticket(session, ticket.id, target, actor=actor, reason="다시 제출",
+                                assigned_department=department if target == ETS.ASSIGNED else None)  # fmt: skip
+
+
 def submit_evidence(
     session: Session,
     action_item_id: uuid.UUID,
@@ -276,8 +366,10 @@ def submit_evidence(
     2. Rule Engine 검증 (VALIDATION_RUN)
     3. Error Ticket 정리
        - 새 오류: 티켓 생성 (같은 오류의 열린 티켓이 있으면 새로 만들지 않음)
+       - 다시 제출 = 규칙 오류의 재검증 요청 (2026-11-13): 규칙 엔진이 만든 열린 티켓을 먼저 RECHECK까지 자동으로 옮김
+         (OPEN → ASSIGNED(이미 배정된 부서, 없으면 제출한 담당자의 부서) → FIX_IN_PROGRESS → RECHECK, 전이마다 기록).
+         판정은 이번 검증 결과가 함. 사람이 만든 OTHER 티켓은 옮기지 않음 — 담당자가 고친 뒤 '재검증 요청'을 눌러야 풀림
        - RECHECK 티켓: 오류가 사라졌으면 RESOLVED, 남아 있으면 FIX_IN_PROGRESS
-       - 그 밖의 열린 티켓은 그대로 둠 (담당자가 수정 후 RECHECK로 옮겨야 함)
     4. 막는 오류(BLOCKING)가 하나도 없으면 QA_REVIEW, 있으면 COLLECTING(보완)
 
     검증 범위는 호출자가 보내지 않고 저장된 값으로 만듭니다 (scope_for 참고).
@@ -305,9 +397,17 @@ def submit_evidence(
 
     scope = scope_for(session, item)
     registry = _registry_for(session, {r.document_id for r in refs})
+    uploaded = _uploaded_ids(session, [r.document_id for r in refs])
     # 본문 검사(Context Checker): 등록된 문서만. 파서가 연결되기 전(page_source=None)에는 검사하지 않고 기록만 남김
-    context = run_context_checks([r for r in refs if r.document_id in registry], page_source)
+    # 담당자가 올린 PDF는 문서 정보·원문이 없어 검사하지 않고 사람(책임자·QA)이 검토 (2026-11-13)
+    context = run_context_checks([r for r in refs if r.document_id in registry and r.document_id not in uploaded], page_source)
     result = validate(action_item_id, refs, scope, registry, extra_findings=context.findings)
+    if uploaded:
+        # 업로드 문서는 사람이 봅니다(ADR-017): 그 문서에 걸린 문서별 판정과, 건 단위 '필수 증빙 누락'(문서 없음 판정)은 뺌.
+        # 업로드 문서는 증빙 유형을 하나만 갖지만 PDF 한 개에 여러 유형이 들어 있을 수 있어 책임자·QA가 판단합니다.
+        kept = tuple(f for f in result.findings if not ((f.document and f.document.document_id in uploaded)
+                                                         or (f.document is None and f.error_code == "DOC_MISSING")))  # fmt: skip
+        result = replace(result, findings=kept, passed=all(f.severity != Severity.BLOCKING.value for f in kept))
     record_event(
         session,
         event_type=EventType.VALIDATION_RUN,
@@ -375,6 +475,7 @@ def submit_evidence(
 
     resolved, reopened = [], []
     for key, ticket in open_by_key.items():
+        _advance_to_recheck(session, ticket, actor)
         if ticket.status != ETS.RECHECK.value:
             continue
         if ticket.error_code == RuleErrorCode.OTHER.value:

@@ -89,7 +89,7 @@ def _move(engine, ticket_id, *statuses):
             transition_error_ticket(s, ticket_id, to, actor=ASSIGNEE, assigned_department="VALIDATION")
 
 
-FIXED = ("ASSIGNED", "FIX_IN_PROGRESS", "RECHECK")  # 담당자가 고쳐 다시 확인 요청
+FIXED = ("RECHECK",)  # 담당자가 고쳐 다시 확인 요청 (2026-11-13: 만들 때 그 건의 부서로 자동 배정돼 FIX_IN_PROGRESS)
 
 
 def _status(engine, item_id):
@@ -103,7 +103,7 @@ def test_reject_creates_other_ticket_in_same_transaction(item):
     assert _decide(engine, item_id, False, "시험 조건 설명이 요청과 다름") == "COLLECTING"
     [t] = _others(engine, item_id)
     assert (t.severity, t.status, t.created_stage, t.created_by, t.ticket_reason) == (
-        "BLOCKING", "OPEN", "REVIEWER", TEST_REVIEWER, "시험 조건 설명이 요청과 다름")
+        "BLOCKING", "FIX_IN_PROGRESS", "REVIEWER", TEST_REVIEWER, "시험 조건 설명이 요청과 다름")
     with Session(engine) as s:
         [ev] = list_events(s, entity_type="error_ticket", entity_id=t.id, event_types=["ERROR_TICKET_CREATED"])
     assert {k: ev.payload[k] for k in ("error_code", "created_stage", "created_by", "ticket_reason")} == {
@@ -126,7 +126,7 @@ def test_full_loop_open_blocks_recheck_passes_then_approval_resolves(item):
     _decide(engine, item_id, False, "보완 필요")
     [t] = _others(engine, item_id)
     assert _submit(engine, item_id) == "COLLECTING"  # 아직 고치지 않음 → 재검증이 깨끗해도 막음
-    assert _others(engine, item_id)[0].status == "OPEN"  # 재검증으로 자동 해결되지 않음
+    assert _others(engine, item_id)[0].status == "FIX_IN_PROGRESS"  # 재검증으로 자동 해결되지 않음
     _move(engine, t.id, *FIXED)
     assert _submit(engine, item_id) == "QA_REVIEW"  # RECHECK면 만든 단계보다 앞(QA_REVIEW 진입)은 막지 않음
     assert _others(engine, item_id)[0].status == "RECHECK"  # 제출로 닫히지 않고 책임자 결정을 기다림
@@ -148,7 +148,7 @@ def test_reject_again_sends_recheck_back_and_adds_new_ticket(item):
     _decide(engine, item_id, False, "2차 반려")
     first, second = _others(engine, item_id)
     assert (first.status, first.ticket_reason) == ("FIX_IN_PROGRESS", "1차 반려")
-    assert (second.status, second.ticket_reason) == ("OPEN", "2차 반려")
+    assert (second.status, second.ticket_reason) == ("FIX_IN_PROGRESS", "2차 반려")
 
 
 def test_unfixed_other_ticket_blocks_approval(item):
@@ -197,7 +197,7 @@ def _raw_ticket(engine, item_id, **kw):
     ({"severity": "WARNING"}, "ck_error_tickets_other_needs_origin"),
     ({"created_stage": None}, "ck_error_tickets_created_stage_only_for_other"),
     ({"error_code": "UNAPPROVED"}, "ck_error_tickets_created_stage_only_for_other"),
-    ({"created_stage": "QA"}, "ck_error_tickets_created_stage_allowed"),
+    ({"created_stage": "HEAD"}, "ck_error_tickets_created_stage_allowed"),  # QA는 2026-11-13부터 허용
 ])  # fmt: skip
 def test_db_rules_for_other(item, overrides, constraint):
     engine, item_id = item
