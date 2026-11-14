@@ -166,11 +166,15 @@ export function QuickTop5({ item }: { item: ActionItem }) {
                   <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : { document: hit.document, page: hit.page })}>
                     {isOpen ? "PDF 닫기" : "PDF 열기"}
                   </Button>
-                  {isOwner && (
-                    <Button size="sm" disabled={!editable || !!busy || done} onClick={() => void submit(hit)}>
-                      {done ? "제출함" : busy && sameDocRef(busy, hit.document) ? "제출 중…" : "제출"}
-                    </Button>
-                  )}
+                  {/* 2026-11-14: 5건 모두 [제출] 표시. 그 건의 담당자가 아니면 꺼짐 */}
+                  <Button
+                    size="sm"
+                    disabled={!isOwner || !editable || !!busy || done}
+                    title={isOwner ? undefined : "그 건의 담당자만 제출할 수 있습니다"}
+                    onClick={() => void submit(hit)}
+                  >
+                    {done ? "제출함" : busy && sameDocRef(busy, hit.document) ? "제출 중…" : "제출"}
+                  </Button>
                 </div>
               </div>
               {isOpen && <InlinePdf document={hit.document} page={openPdf?.page ?? hit.page} resolvePdf={resolvePdf} />}

@@ -22,7 +22,8 @@ const renderStep = (view: "evidence" | "error", onGoToError: (id: string) => voi
 describe("작업 창 탭 (증빙 · Error)", () => {
   it("증빙 탭: 옛 단계(후보·선택·제출하고 검증·QA 탭)와 규칙 검증 상세가 없음", async () => {
     renderStep("evidence", () => {});
-    await screen.findByText("제출한 증빙");
+    await screen.findByRole("button", { name: "PDF 올리기" });
+    expect(screen.queryByText(/아직 제출한 증빙이 없습니다/)).toBeNull(); // 2026-11-14: 빈 칸·안내 문구 삭제
     for (const old of ["증빙 후보", "선택한 증빙", "QA 검토", "오류 목록"]) expect(screen.queryByText(old)).toBeNull();
     expect(screen.queryByRole("button", { name: "제출하고 검증" })).toBeNull();
     expect(screen.queryByText(/규칙 버전|Rule Engine|최근 검증/)).toBeNull();
@@ -41,12 +42,12 @@ describe("작업 창 탭 (증빙 · Error)", () => {
     expect(typeof go.mock.calls[0][0]).toBe("string");
   });
 
-  it("Error 탭: 오류 사유 이력 · 제출한 증빙 · 보완 PDF 올리기(맨 아래)", async () => {
+  it("Error 탭: 오류 사유 이력 · 보완 PDF 올리기(맨 아래), 고른 문서가 없으면 '제출한 증빙' 칸 없음", async () => {
     renderStep("error", () => {});
-    await screen.findByText("오류 사유 이력");
-    await screen.findByText("제출한 증빙");
+    const history = await screen.findByText("오류 사유 이력");
     const upload = await screen.findByText("보완 PDF 올리기");
-    expect(screen.getByText("제출한 증빙").compareDocumentPosition(upload) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(history.compareDocumentPosition(upload) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("제출한 증빙")).toBeNull();
     expect(screen.queryByRole("button", { name: "Error Item으로 이관" })).toBeNull();
   });
 });

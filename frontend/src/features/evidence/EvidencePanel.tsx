@@ -571,6 +571,7 @@ function SubmittedEvidence({ editable }: { editable: boolean }) {
 
   const open = editable && (status.status === "ASSIGNED" || status.status === "COLLECTING");
   const docs = status.selections.filter((s) => s.status !== "EXCLUDED");
+  if (!docs.length) return <ErrorLine error={exclude.error ?? submit.error} />; // 2026-11-14: 고른 문서가 없으면 칸·안내 문구 없이
   return (
     <Section title="제출한 증빙">
       <ul className="space-y-1">
@@ -593,10 +594,9 @@ function SubmittedEvidence({ editable }: { editable: boolean }) {
             )}
           </li>
         ))}
-        {!docs.length && <li className="text-xs text-muted">아직 제출한 증빙이 없습니다.{open && " PDF를 올리거나 관련 문서 Top 5에서 [제출]을 누르세요."}</li>}
       </ul>
       {/* 2026-11-14 피드백: 제출란 — 고른 문서를 이 자리에서 바로 제출 (Action Item · Error Item 모두) */}
-      {open && docs.length > 0 && (
+      {open && (
         <div className="flex items-center gap-2">
           <Button size="sm" disabled={submit.isPending} onClick={() => submit.mutate(undefined, { onSuccess: (r) => setDone(r.validation.passed ? "ok" : "fix") })}>
             <Send className="size-3.5" aria-hidden /> {submit.isPending ? "제출 중…" : "제출"}

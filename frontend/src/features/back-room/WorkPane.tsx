@@ -124,7 +124,7 @@ export function WorkPane({ item, error, source: rawSource, people, me, onClose, 
 }
 
 const PANEL_TITLE: Record<EvidenceView, string> = {
-  evidence: "제출",
+  evidence: "추가",
   review: "책임자 확인 — 제출 문서",
   qa: "QA 검토 — 제출 문서",
   error: "Error — 보완",
