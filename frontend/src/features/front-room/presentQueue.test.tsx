@@ -21,6 +21,11 @@ describe("문서 제시 — 건 순서", () => {
     expect(q.notReady.map((i) => i.display_no)).toEqual(["A-02"]);
   });
 
+  it("QA 승인 전 감사 대기 건은 아직 제시 불가 (2026-11-14, ADR-020)", () => {
+    const q = presentQueue([...items, { ...item("5", "A-04", "AUDIT_READY"), qa_approved: false }], slots, Date.parse("2026-11-11T01:30:00Z"));
+    expect(q.notReady.map((i) => i.display_no)).toEqual(["A-02", "A-04"]);
+  });
+
   it("'다음' = 끝나지 않은 일정 중 가장 이른 것", () => {
     expect(presentQueue(items, slots, Date.parse("2026-11-11T01:30:00Z")).ready.map((r) => r.next)).toEqual([true, false, false]);
     expect(presentQueue(items, slots, Date.parse("2026-11-11T02:30:00Z")).ready.map((r) => r.next)).toEqual([false, true, false]);

@@ -1,5 +1,6 @@
 // 문서 제시 탭의 건 목록 순서 (담당: 유수환, 2026-11-11 결정). 화면 표시만 — 제시 가능 여부는 서버(Release Gate)가 정합니다.
-// 제시는 감사 대기(AUDIT_READY) 건만 할 수 있으므로 그 건만 위에, 확정 일정 시각 순으로. 나머지는 '아직 제시 불가'로 접어 둠.
+// 제시는 QA 승인된 감사 대기 건만 할 수 있으므로(ADR-020) 그 건만 위에, 확정 일정 시각 순으로. 나머지는 '아직 제시 불가'로 접어 둠.
+// qa_approved가 없는 값(예전 MOCK)은 승인된 것으로 봄 — 실제 API는 항상 보냄
 import type { ActionItem } from "@/shared/contracts";
 import type { ScheduleSlotLite } from "@/features/office-floor/scene";
 
@@ -11,13 +12,14 @@ export interface QueueRow {
 }
 
 const no = (i: ActionItem) => i.display_no ?? "￿";
+const canPresent = (i: ActionItem) => i.status === "AUDIT_READY" && i.qa_approved !== false;
 
 export function presentQueue(items: readonly ActionItem[], slots: readonly ScheduleSlotLite[], now: number): { ready: QueueRow[]; notReady: ActionItem[] } {
   const slotOf = new Map(
     slots.filter((s) => s.kind === "ACTION_ITEM" && s.status === "CONFIRMED" && s.action_item_id).map((s) => [s.action_item_id as string, s]),
   );
   const ready = items
-    .filter((i) => i.status === "AUDIT_READY")
+    .filter(canPresent)
     .map((item) => ({ item, slot: slotOf.get(item.id) ?? null, next: false }))
     .sort((a, b) => {
       if (a.slot && b.slot) return a.slot.starts_at.localeCompare(b.slot.starts_at);
@@ -26,7 +28,7 @@ export function presentQueue(items: readonly ActionItem[], slots: readonly Sched
     });
   const upcoming = ready.find((r) => r.slot && Date.parse(r.slot.ends_at) > now);
   if (upcoming) upcoming.next = true;
-  const notReady = items.filter((i) => i.status !== "AUDIT_READY").sort((a, b) => no(a).localeCompare(no(b), "en", { numeric: true }));
+  const notReady = items.filter((i) => !canPresent(i)).sort((a, b) => no(a).localeCompare(no(b), "en", { numeric: true }));
   return { ready, notReady };
 }
 
