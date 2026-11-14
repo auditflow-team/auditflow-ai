@@ -88,8 +88,11 @@ export function describe(
       text = `${label} Front Room 문서 제시`;
       break;
     case "FRONT_ROOM_RESULT_RECORDED": {
+      // 2026-11-14: 감사 완료(AUDITED)와 Fail 구분(fail_severity) 추가
       const r = str(e.payload.result);
-      text = `${label} Front Room 결과 ${r === "PASS" ? "Pass" : r === "FAIL" ? "Fail" : "대응 중"}`;
+      const sev = str(e.payload.fail_severity);
+      const fail = sev === "MAJOR" ? "Fail – Major" : sev === "MINOR" ? "Fail – Minor" : "Fail";
+      text = `${label} Front Room 결과 ${r === "PASS" ? "Pass" : r === "FAIL" ? fail : r === "AUDITED" ? "감사 완료" : "대응 중"}`;
       break;
     }
     case "AUDIT_SESSION_CLOSED":

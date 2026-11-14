@@ -59,16 +59,11 @@ def _active_with_role(person: Person | None, role: str) -> bool:
 def resolve_assignment(session: Session, evidence_type_codes: Iterable[str]) -> dict:
     """증빙 코드 → 부서·규칙·담당자·책임자. DB에 쓰지 않습니다 (미리 보기·테스트에 씀)."""
     codes = list(evidence_type_codes)
+    # 2026-11-13 (유수환 결정, 팀 확인): 부서가 다른 증빙도 한 Action Item에 넣을 수 있음. 관련 부서는 모두 기록하고,
+    # 담당 부서·담당자·책임자는 첫 번째 증빙 코드 기준 (코드가 없으면 fallback 코드)
     depts = departments_for(codes)
-    if len(depts) != 1:
-        raise DepartmentSplitRequired(
-            f"서로 다른 부서로 가는 증빙이 섞여 있습니다 {[d for d, _ in depts]} — DRAFT에서 Action Item을 나눠 주세요",
-            reason="MULTIPLE_DEPARTMENTS",
-        )
-    [(department_code, rule_id)] = depts
-
-    # 기본 담당자는 첫 번째 증빙 코드 기준 (코드가 없으면 fallback 코드). 같은 부서라 보통 같은 사람입니다.
     default_code = codes[0] if codes else FALLBACK_EVIDENCE_CODE
+    [(department_code, rule_id)] = departments_for(codes[:1])  # 코드가 없으면 fallback 부서·규칙
     row = session.get(DefaultAssignee, default_code)
     if row is None:
         raise DefaultAssigneeUnavailable(f"증빙 코드 {default_code}의 기본 담당자가 없습니다", reason="NO_DEFAULT_ASSIGNEE")
@@ -90,6 +85,7 @@ def resolve_assignment(session: Session, evidence_type_codes: Iterable[str]) -> 
     return {
         "department_code": department_code,
         "rule_id": rule_id,
+        "departments": [department_code] + [d for d, _ in depts if d != department_code],
         "default_assignee_code": default_code,
         "assignee_id": assignee.person_id,
         "reviewer_id": reviewer.person_id,
@@ -109,7 +105,9 @@ def assign_action_item(
         raise InvalidTransition("이미 부서가 배정된 Action Item입니다")
 
     plan = resolve_assignment(session, item.evidence_type_codes)
-    session.add(DepartmentAssignment(action_item_id=item.id, department_code=plan["department_code"], rule_id=plan["rule_id"]))
+    rules = dict(departments_for(item.evidence_type_codes or []))
+    for dept in plan["departments"]:
+        session.add(DepartmentAssignment(action_item_id=item.id, department_code=dept, rule_id=rules.get(dept, plan["rule_id"])))
     item.assignee_id = plan["assignee_id"]  # 등록표 값을 그대로 저장
     item.reviewer_id = plan["reviewer_id"]
     transition_action_item(session, item.id, AIS.ASSIGNED, actor=actor, expected_row_version=expected_row_version)

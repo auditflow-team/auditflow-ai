@@ -1,12 +1,13 @@
 """Front Room 결과 기록·조회 API (담당: 유수환, 테이블: 신예림). contracts §5-H (2026-11-06 합의, P8).
 
-- 값: IN_FRONT_ROOM(대응 중) · PASS · FAIL. **Action Item 상태가 아닙니다** — AUDIT_READY는 그대로 둡니다.
+- 값: AUDITED(감사 완료) · PASS · FAIL (+ 예전 값 IN_FRONT_ROOM 대응 중). **Action Item 상태가 아닙니다** — AUDIT_READY는 그대로 둡니다.
+- Fail 구분 fail_severity: MAJOR · MINOR (FAIL일 때만, 없으면 검토 중). 다른 결과에 주면 422 (2026-11-14 팀 확인).
 - 이력으로 쌓습니다 (덮어쓰지 않음, DB 트리거가 UPDATE·DELETE 거부). 현재 결과 = 그 건의 가장 최근 행.
 - AUDIT_READY일 때만 기록, 아니면 409 INVALID_STATE_TRANSITION (reason NOT_AUDIT_READY). 감사 종료 뒤에는 409 (§3.5).
 - 누가 (2026-11-10 유수환 결정, 담당자 자율): 감독관 앞에서 기록하는 SCRIBE, 또는 그 건을 제시하는 담당자 본인(ASSIGNEE).
-- 기록: FRONT_ROOM_RESULT_RECORDED (결과, 기록자, 메모).
+- 기록: FRONT_ROOM_RESULT_RECORDED (결과, Fail 구분, 기록자, 메모).
 
-POST /action-items/{id}/front-room-results   {result, memo?} → 201
+POST /action-items/{id}/front-room-results   {result, fail_severity?, memo?} → 201
 GET  /front-room-results?audit_session_id=    → {items: [...]} 최근 순 (이력 전체, 화면이 건별 최근 값을 씀)
 """
 
@@ -16,7 +17,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -38,14 +39,21 @@ MEMO_MAX = 1000
 class ResultIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    result: Literal["IN_FRONT_ROOM", "PASS", "FAIL"]
+    result: Literal["IN_FRONT_ROOM", "AUDITED", "PASS", "FAIL"]
+    fail_severity: Literal["MAJOR", "MINOR"] | None = None
     memo: str | None = Field(default=None, max_length=MEMO_MAX)
+
+    @model_validator(mode="after")
+    def _severity_only_for_fail(self) -> "ResultIn":
+        if self.fail_severity is not None and self.result != "FAIL":
+            raise ValueError("fail_severity는 result가 FAIL일 때만 줄 수 있습니다")
+        return self
 
 
 def result_out(r: FrontRoomResultRecord) -> dict:
     return to_json_value({
         "id": r.id, "audit_session_id": r.audit_session_id, "action_item_id": r.action_item_id, "result": r.result,
-        "memo": r.memo, "recorded_by": r.recorded_by, "recorded_at": r.recorded_at,
+        "fail_severity": r.fail_severity, "memo": r.memo, "recorded_by": r.recorded_by, "recorded_at": r.recorded_at,
     })  # fmt: skip
 
 
@@ -67,14 +75,14 @@ def record_front_room_result(
                        {"reason": "NOT_AUDIT_READY", "status": item.status})  # fmt: skip
     memo = (body.memo or "").strip() or None
     row = FrontRoomResultRecord(audit_session_id=item.audit_session_id, action_item_id=item.id, result=body.result,
-                                memo=memo, recorded_by=actor.actor_id)  # fmt: skip
+                                fail_severity=body.fail_severity, memo=memo, recorded_by=actor.actor_id)  # fmt: skip
     db.add(row)
     db.flush()
     db.refresh(row)  # recorded_at (DB 기본값)
     record_event(
         db, event_type=EventType.FRONT_ROOM_RESULT_RECORDED, actor=actor, entity_type="action_item", entity_id=item.id,
         audit_session_id=item.audit_session_id,
-        payload={"front_room_result_id": row.id, "result": row.result, "recorded_by": actor.actor_id, "memo": memo,
+        payload={"front_room_result_id": row.id, "result": row.result, "fail_severity": row.fail_severity, "recorded_by": actor.actor_id, "memo": memo,
                  "display_no": item.display_no},
     )  # fmt: skip
     return result_out(row)

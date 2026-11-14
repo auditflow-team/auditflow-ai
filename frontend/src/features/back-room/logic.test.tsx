@@ -4,7 +4,6 @@ import {
   suggestedQuery,
   EMPTY_ERROR_FILTERS,
   EMPTY_ITEM_FILTERS,
-  FRONT_ROOM_FAIL,
   auditorCodes,
   buildErrorRows,
   errorKind,
@@ -15,6 +14,7 @@ import {
   sortItems,
   whoActs,
   workModeOf,
+  type ItemFilters,
   type TicketLike,
 } from "./logic";
 
@@ -74,9 +74,15 @@ describe("Action Item 탭", () => {
     const list = [item("A-01"), item("B-01", { assignee_id: "qa-2" }), item("A-02", { status: "AUDIT_READY" })];
     expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, auditor: "A" }).map((i) => i.id)).toEqual(["A-01", "A-02"]);
     expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, assignee: "qa-2" }).map((i) => i.id)).toEqual(["B-01"]);
-    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "AUDIT_READY" }).map((i) => i.id)).toEqual(["A-02"]);
-    const results = new Map([["A-02", "FAIL"], ["A-01", "PASS"]]);
-    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: FRONT_ROOM_FAIL }, results).map((i) => i.id)).toEqual(["A-02"]);
+    // Status = 화면 단계 이름 (2026-11-13): AUDIT_READY는 QA 승인 전이면 'QA 검토'
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "QA 검토" }).map((i) => i.id)).toEqual(["A-02"]);
+    expect(filterItems(list, { ...EMPTY_ITEM_FILTERS, status: "검토 중" }).map((i) => i.id)).toEqual(["A-01", "B-01"]);
+    // QA 승인 뒤: 일정 없으면 '일정 수립 중', 있으면 '감사 대기 중', Front Room 결과가 있으면 Pass/Fail
+    const ready = [item("A-03", { status: "AUDIT_READY", qa_approved: true }), item("A-04", { status: "AUDIT_READY", qa_approved: true, scheduled: true }),
+      item("A-05", { status: "AUDIT_READY", qa_approved: true, scheduled: true })]; // prettier-ignore
+    const results = new Map([["A-05", "FAIL"], ["A-02", "FAIL"]]);
+    const by = (status: ItemFilters["status"]) => filterItems(ready, { ...EMPTY_ITEM_FILTERS, status }, results).map((i) => i.id);
+    expect([by("일정 수립 중"), by("감사 대기 중"), by("Fail")]).toEqual([["A-03"], ["A-04"], ["A-05"]]);
     expect(auditorCodes([...list, item("C", { display_no: null })])).toEqual(["A", "B"]);
   });
 

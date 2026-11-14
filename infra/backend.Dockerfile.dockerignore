@@ -9,6 +9,7 @@ backend/**/*.pyc
 backend/**/.pytest_cache/
 backend/**/.env
 backend/**/.env.*
+backend/dummy_data/uploads/
 ai/tests/
 ai/**/__pycache__/
 ai/**/*.pyc

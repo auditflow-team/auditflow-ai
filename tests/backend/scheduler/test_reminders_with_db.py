@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
+from support_people import qa_approved
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -56,6 +57,7 @@ def world(migrated_db):
                             status="AUDIT_READY", display_no=f"A-0{n}", assignee_id="a1", reviewer_id="r1")  # fmt: skip
             s.add(it)
             s.flush()
+            qa_approved(s, it)  # 일정 배치 전제: QA 승인 (2026-11-13)
             items.append(it.id)
         return migrated_db, sess.id, [a.auditor_id for a in auditors], items
 

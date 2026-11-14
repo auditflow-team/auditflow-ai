@@ -2,6 +2,7 @@
 // ① 통합 목록: Action Item · Error를 탭으로 한 목록에서, Response 지연 순. 행을 누르면 목록이 왼쪽으로 접히고 오른쪽에 작업 창
 // ② 작업 창: 상태에 따라 관련 문서 Top 5(최윤지 검색 패널) · 제출 문서 확인 / 공개 승인 / 보완(신예림 증빙 패널)
 // ③ Back room / 복도 / Front room 대응 상황은 모든 화면 하단의 Room 현황 줄(RoomStatusBar)
+// 2026-11-14 화면 피드백: QA Review 탭은 누구에게나 보임(결정 버튼은 QA 역할만 — 서버가 다시 확인). 어느 목록에서 골랐는지에 따라 작업 창 탭이 다름
 // 검색·증빙 패널은 각 담당자 컴포넌트를 그대로 넣습니다 (파일 수정 없음). 판정은 모두 서버가 합니다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -18,6 +19,7 @@ import { latestByItem, useFrontRoomResults, type FrontRoomResultValue } from "@/
 import { BackRoomProvider } from "@/features/back-room-frame/BackRoomFrame";
 import { BackRoomList, type ListTab } from "@/features/back-room/BackRoomList";
 import { WorkPane } from "@/features/back-room/WorkPane";
+import { stageOf } from "@/features/action-items/stage";
 import {
   EMPTY_ERROR_FILTERS,
   EMPTY_ITEM_FILTERS,
@@ -62,9 +64,11 @@ export function BackRoomPage() {
   // Command Center에서 행을 누르면 /back-room?item=<id>로 와서 그 건이 선택됨
   const [params, setParams] = useSearchParams();
   const linked = params.get("item");
-  const [selection, setSelection] = useState<{ itemId: string; ticketId: string | null } | null>(linked ? { itemId: linked, ticketId: null } : null);
+  const [selection, setSelection] = useState<{ itemId: string; ticketId: string | null; from: ListTab } | null>(
+    linked ? { itemId: linked, ticketId: null, from: "items" } : null,
+  );
   useEffect(() => {
-    if (linked) setSelection({ itemId: linked, ticketId: null });
+    if (linked) setSelection({ itemId: linked, ticketId: null, from: "items" });
   }, [linked]);
   const [reassignOpen, setReassignOpen] = useState(false);
 
@@ -78,6 +82,8 @@ export function BackRoomPage() {
     () => sortItems(filterItems(items, itemFilters, lastResult), itemFilters.sort, actor, now),
     [items, itemFilters, lastResult, actor, now],
   );
+  // QA Review 탭 (2026-11-13 ADR-018, 2026-11-14 누구에게나 표시): QA 승인 전 감사 대기 건. Action Item 탭에서도 빠지지 않음
+  const qaItems = useMemo(() => items.filter((i) => stageOf(i) === "QA 검토"), [items]);
   const allErrors = useMemo(() => buildErrorRows(ticketPage?.items ?? [], items), [ticketPage, items]);
   const visibleErrors = useMemo(() => filterErrorRows(allErrors, errorFilters), [allErrors, errorFilters]);
 
@@ -114,6 +120,7 @@ export function BackRoomPage() {
             compact={!!selected}
             items={visibleItems}
             allItems={items}
+            qaItems={qaItems}
             errors={visibleErrors}
             allErrors={allErrors}
             itemFilters={itemFilters}
@@ -127,19 +134,20 @@ export function BackRoomPage() {
             selectedItemId={selected?.id ?? null}
             selectedTicketId={selectedError?.ticket.id ?? null}
             onSelectItem={(id) => {
-              setSelection({ itemId: id, ticketId: null });
+              setSelection({ itemId: id, ticketId: null, from: tab === "qa" ? "qa" : "items" });
               clearLink(); // 링크로 온 뒤 다른 건을 고르면 URL도 비움
             }}
             onSelectError={(row) => {
-              setSelection({ itemId: row.ticket.action_item_id, ticketId: row.ticket.id });
+              setSelection({ itemId: row.ticket.action_item_id, ticketId: row.ticket.id, from: "errors" });
               clearLink();
             }}
           />
           {selected && (
             <WorkPane
-              key={`${selected.id}|${selectedError?.ticket.id ?? ""}`}
+              key={`${selected.id}|${selectedError?.ticket.id ?? ""}|${selection?.from}`}
               item={selected}
               error={selectedError}
+              source={selection?.from ?? "items"}
               people={people}
               me={actor}
               onClose={() => {
@@ -147,6 +155,10 @@ export function BackRoomPage() {
                 clearLink();
               }}
               onReassign={() => setReassignOpen(true)}
+              onGoToError={(ticketId) => {
+                setTab("errors");
+                setSelection({ itemId: selected.id, ticketId, from: "errors" });
+              }}
             />
           )}
         </div>

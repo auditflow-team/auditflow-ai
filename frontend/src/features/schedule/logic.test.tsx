@@ -74,8 +74,9 @@ describe("한국 시간(KST)으로 그림 — 서버는 UTC", () => {
 });
 
 describe("배치", () => {
-  it("후보 = AUDIT_READY이면서 확정 일정이 없는 건, 번호순 (취소된 칸은 다시 후보)", () => {
-    const items = [item("i3", "B-01"), item("i1", "A-10"), item("i2", "A-02"), item("i4", "A-03", "QA_REVIEW"), item("i5", "A-04")];
+  it("후보 = AUDIT_READY·QA 승인됨이면서 확정 일정이 없는 건, 번호순 (취소된 칸은 다시 후보)", () => {
+    const items = [item("i3", "B-01"), item("i1", "A-10"), item("i2", "A-02"), item("i4", "A-03", "QA_REVIEW"), item("i5", "A-04"),
+      { ...item("i6", "A-05"), qa_approved: false }]; // QA 검토 중 → 아직 후보 아님 (2026-11-13) // prettier-ignore
     const slots = [
       slot("s1", "2026-11-05", "11:00", 30, { kind: "ACTION_ITEM", action_item_id: "i2" }),
       slot("s2", "2026-11-05", "11:30", 30, { kind: "ACTION_ITEM", action_item_id: "i5", status: "CANCELLED" }),

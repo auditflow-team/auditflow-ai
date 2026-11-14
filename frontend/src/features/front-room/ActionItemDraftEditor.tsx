@@ -31,7 +31,6 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [description]);
-  const [deptWarning, setDeptWarning] = useState<string | null>(null);
   const update = useUpdateActionItem();
   const confirm = useConfirmActionItem();
   const discard = useDiscardActionItem();
@@ -42,21 +41,9 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
   const busy = update.isPending || confirm.isPending || discard.isPending;
   const error = (update.error ?? confirm.error ?? discard.error) as Error | null;
 
-  // Action Item 1개 = 부서 1개 (제안 P1·P2): 이미 고른 증빙과 부서가 다르면 추가하지 않음
+  // 부서가 섞여도 됨 (2026-11-13 ADR-018). 담당 부서·담당자는 첫 번째 증빙 코드 기준
   const currentDept = codes.length ? departmentOf(codes[0]) : null;
-  const toggle = (c: string) => {
-    if (codes.includes(c)) {
-      setCodes(codes.filter((x) => x !== c));
-      setDeptWarning(null);
-      return;
-    }
-    if (currentDept && departmentOf(c) !== currentDept) {
-      setDeptWarning(`${MOCK_EVIDENCE_TYPES.find((t) => t.code === c)?.label ?? c}는 ${departmentLabel(departmentOf(c))} 부서 증빙이라 이 Action Item(${departmentLabel(currentDept)})에 넣을 수 없습니다. 아래 "직접 추가"로 새 Action Item을 만드세요.`);
-      return;
-    }
-    setCodes([...codes, c]);
-    setDeptWarning(null);
-  };
+  const toggle = (c: string) => setCodes(codes.includes(c) ? codes.filter((x) => x !== c) : [...codes, c]);
 
   async function handleConfirm() {
     try {
@@ -128,17 +115,14 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
         <div className="flex flex-wrap gap-1">
           {MOCK_EVIDENCE_TYPES.map((t) => {
             const on = codes.includes(t.code);
-            const otherDept = !on && currentDept !== null && departmentOf(t.code) !== currentDept;
             return (
               <button
                 key={t.code}
                 type="button"
                 onClick={() => toggle(t.code)}
-                title={otherDept ? `${departmentLabel(departmentOf(t.code))} 부서 — 새 Action Item으로 추가` : undefined}
                 className={cn(
                   "rounded-md border px-2 py-0.5 text-xs",
                   on ? "border-navy bg-navy text-white" : "border-line bg-surface text-muted hover:border-navy",
-                  otherDept && "border-dashed opacity-50",
                 )}
               >
                 {t.label}
@@ -146,7 +130,6 @@ export function ActionItemDraftEditor({ item }: { item: ActionItem }) {
             );
           })}
         </div>
-        {deptWarning && <p className="mt-1.5 text-xs text-bad">{deptWarning}</p>}
         {currentDept && <p className="mt-1 text-[11px] text-muted">담당 부서: {departmentLabel(currentDept)}</p>}
       </div>
 

@@ -1,25 +1,31 @@
 @import "tailwindcss";
 
-/* 디자인 토큰 — 색은 여기서만 바꾸면 전체에 반영 */
+/* 디자인 토큰 — 색은 여기서만 바꾸면 전체에 반영
+   2026-11-13 디자인 B(감사합니다 PPT): 크림 바닥 · 민트 하늘 · 남색 글자 · 주황 Front Room · 노란 강조.
+   작은 글자 색은 바탕(canvas·surface) 대비 4.5:1 이상으로 맞춤 */
 @theme {
   --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
 
-  --color-canvas: #f6f5f1;      /* 페이지 배경 */
-  --color-surface: #ffffff;     /* 카드 */
-  --color-line: #e4e1d8;        /* 테두리 */
-  --color-ink: #1d2433;         /* 본문 */
-  --color-muted: #6b7180;       /* 보조 텍스트 */
+  --color-canvas: #f5f1e6;      /* 페이지 배경 (크림 바닥) */
+  --color-surface: #fffdf8;     /* 카드 */
+  --color-line: #e4dcc8;        /* 테두리 */
+  --color-ink: #22365c;         /* 본문 (남색) */
+  --color-muted: #5e6470;       /* 보조 텍스트 */
 
-  --color-navy: #1f3a5f;        /* 주 색상 · Back Room */
-  --color-navy-soft: #e8eef6;
-  --color-front: #7a4b1f;       /* Front Room */
-  --color-front-soft: #f6ede2;
-  --color-amber: #d9822b;       /* 새로 배치 · 알림 */
-  --color-amber-soft: #fbefe1;
-  --color-ok: #2f7d4f;          /* 규칙 통과 · Pass */
-  --color-ok-soft: #e5f3ea;
-  --color-bad: #c23b32;         /* Error · 지연 · Fail */
-  --color-bad-soft: #fbe9e7;
+  --color-navy: #22365c;        /* 주 색상 · Back Room */
+  --color-navy-soft: #e3e9f2;
+  --color-front: #b4521c;       /* Front Room (주황) */
+  --color-front-soft: #fbe7dc;
+  --color-amber: #a65f14;       /* 새로 배치 · 알림 · 지연 */
+  --color-amber-soft: #fbefd6;
+  --color-ok: #3f7a2a;          /* 규칙 통과 · Pass */
+  --color-ok-soft: #e6f0da;
+  --color-bad: #b23324;         /* Error · Fail */
+  --color-bad-soft: #fbe3de;
+
+  --color-mint: #c2e1de;        /* 민트 하늘 (헤더 · 강조 패널) */
+  --color-mint-soft: #e4f1ef;
+  --color-sun: #f2c230;         /* 노란 강조 (어두운 바탕 위 숫자 · 서류) */
 
   /* 남색 사이드바 위 글자 (어두운 배경에서 읽히는 밝은 톤) */
   --color-amber-light: #f3c489;

@@ -26,10 +26,10 @@ def item(migrated_db):
         return migrated_db, sess.id, it.id
 
 
-def _record(engine, sid, item_id, result, memo=None):
+def _record(engine, sid, item_id, result, memo=None, fail_severity=None):
     with Session(engine) as s, s.begin():
         s.add(FrontRoomResultRecord(audit_session_id=sid, action_item_id=item_id, result=result, memo=memo,
-                                    recorded_by="val-1"))  # fmt: skip
+                                    fail_severity=fail_severity, recorded_by="val-1"))  # fmt: skip
 
 
 def test_results_accumulate_as_history_and_status_is_untouched(item):
@@ -49,6 +49,17 @@ def test_only_contract_result_values(item, bad):
     engine, sid, item_id = item
     with pytest.raises(IntegrityError, match="ck_front_room_results_result_allowed"):
         _record(engine, sid, item_id, bad)
+
+
+def test_audited_and_fail_severity_values(item):
+    """2026-11-14: AUDITED(감사 완료) 허용, fail_severity는 MAJOR·MINOR이고 FAIL에만"""
+    engine, sid, item_id = item
+    _record(engine, sid, item_id, "AUDITED")
+    _record(engine, sid, item_id, "FAIL", fail_severity="MINOR")
+    with pytest.raises(IntegrityError, match="ck_front_room_results_fail_severity_allowed"):
+        _record(engine, sid, item_id, "FAIL", fail_severity="CRITICAL")
+    with pytest.raises(IntegrityError, match="ck_front_room_results_fail_severity_only_fail"):
+        _record(engine, sid, item_id, "PASS", fail_severity="MAJOR")
 
 
 def test_unknown_action_item_is_rejected(item):

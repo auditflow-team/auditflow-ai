@@ -36,7 +36,8 @@ function shade(hex: string): string {
   return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`;
 }
 
-function Figure({ actor }: { actor: FloorActor }) {
+/** PPT 캐릭터 한 명. Command Center 상태 칸에서도 씀 (생김새만 필요) */
+export function Figure({ actor }: { actor: Pick<FloorActor, "look" | "kind" | "carrying"> }) {
   const body = BODY[actor.look];
   const auditor = actor.kind === "AUDITOR";
   const leg = auditor ? "#2f3d5c" : shade(body);
@@ -184,7 +185,7 @@ export function OfficeFloor({ actors }: { actors: readonly FloorActor[] }) {
 
   const byId = new Map(actors.map((a) => [a.id, a]));
   return (
-    <div ref={boxRef} className="relative w-full overflow-hidden rounded-xl border border-line" style={{ height: layout.height, background: "repeating-linear-gradient(0deg,#F3E6CF 0 18px,#EEDDBF 18px 19px)" }}>
+    <div ref={boxRef} className="relative w-full overflow-hidden rounded-2xl border-2 border-line" style={{ height: layout.height, background: "linear-gradient(#C2E1DE 0 30px,#F5F1E6 30px)" }}>
       <style>{CSS}</style>
       <ul className="sr-only">
         {actors.map((a) => (
@@ -194,12 +195,12 @@ export function OfficeFloor({ actors }: { actors: readonly FloorActor[] }) {
         ))}
       </ul>
       <div aria-hidden>
-        <Rug left={layout.back.left} right={layout.back.right} height={layout.height} bg="#EAF3DE" border="2px solid #C0DD97" />
-        <Rug left={layout.hall.left} right={layout.hall.right} height={layout.height} bg="#F1EFE8" border="2px dashed #D3D1C7" />
-        <Rug left={layout.front.left} right={layout.front.right} height={layout.height} bg="#FAECE7" border="2px solid #F5C4B3" />
-        <Sign x={layout.back.left + 12} color="#3B6D11" title="BACK ROOM" sub="증빙 수집 · 검토" />
-        <Sign x={layout.hall.left + 8} color="#5F5E5A" title="복도" sub="입장 대기" />
-        <Sign x={layout.front.left + 12} color="#D85A30" title="FRONT ROOM" sub="감사관 리뷰" />
+        <Rug left={layout.back.left} right={layout.back.right} height={layout.height} bg="#E3E9F2" border="2px solid #22365C" />
+        <Rug left={layout.hall.left} right={layout.hall.right} height={layout.height} bg="#FFFDF8" border="2px dashed #7FB9B3" />
+        <Rug left={layout.front.left} right={layout.front.right} height={layout.height} bg="#FBE7DC" border="2px solid #EB7A3C" />
+        <Sign x={layout.back.left + 12} color="#22365C" title="BACK ROOM" sub="증빙 수집 · 검토" />
+        <Sign x={layout.hall.left + 8} color="#2F6F69" title="복도" sub="입장 대기" />
+        <Sign x={layout.front.left + 12} color="#B4521C" title="FRONT ROOM" sub="감사관 리뷰" />
         {[...layout.desks].map(([id, p]) => {
           const a = byId.get(id);
           const working = a?.zone === "BACK" && a.look === "WORKING";
@@ -297,9 +298,9 @@ function Rug({ left, right, height, bg, border }: { left: number; right: number;
 
 function Sign({ x, color, title, sub }: { x: number; color: string; title: string; sub: string }) {
   return (
-    <div className="absolute whitespace-nowrap rounded border bg-white px-1.5 py-0.5 text-[10px] font-medium leading-tight tracking-wide" style={{ left: x, top: 8, color, borderColor: "#c9bfae" }}>
+    <div className="absolute whitespace-nowrap rounded-md border-2 bg-surface px-1.5 py-0.5 text-[10px] font-bold leading-tight tracking-wide" style={{ left: x, top: 8, color, borderColor: "#E4DCC8" }}>
       {title}
-      <span className="block font-normal tracking-normal" style={{ color: "#6b665c" }}>{sub}</span>
+      <span className="block font-normal tracking-normal" style={{ color: "#5E6470" }}>{sub}</span>
     </div>
   );
 }

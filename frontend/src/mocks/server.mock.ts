@@ -11,7 +11,7 @@ import { SCOPE_FIELDS, type ActionItem, type ScopeField } from "@/shared/contrac
 import { getCurrentActor } from "@/app/actor";
 import { MOCK_PEOPLE_REGISTRY } from "./people.mock";
 import { MOCK_ACTION_ITEMS, MOCK_AUDITORS, MOCK_MESSAGES, MOCK_REQUEST_ID, MOCK_SESSION, USE_MOCK, mockDelay, type MockMessage } from "./index";
-import { MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, departmentLabel, departmentsOf, evidenceLabel } from "./masterData.mock";
+import { MOCK_EVIDENCE_TYPES, MOCK_FALLBACK_DEPARTMENT, departmentsOf, evidenceLabel } from "./masterData.mock";
 
 const db = {
   // 대화 메시지는 저장 API가 아직 없어(담당·경로 미정) 실제 API 모드에서도 이 브라우저 메모리를 씁니다.
@@ -62,17 +62,6 @@ function extract(text: string): { title: string; description: string; evidence_t
 function mapDepartments(codes: string[]) {
   const depts = departmentsOf(codes);
   return depts.length ? depts : [MOCK_FALLBACK_DEPARTMENT];
-}
-
-/**
- * Action Item 1개 = 부서 1개 (docs/proposal-assignment-front-room.md P1·P2 — PROPOSED).
- * 서로 다른 부서의 증빙이 섞이면 저장·확정하지 않고 새 Action Item으로 나누게 함.
- */
-function assertOneDepartment(codes: string[]) {
-  const depts = departmentsOf(codes);
-  if (depts.length > 1) {
-    throw new ApiError(422, "VALIDATION_ERROR", `다른 부서의 증빙이 섞여 있습니다 (${depts.map(departmentLabel).join(", ")}). 다른 부서 증빙은 새 Action Item으로 추가하세요`, null);
-  }
 }
 
 export const mockServer = {
@@ -151,7 +140,6 @@ export const mockServer = {
     const i = db.actionItems.findIndex((x) => x.id === id);
     if (i < 0) throw notFound();
     if (db.actionItems[i].status !== "DRAFT") throw invalidState("확인된 Action Item은 수정할 수 없습니다");
-    assertOneDepartment(patch.evidence_type_codes);
     db.actionItems[i] = { ...db.actionItems[i], ...patch };
     return mockDelay(db.actionItems[i]);
   },
@@ -181,7 +169,6 @@ export const mockServer = {
     const item = db.actionItems[i];
     if (item.status !== "DRAFT") throw invalidState("DRAFT 상태에서만 확인할 수 있습니다");
     if (!item.title.trim() || !item.evidence_type_codes.length) throw new ApiError(422, null, "제목과 증빙 유형이 필요합니다", null);
-    assertOneDepartment(item.evidence_type_codes);
     // 범위 칸 검사 — backend state_machine._check_scope_on_confirm과 같은 규칙
     const unknown = unrestricted.filter((f) => !(SCOPE_FIELDS as readonly string[]).includes(f));
     if (unknown.length) throw invalidState(`범위 칸이 아닙니다: ${unknown}`);

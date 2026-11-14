@@ -11,16 +11,16 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.page_source import get_page_source
 from app.db.models import Document, ErrorTicket, EvidenceSelection, ReleaseApproval
-from app.governance import audit_session, evidence, file_access, precheck, presentation, queries, release_gate, rule_engine, state_machine
+from app.governance import audit_session, evidence, file_access, precheck, presentation, qa_check, queries, release_gate, rule_engine, state_machine
 from app.governance.actor_check import ActorRejected
 from app.api.errors import ApiError, VALIDATION_ERROR
 from app.governance.audit_trail import ActorContext, EventType, count_events, list_events, to_json_value
@@ -157,6 +157,27 @@ def select_evidence(
     return _selection_out(db, selection)
 
 
+@router.post("/action-items/{action_item_id}/evidence/upload", status_code=201)
+async def upload_evidence(
+    action_item_id: uuid.UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    """담당자 PDF 업로드 (2026-11-13). 본문 = PDF 바이트 그대로(Content-Type: application/pdf),
+    파일 이름 = X-File-Name 헤더(URL 인코딩). 20MB까지. 저장 위치는 DOCUMENT_STORAGE_PATH/uploads."""
+    if int(request.headers.get("content-length") or 0) > evidence.MAX_UPLOAD_BYTES:
+        raise ApiError(413, VALIDATION_ERROR, "20MB보다 큰 파일은 올릴 수 없습니다", {"reason": "FILE_TOO_LARGE"})
+    data = await request.body()
+    try:
+        files_dir = file_access.require_files_dir(file_access.configured_files_dir())
+    except file_access.FileStoreUnavailable as exc:
+        raise ApiError(503, "FILE_UNAVAILABLE", str(exc), {"reason": "FILE_STORE_NOT_CONFIGURED"}) from exc
+    filename = unquote(request.headers.get("x-file-name") or "업로드 문서.pdf")
+    selection = evidence.upload_evidence(db, action_item_id, data=data, filename=filename, actor=actor, files_dir=files_dir)
+    return _selection_out(db, selection)
+
+
 @router.post("/action-items/{action_item_id}/evidence/{document_id}/exclude")
 def exclude_evidence(
     action_item_id: uuid.UUID,
@@ -270,10 +291,10 @@ def change_ticket_status(
 
 @router.get("/audit-sessions/{audit_session_id}/qa-review")
 def qa_review_queue(
-    audit_session_id: uuid.UUID, limit: int = 50, offset: int = 0, db: Session = Depends(get_db),
-    actor: ActorContext = Depends(get_actor),
+    audit_session_id: uuid.UUID, limit: int = 50, offset: int = 0, include_ready: bool = False,
+    db: Session = Depends(get_db), actor: ActorContext = Depends(get_actor),
 ) -> dict:
-    page = queries.qa_review_queue(db, audit_session_id, limit=limit, offset=offset)
+    page = queries.qa_review_queue(db, audit_session_id, limit=limit, offset=offset, include_ready=include_ready)
     return to_json_value(queries.redact_qa_page(db, actor, page))  # 경고 티켓 근거 문장도 같은 규칙
 
 
@@ -293,6 +314,24 @@ def qa_decision(
         expected_row_version=body.expected_row_version, reason=body.reason,
     )  # fmt: skip
     return {"action_item_id": str(item.id), "status": item.status, "row_version": item.row_version}
+
+
+@router.post("/action-items/{action_item_id}/qa-check")
+def qa_check_decision(
+    action_item_id: uuid.UUID,
+    body: QaDecisionIn,
+    db: Session = Depends(get_db),
+    actor: ActorContext = Depends(get_actor),
+) -> dict:
+    """QA 검토 (2026-11-13): 책임자 승인 뒤(AUDIT_READY) QA가 승인(제출 증빙 전부 공개 승인 → 일정 수립) 또는
+    Fail(사유 필수 → 공개 승인 무효화 · COLLECTING · QA 단계 OTHER 티켓). QA 역할만. app.governance.qa_check 참고."""
+    try:
+        item = qa_check.decide_qa(db, action_item_id, approve=body.decision == "APPROVE", actor=actor, reason=body.reason)
+    except release_gate.OpenBlockingTickets as exc:  # 열린 BLOCKING 티켓이 있는 문서는 공개 승인 불가 (조건 A)
+        details = {"reason": exc.reason, "error_ticket_ids": [str(t) for t in exc.ticket_ids]}
+        raise ApiError(409, "INVALID_STATE_TRANSITION", str(exc), details) from exc
+    return {"action_item_id": str(item.id), "status": item.status, "row_version": item.row_version,
+            "qa_approved": qa_check.is_qa_approved(db, item)}  # fmt: skip
 
 
 # ---------- QA Head 감사 종료 (contracts §3.5) ----------

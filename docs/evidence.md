@@ -39,7 +39,21 @@ contracts [§5-B](contracts.md#b-검색-결과--rule-engine)와 [§6.1](contract
 
 ## 3. 화면 (Back Room 증빙 · 검증 패널)
 
-`frontend/src/features/evidence/`의 `EvidencePanel`이 Back Room 틀(유수환)의 `evidencePanel` 슬롯에 들어갑니다. 탭은 세 개입니다.
+`frontend/src/features/evidence/`의 `EvidencePanel`이 Back Room 틀(유수환)의 `evidencePanel` 슬롯에 들어갑니다.
+
+**2026-11-13 Back Room 작업 창은 단계별 화면(`EvidencePanel view=…`)을 씁니다** (화면 피드백, 팀 확인). 고른 Action Item 하나만 보여 주고, 규칙 검증(Rule Engine·Context Checker)은 서버에서 그대로 돌지만 화면에는 결과 상세(규칙 ID·규칙 버전·검증 통과 여부)를 내지 않습니다 — 막히면 Error 목록으로만 보냅니다. Top 5의 미리 검사 배지도 뺐습니다.
+
+작업 창 위에 **단계 탭 ① 증빙 · ② Error · ③ QA 검토**가 있고, 처음에는 그 건의 지금 단계 탭이 열립니다 (`EvidencePanel view`).
+
+| 탭 (`view`) | 보이는 것 | API |
+|---|---|---|
+| ① 증빙 `evidence` | (수집 중이면) 관련 문서 Top 5 [제출] = 증빙 선택 + 제출 한 번에 · 제출한 증빙(빼기, "이 문서들로 다시 제출") | `POST /action-items/{id}/evidence`, `.../submit`, `.../exclude` |
+| ② Error `error` | 그 건의 열린 오류(사람이 만든 오류는 [수정 완료] 하나, 규칙 오류는 다시 제출하면 자동 재검증) · **오류 등록**(사유 7가지 중 1개 → 등록하면 Back Room Error 목록의 그 티켓으로 이동, 부서 자동 배정) | `GET /error-tickets`, `POST /error-tickets/{id}/status`, `POST /action-items/{id}/error-tickets` |
+| ③ QA 검토 `qa` | 검토 대기면 그 건의 책임자 승인·반려(사유 7가지 중 1개), 감사 대기면 문서별 공개 승인·무효화(QA) · 제출한 증빙 | `GET /audit-sessions/{id}/qa-review`(`?include_ready=true`), `POST .../qa-decision`, `POST /release-approvals`, `.../revoke` |
+
+`GET /audit-sessions/{id}/qa-review`의 `include_ready=true`(2026-11-13 추가, 기본 false)는 감사 대기(AUDIT_READY) 건도 함께 돌려줍니다. 응답 형식은 같고, 기본값은 예전과 같아 기존 호출은 바뀌지 않습니다. 공개 승인 화면이 감사 대기 건의 문서별 공개 승인 상태를 보여 주려고 씁니다.
+
+`view` 없이 쓰면 아래 예전 3탭 패널입니다 (검색 패널 "후보로 보내기" 연동 테스트·live 확인용).
 
 | 탭 | 하는 일 | API |
 |---|---|---|

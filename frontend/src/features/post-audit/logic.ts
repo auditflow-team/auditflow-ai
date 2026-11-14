@@ -2,6 +2,7 @@
 // contracts §3.5: 미완료 = AUDIT_READY가 아닌 Action Item, 또는 열린 Error Ticket. 미완료가 있으면 확인 + 사유가 필요.
 import type { ActionItem } from "@/shared/contracts";
 import type { TicketLite } from "@/features/command-center/logic";
+import type { AuditOutcome } from "@/features/front-room/results";
 
 export interface IncompletePreview {
   items: Pick<ActionItem, "id" | "display_no" | "title" | "status">[];
@@ -86,4 +87,27 @@ export function exportLineOf(e: { event_type: string; actor: { actor_id: string 
   }
   const reason = typeof e.payload.reason === "string" ? e.payload.reason : "";
   return { ok: false, at: e.occurred_at, who: e.actor.actor_id, text: BLOCK_TEXT[reason] ?? `막힘 — ${reason || "사유 없음"}` };
+}
+
+// ---------- 2026-11-14 화면 피드백: 감사 결과 미처리 (화면 안내용, 서버 종료 판단에는 들어가지 않음) ----------
+export type ResultPendingReason = "NO_RESULT" | "AUDITED_ONLY" | "FAIL_UNCLASSIFIED";
+export const RESULT_PENDING_LABEL: Record<ResultPendingReason, string> = {
+  NO_RESULT: "감사 결과 없음",
+  AUDITED_ONLY: "Pass/Fail 미지정",
+  FAIL_UNCLASSIFIED: "Fail Major/Minor 미지정",
+};
+
+/** 감사 대기(AUDIT_READY) 건 중 결과가 덜 정해진 건: 기록 없음 · 감사 완료만 · 분류 전 Fail. 번호순 */
+export function resultPending(
+  items: readonly ActionItem[],
+  outcomes: ReadonlyMap<string, AuditOutcome | null>,
+): { item: Pick<ActionItem, "id" | "display_no" | "title">; reason: ResultPendingReason }[] {
+  const out: { item: Pick<ActionItem, "id" | "display_no" | "title">; reason: ResultPendingReason }[] = [];
+  for (const i of items) {
+    if (i.status !== "AUDIT_READY") continue; // 그 밖의 상태는 incompletePreview가 이미 미완료로 보여 줌
+    const o = outcomes.get(i.id) ?? null;
+    const reason: ResultPendingReason | null = o === null ? "NO_RESULT" : o === "AUDITED" ? "AUDITED_ONLY" : o === "FAIL_CONSIDERING" ? "FAIL_UNCLASSIFIED" : null;
+    if (reason) out.push({ item: { id: i.id, display_no: i.display_no, title: i.title }, reason });
+  }
+  return out.sort((a, b) => (a.item.display_no ?? "￿").localeCompare(b.item.display_no ?? "￿", "en", { numeric: true }));
 }

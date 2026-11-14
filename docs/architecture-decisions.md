@@ -571,6 +571,41 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 
 ---
 
+## ADR-018. QA 검토 단계 · 담당자 PDF 업로드 · 부서 혼합 허용
+
+- **상태**: 채택 (2026-11-13 유수환 결정 — 팀원 영역 변경 포함, 유수환이 전체 확인·승인)
+- **날짜**: 2026-11-13
+- **관련 PR**: #
+- **배경**: 화면 피드백. 책임자 승인 뒤 QA가 문서를 보고 판단하는 단계가 없고, 일정은 책임자 승인만으로 잡혔습니다. 증빙은 검색 Top 5에서만 고를 수 있어 실제 파일을 낼 수 없었고, "Action Item 1개 = 부서 1개" 규칙 때문에 한 요청을 여러 건으로 나눠야 했습니다.
+- **결정**
+  1. **흐름**: 배정 완료 → 검토 중(담당자 수집·제출) → 책임자 검토(`QA_REVIEW`) → **QA 검토**(`AUDIT_READY`, QA 승인 전) → 일정 수립 중(QA 승인됨) → 감사 대기 중(일정 확정) → Front Room Pass/Fail. **DB 상태 값은 늘리지 않습니다** — "QA 승인됨" = `AUDIT_READY` + 제출 증빙이 모두 이 세션에서 공개 승인 `ACTIVE` (`app.governance.qa_check.is_qa_approved`).
+  2. **QA 승인**(`POST /action-items/{id}/qa-check`, `QA` 역할): 제출 증빙마다 `approve_release`(Release Gate 조건 그대로 — 열린 BLOCKING 티켓이면 409). ZIP 직전에 문서별 공개 승인을 따로 받지 않습니다. 일정 배치는 QA 승인 뒤에만(409 `QA_NOT_APPROVED`).
+  3. **QA Fail은 최종 Fail이 아닙니다**: 사유 필수, 공개 승인 무효화, `AUDIT_READY → COLLECTING`(확정 일정이 있으면 409), `created_stage = QA` `OTHER` 티켓 1건(자동 배정 → `FIX_IN_PROGRESS`). 담당자가 보완해 '수정 완료'(`RECHECK`) → 다시 제출 → 책임자 승인 → QA가 다시 판단, QA 승인 때 그 티켓 `RESOLVED`. 마이그레이션 `c4e8a1f2d907`(CHECK에 `QA` 추가).
+  4. **담당자 PDF 업로드**(`POST /action-items/{id}/evidence/upload`): 그 건의 담당자만, `ASSIGNED`·`COLLECTING`만, `%PDF-` 머리·20MB까지. `DOCUMENT_STORAGE_PATH/uploads/{sha256}.pdf`로 저장(경로 조작 없음), 문서 `UPL-{sha 앞 16자}`(공개 등급 `AUDIT_DISCLOSABLE`, 범위·증빙 유형은 그 건에서)로 등록, `EVIDENCE_UPLOADED` + `EVIDENCE_ATTACHED`. **규칙 엔진의 문서별 판정·문맥 검사는 하지 않고 책임자와 QA가 직접 봅니다.** Docker는 이름 있는 볼륨 `uploads`에 저장.
+  5. **부서 혼합 허용**: 다른 부서 증빙이 섞여도 확정합니다. 배정은 첫 번째 증빙 코드의 부서·기본 담당자 기준, 걸친 부서는 모두 기록 (contracts §3.1).
+- **신뢰성 목표와의 관계**: 외부 공개(ZIP)는 여전히 Release Gate의 공개 승인이 있어야 합니다 — 승인을 누가 언제 하는지만 QA 검토 단계로 모였습니다. Front Room 제시는 ADR-015 그대로. 업로드 문서는 규칙 엔진 자동 판정이 없는 대신 책임자·QA 두 번의 사람 검토와 공개 승인을 거칩니다. 모든 단계는 Audit Trail에 남습니다.
+- **알려진 한계**: 업로드 문서는 검색 색인에 들어가지 않습니다. 같은 파일을 다시 올리면 같은 문서를 재사용합니다.
+
+---
+
+## ADR-019. Front Room 감사 완료 · Fail 구분(Major/Minor) · Post-Audit 결과 지정
+
+- **상태**: 채택 (2026-11-14 화면 피드백, 팀 확인 완료 — 유수환)
+- **날짜**: 2026-11-14
+- **관련 PR**: #
+- **번호 메모**: `main`의 ADR-017(Action Item 추출 v3)과 겹치던 QA 검토 단계 결정은 ADR-018로 바꿨습니다 (2026-11-14 main 병합 때).
+- **배경**: Front Room에서 Pass/Fail을 바로 정하기 어려운 건이 있고, Fail은 Major/Minor로 나눠야 합니다. 예전 값 `IN_FRONT_ROOM`(대응 중)은 화면에서 이미 뺐습니다.
+- **결정**
+  1. **결과 값 `AUDITED`(감사 완료) 추가.** Front Room 감사 대기에서 QA 서기가 감사 완료 / Pass / Fail 중 하나를 누릅니다. 기록된 건은 다른 건을 고르거나 화면을 나가면 감사 대기 목록에서 빠지고 Post-Audit로 넘어갑니다.
+  2. **Fail 구분 `fail_severity`(`MAJOR`·`MINOR`) 칸 추가.** `FAIL`일 때만 값을 가질 수 있고(API 422 + DB CHECK), 없으면 '검토 중'입니다.
+  3. **Post-Audit 탭 두 개.** '감사 완료' 탭은 결과가 기록된 건 목록과 필터(감사 완료 · Pass · Fail–검토 중 · Fail–Major · Fail–Minor)를 보여 주고, 감사 완료 → Pass/Fail, Fail → Major/Minor를 고릅니다. '감사 종료' 탭은 미완료·결과 미처리 목록, QA Head 감사 종료, ZIP 아이콘만 둡니다.
+  4. **이력은 그대로 append-only.** 결과를 바꾸면 새 행이 쌓입니다. Action Item 상태(`AUDIT_READY`)는 바꾸지 않습니다.
+  5. **마이그레이션 `5e2b9d7c1a40`**: 유수환이 작성, 마이그레이션 담당 신예림에게 공유(충돌 확인 후 이행, 사전 승인 불필요 — 2026-11-14 팀 확인). 되돌리면 Fail 구분 칸을 지우고 예전 CHECK는 `NOT VALID`로 다시 겁니다(append-only라 `AUDITED` 행을 고칠 수 없음).
+- **신뢰성 목표와의 관계**: 결과 기록·변경은 모두 `FRONT_ROOM_RESULT_RECORDED`(결과·Fail 구분 포함)로 Audit Trail에 남습니다. 공개 승인·Release Gate와는 무관합니다.
+- **알려진 한계**: '서기만 기록'은 화면에서만 막습니다 — 서버는 아직 그 건의 담당자(`ASSIGNEE`)도 받습니다. 감사 종료 판단(§3.5)은 결과 미처리를 보지 않습니다(화면 안내만).
+
+---
+
 ## ADR-00N. 제목
 
 - **상태**: 검토 중 | 채택 | 대체됨 (→ ADR-00X) | 철회

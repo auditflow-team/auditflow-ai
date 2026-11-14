@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from app.action_items.assignment import (
     DefaultAssigneeUnavailable,
-    DepartmentSplitRequired,
     assign_action_item,
     confirm_and_assign,
     needs_reassignment,
@@ -74,10 +73,15 @@ def test_assigns_default_assignee_and_registered_reviewer(db, codes, dept, assig
         assert event.payload["rule_id"] == row.rule_id
 
 
-def test_mixed_departments_must_be_split(db):
+def test_mixed_departments_assign_by_first_code_and_record_all(db):
+    # 2026-11-13: 부서가 섞여도 됨 — 담당은 첫 번째 증빙 코드(VALIDATION) 기준, 관련 부서는 모두 기록
     item_id = _item(db, ["VALIDATION", "DEVIATION"])
-    with pytest.raises(DepartmentSplitRequired):
-        _assign(db, item_id)
+    assert _assign(db, item_id) == ("ASSIGNED", "val-1", "qa-1")
+    with Session(db) as s:
+        rows = s.scalars(select(DepartmentAssignment).where(DepartmentAssignment.action_item_id == item_id)).all()
+        assert sorted(r.department_code for r in rows) == ["QA", "VALIDATION"]
+        [event] = s.scalars(select(AuditEvent).where(AuditEvent.event_type == "DEPARTMENT_ASSIGNED")).all()
+        assert (event.payload["department_code"], event.payload["departments"]) == ("VALIDATION", ["VALIDATION", "QA"])
 
 
 @pytest.mark.parametrize(

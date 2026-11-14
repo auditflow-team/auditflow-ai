@@ -245,8 +245,8 @@ def test_recheck_with_same_error_goes_back_to_fix(migrated_db):
     assert _tickets(migrated_db, item_id)[0].status == "FIX_IN_PROGRESS"
 
 
-def test_open_ticket_still_blocks_even_if_error_is_gone(migrated_db):
-    # 티켓을 RECHECK로 옮기지 않으면, 오류가 사라져도 사람이 확인하기 전까지 QA로 가지 않음
+def test_resubmit_rechecks_rule_ticket_and_resolves_when_error_is_gone(migrated_db):
+    # 2026-11-13: 다시 제출 = 규칙 오류의 재검증 요청. 사람이 RECHECK로 옮기지 않아도 오류가 사라지면 해결되고 QA로 감
     item_id = _new_item(migrated_db)
     bad = _new_doc(migrated_db, approval_status="DRAFT")
     _select(migrated_db, item_id, bad)
@@ -256,7 +256,9 @@ def test_open_ticket_still_blocks_even_if_error_is_gone(migrated_db):
     _select(migrated_db, item_id, _new_doc(migrated_db))
     result = _submit(migrated_db, item_id)
     assert result.validation.passed
-    assert result.action_item_status == "COLLECTING"
+    assert result.action_item_status == "QA_REVIEW"
+    assert [t.status for t in _tickets(migrated_db, item_id)] == ["RESOLVED"]
+    assert len(result.resolved_tickets) == 1
 
 
 def test_nothing_selected_is_doc_missing(migrated_db):

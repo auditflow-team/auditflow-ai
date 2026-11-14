@@ -54,10 +54,11 @@ export function RoleSwitcher() {
         value={current.key}
         onChange={(e) => setCurrentActor(e.target.value)}
         title={`눌러서 시연 인원 바꾸기 — 지금: ${current.does}`}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
+        className="absolute inset-0 size-full cursor-pointer bg-white text-black opacity-0"
       >
+        {/* 2026-11-14 화면 피드백: 펼친 명단은 모두 검은 글씨 (사이드바의 흰 글씨가 목록에 물려 안 보이던 문제) */}
         {DEMO_ACTORS.map((o) => (
-          <option key={o.key} value={o.key}>
+          <option key={o.key} value={o.key} className="bg-white text-black">
             {o.name} · {ROLE_LABEL[o.actor.role] ?? o.actor.role} · {o.actor.department_code ?? "—"} — {o.does}
           </option>
         ))}

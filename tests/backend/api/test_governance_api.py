@@ -220,7 +220,7 @@ def test_qa_reject_needs_reason_and_returns_to_collecting(api, migrated_db):
     [t] = [x for x in tickets if x["error_code"] == "OTHER"]
     assert all(x["created_stage"] is None for x in tickets if x["error_code"] != "OTHER")
     assert {k: t[k] for k in ("error_code", "severity", "status", "created_stage", "created_by", "ticket_reason")} == {
-        "error_code": "OTHER", "severity": "BLOCKING", "status": "OPEN", "created_stage": "REVIEWER",
+        "error_code": "OTHER", "severity": "BLOCKING", "status": "FIX_IN_PROGRESS", "created_stage": "REVIEWER",
         "created_by": REVIEWER["X-Actor-Id"], "ticket_reason": "원자료 보완"}  # fmt: skip
 
 

@@ -30,13 +30,14 @@ from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.db.display_no import next_display_no
 from app.db.enums import ActionItemStatus as AIS
-from app.db.enums import Role
+from app.db.enums import Role, ScheduleSlotStatus
 from app.governance.actor_check import ActorRejected
 from app.governance.session_guard import ensure_session_open
-from app.db.models import ActionItem, AuditRequest, DepartmentAssignment
+from app.db.models import ActionItem, AuditRequest, DepartmentAssignment, ScheduleSlot
+from app.governance import qa_check
 from app.governance.audit_trail import ActorContext, EventType, record_event, to_json_value
 from app.governance.state_machine import SCOPE_FIELDS
-from app.master_data import EVIDENCE_TYPES, departments_for
+from app.master_data import EVIDENCE_TYPES
 
 router = APIRouter(route_class=TransactionalRoute, tags=["action-items (유수환)"])
 
@@ -103,14 +104,9 @@ def ensure_business_actor(actor: ActorContext) -> None:
 
 
 def _check_codes(codes: list[str]) -> None:
-    """모르는 증빙 코드 422, 서로 다른 부서로 가는 코드가 섞이면 422 (contracts §3.1 — 새 Action Item으로 추가)."""
+    """모르는 증빙 코드 422. 부서가 섞여도 됨 (2026-11-13, contracts §3.1 — 담당은 첫 번째 증빙 코드 기준)."""
     if unknown := [c for c in codes if c not in EVIDENCE_TYPES]:
         raise ApiError(422, VALIDATION_ERROR, f"마스터 데이터에 없는 증빙 코드입니다: {unknown}", {"reason": "UNKNOWN_EVIDENCE_CODE"})
-    if len(depts := departments_for(codes)) != 1:
-        raise ApiError(
-            422, VALIDATION_ERROR, "서로 다른 부서로 가는 증빙은 한 Action Item에 넣을 수 없습니다. 새 Action Item으로 추가하세요",
-            {"reason": "MULTIPLE_DEPARTMENTS", "departments": [d for d, _ in depts]},
-        )  # fmt: skip
 
 
 _DISPLAY_NO_UNIQUE = "uq_action_items_session_display_no"
@@ -148,6 +144,10 @@ def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
         for row in db.scalars(select(DepartmentAssignment).where(DepartmentAssignment.action_item_id.in_(ids))):
             depts[row.action_item_id].append(row.department_code)
     needs = needs_reassignment_map(db, items)
+    # 화면 단계 이름용 (2026-11-13 ADR-018): QA 승인됨 = 일정 수립 중, 확정 일정 있음 = 감사 대기 중
+    qa_ok = {i.id for i in items if qa_check.is_qa_approved(db, i)}
+    scheduled = set(db.scalars(select(ScheduleSlot.action_item_id).where(
+        ScheduleSlot.action_item_id.in_(ids), ScheduleSlot.status == ScheduleSlotStatus.CONFIRMED.value))) if ids else set()  # fmt: skip
     return [
         to_json_value({
             "id": i.id, "audit_session_id": i.audit_session_id, "audit_request_id": i.audit_request_id, "display_no": i.display_no,
@@ -156,6 +156,7 @@ def items_out(db: Session, items: list[ActionItem]) -> list[dict]:
             "assignee_id": i.assignee_id, "reviewer_id": i.reviewer_id, "needs_reassignment": needs[i.id],
             "source": i.source, "product_code": i.product_code, "lot_code": i.lot_code, "change_number": i.change_number,
             "request_text": i.request_text, "row_version": i.row_version,
+            "qa_approved": i.id in qa_ok, "scheduled": i.id in scheduled,
         })
         for i in items
     ]  # fmt: skip

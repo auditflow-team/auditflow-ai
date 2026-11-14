@@ -24,6 +24,7 @@ import { useNow } from "@/features/action-items/useNow";
 import { useCurrentActorOption } from "@/app/actor";
 import { blockMessage, isWaitingBlock, createPresentationResolver, type PresentationBlock } from "./presentation";
 import { ResultRecorder } from "./ResultRecorder";
+import { latestByItem, outcomeOf, useFrontRoomResults } from "./results";
 import { EMPTY_PRESENT_FILTERS, auditorOfItem, downloadName, filterPresent, presentQueue, type PresentFilters } from "./presentQueue";
 
 const CLICK_DELAY_MS = 250; // 두 번 클릭과 구분하려고 한 번 클릭은 잠깐 기다렸다 처리
@@ -54,7 +55,18 @@ export function PresentationPanel() {
   const clickTimer = useRef<number | null>(null);
   const abort = useRef<AbortController | null>(null);
 
-  const ready = useMemo(() => presentQueue(items, slots, now).ready, [items, slots, now]); // 감사 대기 건만
+  const { data: results = [] } = useFrontRoomResults(sessionId);
+  // 2026-11-14 피드백: 감사 완료·Pass·Fail이 기록된 건은 Post-Audit로 넘어감 — 지금 고른 건만 남겨 두고,
+  // 다른 건을 고르거나 화면을 나가면(선택 초기화) 목록에서 빠집니다.
+  const recorded = useMemo(() => {
+    const ids = new Set<string>();
+    for (const [id, r] of latestByItem(results)) if (outcomeOf(r)) ids.add(id);
+    return ids;
+  }, [results]);
+  const ready = useMemo(
+    () => presentQueue(items, slots, now).ready.filter((r) => !recorded.has(r.item.id) || r.item.id === itemId),
+    [items, slots, now, recorded, itemId],
+  ); // 감사 대기 건만 (결과 기록 전)
   const rows = filterPresent(ready, filters);
   const auditors = [...new Set(ready.map((r) => auditorOfItem(r.item)).filter((c): c is string => !!c))].sort();
   const assignees = [...new Set(ready.map((r) => r.item.assignee_id).filter((a): a is string => !!a))];
