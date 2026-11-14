@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from support_people import TEST_REVIEWER, test_assignment, test_auditor
 
 from app.api.page_source import get_page_source
-from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, ErrorTicket, ReleaseApproval
+from app.db.models import ActionItem, AuditEvent, AuditRequest, AuditSession, Document, ErrorTicket, ReleaseApproval
 from app.main import API_PREFIX, create_app
 
 ASSIGNEE = {"X-Actor-Id": "val-1", "X-Actor-Role": "ASSIGNEE"}
@@ -86,13 +86,15 @@ def test_upload_saves_pdf_by_hash_and_attaches_it(api):
     item, _ = _item(engine)
     r = _upload(client, item)
     assert r.status_code == 201, r.text
-    assert r.json()["status"] == "SELECTED"
+    assert (r.json()["status"], r.json()["uploaded"]) == ("SELECTED", True)
     import hashlib
 
     sha = hashlib.sha256(PDF).hexdigest()
     assert (files / "uploads" / f"{sha}.pdf").read_bytes() == PDF
     assert _status(engine, item) == "COLLECTING"
     with Session(engine) as s:
+        [up] = s.scalars(select(Document).where(Document.doc_key.like("UPL-%"))).all()
+        assert up.approval_status == "IN_REVIEW"  # 사내 발효 여부를 모르는 파일 (2026-11-14)
         [ev] = s.scalars(select(AuditEvent).where(AuditEvent.event_type == "EVIDENCE_UPLOADED")).all()
         assert ev.payload["original_name"] == "검증 보고서.pdf" and ev.payload["size"] == len(PDF)
 

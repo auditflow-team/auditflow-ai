@@ -42,6 +42,8 @@ interface Props {
   me: ActorContext;
   now: number;
   lastResult: ReadonlyMap<string, FrontRoomResultValue>;
+  /** 열린 BLOCKING 오류가 있는 건 (단계 '보완 중') */
+  fixing: ReadonlySet<string>;
   selectedItemId: string | null;
   selectedTicketId: string | null;
   onSelectItem: (id: string) => void;
@@ -130,7 +132,7 @@ function ItemTable(p: Props & { qaTab?: boolean }) {
             {p.items.map((i) => {
               const selected = i.id === p.selectedItemId;
               const r = responseOf(i, p.now);
-              const stage = stageOf(i, p.lastResult.get(i.id));
+              const stage = stageOf(i, p.lastResult.get(i.id), p.fixing.has(i.id));
               return (
                 <tr
                   key={i.id}
@@ -174,7 +176,7 @@ function ItemTable(p: Props & { qaTab?: boolean }) {
       </div>
       {!p.compact && (
         <p className="border-t border-line px-4 py-2 text-[11px] text-muted">
-          배정 완료 → 검토 중 → QA 검토 → 일정 수립 중 → 감사 대기 중 → Pass/Fail · 재배정 필요 = 담당자·책임자 비활성 ·
+          배정 완료 → (보완 중) → 검토 중 → QA 검토 → 일정 수립 중 → 감사 대기 중 → Pass/Fail · 재배정 필요 = 담당자·책임자 비활성 ·
           Response = 지금 상태가 된 뒤 흐른 시간 (1시간 넘으면 빨간불, 표시만)
         </p>
       )}

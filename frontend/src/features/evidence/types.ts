@@ -38,6 +38,8 @@ export interface Selection {
   exclusion_reason: string | null;
   selected_by: string;
   title: string | null; // 문서 제목 (표시용)
+  /** 담당자가 올린 문서 (2026-11-14). 화면 제목 앞에 [업로드 문서]를 붙임 */
+  uploaded?: boolean;
 }
 
 /** 사람이 만드는 티켓 코드 (contracts §4.2·§4.3 OTHER, PROPOSED). Rule Engine은 내지 않음 */

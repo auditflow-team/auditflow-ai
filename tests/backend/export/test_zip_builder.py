@@ -53,6 +53,14 @@ def test_manifest_has_one_row_per_file_with_docref():
         ("기타/vr.pdf", "", "D3", "v1.0"),
     ]
     assert rows[0]["sha256"] == "a" * 64 and rows[0]["action_item_id"] == A01.action_item_id
+    assert {r["source"] for r in rows} == {"문서관리"}
+
+
+def test_manifest_marks_uploaded_documents():
+    """담당자 업로드 문서(UPL-)는 출처 '업로드 문서' (2026-11-14)."""
+    data, _ = build_zip(META, [doc("UPL-0123456789abcdef", [A01], file_name="uploads/x.pdf")])
+    [row] = csv.DictReader(io.StringIO(_open(data).read("manifest.csv").decode("utf-8-sig")))
+    assert row["source"] == "업로드 문서"
 
 
 def test_readme_marks_simulation_and_who_when():

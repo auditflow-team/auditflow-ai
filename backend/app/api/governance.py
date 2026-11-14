@@ -110,6 +110,7 @@ def _selection_out(db: Session, s: EvidenceSelection) -> dict:
         "exclusion_reason": s.exclusion_reason,
         "selected_by": s.selected_by,
         "title": doc.title if doc else None,
+        "uploaded": bool(doc and (doc.raw_metadata or {}).get("source") == "UPLOAD"),  # 담당자 업로드 문서 표시 (2026-11-14)
     })  # fmt: skip
 
 
