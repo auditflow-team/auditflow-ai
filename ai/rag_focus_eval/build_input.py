@@ -46,14 +46,35 @@ def build(source: dict, sections: dict) -> dict:
             "note": "B0 Top 5 frozen from the local E2E run (2026-11-14). labels: section names only; null = document header."}
 
 
+def build_gold_quotes(source: dict, eval_input: dict) -> dict:
+    """라벨 쌍(입력 파일의 labels)마다 기존 Gold Set의 근거 인용문을 그대로 옮깁니다 (Evidence Localization 채점용).
+    새 라벨을 만들지 않고, 라벨 없는 문서의 인용은 넣지 않습니다. 키: "후보ID#항목번호#문서키"."""
+    by_id = {(i["candidate_id"], i["item_no"]): i for i in source["items"]}
+    quotes = {}
+    for it in eval_input["items"]:
+        gold = by_id[(it["candidate_id"], it["item_no"])]["gold"]
+        for doc_key in it["labels"]:
+            qs = [g["quote"] for g in gold if g["doc_id"] == doc_key and g.get("quote")]
+            if qs:
+                quotes[f"{it['candidate_id']}#{it['item_no']}#{doc_key}"] = qs
+    return {"version": "focus-eval-gold-quotes-v1", "for_input": eval_input.get("version"), "quotes": quotes,
+            "note": "Gold Set 근거 인용문 원문 그대로 (라벨 쌍만). 일부는 페이지 전체·다음 소제목 번호가 섞여 있음 — 20자 연속 일치로 채점."}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True)
     ap.add_argument("--sections", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--gold-quotes-out", help="라벨 쌍의 Gold 근거 인용문 파일 (입력 파일은 바꾸지 않음)")
     a = ap.parse_args(argv)
-    out = build(json.loads(Path(a.source).read_text(encoding="utf-8")),
-                json.loads(Path(a.sections).read_text(encoding="utf-8")))
+    source = json.loads(Path(a.source).read_text(encoding="utf-8"))
+    out = build(source, json.loads(Path(a.sections).read_text(encoding="utf-8")))
+    if a.gold_quotes_out:
+        gq = build_gold_quotes(source, json.loads(Path(a.out).read_text(encoding="utf-8")))  # 이미 고정된 입력 기준
+        Path(a.gold_quotes_out).write_text(json.dumps(gq, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"gold quote pairs={len(gq['quotes'])}")
+        return 0
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     n_pairs = sum(len(i["labels"]) for i in out["items"])

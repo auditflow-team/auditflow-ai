@@ -23,10 +23,14 @@ import os
 from pathlib import Path
 import sys
 
-from rag_focus_eval.evaluate import compare, file_sha256, metrics, run_eval, schema_fingerprint
+import csv
+
+from rag_focus_eval.evaluate import (compare, file_sha256, metrics, review_metrics, run_eval, schema_fingerprint,
+                                     write_review_csv)
 from rag_service.answer import Completion
-from rag_service.document_focus import (BACKEND_ENV, NONE_ID, NOT_FOUND, PROMPT_VERSION, DocumentFocusService,
-                                        focus_service_from_env)
+from rag_service.document_focus import BACKEND_ENV, NOT_FOUND, PROMPT_VERSION, DocumentFocusService, focus_service_from_env
+
+DEFAULT_GOLD_QUOTES = Path(__file__).parent / "data" / "focus_eval_gold_quotes_v1.json"
 
 
 class DryRunBackend:
@@ -38,7 +42,7 @@ class DryRunBackend:
 
     def complete(self, system, user, schema):
         self.prompt_chars.append(len(system) + len(user))
-        raw = {"status": NOT_FOUND, "section_id": NONE_ID, "evidence_quote": "", "summary": ""}
+        raw = {"status": NOT_FOUND, "evidence_lines": [], "summary": ""}
         return Completion(json.dumps(raw), "stop", None, self.model, None, None)
 
 
@@ -104,7 +108,8 @@ def cmd_run(args) -> int:
         def budget(rows):
             spent = metrics(rows, [0], price_in_per_m=args.price_in, price_out_per_m=args.price_out)["cost_usd"] or 0
             return spent < args.budget_usd
-    out = run_eval(items, svc, chunks, pages, limit=args.limit, budget=budget,
+    gold_quotes = json.loads(Path(args.gold_quotes).read_text(encoding="utf-8"))["quotes"] if args.gold_quotes else None
+    out = run_eval(items, svc, chunks, pages, limit=args.limit, budget=budget, gold_quotes=gold_quotes,
                    on_item=lambda n, _: print(f"item {n}/{len(items[:args.limit] if args.limit else items)}", file=sys.stderr))
     meta = {
         "label": args.label or f"{args.backend}:{svc.model}", "backend": args.backend, "model": svc.model,
@@ -113,6 +118,7 @@ def cmd_run(args) -> int:
         "chunker_version": cfg.chunker_version, "max_parallel": svc.max_parallel,
         "max_output_tokens": getattr(svc.backend, "max_output_tokens", None), "limit": args.limit,
         "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "stopped": out["stopped"],
+        "gold_quotes_sha256": file_sha256(args.gold_quotes) if args.gold_quotes else None,
     }
     if dry is not None:
         meta["prompt_chars_total"], meta["prompt_chars_calls"] = sum(dry.prompt_chars), len(dry.prompt_chars)
@@ -120,6 +126,9 @@ def cmd_run(args) -> int:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps({"meta": meta, "metrics": m, "rows": out["rows"],
                                           "top5_wall_ms": out["top5_wall_ms"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if args.review_csv:
+        n = write_review_csv(out["rows"], args.review_csv)
+        print(f"review sheet: {n} rows -> {args.review_csv}", file=sys.stderr)
     print(json.dumps({"meta": {k: meta[k] for k in ("label", "model", "stopped")}, "metrics": m}, ensure_ascii=False, indent=1))
     return 0
 
@@ -127,6 +136,13 @@ def cmd_run(args) -> int:
 def cmd_compare(args) -> int:
     a, b = (json.loads(Path(p).read_text(encoding="utf-8")) for p in (args.a, args.b))
     print(json.dumps(compare(a, b), ensure_ascii=False, indent=1))
+    return 0
+
+
+def cmd_review(args) -> int:
+    """사람이 채운 검토표 → Summary Groundedness·Relevance, 검증기 오탐·정상 차단."""
+    with open(args.csv, encoding="utf-8-sig", newline="") as f:
+        print(json.dumps(review_metrics(list(csv.DictReader(f))), ensure_ascii=False, indent=1))
     return 0
 
 
@@ -143,11 +159,15 @@ def main(argv=None) -> int:
     r.add_argument("--price-out", type=float, help="USD per 1M output tokens (확인한 단가)")
     r.add_argument("--budget-usd", type=float, help="openai: 추정 상한이 넘으면 시작 안 함, 실제 비용이 넘으면 중단")
     r.add_argument("--chars-per-token", type=float, default=1.0, help="추정용 (한국어 보수적 1.0)")
+    r.add_argument("--gold-quotes", default=str(DEFAULT_GOLD_QUOTES), help="Evidence Localization 채점용 Gold 근거 인용문")
+    r.add_argument("--review-csv", help="사람 검토표(요약 근거성·관련성·검증기 판정) 저장 경로 — /storage 아래 권장")
     c = sub.add_parser("compare")
     c.add_argument("a")
     c.add_argument("b")
+    v = sub.add_parser("review")
+    v.add_argument("csv")
     args = ap.parse_args(argv)
-    return cmd_run(args) if args.cmd == "run" else cmd_compare(args)
+    return {"run": cmd_run, "compare": cmd_compare, "review": cmd_review}[args.cmd](args)
 
 
 if __name__ == "__main__":

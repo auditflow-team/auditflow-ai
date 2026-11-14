@@ -1,7 +1,7 @@
-"""Document Focus 비교 평가기 — 가짜 코퍼스·백엔드만. 네트워크·DB·모델 호출 없음.
+"""Document Focus 비교 평가기 (v2) — 가짜 코퍼스·백엔드만. 네트워크·DB·모델 호출 없음.
 
-확인: 고정 Top 5를 DocRef로 풀어 운영 서비스를 문서당 1회 호출, 지표 계산(검증 통과 vs 선택만), 비용 상한 중단,
-비교 조건(입력 해시·프롬프트·코퍼스 지문) 불일치 거부, dry-run이 모델을 부르지 않고 프롬프트 크기만 셈.
+확인: 고정 Top 5를 DocRef로 풀어 운영 서비스를 문서당 1회 호출, 근거 일치(Evidence Localization)·근거 소제목·화면 기준 지표,
+비용 상한 중단, 비교 조건 불일치 거부, dry-run이 모델을 부르지 않음, 사람 검토표(라벨 없는 지표는 만들지 않음).
 """
 
 import json
@@ -10,7 +10,7 @@ import pytest
 
 from rag_focus_eval import build_input
 from rag_focus_eval.cli import DryRunBackend, estimate_usd
-from rag_focus_eval.evaluate import compare, documents_by_key, metrics, run_eval
+from rag_focus_eval.evaluate import (compare, documents_by_key, evidence_hit, metrics, review_metrics, review_rows, run_eval)
 from rag_service.document_focus import DocumentFocusService
 from test_document_focus import CHUNKS, GOOD, NONE, PAGES, FakeBackend
 
@@ -20,6 +20,8 @@ ITEMS = [
     {"candidate_id": "G1", "item_no": 2, "request_text": "CHG-2507 함량 시험 결과는?", "top5": ["DOC-002", "DOC-001"],
      "labels": {"DOC-001": {"strict": [], "corrected": ["1. 목적"]}}},
 ]
+GOLD_QUOTES = {"G1#1#DOC-001": ["함량 시험 결과 98.7%로 기준 95.0~105.0%를 충족하였다."],
+               "G1#2#DOC-001": ["이 보고서는 CHG-2507 변경의 Validation 결과를 정리한다."]}
 REPLIES = {"원자재 변경 Validation Report": GOOD, "Stability 보고서": NONE}
 
 
@@ -27,37 +29,47 @@ def page_source(ref):
     return PAGES[ref]
 
 
+def run(items=ITEMS, replies=REPLIES, **kw):
+    return run_eval(items, DocumentFocusService(FakeBackend(replies)), CHUNKS, page_source, gold_quotes=GOLD_QUOTES, **kw)
+
+
 def test_runs_the_production_service_once_per_document_with_frozen_top5():
     be = FakeBackend(REPLIES)
-    out = run_eval(ITEMS, DocumentFocusService(be), CHUNKS, page_source)
+    out = run_eval(ITEMS, DocumentFocusService(be), CHUNKS, page_source, gold_quotes=GOLD_QUOTES)
     assert len(be.calls) == 4 and len(out["rows"]) == 4 and len(out["top5_wall_ms"]) == 2
-    assert [(r["item_no"], r["rank"], r["doc_key"]) for r in out["rows"]] == [(1, 1, "DOC-001"), (1, 2, "DOC-002"),
-                                                                              (2, 1, "DOC-002"), (2, 2, "DOC-001")]
     first = out["rows"][0]
-    assert first["status"] == "ANSWERED" and first["chosen_section"] == "4. 세부 결과" and first["page"] == 2
-    assert first["input_tokens"] == 1200 and first["called"] is True
+    assert (first["status"], first["evidence_section"], first["page"], first["evidence_lines"]) == ("ANSWERED", "4. 세부 결과", 2, [5])
+    assert first["evidence_hit"] is True and first["input_tokens"] == 1200 and first["called"] is True
 
 
-def test_metrics_separate_shown_summary_from_model_choice_and_count_cost():
-    out = run_eval(ITEMS, DocumentFocusService(FakeBackend(REPLIES)), CHUNKS, page_source)
+def test_metrics_separate_evidence_section_and_screen_results():
+    out = run()
     m = metrics(out["rows"], out["top5_wall_ms"], price_in_per_m=1.0, price_out_per_m=10.0)
-    assert m["labelled_pairs"] == 2 and m["strict_pairs"] == 1
-    assert m["section_at1_corrected"] == 0.5  # item 2의 정답은 '1. 목적' — 모델은 '4. 세부 결과'
-    assert m["section_at1_strict"] == 1.0
+    assert (m["labelled_pairs"], m["strict_pairs"], m["gold_quote_pairs"]) == (2, 1, 2)
+    assert m["evidence_localization"] == 0.5  # item 2의 정답 근거는 '1. 목적' 줄 — 모델은 함량 줄을 고름
+    assert m["evidence_section_at1_corrected"] == 0.5 and m["section_at1_corrected"] == 0.5 and m["section_at1_strict"] == 1.0
+    assert m["screen_correct_auto"] == 0.5
     assert m["unlabelled_no_evidence_rate"] == 1.0 and m["validation_pass_rate"] == 1.0
-    assert m["identifier_recall"] == 1.0  # 인용의 98.7, 95.0~105.0 ... 이 요약에 그대로
-    assert m["tokens"]["input_total"] == 4 * 1200 and m["cost_usd"] == round(4 * 1200 / 1e6 + 4 * 80 * 10 / 1e6, 4)
+    assert set(m["needs_human_labels"]) == {"summary_groundedness", "summary_relevance", "validator_false_block",
+                                            "validator_correct_block"}  # 라벨 없는 지표는 계산하지 않음
+    assert m["cost_usd"] == round(4 * 1200 / 1e6 + 4 * 80 * 10 / 1e6, 4)
 
 
-def test_unverified_counts_as_a_miss_for_shown_summary_but_not_for_selection():
-    bad = {**GOOD, "summary": "함량 시험 결과는 99.9%입니다."}  # 원문에 없는 숫자 → UNSUPPORTED_FACT
-    out = run_eval(ITEMS[:1], DocumentFocusService(FakeBackend({**REPLIES, "원자재 변경 Validation Report": bad})), CHUNKS, page_source)
+def test_unverified_keeps_the_evidence_section_but_not_the_screen_result():
+    bad = {**GOOD, "summary": "함량 시험 결과는 99.9%입니다."}  # 근거에 없는 숫자 → UNSUPPORTED_FACT
+    out = run(ITEMS[:1], {**REPLIES, "원자재 변경 Validation Report": bad})
     m = metrics(out["rows"], out["top5_wall_ms"])
-    assert out["rows"][0]["status"] == "UNVERIFIED" and m["reason_counts"]["UNSUPPORTED_FACT"] == 1
-    # 화면에는 요약이 없지만(summary None) 실패 분석용 원출력은 평가 행에 남음
-    assert out["rows"][0]["summary"] is None and out["rows"][0]["raw_summary"] == bad["summary"]
-    assert m["section_at1_corrected"] == 0.0 and m["selection_at1_corrected"] == 1.0
-    assert m["validation_pass_rate"] == 0.0 and m["cost_usd"] is None
+    r = out["rows"][0]
+    assert (r["status"], r["reason"], r["summary"], r["raw_summary"]) == ("UNVERIFIED", "UNSUPPORTED_FACT", None, bad["summary"])
+    assert m["evidence_section_at1_corrected"] == 1.0 and m["section_at1_corrected"] == 0.0 and m["cost_usd"] is None
+
+
+def test_evidence_hit_needs_20_contiguous_characters_or_the_whole_short_gold_quote():
+    gold = ["효과성은 후속 3개 RM-17 입고 Lot에 대한 라벨 대조 기록 완전성을 기준으로 확인한다. 이 패키지는 합성 문서다."]
+    assert evidence_hit("효과성은 후속 3개 RM-17 입고 Lot에 대한 라벨 대조 기록\n완전성을 기준으로 확인한다.", gold) is True
+    assert evidence_hit("효과성 확인은 조치가 수행됐다는 사실과 재발 방지 효과를 분리한다.", gold) is False  # 제목만 비슷
+    assert evidence_hit("승인일 2025-07-18", ["2025-07-18"]) is True
+    assert evidence_hit(None, gold) is False and evidence_hit("x", []) is None
 
 
 def test_budget_stops_before_the_next_item():
@@ -75,7 +87,7 @@ def test_external_backend_without_approval_sends_nothing():
 
 def test_unknown_document_key_fails_instead_of_silently_skipping():
     with pytest.raises(ValueError, match="not in the corpus"):
-        run_eval([{**ITEMS[0], "top5": ["DOC-404"]}], DocumentFocusService(FakeBackend(REPLIES)), CHUNKS, page_source)
+        run([{**ITEMS[0], "top5": ["DOC-404"]}])
     assert set(documents_by_key(CHUNKS)) == {"DOC-001", "DOC-002"}
 
 
@@ -88,22 +100,40 @@ def test_dry_run_counts_prompt_size_without_a_model():
 
 
 def test_compare_refuses_runs_with_different_inputs_and_reports_agreement():
-    rows = run_eval(ITEMS, DocumentFocusService(FakeBackend(REPLIES)), CHUNKS, page_source)
+    out = run()
     meta = {"label": "a", "input_sha256": "x", "prompt_version": "p", "corpus_fingerprint": "c", "schema": "s"}
-    a = {"meta": meta, "metrics": metrics(rows["rows"], rows["top5_wall_ms"]), "rows": rows["rows"]}
+    a = {"meta": meta, "metrics": metrics(out["rows"], out["top5_wall_ms"]), "rows": out["rows"]}
     b = {**a, "meta": {**meta, "label": "b"}}
-    out = compare(a, b)
-    assert out["labelled_pairs_compared"] == 2 and out["same_section_choice"] == 2
-    with pytest.raises(ValueError, match="corpus_fingerprint"):
-        compare(a, {**b, "meta": {**meta, "corpus_fingerprint": "other"}})
+    res = compare(a, b)
+    assert res["labelled_pairs_compared"] == 2 and res["same_evidence_section"] == 2
+    with pytest.raises(ValueError, match="prompt_version"):
+        compare(a, {**b, "meta": {**meta, "prompt_version": "document-focus-v1"}})
+
+
+def test_review_sheet_lists_only_documents_with_a_summary_and_scores_only_filled_cells():
+    bad = {**GOOD, "summary": "함량 시험 결과는 99.9%입니다."}
+    out = run(ITEMS[:1], {**REPLIES, "원자재 변경 Validation Report": bad})
+    sheet = review_rows(out["rows"])
+    assert [(r["doc_key"], r["status"]) for r in sheet] == [("DOC-001", "UNVERIFIED")]  # NO_EVIDENCE는 검토 대상 아님
+    assert sheet[0]["evidence_section"] == "4. 세부 결과" and sheet[0]["summary_shown_or_raw"] == bad["summary"]
+    filled = [{**sheet[0], "block_correct(Y/N)": "Y"},
+              {**sheet[0], "status": "ANSWERED", "grounded(Y/N)": "Y", "relevant(Y/N)": "N"},
+              {**sheet[0], "status": "ANSWERED"}]  # 미검토 칸은 분모에서 빠짐
+    m = review_metrics(filled)
+    assert (m["summary_groundedness"], m["groundedness_reviewed"], m["summary_relevance"]) == (1.0, 1, 0.0)
+    assert (m["validator_correct_block"], m["validator_false_block"], m["blocks_reviewed"]) == (1, 0, 1)
 
 
 def test_build_input_keeps_section_names_only_and_maps_header_to_null():
-    source = {"session": "s", "items": [{"candidate_id": "G1", "item_no": 1, "request_text": "질문", "gold": "본문 인용 …"}]}
+    source = {"session": "s", "items": [{"candidate_id": "G1", "item_no": 1, "request_text": "질문",
+                                        "gold": [{"doc_id": "DOC-001", "page": 1, "quote": "본문 인용 …"},
+                                                 {"doc_id": "DOC-009", "page": 1, "quote": "라벨 없는 문서 인용"}]}]}
     sections = {"rows": [{"candidate_id": "G1", "item_no": 1, "split": "dev38", "top5": ["DOC-001", "DOC-009"],
                           "gold": [{"doc": "DOC-001", "sections_strict": ["(none)"], "sections_corrected": ["(none)", "2. 요청"]},
                                    {"doc": "DOC-404", "sections_strict": ["1. 밖"], "sections_corrected": ["1. 밖"]},
                                    {"doc": "DOC-009", "sections_strict": [], "sections_corrected": []}]}]}
     out = build_input.build(source, sections)
     assert out["items"][0]["labels"] == {"DOC-001": {"strict": [None], "corrected": [None, "2. 요청"]}}
-    assert "본문 인용" not in json.dumps(out, ensure_ascii=False)  # Gold 인용 원문은 옮기지 않음
+    assert "본문 인용" not in json.dumps(out, ensure_ascii=False)  # 입력 파일에는 Gold 인용 원문을 넣지 않음
+    gq = build_input.build_gold_quotes(source, out)
+    assert gq["quotes"] == {"G1#1#DOC-001": ["본문 인용 …"]}  # 라벨 쌍의 기존 Gold 인용만, 새로 만들지 않음

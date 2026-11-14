@@ -1,5 +1,10 @@
 # GPT-5.4-mini 문서별 소제목·근거 요약 — 실측 결과 (2026-11-15)
 
+> ⚠️ **처리 방식 주의 (같은 날 재검토):** 이 결과는 `document-focus-v1` — 모델이 **소제목을 먼저 고르고**(스키마 칸 순서
+> `section_id → evidence_quote → summary`) 그 소제목 전체를 근거로 요약한 방식입니다. 요구사항(본문 근거 우선 탐색 → 소제목 역매핑 →
+> 근거만 요약)과 달라 코드는 `document-focus-v2`로 바뀌었습니다. 아래 0.791은 **소제목 라벨 일치율**이며 근거 탐색·요약 정확도가 아닙니다.
+> 같은 v1 출력의 인용을 Gold 근거 인용문과 대조한 근거 일치(오프라인)는 33/43입니다. 이 문서는 기록으로 보존합니다.
+
 > SIMULATION / NOT FOR REGULATORY USE. 백업 브랜치 `backup/gpt-document-focus` (PR #178, DO NOT MERGE).
 > **실제 OpenAI API 호출 결과**입니다. 외부 전송은 [예외 기록](../EXTERNAL_TRANSFER_EXCEPTION.md) 범위 안에서만 했습니다.
 > dry-run(모델 호출 없음, 2026-11-14)은 프롬프트 크기 측정용이며 아래 지표와 섞지 않았습니다.

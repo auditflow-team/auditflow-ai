@@ -1,7 +1,13 @@
 # rag_focus_eval — 문서별 소제목·근거 요약 비교 평가 (PROPOSED, 백업 브랜치 전용)
 
 SIMULATION / NOT FOR REGULATORY USE. 담당: 최윤지. 운영 코드 `rag_service.document_focus.DocumentFocusService`를 **그대로** 불러
-Qwen(`ollama`)과 GPT(`openai`)를 같은 입력·프롬프트(`document-focus-v1`)·스키마·검증·지표로 비교합니다.
+Qwen(`ollama`)과 GPT(`openai`)를 같은 입력·프롬프트(현재 `document-focus-v2`)·스키마·검증·지표로 비교합니다.
+v2 = 본문 근거 줄을 먼저 찾고 → 서버가 근거 위치로 소제목 출처를 정하고 → 근거 줄만 요약. (v1 = 소제목 먼저 선택, 커밋 `32d3395`)
+
+## Gold 근거 인용문 `data/focus_eval_gold_quotes_v1.json`
+
+- 라벨 43쌍 모두에 대해 기존 Gold Set의 근거 인용문을 **그대로** 옮긴 파일(`build_input.py --gold-quotes-out`). 새 라벨이 아니며 입력 파일은 바꾸지 않았습니다.
+- Evidence Localization 채점: 모델 근거 줄이 Gold 인용문과 공백 무시 **20자 이상 연속 일치**(Gold가 더 짧으면 전체). 일부 Gold 인용은 페이지 전체·다음 소제목 번호를 포함하므로 근거가 길게 겹치는 쪽으로 관대할 수 있습니다.
 
 ## 고정 입력 `data/focus_eval_input_v1.json`
 
@@ -38,22 +44,29 @@ python -m rag_focus_eval.cli compare storage/rag/focus/qwen.json storage/rag/foc
 
 ## 지표 (`evaluate.py`)
 
-| 지표 | 뜻 |
-|---|---|
-| `section_at1_corrected` / `section_at1_strict` | 검증 통과(ANSWERED)한 요약의 소제목이 정답 — 화면에 보인 결과 기준 |
-| `selection_at1_corrected` | 검증 전 모델 선택만 — 선택 능력과 검증 손실을 분리 |
-| `labelled_answered_rate` | 정답 문서에서 요약을 보여 준 비율 |
-| `unlabelled_no_evidence_rate` | 라벨 없는 문서에서 NO_EVIDENCE 비율 (참고: 라벨 없음 ≠ 답 없음) |
-| `validation_pass_rate`, `reason_counts` | 결정적 검증 통과율과 실패 사유(`UNSUPPORTED_FACT`=원문에 없는 숫자·코드 등) |
-| `identifier_recall`, `summary_ids_in_quote` | 숫자·날짜·Lot·코드 보존 |
-| `latency_ms_per_document`, `latency_ms_per_top5` | p50/p95/max (Top 5는 한 화면 wall time) |
-| `tokens`, `cost_usd` | 응답 usage 합계, 단가를 주면 비용 |
+| 지표 | 뜻 | 라벨 |
+|---|---|---|
+| `evidence_localization` | 모델 근거 줄이 Gold 근거 인용문과 일치 (검증 전) | Gold 인용 43쌍 — **자동** |
+| `evidence_section_at1_corrected` | 근거 줄이 실제로 속한 소제목(서버 역매핑)이 Gold 소제목 (검증 전) | 43쌍 — 자동 |
+| `section_at1_corrected` / `_strict` | 검증 통과 + 소제목 출처가 Gold — **화면 기준 소제목 정답률** | 43 / 34쌍 — 자동 |
+| `screen_correct_auto` | 검증 통과 + 소제목 출처 정답 + 근거 일치 (요약 내용은 미포함) | 자동 |
+| `validation_pass_rate`, `reason_counts` | 결정적 검증 통과율과 사유 | 자동 |
+| `identifier_recall` | 근거 줄 속 숫자·날짜·Lot·코드 중 요약에 남은 비율 | 자동 (참고) |
+| Summary Groundedness / Relevance | 요약의 모든 사실이 근거로 뒷받침되는가 / 요청에 직접 답하는가 | **라벨 없음 → 사람 검토** (`--review-csv` → `review`) |
+| 검증기 오탐 / 정상 차단 | UNVERIFIED가 옳은 차단이었는가 | **라벨 없음 → 사람 검토** |
+| 지연·토큰·비용 | 문서당·Top 5 p50/p95/max, usage 합계, 단가 × usage | 자동 |
+
+검토표: `run ... --review-csv storage/rag/focus/review.csv`로 만들고 `grounded(Y/N)`·`relevant(Y/N)`·`block_correct(Y/N)`를 채운 뒤
+`python -m rag_focus_eval.cli review storage/rag/focus/review.csv`. 빈 칸은 미검토로 분모에서 뺍니다.
 
 참고 기준선(2026-11-14, 모델 없음): 청크 순위만으로 고른 문서 내 소제목 @1 = 0.558, @2 0.860, @3 0.907 (43쌍, corrected), 무작위 0.105.
+**v1 결과(0.791 등)는 소제목 선택 방식이라 v2 수치와 처리 방식이 다릅니다** — 비교할 때 프롬프트 버전을 함께 적습니다.
 
 ## 실행 기록
 
 - 2026-11-14 dry-run(로컬 E2E, **모델 호출 없음**): 190문서 모두 DocRef·소제목·페이지 복원 성공, 프롬프트 1,432,585자(문서당 평균 7,540자).
 - 2026-11-15 **GPT-5.4-mini 실제 API 실행** ([외부 전송 예외 기록](EXTERNAL_TRANSFER_EXCEPTION.md) 범위): 결과 [results/gpt-5.4-mini_20261115.md](results/gpt-5.4-mini_20261115.md)
   — 선택 @1 0.791 (Hybrid 0.558, 같은 43쌍), 화면 기준 Section@1 0.535, 검증 통과율 0.563, 문서당 p50 1.27초, 총 $0.58.
-- Qwen: **미실행** (월요일 예정). 정확도·지연 미측정.
+  ※ **v1(소제목 먼저 선택) 방식**의 결과입니다. v1 출력의 인용을 Gold 인용과 대조한 근거 일치(오프라인, 추가 호출 없음)는 33/43.
+- 2026-11-15 v2 dry-run(모델 호출 없음): 190문서 줄 복원 성공(문서당 59–183줄, 평균 101.7), 프롬프트 1,086,923자(문서당 평균 5,721자).
+- v2 실제 API 평가: **미실행** (승인 대기). Qwen: **미실행** (월요일 예정).

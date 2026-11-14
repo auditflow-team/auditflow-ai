@@ -38,7 +38,7 @@ class Router:
 
 
 class Backend:
-    """[TEST ONLY] 문서별 요약 백엔드 대역: 받은 문서 제목의 '… 원문' 문장을 그대로 인용."""
+    """[TEST ONLY] 문서별 요약 백엔드 대역 (v2): 받은 문서의 L1 줄을 근거로 고르고 그 줄 내용으로 요약."""
     runs_locally, model = True, "fake-focus"
 
     def __init__(self):
@@ -47,8 +47,8 @@ class Backend:
     def complete(self, system, user, schema):
         self.calls.append(user)
         cls = next(c for c in ("AUDIT_DISCLOSABLE", "RESTRICTED", "INTERNAL_ONLY") if f"문서: 보고서 {c}" in user)
-        quote = TEXT[cls].strip()
-        raw = {"status": "FOUND", "section_id": "S1", "evidence_quote": quote, "summary": f"{quote}이 기록되어 있습니다."}
+        assert f"L1 | {TEXT[cls].strip()}" in user  # 본문 전체가 줄 번호와 함께 감
+        raw = {"status": "FOUND", "evidence_lines": [1], "summary": f"{TEXT[cls].strip()}이 기록되어 있습니다."}
         return Completion(json.dumps(raw, ensure_ascii=False), "stop", None, self.model, 900, 60)
 
 
@@ -88,11 +88,14 @@ def test_evidence_answer_gets_one_focus_per_hit_in_the_same_order(make):
     hits, focus = out["hits"], out["document_focus"]
     assert [f["document"] for f in focus] == [h["document"] for h in hits] and len(focus) == len(hits) == 3
     assert len(be.calls) == 3  # 문서당 1회
-    assert all(f["status"] == "ANSWERED" and f["page"] == 1 and f["summary"] and f["evidence_quote"] for f in focus)
-    # 각 결과는 자기 문서 원문만 인용 (다른 문서와 섞이지 않음)
+    assert all(f["status"] == "ANSWERED" and f["page"] == 1 and f["summary"] for f in focus)
+    # 사용자 출력은 소제목 출처 + 요약뿐 — 근거 원문(인용)은 응답에 없음. 근거가 머리말 줄이라 출처는 null(문서 머리말)
+    assert all(set(f) == {"document", "status", "reason", "section_path", "page", "summary"} for f in focus)
+    assert all(f["section_path"] is None for f in focus)
+    # 각 요약은 자기 문서 근거만 씀 (다른 문서와 섞이지 않음)
     titles = {h["document"]["document_id"]: h["title"] for h in hits}
     for f in focus:
-        assert titles[f["document"]["document_id"]].split()[-1] in f["evidence_quote"]
+        assert titles[f["document"]["document_id"]].split()[-1] in f["summary"]
 
 
 def test_audit_payload_has_focus_status_but_never_the_summary_text(make):
@@ -100,10 +103,11 @@ def test_audit_payload_has_focus_status_but_never_the_summary_text(make):
     out = _post(build(EA, Backend()), item_id, session_id)
     payload = _answer_event(engine)
     assert [d["status"] for d in payload["document_focus"]] == ["ANSWERED"] * 3
-    assert (payload["focus_model"], payload["focus_backend"], payload["focus_prompt_version"]) == ("fake-focus", "", "document-focus-v1")
+    assert (payload["focus_model"], payload["focus_backend"], payload["focus_prompt_version"]) == ("fake-focus", "", "document-focus-v2")
     dumped = json.dumps(payload, ensure_ascii=False)
     for f in out["document_focus"]:
-        assert f["summary"] not in dumped and f["evidence_quote"] not in dumped  # 해시만
+        assert f["summary"] not in dumped  # 해시만
+    assert "원문" not in dumped  # 근거 줄 원문도 기록 payload에 없음
 
 
 def test_document_search_and_feature_off_return_no_focus_and_keep_the_old_payload(make):

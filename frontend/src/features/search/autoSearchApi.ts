@@ -5,8 +5,9 @@
 // auto-search fields are checked on top. Errors are NOT translated: a validation-gate refusal stays an ApiError
 // (409 INVALID_STATE_TRANSITION, details.reason = "AUTO_SEARCH_BLOCKED", details.findings / details.warnings) so the
 // caller decides how to fall back. An aborted request rejects with the fetch AbortError.
-// (PROPOSED, backup/gpt-document-focus) document_focus: per Top-5 document, one section + a grounded summary, in the
-// same order and DocRef as hits; empty when the feature is off / DOCUMENT_SEARCH. Summary and quote only when ANSWERED.
+// (PROPOSED, backup/gpt-document-focus) document_focus: per Top-5 document, in the same order and DocRef as hits, the
+// section the evidence actually sits in (server-derived) + one summary of that evidence; page only for opening the PDF.
+// Empty when the feature is off / DOCUMENT_SEARCH. Section and summary only when ANSWERED. No quote is sent.
 // Reference only — never an input to evidence selection, validation, QA or Release Gate.
 import { jsonActorHeaders } from "@/app/actor";
 import { apiFetch } from "@/shared/api/client";
@@ -32,7 +33,8 @@ export interface GateFinding {
 
 export type DocumentFocusStatus = "ANSWERED" | "NO_EVIDENCE" | "UNVERIFIED" | "UNAVAILABLE";
 
-/** (PROPOSED) One Top-5 document's section + grounded summary. hits[i] and document_focus[i] are the same document. */
+/** (PROPOSED) One Top-5 document's section source + evidence summary. hits[i] and document_focus[i] are the same document.
+ *  section_path null with status ANSWERED = the evidence is in the document header. */
 export interface DocumentFocus {
   document: DocRef;
   status: DocumentFocusStatus;
@@ -40,7 +42,6 @@ export interface DocumentFocus {
   section_path: string | null;
   page: number | null;
   summary: string | null;
-  evidence_quote: string | null;
 }
 
 /** Full /auto-search body. Assignable to SearchAnswerResponse. */
@@ -71,12 +72,11 @@ const nonEmpty = (v: unknown) => typeof v === "string" && v.trim().length > 0;
 function isFocus(f: unknown, hit: SearchHit): f is DocumentFocus {
   const x = f as DocumentFocus | null;
   if (!x || typeof x !== "object" || !FOCUS_STATUS.has(x.status) || !sameDoc(x.document, hit.document)) return false;
-  if (!nullableString(x.reason) || !nullableString(x.section_path) || !nullableString(x.summary)
-    || !nullableString(x.evidence_quote)) return false;
+  if (!nullableString(x.reason) || !nullableString(x.section_path) || !nullableString(x.summary)) return false;
   if (x.page !== null && !(Number.isSafeInteger(x.page) && x.page >= 1)) return false;
-  // 검증 통과(ANSWERED)일 때만 요약·인용·페이지가 있고, 그 외에는 요약·인용이 없어야 함
-  if (x.status === "ANSWERED") return nonEmpty(x.summary) && nonEmpty(x.evidence_quote) && x.page !== null;
-  return x.summary === null && x.evidence_quote === null;
+  // 검증 통과(ANSWERED)일 때만 요약·페이지가 있고, 그 외에는 소제목·요약이 없어야 함 (만들어 낸 출처를 보여 주지 않음)
+  if (x.status === "ANSWERED") return nonEmpty(x.summary) && x.page !== null;
+  return x.summary === null && x.section_path === null;
 }
 
 /** Absent → []. Present → either [] or exactly one entry per hit, same order and DocRef (no cross-document mixing). */

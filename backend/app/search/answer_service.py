@@ -18,7 +18,8 @@ SIMULATION / NOT FOR REGULATORY USE. 제약회사 내부 직원용. 외부 공�
 
 - Top5(hits)는 ``/api/v1/search``와 같은 객체·같은 순위입니다. 라우팅·답변은 순위를 바꾸지 않습니다.
 - (PROPOSED, 백업 브랜치) EVIDENCE_ANSWER 경로에서 ``DocumentFocusService``가 설정돼 있으면 Top5 문서마다 독립적으로
-  소제목 1개 + 근거 요약을 만듭니다 (``rag_service.document_focus``). 기본 비활성(``EVIDENCE_FOCUS_BACKEND`` 비움).
+  본문 근거를 먼저 찾고 그 근거가 속한 소제목 출처 1개 + 근거 요약 1개를 만듭니다 (``rag_service.document_focus`` v2).
+  기본 비활성(``EVIDENCE_FOCUS_BACKEND`` 비움).
   외부(비로컬) 백엔드는 별도 승인 스위치 없이는 호출하지 않습니다. 기록 payload에는 문서·상태·소제목·페이지만 넣습니다.
 - 답변·인용은 참고용이며 증빙 선택·Rule Engine·미리 검사·Release Gate·QA 판단의 입력이 아닙니다.
 """

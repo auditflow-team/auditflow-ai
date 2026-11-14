@@ -63,8 +63,9 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env logs --tail=50 
    TEST_DATABASE_URL=... python -m pytest tests/backend/search/test_auto_search_focus_with_db.py   # PYTHONPATH=backend;ai
    cd frontend && npm run typecheck && npm test && npm run build
    ```
-2. 화면: EVIDENCE_ANSWER로 분류되는 Action Item을 열면 카드마다 "관련 소제목 · N페이지 (참고 요약 — 판단 아님)" 또는 상태 줄
-   (근거 없음 / 검증 실패 / 지금은 만들 수 없음). DOCUMENT_SEARCH 건은 화면이 이전과 같아야 합니다.
+2. 화면 (v2): EVIDENCE_ANSWER로 분류되는 Action Item을 열면 카드마다 두 항목만 — "소제목 출처: …"(누르면 근거 페이지로 PDF)와
+   "요약: …" — 또는 상태 한 줄(근거 없음 / 근거 확인 실패 / 지금은 만들 수 없음). 인용문은 표시하지 않습니다.
+   DOCUMENT_SEARCH 건은 화면이 이전과 같아야 합니다.
 3. 기록: `EVIDENCE_ANSWER_GENERATED` payload의 `focus_backend`가 고른 값(`ollama`/`openai`)인지, `document_focus[].status`가 화면과 같은지,
    요약 원문이 payload에 없는지(`summary_sha256`만).
 4. openai인데 모든 문서가 `EXTERNAL_DOC_TRANSFER_BLOCKED`면 승인 스위치가 꺼진 정상 차단입니다. `MODEL_ERROR`가 연속이면 키·네트워크·타임아웃 확인.

@@ -1,14 +1,13 @@
-// (PROPOSED, backup/gpt-document-focus) 문서별 소제목·근거 요약 한 줄. 담당: 최윤지.
-// EVIDENCE_ANSWER 자동 검색에서 Top 5 카드 아래에 붙습니다. 참고용 요약이며 증빙 적격성·제출·승인 판단이 아닙니다.
-// 요약·인용·페이지는 서버 검증(소제목 존재·인용 원문 일치·숫자/코드 보존)을 통과한 ANSWERED일 때만 옵니다.
+// (PROPOSED, backup/gpt-document-focus) 문서별 근거 요약 — 카드 아래 두 항목만: ① 소제목 출처 1개 ② 요약 1개. 담당: 최윤지.
+// 소제목은 모델이 고른 것이 아니라 서버가 근거 줄의 실제 위치로 정한 것입니다. 근거 원문(인용)은 표시하지 않습니다.
+// 소제목 출처를 누르면 근거가 있는 페이지로 PDF가 열립니다. 검증을 통과하지 못하면 소제목·요약을 만들어 보여 주지 않습니다.
 import type { DocumentFocus } from "./autoSearchApi";
-import { Button } from "@/shared/ui/button";
 
-const HEADER = "소제목 없음(문서 머리말)";
+const HEADER = "문서 머리말";
 
 const STATUS_TEXT: Record<Exclude<DocumentFocus["status"], "ANSWERED">, string> = {
-  NO_EVIDENCE: "이 문서에서 요청과 관련된 소제목을 찾지 못했습니다. 원문을 직접 확인하세요.",
-  UNVERIFIED: "요약이 원문 검증을 통과하지 못해 표시하지 않습니다. 원문을 직접 확인하세요.",
+  NO_EVIDENCE: "이 문서에서 요청에 답하는 근거를 찾지 못했습니다.",
+  UNVERIFIED: "근거 확인에 실패해 요약을 표시하지 않습니다.",
   UNAVAILABLE: "지금은 이 문서의 요약을 만들 수 없습니다.",
 };
 
@@ -21,19 +20,15 @@ export function DocumentFocusLine({ focus, onOpen }: { focus: DocumentFocus; onO
     );
   }
   const page = focus.page!;
+  const section = focus.section_path ?? HEADER;
   return (
     <div data-testid="document-focus" data-status="ANSWERED" className="space-y-1 rounded-md bg-navy-soft px-2 py-1.5 text-xs">
       <p className="text-muted">
-        관련 소제목: <span className="font-medium text-ink">{focus.section_path ?? HEADER}</span> · {page}페이지
-        <span className="ml-2">(참고 요약 — 판단 아님)</span>
+        소제목 출처:{" "}
+        <button type="button" className="font-medium text-ink underline underline-offset-2" onClick={() => onOpen(page)}
+          aria-label={`소제목 출처 ${section} — 원문 ${page}페이지 열기`}>{section}</button>
       </p>
-      <p className="text-sm">{focus.summary}</p>
-      <details>
-        <summary>인용 원문 보기</summary>
-        <p className="whitespace-pre-wrap pt-1">원문: {focus.evidence_quote}</p>
-      </details>
-      <Button type="button" size="sm" variant="outline" onClick={() => onOpen(page)}
-        aria-label={`원문 ${page}페이지 열기`}>원문 {page}페이지 열기</Button>
+      <p className="text-sm">요약: {focus.summary}</p>
     </div>
   );
 }
