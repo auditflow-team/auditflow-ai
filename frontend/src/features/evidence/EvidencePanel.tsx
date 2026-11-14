@@ -478,7 +478,7 @@ function TabbedEvidencePanel() {
 //   증빙: 제출한 증빙(제출) · PDF 올리기 · Error Item으로 이관(사유 필수)
 //   검토: 담당자가 제출한 문서 + PDF 보기 → 제출(책임자 승인) / Error Item으로 이관(반려, 사유 필수) → QA 검토
 //   QA 검토: 같은 구조 → 제출(QA 승인 → 일정 수립 중) / Error Item으로 이관(QA Fail, 사유 필수)
-//   Error: 이전 오류 사유 이력 · 관련 문서 PDF · 제출한 증빙(제출) · 보완 PDF 올리기(맨 아래)
+//   Error: PDF 올리기(맨 위, Action Item과 같은 양식) · 오류 이력(관련 문서 PDF 포함). 제출한 증빙 칸은 오류 이력과 겹쳐 뺌 (2026-11-14)
 
 function StagePanel({ view, onGoToError }: { view: EvidenceView; onGoToError?: (ticketId: string) => void }) {
   const ctx = useBackRoomContext();
@@ -507,9 +507,8 @@ function StagePanel({ view, onGoToError }: { view: EvidenceView; onGoToError?: (
         ))}
       {view === "error" && (
         <>
+          <UploadPdf fixing disabled={!editable} />
           <ErrorHistory />
-          <SubmittedEvidence editable={editable} />
-          {editable && <UploadPdf fixing />}
         </>
       )}
     </div>
@@ -658,7 +657,7 @@ const ticketHint = (t: Ticket) =>
 const CLOSED: ErrorTicketStatus[] = ["RESOLVED", "REJECTED"];
 const whenKst = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** Error Item 보완 (2026-11-14): 이 건의 오류 사유 이력(닫힌 것 포함, 최근 순) + 관련 문서 PDF + 열린 오류 처리 */
+/** Error Item 보완 (2026-11-14): 이 건의 오류 이력(닫힌 것 포함, 최근 순) + 관련 문서 PDF + 열린 오류 처리 */
 function ErrorHistory() {
   const ctx = useBackRoomContext();
   const { data, error } = useTickets(ctx.audit_session_id, false);
@@ -680,7 +679,7 @@ function ErrorHistory() {
     } else change.mutate({ t, to });
   };
   return (
-    <Section title="오류 사유 이력">
+    <Section title="오류 이력">
       <ErrorLine error={error ?? change.error} />
       <ul className="space-y-1.5">
         {mine.map((t) => {
@@ -767,7 +766,7 @@ function ReviewDecision() {
  * fixing(② Error 탭): 이 건의 '수정 중'인 사람이 만든 오류(책임자 반려·QA Fail·문제 보고)를 먼저 '수정 완료'로 바꾼 뒤 올림.
  * 그 건의 담당자만 올릴 수 있습니다(서버가 확인). 업로드 문서는 규칙 자동 판정 없이 책임자·QA가 직접 봅니다.
  */
-function UploadPdf({ fixing = false }: { fixing?: boolean }) {
+function UploadPdf({ fixing = false, disabled = false }: { fixing?: boolean; disabled?: boolean }) {
   const ctx = useBackRoomContext();
   const id = ctx.action_item_id;
   const { data: tickets } = useTickets(ctx.audit_session_id, true);
@@ -800,13 +799,15 @@ function UploadPdf({ fixing = false }: { fixing?: boolean }) {
     });
   };
   return (
-    <Section title={fixing ? "보완 PDF 올리기" : "PDF 올리기"}>
+    <Section title="PDF 올리기">
       <div className="flex items-center justify-between gap-2 rounded-lg border-2 border-dashed border-line px-2.5 py-2 text-xs">
         <span className="text-muted">
-          {fixing ? "고친 PDF를 올리면 오류를 '수정 완료'로 바꾸고 다시 제출합니다." : "PDF를 올리면 바로 제출돼 책임자 검토로 넘어갑니다."} PDF만, 20MB까지.
+          {disabled
+            ? "지금 단계에서는 올릴 수 없습니다. 배정 완료·보완 중(검토 전)일 때 올릴 수 있습니다."
+            : `${fixing ? "고친 PDF를 올리면 오류를 '수정 완료'로 바꾸고 " : "PDF를 올리면 "}바로 제출돼 책임자 검토로 넘어갑니다. PDF만, 20MB까지.`}
         </span>
         <input ref={input} type="file" accept="application/pdf,.pdf" multiple className="hidden" aria-label="PDF 파일 고르기" onChange={(e) => pick(e.target.files)} />
-        <Button size="sm" className="shrink-0" disabled={run.isPending} onClick={() => input.current?.click()}>
+        <Button size="sm" className="shrink-0" disabled={disabled || run.isPending} onClick={() => input.current?.click()}>
           {run.isPending ? "올리는 중…" : "PDF 올리기"}
         </Button>
       </div>

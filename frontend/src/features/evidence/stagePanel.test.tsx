@@ -42,11 +42,12 @@ describe("작업 창 탭 (증빙 · Error)", () => {
     expect(typeof go.mock.calls[0][0]).toBe("string");
   });
 
-  it("Error 탭: 오류 사유 이력 · 보완 PDF 올리기(맨 아래), 고른 문서가 없으면 '제출한 증빙' 칸 없음", async () => {
+  // 2026-11-14: PDF 올리기(Action Item과 같은 양식)를 맨 위로, '오류 사유 이력' → '오류 이력', 제출한 증빙 칸 없음
+  it("Error 탭: PDF 올리기가 오류 이력보다 위, 제출한 증빙 칸 없음", async () => {
     renderStep("error", () => {});
-    const history = await screen.findByText("오류 사유 이력");
-    const upload = await screen.findByText("보완 PDF 올리기");
-    expect(history.compareDocumentPosition(upload) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const history = await screen.findByText("오류 이력");
+    const upload = screen.getByRole("button", { name: "PDF 올리기" });
+    expect(upload.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("제출한 증빙")).toBeNull();
     expect(screen.queryByRole("button", { name: "Error Item으로 이관" })).toBeNull();
   });
