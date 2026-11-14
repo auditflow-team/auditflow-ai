@@ -86,10 +86,10 @@ export function PlaceSlotPanel({ ready, auditors, slots, day, canPlace }: Props)
               시작 (KST)
               <div className="mt-1 flex gap-1">
                 <select aria-label="시작 시" value={start.slice(0, 2)} onChange={(e) => setStart(`${e.target.value}:${start.slice(3, 5)}`)} className="block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink">
-                  {START_HOURS.map((h) => <option key={h} value={h}>{h}시</option>)}
+                  {START_HOURS.map((h) => <option key={h} value={h}>{h}</option>)}
                 </select>
                 <select aria-label="시작 분" value={start.slice(3, 5)} onChange={(e) => setStart(`${start.slice(0, 2)}:${e.target.value}`)} className="block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink">
-                  {START_MINUTES.map((m) => <option key={m} value={m}>{m}분</option>)}
+                  {START_MINUTES.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
             </div>
