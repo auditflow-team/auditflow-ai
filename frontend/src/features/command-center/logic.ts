@@ -1,6 +1,7 @@
 // Command Center 판단 규칙 (담당: 유수환, 2026-11-09 결정). 화면과 분리해 테스트합니다.
+import { PIPELINE_STAGES, stageOf, type Stage } from "@/features/action-items/stage";
 // 응답 지연 기준은 Back Room 카드와 같은 cardLogic.isOverdue(1시간 초과)를 그대로 씁니다.
-import { ACTION_ITEM_STATUSES, type ActionItem, type ActionItemStatus } from "@/shared/contracts";
+import type { ActionItem, ActionItemStatus } from "@/shared/contracts";
 import { isOverdue } from "@/features/action-items/cardLogic";
 
 /** Error Ticket에서 쓰는 칸만 (예림님 Ticket 타입과 호환) */
@@ -53,8 +54,14 @@ export function auditorCodeOf(item: Pick<ActionItem, "display_no">): string | nu
 }
 
 /** 상태 7단계별 건수 (0건도 포함, 상태 순서대로) */
-export function pipelineCounts(items: readonly Pick<ActionItem, "status">[]): { status: ActionItemStatus; count: number }[] {
-  return ACTION_ITEM_STATUSES.map((status) => ({ status, count: items.filter((i) => i.status === status).length }));
+/** 화면 단계 7칸별 건수 (2026-11-14, Back Room과 같은 단계 이름 — stage.ts). Pass·Fail 건은 Front Room 결과 줄에서 셈 */
+export function stageCounts(
+  items: readonly Pick<ActionItem, "id" | "status" | "qa_approved" | "scheduled">[],
+  fixing: ReadonlySet<string> = new Set(),
+  lastResult: ReadonlyMap<string, string> = new Map(),
+): { stage: Stage; count: number }[] {
+  const stages = items.map((i) => stageOf(i, lastResult.get(i.id), fixing.has(i.id)));
+  return PIPELINE_STAGES.map((stage) => ({ stage, count: stages.filter((s) => s === stage).length }));
 }
 
 /** 필터 — 감사관 → 담당자 → status → 응답 지연 (2026-11-09 유수환 결정). 빈 값은 거르지 않음 */

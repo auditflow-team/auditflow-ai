@@ -8,12 +8,12 @@ import { useNavigate } from "react-router-dom";
 import { Clock, OctagonX, UserRoundX } from "lucide-react";
 import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
-import { STATUS_LABEL } from "@/features/action-items/ActionStatusBadge";
+import { STAGE_HELP, fixingIds } from "@/features/action-items/stage";
 import { useNow } from "@/features/action-items/useNow";
 import { usePeople } from "@/features/action-items/people";
 import { useLiveActionItems, useOpenTickets } from "@/features/command-center/hooks";
-import { attentionTotals, buildRows, pipelineCounts, type Attention } from "@/features/command-center/logic";
-import { STATUS_HELP, errorSummary, resultSummary } from "@/features/command-center/dashboard";
+import { attentionTotals, buildRows, stageCounts, type Attention } from "@/features/command-center/logic";
+import { errorSummary, resultSummary } from "@/features/command-center/dashboard";
 import { latestByItem, outcomeOf, useFrontRoomResults } from "@/features/front-room/results";
 import { Figure } from "@/features/office-floor/OfficeFloor";
 import { OfficeFloorCard } from "@/features/office-floor/OfficeFloorCard";
@@ -34,9 +34,13 @@ export function CommandCenterPage() {
   const now = useNow();
 
   const totals = attentionTotals(buildRows(items, tickets, now));
-  const counts = pipelineCounts(items);
   const errors = useMemo(() => errorSummary(tickets), [tickets]);
   const { data: results = [] } = useFrontRoomResults(session);
+  // 2026-11-14: 상태 칸 = Back Room과 같은 화면 단계 이름 (DB 상태 7개 대신)
+  const counts = useMemo(
+    () => stageCounts(items, fixingIds(tickets), new Map([...latestByItem(results)].map(([id, r]) => [id, r.result]))),
+    [items, tickets, results],
+  );
   const outcome = useMemo(() => resultSummary(new Map([...latestByItem(results)].map(([id, r]) => [id, outcomeOf(r)]))), [results]);
   const maxReason = Math.max(1, ...errors.reasons.map((r) => r.count));
   const toBackRoom = () => navigate("/back-room");
@@ -52,24 +56,23 @@ export function CommandCenterPage() {
               <Hero key={key} label={label} value={totals[key]} tone={totals[key] ? tone : "text-muted"} icon={<Icon className="size-5" aria-hidden />} />
             ))}
           </div>
-          <ol className="grid flex-1 grid-cols-7 gap-2" aria-label="상태별 건수">
-            {counts.map(({ status, count }) => (
-              <li key={status} className={cn("flex flex-col rounded-xl border-2 border-line px-3 py-2", count === 0 && "opacity-55")}>
-                <span className="text-sm font-bold">{STATUS_LABEL[status]}</span>
-                <span className="text-[10px] tracking-wide text-muted">{status}</span>
+          <ol className="grid flex-1 grid-cols-7 gap-2" aria-label="단계별 건수">
+            {counts.map(({ stage, count }) => (
+              <li key={stage} className={cn("flex flex-col rounded-xl border-2 border-line px-3 py-2", count === 0 && "opacity-55")}>
+                <span className="text-sm font-bold">{stage}</span>
                 <span className="my-auto flex items-end justify-between gap-1">
                   <span className="text-6xl font-black tabular-nums leading-none">{count}</span>
                   {/* 디자인 B: 그 단계에 건이 있으면 일하는 사람, 수집 단계는 서류를 듦 */}
                   <span className="h-11 w-7 shrink-0">
                     <span className="block origin-top-left scale-75">
-                      <Figure actor={{ kind: "STAFF", look: count ? "WORKING" : "WAITING", carrying: count > 0 && (status === "ASSIGNED" || status === "COLLECTING") }} />
+                      <Figure actor={{ kind: "STAFF", look: count ? "WORKING" : "WAITING", carrying: count > 0 && (stage === "배정 완료" || stage === "보완 중") }} />
                     </span>
                   </span>
                 </span>
                 <span className="mt-2 h-1.5 w-full overflow-hidden rounded bg-canvas" aria-hidden>
                   <span className="block h-full rounded bg-navy" style={{ width: `${items.length ? (count / items.length) * 100 : 0}%` }} />
                 </span>
-                <span className="mt-1.5 text-[11px] leading-snug text-muted">{STATUS_HELP[status]}</span>
+                <span className="mt-1.5 text-[11px] leading-snug text-muted">{STAGE_HELP[stage]}</span>
               </li>
             ))}
           </ol>

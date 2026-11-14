@@ -36,6 +36,8 @@ export const firstTabOf = (source: ListTab, item: Pick<ActionItem, "status">): E
 interface Props {
   item: ActionItem;
   error: ErrorRow | null;
+  /** 열린 BLOCKING 오류가 있음 → 단계 '보완 중' */
+  fixing?: boolean;
   /** 어느 목록에서 골랐는지 (탭 구성이 달라짐) */
   source: ListTab;
   people: readonly Person[];
@@ -46,7 +48,7 @@ interface Props {
   onGoToError: (ticketId: string) => void;
 }
 
-export function WorkPane({ item, error, source: rawSource, people, me, onClose, onReassign, onGoToError }: Props) {
+export function WorkPane({ item, error, source: rawSource, people, me, onClose, onReassign, onGoToError, fixing = false }: Props) {
   const source: ListTab = error ? "errors" : rawSource;
   const mode = workModeOf(item, source === "errors");
   const tabs = TABS_OF[source];
@@ -68,7 +70,7 @@ export function WorkPane({ item, error, source: rawSource, people, me, onClose, 
                 {reassign === "SELF" ? "담당자 변경" : "재배정"}
               </Button>
             )}
-            <Badge tone={STAGE_TONE[stageOf(item)]}>{stageOf(item)}</Badge>
+            <Badge tone={STAGE_TONE[stageOf(item, undefined, fixing)]}>{stageOf(item, undefined, fixing)}</Badge>
             <Button size="sm" variant="ghost" onClick={onClose} aria-label="작업 창 닫기">
               닫기 ✕
             </Button>

@@ -26,9 +26,12 @@ const renderStep = (view: EvidenceView, actor: ActorContext) =>
   );
 
 describe("화면 단계 이름", () => {
-  it("배정 완료 → 검토 중 → QA 검토 → 일정 수립 중 → 감사 대기 중 → Pass/Fail", () => {
+  // 2026-11-14 결정: [제출]해야 검토 중. 제출 전은 배정 완료, 열린 BLOCKING 오류가 있으면 보완 중
+  it("배정 완료 → (보완 중) → 검토 중 → QA 검토 → 일정 수립 중 → 감사 대기 중 → Pass/Fail", () => {
     expect(stageOf({ status: "ASSIGNED" })).toBe("배정 완료");
-    expect(["COLLECTING", "SUBMITTED", "QA_REVIEW"].map((status) => stageOf({ status: status as "COLLECTING" }))).toEqual(["검토 중", "검토 중", "검토 중"]);
+    expect(stageOf({ status: "COLLECTING" })).toBe("배정 완료");
+    expect(stageOf({ status: "COLLECTING" }, undefined, true)).toBe("보완 중");
+    expect(["SUBMITTED", "QA_REVIEW"].map((status) => stageOf({ status: status as "SUBMITTED" }))).toEqual(["검토 중", "검토 중"]);
     expect(stageOf({ status: "AUDIT_READY", qa_approved: false })).toBe("QA 검토");
     expect(stageOf({ status: "AUDIT_READY", qa_approved: true, scheduled: false })).toBe("일정 수립 중");
     expect(stageOf({ status: "AUDIT_READY", qa_approved: true, scheduled: true })).toBe("감사 대기 중");

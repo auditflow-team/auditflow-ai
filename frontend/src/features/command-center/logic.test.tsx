@@ -1,3 +1,4 @@
+import { fixingIds } from "@/features/action-items/stage";
 import { describe as group, expect, it } from "vitest";
 import type { ActionItem } from "@/shared/contracts";
 import type { AuditEvent } from "@/features/notifications/rules";
@@ -9,7 +10,7 @@ import {
   buildRows,
   countOpenTickets,
   filterRows,
-  pipelineCounts,
+  stageCounts,
   sortRows,
   type TicketLite,
 } from "./logic";
@@ -58,10 +59,11 @@ group("요약 — 상태 파이프라인과 주의 3종", () => {
   ];
   const tickets = [ticket("A-02", "BLOCKING")];
 
-  it("7단계 모두, 0건도 포함", () => {
-    const counts = pipelineCounts(items);
-    expect(counts.map((c) => c.status)).toEqual(["DRAFT", "CONFIRMED", "ASSIGNED", "COLLECTING", "SUBMITTED", "QA_REVIEW", "AUDIT_READY"]);
-    expect(counts.map((c) => c.count)).toEqual([1, 0, 1, 2, 1, 0, 0]);
+  // 2026-11-14: 상태 칸 = 화면 단계 7칸. 제출 전은 배정 완료, 열린 BLOCKING 오류가 있으면 보완 중
+  it("단계 7칸 모두, 0건도 포함", () => {
+    const counts = stageCounts(items, fixingIds([ticket("A-01", "BLOCKING")]));
+    expect(counts.map((c) => c.stage)).toEqual(["확인 대기", "배정 완료", "보완 중", "검토 중", "QA 검토", "일정 수립 중", "감사 대기 중"]);
+    expect(counts.map((c) => c.count)).toEqual([1, 2, 1, 1, 0, 0, 0]);
   });
 
   it("응답 지연은 Back Room 카드와 같은 1시간 기준", () => {

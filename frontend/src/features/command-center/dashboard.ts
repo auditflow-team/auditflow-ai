@@ -2,21 +2,10 @@
 // ① Action Item: 전체 접수 · 1시간 넘게 경과 · 상태별 건수(설명 포함)
 // ② Error item: 열린 Error가 있는 건 수 + 사유 7가지별 건수 — 한 건은 대표 사유 1개로만 셈 (합계 = 건수, 2026-11-12)
 // 판정이 아니라 세기만 합니다. 사유 이름은 Back Room Error 탭과 같은 한글을 씁니다.
-import type { ActionItemStatus } from "@/shared/contracts";
 import { ERROR_REASON_LABEL, openTicketsByItem } from "@/features/back-room/logic";
 import type { AuditOutcome } from "@/features/front-room/results";
 
 /** 상태 칸 아래 한 줄 설명 — 지금 누가 무엇을 기다리는지 */
-export const STATUS_HELP: Record<ActionItemStatus, string> = {
-  DRAFT: "요청에서 뽑힘 · Back Room Lead 확인 대기",
-  CONFIRMED: "범위 확정 · 부서 배정 중",
-  ASSIGNED: "담당자 배정 · 아직 검색 전",
-  COLLECTING: "담당자가 Top 5에서 증빙 수집",
-  SUBMITTED: "제출됨 · 서버 규칙 검증 중",
-  QA_REVIEW: "책임자 검토 대기",
-  AUDIT_READY: "검토 통과 · 일정·제시 대기",
-};
-
 /** 사유 7가지 (Error Ticket error_code 순서) 와 한 줄 설명. 0건이어도 모두 보여 줍니다 */
 export const ERROR_REASON_HELP: Record<string, string> = {
   DOC_MISSING: "필수 증빙·원자료가 빠짐",

@@ -19,7 +19,7 @@ import { latestByItem, useFrontRoomResults, type FrontRoomResultValue } from "@/
 import { BackRoomProvider } from "@/features/back-room-frame/BackRoomFrame";
 import { BackRoomList, type ListTab } from "@/features/back-room/BackRoomList";
 import { WorkPane } from "@/features/back-room/WorkPane";
-import { stageOf } from "@/features/action-items/stage";
+import { fixingIds, stageOf } from "@/features/action-items/stage";
 import {
   EMPTY_ERROR_FILTERS,
   EMPTY_ITEM_FILTERS,
@@ -78,9 +78,10 @@ export function BackRoomPage() {
     return m;
   }, [results]);
 
+  const fixing = useMemo(() => fixingIds(ticketPage?.items ?? []), [ticketPage]);
   const visibleItems = useMemo(
-    () => sortItems(filterItems(items, itemFilters, lastResult), itemFilters.sort, actor, now),
-    [items, itemFilters, lastResult, actor, now],
+    () => sortItems(filterItems(items, itemFilters, lastResult, fixing), itemFilters.sort, actor, now),
+    [items, itemFilters, lastResult, fixing, actor, now],
   );
   // QA Review 탭 (2026-11-13 ADR-018, 2026-11-14 누구에게나 표시): QA 승인 전 감사 대기 건. Action Item 탭에서도 빠지지 않음
   const qaItems = useMemo(() => items.filter((i) => stageOf(i) === "QA 검토"), [items]);
@@ -131,6 +132,7 @@ export function BackRoomPage() {
             me={actor}
             now={now}
             lastResult={lastResult}
+            fixing={fixing}
             selectedItemId={selected?.id ?? null}
             selectedTicketId={selectedError?.ticket.id ?? null}
             onSelectItem={(id) => {
@@ -146,6 +148,7 @@ export function BackRoomPage() {
             <WorkPane
               key={`${selected.id}|${selectedError?.ticket.id ?? ""}|${selection?.from}`}
               item={selected}
+              fixing={fixing.has(selected.id)}
               error={selectedError}
               source={selection?.from ?? "items"}
               people={people}
