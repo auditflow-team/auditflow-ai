@@ -161,7 +161,7 @@ ACL, 승인, Audit 기록에 공통으로 전달하는 요청 주체 정보입�
 | 문서 파일 열람 (`/api/v1/documents/{document_id}/file`) | 신예림 | PDF 열람 UI(최윤지), 증빙 패널 | 신예림 |
 | 책임자 검토(`QA_REVIEW` 결정)·공개 승인·승인 무효화 | 신예림 | 책임자 검토 화면 | 신예림 |
 | **담당자 PDF 업로드** (`POST /api/v1/action-items/{id}/evidence/upload`, 본문 = PDF 바이트, `X-File-Name` URL 인코딩) — 2026-11-13 유수환 결정 ([ADR-018](architecture-decisions.md#adr-018-qa-검토-단계--담당자-pdf-업로드--부서-혼합-허용)) | 유수환 (상태·이벤트는 신예림 함수 재사용) | Back Room ① 증빙·② Error 탭 | 그 건의 담당자만, `ASSIGNED`·`COLLECTING`만, PDF(`%PDF-`)·20MB까지. 등록 문서 승인 상태 `IN_REVIEW`, 증빙 응답 `uploaded: true`, ZIP manifest `source` = `업로드 문서` (2026-11-14) |
-| **QA 검토** (`POST /api/v1/action-items/{id}/qa-check`, `{decision: APPROVE\|REJECT, reason}`) — 2026-11-13 유수환 결정 (ADR-018) | 유수환 (Release Gate·상태 머신 함수 재사용) | Back Room QA Review 탭 | `QA` 역할만, `AUDIT_READY`만 |
+| **QA 검토** (`POST /api/v1/action-items/{id}/qa-check`, `{decision: APPROVE\|REJECT, reason}`) — 2026-11-13 유수환 결정 (ADR-018) | 유수환 (Release Gate·상태 머신 함수 재사용) | Back Room QA Review 탭 | `QA` 역할만, `AUDIT_READY`만. **QA Fail 때 공유 문서** (2026-11-14 신예림·유수환 확인): 공개 승인은 세션 안 DocRef 단위라, 같은 문서를 제출한 **다른 건이 QA 승인 상태**면 그 문서 승인은 무효화하지 않고 `QA_REVIEW_DECIDED.payload.approvals_kept`(`[{document, qa_approved_items}]`, Fail일 때만, 없으면 `[]`)에 남김. Fail(상태·티켓)은 Fail한 건에만 |
 | **문서 제시** — Front Room에서 감독관에게 PDF를 보여줄 때 (§5-G, `GET /api/v1/document-presentations/{document_id}/file`) | 신예림 | Front Room(유수환) | 신예림 + Release Gate |
 | Front Room 결과 기록·조회 (§5-H, `POST /api/v1/action-items/{id}/front-room-results` · `GET /api/v1/front-room-results?audit_session_id=`, 경로 PROPOSED 2026-11-10) | 유수환 | Front Room, Command Center | 유수환 |
 | 일정 배치·확정·취소 (`/api/v1/schedule-slots...`, §3.4, PROPOSED) | 유수환 (PROPOSED) | Ready & Schedule 화면, 알림(최윤지) | 유수환 |
@@ -391,7 +391,7 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 | 판단 경계 | 검색은 관련 문서 **후보**만 돌려줍니다. 승인 상태 · 공개 등급 · 문서 유효성(버전·효력 기간) 같은 적격성 판단은 Rule Engine(§5-B)이 하며, 검색은 이 값으로 결과를 걸러내지 않습니다 — CONFIRMED (2026-11-05) |
 | 입력 세부 — PROPOSED | `audit_session_id`가 `action_item_id`가 속한 세션과 다르면 422 · `query_text`가 공백뿐이면 422 · `evidence_type_codes`·`department_codes`는 받기만 하고 검색에는 쓰지 않음 (문서별 증빙 유형 조회 기준은 아래 참조. 검색 필터 적용은 별도 미결정) |
 | 출력 세부 — PROPOSED | hit 1개 = 문서 버전 1개 (같은 DocRef는 한 번만) · `page`: 1부터 세는 PDF 물리 페이지 · `snippet`: 그 페이지 원문 추출 텍스트의 일부 (생성·요약 문장 아님) · `relevance_score`: 표시용, 같은 응답 안에서만 비교 · `rank`: 1부터 |
-| 권한 | **2026-11-12 팀 합의 — 사람별 열람 권한표 삭제: 문서는 사내 모든 직원(등록·활성, `get_actor`)이 검색·열람합니다. ADMIN은 계속 문서 권한 없음(§1).** 허용 범위 함수(`search_allowed_document_ids`, 신예림)와 "범위 밖 문서는 결과에 없음"(최윤지) 인터페이스는 그대로이며, 지금 범위 = 등록된 모든 문서. 외부 공개는 Release Gate가 판정 — ZIP: 공개 등급 + QA 공개 승인(§5-C), Front Room 제시: 감사 대기 + 제출 증빙 + 공개 등급(§5-G, ADR-015). 이전 문구: ~~**최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공. **허용 범위는 담당 부서·부서 매핑이 아니라 사용자 권한과 문서 공개 등급으로 계산**하며, 역할 값(§1)과도 따로 정의합니다. 공개 등급만으로 허용하지 않고 기존 사용자 권한·문서 ACL 계약을 유지합니다 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) §4, 최윤지·신예림). 예: Validation 부서 담당자도 권한이 허용하면 QA 소유 VR-0412를 검색할 수 있음. **허용 범위 형식** — PROPOSED (2026-11-06 최윤지·신예림 합의): `search_allowed_document_ids(session, actor, action_item) -> frozenset[UUID]` (`app.governance.acl`). 등록되지 않은 사용자는 빈 결과가 아니라 `AclDenied`(검색 API 403), 빈 집합은 계산 결과 허용 문서가 없을 때만. 기본 거부: 명시적으로 등록한 사용자에게 명시한 공개 등급만 허용. 사용자별 권한 정책은 TBD — 지금은 테스트 사용자 표로만 검증 ([acl.md](acl.md))~~ |
+| 권한 | **2026-11-12 팀 합의 — 사람별 열람 권한표 삭제: 문서는 사내 모든 직원(등록·활성, `get_actor`)이 검색·열람합니다. ADMIN은 계속 문서 권한 없음(§1).** 허용 범위 함수(`search_allowed_document_ids`, 신예림)와 "범위 밖 문서는 결과에 없음"(최윤지) 인터페이스는 그대로이며, 지금 범위 = 등록된 모든 문서. 외부 공개는 Release Gate가 판정 — ZIP: 공개 등급 + QA 공개 승인(§5-C), Front Room 제시: 감사 대기 + 제출 증빙 + 공개 등급 + QA 공개 승인(§5-G, 2026-11-14 ADR-015 대체). 이전 문구: ~~**최윤지**: ACL이 허용한 범위 밖의 문서는 결과(제목·스니펫 포함)에 나타나지 않아야 함. **신예림**: 그 범위를 계산해 제공. **허용 범위는 담당 부서·부서 매핑이 아니라 사용자 권한과 문서 공개 등급으로 계산**하며, 역할 값(§1)과도 따로 정의합니다. 공개 등급만으로 허용하지 않고 기존 사용자 권한·문서 ACL 계약을 유지합니다 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) §4, 최윤지·신예림). 예: Validation 부서 담당자도 권한이 허용하면 QA 소유 VR-0412를 검색할 수 있음. **허용 범위 형식** — PROPOSED (2026-11-06 최윤지·신예림 합의): `search_allowed_document_ids(session, actor, action_item) -> frozenset[UUID]` (`app.governance.acl`). 등록되지 않은 사용자는 빈 결과가 아니라 `AclDenied`(검색 API 403), 빈 집합은 계산 결과 허용 문서가 없을 때만. 기본 거부: 명시적으로 등록한 사용자에게 명시한 공개 등급만 허용. 사용자별 권한 정책은 TBD — 지금은 테스트 사용자 표로만 검증 ([acl.md](acl.md))~~ |
 | 오류 | `action_item_id` 없음 → 404 / 허용 범위가 비어 있음 → 빈 `hits` (오류 아님) / 검색 장애 → 503 `SEARCH_UNAVAILABLE` |
 | 기록 — PROPOSED | 검색 1회마다 `SEARCH_EXECUTED` (§6.1). `entity_type`=`action_item`, `entity_id`=`action_item_id`, `payload`=`{query_text, top_k, scope, hits: [DocRef]}` |
 | 자율 | 검색 알고리즘, 질의 생성 방식, 점수 산출 방식, ACL 범위 적용 방식, 청크 단위와 저장 구조 (최윤지) |
@@ -471,10 +471,11 @@ Rule Engine 코드로 표현되지 않는 문제, 특히 검토 단계에서 **�
 
 Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에게 보여주는 것도 **외부 공개**입니다 (§0-9). 감독관이 직접 열지 않습니다.
 
-> **2026-11-12 변경 ([ADR-015](architecture-decisions.md#adr-015-front-room-문서-제시는-qa-공개-승인-없이-감사-대기-문서로)) — 제시 기준에서 QA 공개 승인을 뺍니다.**
-> 제시 = Action Item이 `AUDIT_READY`(책임자 검토 통과) + 그 건의 **제출 증빙** + Release Gate 1~5단계(등록·**공개 등급 `AUDIT_DISCLOSABLE`**·버전·해시·파일 해시).
-> Release Gate는 그대로 한 곳에서 판정하고(`require_approval=False`), 기록 `RELEASE_GATE_EVALUATED.payload.approval_checked=false`로 구분합니다.
-> **ZIP Export(§7)는 바뀌지 않습니다 — QA 공개 승인 필요.** 아래 표의 '공개 승인 권한'은 ZIP에 적용됩니다.
+> **2026-11-14 변경 (ADR-015 대체 — 유수환 결정, ADR 갱신은 유수환) — 제시도 다시 QA 공개 승인을 봅니다.**
+> QA 검토 단계(ADR-018)에서 QA 승인 때 제출 증빙의 공개 승인이 함께 만들어지므로, 흐름(QA 승인 → 일정 → Front Room)에 맞춰
+> 제시 = Action Item이 `AUDIT_READY` + 그 건의 **제출 증빙** + Release Gate 1~6단계 전부(등록·공개 등급·버전·해시·파일 해시·**QA 공개 승인 `ACTIVE`**). ZIP Export(§7)와 같은 공개 기준입니다.
+> 승인이 없으면 403 `ACCESS_DENIED` `details.reason=NOT_APPROVED`, 무효화됐으면 `APPROVAL_REVOKED`. `RELEASE_GATE_EVALUATED.payload.approval_checked`는 예전 기록과 형식을 맞추려고 남기며 이제 항상 `true`입니다.
+> ~~2026-11-12 ([ADR-015](architecture-decisions.md#adr-015-front-room-문서-제시는-qa-공개-승인-없이-감사-대기-문서로)): 제시 기준에서 QA 공개 승인을 뺌 (`require_approval=False`, `approval_checked=false`)~~
 
 | 항목 | 내용 |
 |---|---|
@@ -483,7 +484,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 처리 | 한 API 안에서 ① Release Gate 재판정 ② 파일 해시 확인 ③ `DOCUMENT_PRESENTED` 기록. **요청마다** 다시 판정하고 이전 판정을 재사용하지 않음 (§5-C와 같은 원칙). Front Room 화면은 Release Gate를 직접 부르지 않음 — 공개 판단을 한 곳에만 둠 |
 | 출력 | 허용되면 문서를 열 수 있는 응답, 아니면 §5-C 제외 사유(`NOT_APPROVED` 등). 세부 형식은 신예림 자율 (PROPOSED) — 구현: 허용이면 PDF 바이트, 막히면 403 `ACCESS_DENIED` + `details.reason`. 추가 확인 — 합의 (2026-11-06, 유수환): Action Item이 `AUDIT_READY`이고 문서가 그 Action Item에 제출된 증빙일 것. `ADMIN`은 403 ([acl.md §6](acl.md#6-공통-요청-주체-확인)) ([release-gate.md §6](release-gate.md#6-front-room-문서-제시-api-contracts-5-g)) |
 | 공개 승인 권한 | 공개 승인·무효화는 **`QA` 역할만** 합니다. 책임자가 QA면 책임자 review 화면에서 공개 승인도 함께(API·기록은 따로), 아니면 QA가 공개 승인만 추가로 합니다 |
-| 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) — ZIP 기준. 문서 제시는 2026-11-12부터 `AUDIT_READY` 문서를 공개 승인 없이 보여 줌 (ADR-015) |
+| 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) — ZIP·문서 제시 모두. (2026-11-12~14에는 제시만 공개 승인 없이 보여 줬음 — ADR-015, 2026-11-14 대체) |
 
 ### H. Front Room 결과 표시 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 · 2026-11-14 감사 완료·Fail 구분 추가, 팀 확인)
 

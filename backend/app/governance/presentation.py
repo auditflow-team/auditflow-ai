@@ -2,8 +2,9 @@
 
 Front Room에서 감독관에게 PDF를 보여주는 것도 **외부 공개**입니다 (contracts §0-9).
 그래서 내부 열람(file_access)과 달리 **요청마다 Release Gate를 다시 판정**합니다. 이전 판정을 재사용하지 않습니다.
-2026-11-12 팀 결정(ADR-015): 제시는 담당자가 감사 대기 문서를 보여 주는 것이라 **QA 공개 승인은 확인하지 않습니다**
-(Release Gate require_approval=False). 공개 등급·버전·해시·파일 해시는 그대로 봅니다. ZIP Export는 여전히 공개 승인 필요.
+2026-11-14 (ADR-015 대체, 유수환 결정): QA 검토 단계(ADR-018)에서 QA 승인 때 제출 증빙의 공개 승인이 함께 만들어지므로,
+제시도 ZIP과 같이 **Release Gate의 QA 공개 승인까지** 확인합니다 (흐름: QA 승인 → 일정 → Front Room).
+(2026-11-12~11-14에는 공개 승인 없이 제시했습니다 — ADR-015.)
 Front Room 화면(유수환)은 Release Gate를 직접 부르지 않고 이 함수(API)만 부릅니다 — 공개 판단을 한 곳에만 둡니다.
 
 판정 순서 (앞에서 막히면 뒤는 보지 않음)
@@ -11,12 +12,12 @@ Front Room 화면(유수환)은 Release Gate를 직접 부르지 않고 이 함�
 2. Action Item이 AUDIT_READY인지                → InvalidStateTransition (409)    [PROPOSED]
 3. 문서가 그 Action Item에 **제출된 증빙**(DocRef 일치)인지 → PresentationBlocked NOT_SUBMITTED_EVIDENCE [PROPOSED]
 4. 파일 저장 위치 설정                          → FileStoreUnavailable (503)
-5. Release Gate 재판정 (파일 해시 포함, QA 공개 승인 제외, RELEASE_GATE_EVALUATED 기록) → 제외되면 PresentationBlocked(§5-C 사유)
+5. Release Gate 재판정 (파일 해시·QA 공개 승인 포함, RELEASE_GATE_EVALUATED 기록) → 제외되면 PresentationBlocked(§5-C 사유)
 6. 파일을 읽고 바이트 해시를 다시 확인 → 그 바이트를 돌려줌
 7. DOCUMENT_PRESENTED 기록
 
 막히면 ACCESS_DENIED를 기록합니다 (호출자가 commit해야 남음). 제시에는 AUDIT_READY(책임자 검토 통과) + 제출 증빙 +
-5번(공개 등급·버전·해시)이 기준입니다. ZIP의 공개 기준(QA 공개 승인)과 다릅니다 (ADR-015).
+5번(등록·공개 등급·버전·해시·파일 해시·QA 공개 승인)이 기준입니다. 공개 기준은 ZIP과 같습니다.
 """
 
 from __future__ import annotations
@@ -95,7 +96,7 @@ def present_document(
     files_dir = require_files_dir(files_dir)
 
     gate = evaluate_release_gate(session, audit_session_id=audit_session_id, candidates=[ref], actor=actor,
-                                 files_dir=files_dir, require_approval=False)  # fmt: skip — ADR-015
+                                 files_dir=files_dir)  # fmt: skip — QA 공개 승인 포함 (2026-11-14, ADR-015 대체)
     if ref not in gate.allowed:
         [excluded] = [e for e in gate.excluded if e.document == ref]
         raise _block(session, actor, item, ref, excluded.reason_code.value)
