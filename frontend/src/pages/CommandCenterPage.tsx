@@ -14,7 +14,7 @@ import { usePeople } from "@/features/action-items/people";
 import { useLiveActionItems, useOpenTickets } from "@/features/command-center/hooks";
 import { attentionTotals, buildRows, pipelineCounts, type Attention } from "@/features/command-center/logic";
 import { STATUS_HELP, errorSummary, resultSummary } from "@/features/command-center/dashboard";
-import { latestByItem, useFrontRoomResults } from "@/features/front-room/results";
+import { latestByItem, outcomeOf, useFrontRoomResults } from "@/features/front-room/results";
 import { Figure } from "@/features/office-floor/OfficeFloor";
 import { OfficeFloorCard } from "@/features/office-floor/OfficeFloorCard";
 import { MOCK_SESSION } from "@/mocks";
@@ -37,7 +37,7 @@ export function CommandCenterPage() {
   const counts = pipelineCounts(items);
   const errors = useMemo(() => errorSummary(tickets), [tickets]);
   const { data: results = [] } = useFrontRoomResults(session);
-  const outcome = useMemo(() => resultSummary(new Map([...latestByItem(results)].map(([id, r]) => [id, r.result]))), [results]);
+  const outcome = useMemo(() => resultSummary(new Map([...latestByItem(results)].map(([id, r]) => [id, outcomeOf(r)]))), [results]);
   const maxReason = Math.max(1, ...errors.reasons.map((r) => r.count));
   const toBackRoom = () => navigate("/back-room");
 
@@ -75,20 +75,21 @@ export function CommandCenterPage() {
           </ol>
           {/* ③ Front Room 결과 (2026-11-11): 감사 대기 건이 감독관 앞에서 최종 어떻게 됐는지 */}
           <div className="grid grid-cols-[1fr_1fr_4.4fr] gap-3" aria-label="Front Room 결과">
-            <Outcome label="감사 완료" hint="Pass + Fail" value={outcome.done} tone="text-navy" />
+            <Outcome label="감사 완료" hint="결과 기록된 건 전체" value={outcome.done} tone="text-navy" />
             <Outcome label="PASS" value={outcome.pass} tone="text-ok" />
             <div className="flex items-stretch gap-2 rounded-lg border border-bad/40 p-1.5">
               <div className="flex items-center px-1.5 text-xs font-bold text-bad [writing-mode:vertical-rl]">FAIL</div>
               <div className="grid flex-1 grid-cols-4 gap-2">
                 <Outcome label="ALL" value={outcome.fail} tone="text-bad" />
                 <Outcome label="CONSIDERING" hint="분류 전" value={outcome.considering} tone="text-amber" />
-                <Outcome label="MINOR" hint="분류 기능 준비 중" value={outcome.minor} tone="text-ink" />
-                <Outcome label="MAJOR" hint="분류 기능 준비 중" value={outcome.major} tone="text-bad" />
+                <Outcome label="MINOR" value={outcome.minor} tone="text-ink" />
+                <Outcome label="MAJOR" value={outcome.major} tone="text-bad" />
               </div>
             </div>
           </div>
         </Card>
-        <Card className="flex min-h-0 flex-col gap-3 border-mint bg-mint p-4">
+        {/* 2026-11-14 화면 피드백: 민트 대신 아래 사무실 현황의 Front Room 공간과 같은 색 (바탕 #FBE7DC · 테두리 #EB7A3C) */}
+        <Card className="flex min-h-0 flex-col gap-3 border-[#EB7A3C] bg-front-soft p-4">
           <Title
             text="Error item"
             extra={
@@ -135,15 +136,16 @@ function Title({ text, extra }: { text: string; extra: React.ReactNode }) {
   );
 }
 
-/** value가 null이면 아직 기능이 없음 → '—' (0건으로 오해하지 않게) */
+/** value가 null이면 아직 기능이 없음 → '—' (0건으로 오해하지 않게).
+ *  숫자 크기는 위 상태 7칸(확인 대기·확정·배정 완료…)과 같은 text-6xl (2026-11-14 화면 피드백) */
 function Outcome({ label, hint, value, tone }: { label: string; hint?: string; value: number | null; tone: string }) {
   return (
-    <div className={cn("flex min-w-0 flex-col justify-between gap-1 rounded-xl border-2 border-line px-3 py-1.5", (value === 0 || value === null) && "opacity-55")} title={hint}>
+    <div className={cn("flex min-w-0 flex-col justify-between gap-1 rounded-xl border-2 border-line px-3 py-2", (value === 0 || value === null) && "opacity-55")} title={hint}>
       <span className="min-w-0 truncate text-sm font-bold leading-tight">
         {label}
         {hint && <span className="block truncate text-[10px] font-normal text-muted">{hint}</span>}
       </span>
-      <span className={cn("self-end text-5xl font-black tabular-nums leading-none", value ? tone : "text-muted")}>{value ?? "—"}</span>
+      <span className={cn("self-end text-6xl font-black tabular-nums leading-none", value ? tone : "text-muted")}>{value ?? "—"}</span>
     </div>
   );
 }

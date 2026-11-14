@@ -9,6 +9,9 @@ import { usePlaceSlot } from "./api";
 import { dayLabel, defaultAuditorId, findOverlap, hhmm, kstMinutes, kstToIso, type ScheduleSlot } from "./logic";
 
 const DURATIONS = [10, 20, 30, 60];
+// 시작 시각 선택지: 06~21시, 10분 단위 (시간표 칸 범위와 같음)
+const START_HOURS = Array.from({ length: 16 }, (_, i) => String(6 + i).padStart(2, "0"));
+const START_MINUTES = ["00", "10", "20", "30", "40", "50"];
 
 interface Props {
   ready: readonly ActionItem[];
@@ -78,10 +81,18 @@ export function PlaceSlotPanel({ ready, auditors, slots, day, canPlace }: Props)
             </select>
           </label>
           <div className="flex gap-2">
-            <label className="block flex-1 text-xs text-muted">
+            {/* 2026-11-14 화면 피드백: 오전/오후 표시 없이 6~21시 24시간제로 고른다 (분은 10분 단위) */}
+            <div className="block flex-1 text-xs text-muted">
               시작 (KST)
-              <input type="time" step={600} value={start} onChange={(e) => setStart(e.target.value)} className="mt-1 block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink" />
-            </label>
+              <div className="mt-1 flex gap-1">
+                <select aria-label="시작 시" value={start.slice(0, 2)} onChange={(e) => setStart(`${e.target.value}:${start.slice(3, 5)}`)} className="block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink">
+                  {START_HOURS.map((h) => <option key={h} value={h}>{h}시</option>)}
+                </select>
+                <select aria-label="시작 분" value={start.slice(3, 5)} onChange={(e) => setStart(`${start.slice(0, 2)}:${e.target.value}`)} className="block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink">
+                  {START_MINUTES.map((m) => <option key={m} value={m}>{m}분</option>)}
+                </select>
+              </div>
+            </div>
             <label className="block flex-1 text-xs text-muted">
               길이
               <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="mt-1 block w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink">

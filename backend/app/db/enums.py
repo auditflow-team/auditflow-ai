@@ -35,11 +35,19 @@ class Role(StrEnum):
 
 
 class FrontRoomResult(StrEnum):
-    """contracts §5-H Front Room 결과 — CONFIRMED (2026-11-06, P8). Action Item 상태가 아닙니다."""
+    """contracts §5-H Front Room 결과 — CONFIRMED (2026-11-06, P8; 2026-11-14 AUDITED 추가). Action Item 상태가 아닙니다."""
 
-    IN_FRONT_ROOM = "IN_FRONT_ROOM"  # 대응 중
+    IN_FRONT_ROOM = "IN_FRONT_ROOM"  # 대응 중 (예전 값 — 화면은 더 쓰지 않음, 기존 행 호환용)
+    AUDITED = "AUDITED"  # 감사 완료 (Pass/Fail은 Post-Audit에서 정함, 2026-11-14)
     PASS = "PASS"
     FAIL = "FAIL"
+
+
+class FailSeverity(StrEnum):
+    """contracts §5-H Fail 구분 (2026-11-14 팀 확인). result가 FAIL일 때만, 없으면 아직 검토 중"""
+
+    MAJOR = "MAJOR"
+    MINOR = "MINOR"
 
 
 class ScheduleSlotKind(StrEnum):

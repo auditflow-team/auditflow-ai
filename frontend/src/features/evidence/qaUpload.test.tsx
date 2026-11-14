@@ -48,21 +48,22 @@ describe("PDF 올리기 → QA 검토", () => {
     expect((await api.getEvidence(ITEM)).status).toBe("QA_REVIEW");
   });
 
-  it("QA 승인은 QA만 — 승인하면 'QA 승인됨', Fail은 담당자 보완으로 돌아감(최종 Fail 아님)", async () => {
+  // 2026-11-14 화면 피드백으로 버튼 이름만 바꿈: QA 승인 → 제출, Fail (보완 요청) → Error Item으로 이관 (확인 버튼 Fail → 이관)
+  it("QA 검토의 제출(QA 승인)은 QA만 — 제출하면 'QA 승인됨', Error Item 이관은 담당자 보완으로 돌아감(최종 Fail 아님)", async () => {
     await api.qaDecision(ITEM, "APPROVE", REVIEWER); // 책임자 승인 → 감사 대기(QA 검토)
 
     renderStep("qa", ASSIGNEE);
-    await screen.findByText("QA 역할만 QA 승인·Fail을 정할 수 있습니다.");
-    expect(screen.queryByRole("button", { name: "QA 승인" })).toBeNull();
+    await screen.findByText("QA 역할만 제출·Error Item 이관을 할 수 있습니다.");
+    expect(screen.queryByRole("button", { name: "제출" })).toBeNull();
     cleanup();
 
     renderStep("qa", QA);
-    fireEvent.click(await screen.findByRole("button", { name: "QA 승인" }));
+    fireEvent.click(await screen.findByRole("button", { name: "제출" }));
     await screen.findByText(/QA 승인됨/);
 
-    fireEvent.click(screen.getByRole("button", { name: "Fail (보완 요청)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Error Item으로 이관" }));
     fireEvent.click(screen.getByRole("radio", { name: "누락" }));
-    fireEvent.click(screen.getByRole("button", { name: "Fail" }));
+    fireEvent.click(screen.getByRole("button", { name: "이관" }));
     await waitFor(async () => expect((await api.getEvidence(ITEM)).status).toBe("COLLECTING"));
     const mine = (await api.listTickets(SESSION, true)).items.filter((t) => t.action_item_id === ITEM);
     expect(mine.map((t) => [t.created_stage, t.status, t.ticket_reason])).toEqual([["QA", "FIX_IN_PROGRESS", "누락"]]);

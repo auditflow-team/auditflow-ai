@@ -1,8 +1,11 @@
-// Back Room 작업 창 (담당: 유수환, 2026-11-11 · 2026-11-12 클릭 줄이기). 고른 건의 상태에 따라 제목을 바꿉니다.
-//  - 수집(배정 완료·수집 중): 관련 문서 Top 5를 바로 보여 주고, 문서마다 PDF 열기·제출 (QuickTop5, 유수환 — 검색·증빙 API 호출만)
-//  - 2026-11-13: 단계 탭 ① 증빙(Top 5 + 제출한 증빙) ② Error(보완할 오류 · 오류 등록) ③ QA 검토(책임자 승인·반려 / 공개 승인).
-//    처음에는 그 건의 지금 단계 탭이 열림. 고른 건만 보여 주고, 규칙 검증 상세는 숨김 (EvidencePanel view)
-//  - 2026-11-13 (ADR-017): ① 증빙·② Error에 PDF 올리기, ③ 감사 대기 건은 QA 검토(QA 승인 / Fail → 담당자 보완). 배지는 화면 단계 이름
+// Back Room 작업 창 (담당: 유수환, 2026-11-11 · 2026-11-12 클릭 줄이기 · 2026-11-13 단계 탭 · 2026-11-14 화면 개편)
+// 2026-11-14 화면 피드백 — 어느 목록에서 골랐는지에 따라 탭이 다릅니다:
+//   Action Item 목록 → [증빙] [검토]
+//      증빙: 원문 질문 → 관련 문서 Top 5(한 줄 카드 + 미리 검사 배지) → 제출한 증빙(제출) → PDF 올리기 → Error Item으로 이관(사유 필수)
+//      검토: 책임자 확인 — 담당자가 고른 문서 PDF 보기 → 제출(→ QA 검토) / Error Item으로 이관(사유 필수)
+//   Error Item 목록 → [Error]만: 머리글 '보완' + 건 + 원문 질문, 오류 사유 이력 · 관련 문서 PDF · 제출한 증빙(제출) · 보완 PDF 올리기(맨 아래)
+//   QA Review 목록 → [QA 검토]만: 검토와 같은 구조 → 제출(QA 승인 → 일정 수립 중) / Error Item으로 이관
+// 판정은 모두 서버가 합니다 (증빙·검증·승인 API 호출만).
 import { useState } from "react";
 import type { ActionItem, ActorContext, Person } from "@/shared/contracts";
 import { cn } from "@/shared/lib/utils";
@@ -12,56 +15,53 @@ import { STAGE_TONE, stageOf } from "@/features/action-items/stage";
 import { reassignMode } from "@/features/action-items/cardLogic";
 import { personName } from "@/features/action-items/people";
 import { EvidencePanel, type EvidenceView } from "@/features/evidence/EvidencePanel";
-import { ERROR_KIND_LABEL, workModeOf, type ErrorRow, type WorkMode } from "./logic";
+import { ERROR_KIND_LABEL, workModeOf, type ErrorRow } from "./logic";
+import type { ListTab } from "./BackRoomList";
+import { OriginalQuestion } from "./OriginalQuestion";
 import { QuickTop5 } from "./QuickTop5";
 
-const TITLE: Record<WorkMode, string> = {
-  PRE_ASSIGNMENT: "Front Room 확인 대기",
-  COLLECT: "관련 문서 Top 5",
-  VALIDATING: "검증 중",
-  REVIEW: "제출 문서 확인",
-  RELEASE: "QA 검토",
-  FIX: "보완",
+const TABS_OF: Record<ListTab, { id: EvidenceView; label: string }[]> = {
+  items: [
+    { id: "evidence", label: "증빙" },
+    { id: "review", label: "검토" },
+  ],
+  errors: [{ id: "error", label: "Error" }],
+  qa: [{ id: "qa", label: "QA 검토" }],
 };
 
-/** 단계 탭 (2026-11-13): ① 증빙 ② Error ③ QA 검토. 처음에는 그 건의 지금 단계가 열림 */
-const STEPS: { id: EvidenceView; label: string }[] = [
-  { id: "evidence", label: "① 증빙" },
-  { id: "error", label: "② Error" },
-  { id: "qa", label: "③ QA 검토" },
-];
-const STEP_OF: Record<WorkMode, EvidenceView | null> = {
-  PRE_ASSIGNMENT: null,
-  COLLECT: "evidence",
-  FIX: "error",
-  VALIDATING: "qa",
-  REVIEW: "qa",
-  RELEASE: "qa",
-};
+/** Action Item 목록에서 골랐을 때 처음 열 탭: 책임자 확인 단계(QA_REVIEW)면 검토, 그 밖에는 증빙 */
+export const firstTabOf = (source: ListTab, item: Pick<ActionItem, "status">): EvidenceView =>
+  source === "errors" ? "error" : source === "qa" ? "qa" : item.status === "QA_REVIEW" ? "review" : "evidence";
 
 interface Props {
   item: ActionItem;
   error: ErrorRow | null;
+  /** 어느 목록에서 골랐는지 (탭 구성이 달라짐) */
+  source: ListTab;
   people: readonly Person[];
   me: ActorContext;
   onClose: () => void;
   onReassign: () => void;
-  /** 오류 등록·공개 승인 막힘 → 왼쪽 Error 목록의 그 티켓으로 */
+  /** Error Item 이관·QA 승인 막힘 → 왼쪽 Error Item 목록의 그 티켓으로 */
   onGoToError: (ticketId: string) => void;
 }
 
-export function WorkPane({ item, error, people, me, onClose, onReassign, onGoToError }: Props) {
-  const mode = workModeOf(item, !!error);
-  const current = STEP_OF[mode];
-  const [step, setStep] = useState<EvidenceView | null>(current);
+export function WorkPane({ item, error, source: rawSource, people, me, onClose, onReassign, onGoToError }: Props) {
+  const source: ListTab = error ? "errors" : rawSource;
+  const mode = workModeOf(item, source === "errors");
+  const tabs = TABS_OF[source];
+  const [step, setStep] = useState<EvidenceView>(firstTabOf(source, item));
   const editable = item.status === "ASSIGNED" || item.status === "COLLECTING";
   const reassign = reassignMode(item, me);
+  const title = source === "errors" ? "보완" : source === "qa" ? "QA 검토" : step === "review" ? "검토" : "증빙";
 
   return (
-    <section aria-label={TITLE[mode]} className="flex h-full min-h-0 flex-col rounded-xl border border-line bg-surface">
+    <section aria-label={title} className="flex h-full min-h-0 flex-col rounded-xl border border-line bg-surface">
       <header className="space-y-2 border-b border-line px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">{TITLE[mode]}</h2>
+          <h2 className="text-lg font-bold">
+            {title} <span className="text-base font-semibold text-ink">· {item.display_no ?? "—"} {item.title}</span>
+          </h2>
           <div className="flex items-center gap-2">
             {reassign && (
               <Button size="sm" variant="outline" onClick={onReassign}>
@@ -75,9 +75,9 @@ export function WorkPane({ item, error, people, me, onClose, onReassign, onGoToE
           </div>
         </div>
         <p className="text-xs text-muted">
-          <b className="font-semibold text-ink">{item.display_no ?? "—"} {item.title}</b> · 담당 {personName(people, item.assignee_id) ?? "—"} → 책임자{" "}
-          {personName(people, item.reviewer_id) ?? "—"}
+          담당 {personName(people, item.assignee_id) ?? "—"} → 책임자 {personName(people, item.reviewer_id) ?? "—"}
         </p>
+        <OriginalQuestion item={item} />
         {error && (
           <p className="rounded-md bg-bad-soft px-2 py-1.5 text-xs text-bad">
             {ERROR_KIND_LABEL[error.kind]} · {error.reason} — {error.detail}
@@ -85,41 +85,50 @@ export function WorkPane({ item, error, people, me, onClose, onReassign, onGoToE
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-auto p-3">
-        {step && (
+        {mode === "PRE_ASSIGNMENT" ? (
+          <p className="p-6 text-center text-sm text-muted">배정되면 여기에서 관련 문서를 확인하고 제출합니다.</p>
+        ) : (
           <div className="space-y-3">
-            <div role="tablist" aria-label="진행 단계" className="flex gap-1">
-              {STEPS.map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={step === st.id}
-                  onClick={() => setStep(st.id)}
-                  className={cn(
-                    "rounded-xl border-2 px-3 py-1.5 text-sm font-semibold",
-                    step === st.id ? "border-navy bg-navy text-white" : "border-line bg-surface text-ink hover:border-navy",
-                  )}
-                >
-                  {st.label}
-                  {st.id === current && <span className="ml-1 text-[10px] font-normal opacity-80">지금</span>}
-                </button>
-              ))}
-            </div>
+            {tabs.length > 1 && (
+              <div role="tablist" aria-label="작업 탭" className="flex gap-1">
+                {tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={step === t.id}
+                    onClick={() => setStep(t.id)}
+                    className={cn(
+                      "rounded-xl border-2 px-3 py-1.5 text-sm font-semibold",
+                      step === t.id ? "border-navy bg-navy text-white" : "border-line bg-surface text-ink hover:border-navy",
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
             {step === "evidence" && editable && (
               <Panel title="관련 문서 Top 5">
                 <QuickTop5 item={item} />
               </Panel>
             )}
-            <Panel title={step === "evidence" ? "제출한 증빙" : step === "error" ? "Error — 보완할 오류 · 오류 등록" : "QA 검토 — 책임자 검토 · QA 승인"}>
+            <Panel title={PANEL_TITLE[step]}>
               <EvidencePanel view={step} onGoToError={onGoToError} />
             </Panel>
           </div>
         )}
-        {mode === "PRE_ASSIGNMENT" && <p className="p-6 text-center text-sm text-muted">배정되면 여기에서 관련 문서를 확인하고 제출합니다.</p>}
       </div>
     </section>
   );
 }
+
+const PANEL_TITLE: Record<EvidenceView, string> = {
+  evidence: "제출",
+  review: "책임자 확인 — 제출 문서",
+  qa: "QA 검토 — 제출 문서",
+  error: "Error — 보완",
+};
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (

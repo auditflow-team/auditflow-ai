@@ -548,6 +548,24 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
 
 ---
 
+## ADR-019. Front Room 감사 완료 · Fail 구분(Major/Minor) · Post-Audit 결과 지정
+
+- **상태**: 채택 (2026-11-14 화면 피드백, 팀 확인 완료 — 유수환)
+- **날짜**: 2026-11-14
+- **관련 PR**: #
+- **번호 메모**: `main`에 다른 ADR-017(Action Item 추출 v3)이 있어, 이 브랜치의 ADR-017과 병합 때 번호 정리가 필요합니다. 겹치지 않게 019를 씁니다.
+- **배경**: Front Room에서 Pass/Fail을 바로 정하기 어려운 건이 있고, Fail은 Major/Minor로 나눠야 합니다. 예전 값 `IN_FRONT_ROOM`(대응 중)은 화면에서 이미 뺐습니다.
+- **결정**
+  1. **결과 값 `AUDITED`(감사 완료) 추가.** Front Room 감사 대기에서 QA 서기가 감사 완료 / Pass / Fail 중 하나를 누릅니다. 기록된 건은 다른 건을 고르거나 화면을 나가면 감사 대기 목록에서 빠지고 Post-Audit로 넘어갑니다.
+  2. **Fail 구분 `fail_severity`(`MAJOR`·`MINOR`) 칸 추가.** `FAIL`일 때만 값을 가질 수 있고(API 422 + DB CHECK), 없으면 '검토 중'입니다.
+  3. **Post-Audit 탭 두 개.** '감사 완료' 탭은 결과가 기록된 건 목록과 필터(감사 완료 · Pass · Fail–검토 중 · Fail–Major · Fail–Minor)를 보여 주고, 감사 완료 → Pass/Fail, Fail → Major/Minor를 고릅니다. '감사 종료' 탭은 미완료·결과 미처리 목록, QA Head 감사 종료, ZIP 아이콘만 둡니다.
+  4. **이력은 그대로 append-only.** 결과를 바꾸면 새 행이 쌓입니다. Action Item 상태(`AUDIT_READY`)는 바꾸지 않습니다.
+  5. **마이그레이션 `5e2b9d7c1a40`**: 유수환이 작성, 마이그레이션 담당 신예림에게 공유(충돌 확인 후 이행, 사전 승인 불필요 — 2026-11-14 팀 확인). 되돌리면 Fail 구분 칸을 지우고 예전 CHECK는 `NOT VALID`로 다시 겁니다(append-only라 `AUDITED` 행을 고칠 수 없음).
+- **신뢰성 목표와의 관계**: 결과 기록·변경은 모두 `FRONT_ROOM_RESULT_RECORDED`(결과·Fail 구분 포함)로 Audit Trail에 남습니다. 공개 승인·Release Gate와는 무관합니다.
+- **알려진 한계**: '서기만 기록'은 화면에서만 막습니다 — 서버는 아직 그 건의 담당자(`ASSIGNEE`)도 받습니다. 감사 종료 판단(§3.5)은 결과 미처리를 보지 않습니다(화면 안내만).
+
+---
+
 ## ADR-00N. 제목
 
 - **상태**: 검토 중 | 채택 | 대체됨 (→ ADR-00X) | 철회

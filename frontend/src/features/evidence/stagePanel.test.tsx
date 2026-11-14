@@ -19,7 +19,7 @@ const renderStep = (view: "evidence" | "error", onGoToError: (id: string) => voi
     </QueryClientProvider>,
   );
 
-describe("작업 창 단계 탭 (① 증빙 ② Error)", () => {
+describe("작업 창 탭 (증빙 · Error)", () => {
   it("증빙 탭: 옛 단계(후보·선택·제출하고 검증·QA 탭)와 규칙 검증 상세가 없음", async () => {
     renderStep("evidence", () => {});
     await screen.findByText("제출한 증빙");
@@ -28,14 +28,25 @@ describe("작업 창 단계 탭 (① 증빙 ② Error)", () => {
     expect(screen.queryByText(/규칙 버전|Rule Engine|최근 검증/)).toBeNull();
   });
 
-  it("Error 탭: 사유를 7가지 중 골라 등록하면 그 티켓 ID로 Error 목록 이동을 요청", async () => {
+  // 2026-11-14 화면 피드백: '오류 등록'(② Error 탭) → 증빙 탭의 'Error Item으로 이관'(사유 필수)으로 옮기고 이름을 바꿈
+  it("증빙 탭: 사유를 7가지 중 골라 Error Item으로 이관하면 그 티켓 ID로 Error 목록 이동을 요청", async () => {
     const go = vi.fn();
-    renderStep("error", go);
-    fireEvent.click(await screen.findByRole("button", { name: "오류 등록" }));
+    renderStep("evidence", go);
+    fireEvent.click(await screen.findByRole("button", { name: "Error Item으로 이관" }));
     expect(document.querySelector("textarea")).toBeNull(); // 자유 서술 칸 없음 (ETC 옆 한 줄 칸만)
+    expect((screen.getByRole("button", { name: "이관" }) as HTMLButtonElement).disabled).toBe(true); // 사유를 고르기 전에는 못 누름
     fireEvent.click(screen.getByRole("radio", { name: "누락" }));
-    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    fireEvent.click(screen.getByRole("button", { name: "이관" }));
     await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
     expect(typeof go.mock.calls[0][0]).toBe("string");
+  });
+
+  it("Error 탭: 오류 사유 이력 · 제출한 증빙 · 보완 PDF 올리기(맨 아래)", async () => {
+    renderStep("error", () => {});
+    await screen.findByText("오류 사유 이력");
+    await screen.findByText("제출한 증빙");
+    const upload = await screen.findByText("보완 PDF 올리기");
+    expect(screen.getByText("제출한 증빙").compareDocumentPosition(upload) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Error Item으로 이관" })).toBeNull();
   });
 });

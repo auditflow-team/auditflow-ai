@@ -93,3 +93,20 @@ def test_bad_values_unknown_item_and_closed_session(world):
     r = _post(client, ready, {"result": "PASS"})
     assert r.status_code == 409 and r.json()["error"]["details"]["reason"] == "AUDIT_SESSION_CLOSED"
     assert _list(client, sid).status_code == 200  # 조회는 종료 뒤에도 됨
+
+
+def test_audited_and_fail_severity(world):
+    """2026-11-14 팀 확인: 감사 완료(AUDITED) → Post-Audit에서 Pass/Fail, Fail은 Major/Minor (없으면 검토 중)"""
+    client, engine, (sid, ready, _) = world
+    assert _post(client, ready, {"result": "AUDITED"}).json()["fail_severity"] is None
+    considering = _post(client, ready, {"result": "FAIL"})
+    assert considering.status_code == 201 and considering.json()["fail_severity"] is None
+    major = _post(client, ready, {"result": "FAIL", "fail_severity": "MAJOR"})
+    assert major.status_code == 201, major.text
+    assert [(x["result"], x["fail_severity"]) for x in _list(client, sid).json()["items"]] == [
+        ("FAIL", "MAJOR"), ("FAIL", None), ("AUDITED", None),
+    ]  # fmt: skip
+    last = max(_events(engine), key=lambda e: e.occurred_at)
+    assert last.payload["result"] == "FAIL" and last.payload["fail_severity"] == "MAJOR"
+    assert _post(client, ready, {"result": "PASS", "fail_severity": "MINOR"}).status_code == 422  # FAIL에만
+    assert _post(client, ready, {"result": "FAIL", "fail_severity": "CRITICAL"}).status_code == 422

@@ -485,17 +485,19 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | 공개 승인 권한 | 공개 승인·무효화는 **`QA` 역할만** 합니다. 책임자가 QA면 책임자 review 화면에서 공개 승인도 함께(API·기록은 따로), 아니면 QA가 공개 승인만 추가로 합니다 |
 | 바뀌지 않는 것 | `AUDIT_READY ≠ APPROVED_FOR_RELEASE` (§4.4) — ZIP 기준. 문서 제시는 2026-11-12부터 `AUDIT_READY` 문서를 공개 승인 없이 보여 줌 (ADR-015) |
 
-### H. Front Room 결과 표시 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8)
+### H. Front Room 결과 표시 — CONFIRMED (2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 · 2026-11-14 감사 완료·Fail 구분 추가, 팀 확인)
 
 | 항목 | 내용 |
 |---|---|
-| 값 | `IN_FRONT_ROOM`(대응 중) · `PASS` · `FAIL` |
+| 값 | `AUDITED`(감사 완료) · `PASS` · `FAIL` (+ `IN_FRONT_ROOM` 대응 중 — 예전 값, 화면은 더 쓰지 않고 기존 행 호환용으로만 받음). 2026-11-14 `AUDITED` 추가 |
+| Fail 구분 (2026-11-14) | `fail_severity`: `MAJOR` · `MINOR` 또는 `null`. **`FAIL`일 때만** 값을 줄 수 있음(다른 결과에 주면 422, DB CHECK도 같음). `FAIL`인데 `null`이면 '검토 중' |
+| 흐름 (2026-11-14) | Front Room 감사 대기: QA 서기가 감사 완료 / Pass / Fail 중 하나를 기록 → 기록된 건은 Post-Audit '감사 완료' 탭으로 → 감사 완료는 Pass/Fail을, Fail은 Major/Minor를 고름(새 행으로 쌓임). 감사 종료 탭은 결과 미처리(결과 없음 · 감사 완료만 · 구분 전 Fail)를 보여 줌 — 화면 안내이며 감사 종료 판단 기준(§3.5)은 그대로 |
 | 상태 | Action Item 상태(`AUDIT_READY`)는 **그대로** 둡니다. 상태 머신을 바꾸지 않습니다 |
 | 저장 | 별도 테이블에 **이력으로 쌓습니다** (덮어쓰지 않음). `AUDIT_READY` 이후에만 기록할 수 있고, 그 전이면 409 `INVALID_STATE_TRANSITION`. 테이블 마이그레이션은 신예림 (§8-1) |
-| 기록 | `FRONT_ROOM_RESULT_RECORDED` (§6.1) — payload: 결과, 기록자, 메모 |
+| 기록 | `FRONT_ROOM_RESULT_RECORDED` (§6.1) — payload: 결과, Fail 구분(`fail_severity`, 2026-11-14), 기록자, 메모 |
 | 추가 자료 요청 | 결과 값이 아닙니다. Front Room에서 **새 감사 요청 → 새 Action Item**으로 처리합니다 (원 요청과 연결할지는 TBD, §9) |
-| 범위 밖 | `FAIL` 이후 Quality Issue · Major/Minor Impact 분류 |
-| 구현 (2026-11-10 유수환) | 요청 `{result, memo?}`(메모 1000자) → 201 `{id, audit_session_id, action_item_id, result, memo, recorded_by, recorded_at}`. 기록하는 사람: `SCRIBE`, 또는 그 건의 담당자 본인(`ASSIGNEE`) — 아니면 403 `ROLE_NOT_ALLOWED`/`NOT_ITEM_ASSIGNEE`. `AUDIT_READY`가 아니면 409 (`details.reason`: `NOT_AUDIT_READY`), 감사 종료 뒤 409 (§3.5). 조회는 이력 전체 최근 순, 현재 결과 = 건별 가장 최근 행 |
+| 범위 밖 | `FAIL` 이후 Quality Issue 처리 (Major/Minor 구분은 2026-11-14부터 범위 안 — 위 'Fail 구분') |
+| 구현 (2026-11-10 유수환, 2026-11-14 갱신) | 요청 `{result, fail_severity?, memo?}`(메모 1000자) → 201 `{id, audit_session_id, action_item_id, result, fail_severity, memo, recorded_by, recorded_at}`. 마이그레이션 `5e2b9d7c1a40`(유수환 작성, 신예림 공유). 기록하는 사람: `SCRIBE`, 또는 그 건의 담당자 본인(`ASSIGNEE`) — 아니면 403 `ROLE_NOT_ALLOWED`/`NOT_ITEM_ASSIGNEE`. `AUDIT_READY`가 아니면 409 (`details.reason`: `NOT_AUDIT_READY`), 감사 종료 뒤 409 (§3.5). 조회는 이력 전체 최근 순, 현재 결과 = 건별 가장 최근 행 |
 
 ---
 
@@ -574,7 +576,7 @@ Front Room에서 담당자·책임자·관련인이 PDF를 띄워 감독관에�
 | ZIP Export | `EXPORT_COMPLETED`(`file_name`, `zip_sha256`, `included`[DocRef], `placements`[`path`, `document_id`, `action_item_id`], `gate_evaluated_at`), `EXPORT_BLOCKED`(`reason`: `NOTHING_TO_EXPORT`/`FILE_CHANGED_AFTER_GATE`). 허용·제외 목록과 사유는 Release Gate의 `RELEASE_GATE_EVALUATED`에 있으므로 다시 남기지 않음. `EXPORT_REQUESTED`는 쓰지 않음 (2026-11-10 유수환·신예림 합의) | 유수환 |
 | 파일 열람 | `DOCUMENT_VIEWED`, `ACCESS_DENIED` | 신예림 |
 | Front Room 제시 | `DOCUMENT_PRESENTED`(DocRef, Action Item, 보여준 사람) — '문서 제시' API가 기록, 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P7 | 신예림 |
-| Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, 기록자, 메모) — 2026-11-06 합의, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
+| Front Room 결과 | `FRONT_ROOM_RESULT_RECORDED`(결과, Fail 구분, 기록자, 메모) — 2026-11-06 합의, 2026-11-14 Fail 구분 추가, [제안 문서](proposal-assignment-front-room.md) P8 | 유수환 |
 | 인원 관리 | `PERSON_REGISTERED`, `PERSON_UPDATED`, `PERSON_DEACTIVATED`(변경 전·후 값), `DEFAULT_ASSIGNEE_CHANGED`(증빙 코드, 이전·새 담당자) — 2026-11-06 합의, [제안 문서](proposal-people-registry.md). 이름 코드 등록은 신예림. 관리자 API와 함께 **고도화** (ADR-011), MVP에서는 기록되지 않음 | 유수환 (관리자 API) |
 | 세션 | `AUDIT_SESSION_STARTED`, `AUDIT_SESSION_CLOSED`(미완료 목록·사유 포함, §3.5) | TBD / 신예림 |
 | 스케줄러 | `NOTIFICATION_SENT`, `ESCALATION_TRIGGERED` — 형식은 아래 표 (2026-11-09 신예림 제안·최윤지 동의) | 최윤지 |
@@ -655,7 +657,7 @@ DB 설계는 **신예림 자율**입니다. 아래 항목만 다른 모듈과 �
 | ReleaseApproval | `document`(DocRef), `status`(`ACTIVE`/`REVOKED`) |
 | Person | `person_id`, `name`, `department_code`, `roles`, `reviewer_id`, `backup_id`, `active`, `row_version` (§3.1) |
 | DefaultAssignee | `evidence_type_code`, `person_id` (§3.1) |
-| FrontRoomResult | `action_item_id`, `result`(§5-H), `recorded_by`, `recorded_at` — 이력 (덮어쓰지 않음) |
+| FrontRoomResult | `action_item_id`, `result`(§5-H), `fail_severity`(FAIL일 때만), `recorded_by`, `recorded_at` — 이력 (덮어쓰지 않음) |
 | ScheduleSlot | §3.4 필드 전체 (같은 감사관 `CONFIRMED` 시간 겹침 금지 DB 제약) |
 | AuditEvent | §6.2 |
 

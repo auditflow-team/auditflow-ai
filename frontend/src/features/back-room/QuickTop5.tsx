@@ -11,7 +11,8 @@
 //
 // 검색·PDF 열람·증빙 API는 각 담당자 것을 **호출만** 합니다 (파일 수정 없음):
 //   검색 searchDocuments · 자동 검색 autoSearch · 답변 EvidenceAnswerPanel · PDF createInternalPdfResolver (최윤지)
-//   미리 검사 배지는 2026-11-13 화면 피드백으로 뺌 (제출 때 서버가 판정)
+//   미리 검사 createPrecheck/useSearchPrecheck (최윤지) — 2026-11-13에 뺐다가 2026-11-14 화면 피드백으로 되살림 (참고 표시, 판정은 제출 때 서버)
+// 2026-11-14 화면 피드백: 카드 한 줄 — "제목 · 문서번호 | 버전  [미리 검사 배지] [PDF 열기] [제출]". 버전·페이지·관련도 줄은 뺌
 //   증빙 selectEvidence → submitEvidence (신예림). 판정은 모두 서버가 합니다 — 검색 순위는 참고용.
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,6 +23,8 @@ import { USE_MOCK } from "@/mocks";
 import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { searchDocuments } from "@/features/search/searchApi";
 import { autoSearch } from "@/features/search/autoSearchApi";
+import { createPrecheck } from "@/features/search/precheckApi";
+import { PrecheckBadge, useSearchPrecheck } from "@/features/search/SearchPrecheck";
 import { EVIDENCE_ANSWER_UI, type SearchAnswerResponse } from "@/features/search/answerApi";
 import { EvidenceAnswerPanel } from "@/features/search/EvidenceAnswerPanel";
 import { createInternalPdfResolver } from "@/features/pdf-viewer/internalPdfApi";
@@ -50,16 +53,23 @@ export function QuickTop5({ item }: { item: ActionItem }) {
 
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [phase, setPhase] = useState<"loading" | "done" | "error">("loading");
+  const [revision, setRevision] = useState(0);
   const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
   const [answer, setAnswer] = useState<SearchAnswerResponse | null>(null);
   const [busy, setBusy] = useState<DocRef | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [submitted, setSubmitted] = useState<DocRef[]>([]);
 
+  const precheck = useMemo(
+    () => (USE_MOCK ? undefined : createPrecheck(item.id, { actor_id, role, department_code })),
+    [item.id, actor_id, role, department_code],
+  );
   const resolvePdf = useMemo<ResolvePdf | null>(
     () => (USE_MOCK ? null : createInternalPdfResolver(item.id, { actor_id, role, department_code })),
     [item.id, actor_id, role, department_code],
   );
+
+  const check = useSearchPrecheck(item.id, hits.map((h) => h.document), revision, precheck);
 
   // Action Item을 고르면 바로 Top 5 (검색어 = 제목 + 변경번호/Lot)
   useEffect(() => {
@@ -95,6 +105,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
         if (controller.signal.aborted) return;
         setHits(found.slice(0, 5));
         setAnswer(answered);
+        setRevision((r) => r + 1);
         setPhase("done");
       } catch {
         if (!controller.signal.aborted) setPhase("error");
@@ -146,19 +157,21 @@ export function QuickTop5({ item }: { item: ActionItem }) {
           const isOpen = !!openPdf && sameDocRef(openPdf.document, hit.document);
           const done = submitted.some((d) => sameDocRef(d, hit.document));
           return (
-            <li key={JSON.stringify(hit.document)} className="space-y-1.5 rounded-lg border border-line p-3">
-              <h3 className="text-sm font-semibold">{hit.title}</h3>
-              <p className="text-xs text-muted">버전 {hit.document.version} · 페이지 {hit.page} · 관련도 {hit.relevance_score.toFixed(2)}</p>
-              <p className="text-xs">{firstLine(hit.snippet)}</p>
-              <div className="flex gap-2 pt-1">
-                <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : { document: hit.document, page: hit.page })}>
-                  {isOpen ? "PDF 닫기" : "PDF 열기"}
-                </Button>
-                {isOwner && (
-                  <Button size="sm" disabled={!editable || !!busy || done} onClick={() => void submit(hit)}>
-                    {done ? "제출함" : busy && sameDocRef(busy, hit.document) ? "제출 중…" : "제출"}
+            <li key={JSON.stringify(hit.document)} className="space-y-1.5 rounded-lg border border-line px-3 py-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h3 className="min-w-0 text-sm font-semibold">{hit.title}</h3>
+                <span className="text-xs text-muted">{firstLine(hit.snippet)}</span>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  <PrecheckBadge check={check} document={hit.document} />
+                  <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : { document: hit.document, page: hit.page })}>
+                    {isOpen ? "PDF 닫기" : "PDF 열기"}
                   </Button>
-                )}
+                  {isOwner && (
+                    <Button size="sm" disabled={!editable || !!busy || done} onClick={() => void submit(hit)}>
+                      {done ? "제출함" : busy && sameDocRef(busy, hit.document) ? "제출 중…" : "제출"}
+                    </Button>
+                  )}
+                </div>
               </div>
               {isOpen && <InlinePdf document={hit.document} page={openPdf?.page ?? hit.page} resolvePdf={resolvePdf} />}
             </li>

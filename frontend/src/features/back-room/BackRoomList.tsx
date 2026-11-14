@@ -1,5 +1,5 @@
 // Back Room 통합 목록 (담당: 유수환, 2026-11-11). Action Item · Error를 탭으로 한 목록에서, 지연된 것부터.
-// 2026-11-13: 탭 Action Item · Error Item · QA Review(QA 역할만 — QA 승인 전 감사 대기 건). Status는 화면 단계 이름(stage.ts)
+// 2026-11-13: 탭 Action Item · Error Item · QA Review(QA 승인 전 감사 대기 건 — 2026-11-14부터 누구에게나 표시, 결정은 QA만). Status는 화면 단계 이름(stage.ts)
 // 행을 누르면 목록이 왼쪽으로 접히고(Action item · Status만) 오른쪽에 작업 창이 열립니다.
 import type { ActionItem, ActorContext, Person } from "@/shared/contracts";
 import { cn } from "@/shared/lib/utils";
@@ -30,7 +30,7 @@ interface Props {
   compact: boolean;
   items: readonly ActionItem[];
   allItems: readonly ActionItem[];
-  /** QA Review 탭 (QA 역할일 때만 넘김): QA 승인 전 감사 대기 건 */
+  /** QA Review 탭: QA 승인 전 감사 대기 건 (넘기지 않으면 탭을 숨김) */
   qaItems?: readonly ActionItem[];
   errors: readonly ErrorRow[];
   allErrors: readonly ErrorRow[];
