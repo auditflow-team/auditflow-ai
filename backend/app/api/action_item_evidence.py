@@ -6,6 +6,9 @@
 - 오류: ``/api/v1/search``와 같은 매핑 + 검증 게이트 차단은 409 ``INVALID_STATE_TRANSITION`` /
   ``details.reason = "AUTO_SEARCH_BLOCKED"`` / ``details.findings``.
 - 답변·인용은 참고용이며 증빙 선택·Rule Engine·미리 검사·Release Gate·QA 판단 입력이 아닙니다.
+- (PROPOSED, 백업 브랜치 ``backup/gpt-document-focus``) ``document_focus``: EVIDENCE_ANSWER이고 문서별 요약이 켜져 있으면
+  hits와 **같은 순서·같은 DocRef**로 문서마다 소제목 1개·근거 요약 1개·페이지·원문 인용과 상태. 그 외에는 빈 목록.
+  요약·인용은 ``status == "ANSWERED"``일 때만 채웁니다.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ from app.api.deps import TransactionalRoute, get_actor, get_db
 from app.api.errors import NOT_FOUND, VALIDATION_ERROR, ApiError
 from app.api.search import ANSWER_NOTICE, CitationOut, ClaimOut, DocRefOut, get_answer_service
 from app.governance.audit_trail import ActorContext
-from app.search.answer_service import AnswerService
+from app.search.answer_service import AnswerService, get_focus_service
 from app.search.evidence_service import AutoSearchBlocked, EvidenceService
 from app.search.service import (SearchForbidden, SearchInvalidState, SearchNotFound, SearchUnavailable,
                                 SearchValidationError)
@@ -58,6 +61,17 @@ class GateFindingOut(BaseModel):
     message: str
 
 
+class DocumentFocusOut(BaseModel):
+    """(PROPOSED) Top5 문서 하나의 소제목·근거 요약. hits[i]와 같은 문서. 검증 통과(ANSWERED)일 때만 요약·인용이 있음."""
+    document: DocRefOut
+    status: Literal["ANSWERED", "NO_EVIDENCE", "UNVERIFIED", "UNAVAILABLE"]
+    reason: str | None
+    section_path: str | None
+    page: int | None
+    summary: str | None
+    evidence_quote: str | None
+
+
 class ActionItemEvidenceOut(BaseModel):
     action_item_id: uuid.UUID
     query_source: Literal["REQUEST_TEXT"]
@@ -73,9 +87,13 @@ class ActionItemEvidenceOut(BaseModel):
     claims: list[ClaimOut]
     citations: list[CitationOut]
     notice: str
+    document_focus: list[DocumentFocusOut] = []  # (PROPOSED) 비어 있으면 기능 꺼짐·DOCUMENT_SEARCH·결과 없음
 
 
 def get_evidence_service(answers: AnswerService = Depends(get_answer_service)) -> EvidenceService:
+    # 문서별 요약은 자동 검색(/auto-search)에서만 — /search/answer(§5-J)는 그대로 (불필요한 모델 호출 방지)
+    if answers.focus is None:
+        answers.focus = get_focus_service()
     return EvidenceService(answers)
 
 
@@ -117,4 +135,7 @@ def action_item_evidence(action_item_id: uuid.UUID, body: EvidenceRequestIn, db:
         claims=[ClaimOut(statement=c.statement, citation_id=c.citation_id) for c in a.claims],
         citations=[CitationOut(citation_id=c.citation_id, title=c.title, page=c.page, section_path=c.section_path, quote=c.quote,
                                document=_doc(c.document)) for c in a.citations],
-        notice=ANSWER_NOTICE)
+        notice=ANSWER_NOTICE,
+        document_focus=[DocumentFocusOut(document=_doc(f.document), status=f.status, reason=f.reason,
+                                         section_path=f.section_path, page=f.page, summary=f.summary,
+                                         evidence_quote=f.evidence_quote) for f in r.focus])
