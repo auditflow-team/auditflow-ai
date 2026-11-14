@@ -213,6 +213,7 @@ def test_missing_reviewer_is_not_filled_in(world):
     with Session(engine) as s, s.begin():
         it = s.get(ActionItem, items[0])
         it.status, it.reviewer_id = "CONFIRMED", None
+        it.qa_approved_by = it.qa_approved_at = None  # 감사 대기를 떠나면 건별 QA 승인 기록도 비움 (DB CHECK, 2026-11-14)
     slot(engine, sid, a, items[0])
     run_db_tick(engine, at(30))
     (e,) = sent(engine)

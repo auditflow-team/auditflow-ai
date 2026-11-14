@@ -202,11 +202,17 @@ def transition_action_item(
 
     item.status = target.value
     item.status_changed_at = func.now()  # 같은 트랜잭션 시각 (contracts §3.1)
+    # 감사 대기를 떠나면 건별 QA 승인 기록을 비움 — 다시 오면 QA가 다시 판단 (2026-11-14, DB CHECK qa_approval_only_audit_ready)
+    qa_approval_cleared = current == AIS.AUDIT_READY and item.qa_approved_at is not None
+    if qa_approval_cleared:
+        item.qa_approved_by = None
+        item.qa_approved_at = None
     # 모든 상태 변경마다 1건 (contracts §6.1, #90). 아래 업무 이벤트(확정·QA 결정 등)는 그대로 함께 남김
     record_event(
         session, event_type=EventType.ACTION_ITEM_STATUS_CHANGED, actor=actor, entity_type="action_item",
         entity_id=item.id, audit_session_id=item.audit_session_id,
-        payload={"before": current, "after": target, "reason": reason},
+        payload={"before": current, "after": target, "reason": reason,
+                 **({"qa_approval_cleared": True} if qa_approval_cleared else {})},
     )  # fmt: skip
     event = ACTION_ITEM_EVENTS[(current, target)]
     if event is not None:

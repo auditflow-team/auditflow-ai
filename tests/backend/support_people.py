@@ -51,10 +51,11 @@ test_auditor.__test__ = False
 
 
 def qa_approved(session, item) -> None:
-    """일정 배치 전제(2026-11-13): AUDIT_READY 건은 제출 증빙이 모두 공개 승인(ACTIVE)돼야 QA 승인으로 봅니다.
-    테스트에서 AUDIT_READY 건을 직접 만들 때 이걸 불러 문서 1건 + 제출 + 공개 승인을 함께 만듭니다 (이벤트는 남기지 않음)."""
+    """일정 배치 전제: AUDIT_READY 건은 그 건의 QA 승인 기록 + 제출 증빙이 모두 공개 승인(ACTIVE)돼야 QA 승인으로 봅니다.
+    테스트에서 AUDIT_READY 건을 직접 만들 때 이걸 불러 문서 1건 + 제출 + 공개 승인 + 건별 QA 승인 기록을 함께 만듭니다
+    (이벤트는 남기지 않음). 2026-11-14: 건별 QA 승인 기록(qa_approved_by·at, 마이그레이션 9d4f7b2e6c18) 추가."""
     import uuid
-    from datetime import date
+    from datetime import UTC, date, datetime
 
     from app.db.models import Document, EvidenceSelection, ReleaseApproval
 
@@ -70,4 +71,5 @@ def qa_approved(session, item) -> None:
                                   status="SUBMITTED", selected_by=item.assignee_id))  # fmt: skip
     session.add(ReleaseApproval(audit_session_id=item.audit_session_id, document_id=doc.id, document_version="v1.0",
                                 document_sha256=sha, status="ACTIVE", approved_by="qa-test"))  # fmt: skip
+    item.qa_approved_by, item.qa_approved_at = "qa-test", datetime.now(UTC)
     session.flush()
