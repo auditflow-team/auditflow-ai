@@ -4,10 +4,14 @@
 //   문서마다  [PDF 열기] ─▶ 그 문서 바로 아래에 PDF
 //            [제출]     ─▶ 증빙 선택 + 제출(규칙 검증)을 한 번에 ─▶ 통과하면 책임자 검토 대기
 //
-// AI 참고 답변 (2026-11-13, 최윤지 요청 · 기본 꺼짐):
-//   VITE_EVIDENCE_ANSWER=true(실제 API)  ─▶ POST /action-items/{id}/auto-search ─▶ Top 5 위에 EvidenceAnswerPanel
-//   자동 검색이 막히면(409 AUTO_SEARCH_BLOCKED) ─▶ 기존 /search로 Top 5만 (답변 없음)
-//   플래그가 꺼져 있거나 MOCK이면 ─▶ 기존 동작 그대로. 답변은 참고용 — 제출·검증·승인 판단에 쓰지 않습니다.
+// Top 5 검색 (2026-11-14 변경, 최윤지 — ADR-017 request_text v3 연결):
+//   실제 API ─▶ 항상 POST /action-items/{id}/auto-search (서버가 저장된 request_text·범위로 B0 Top 5)
+//   request_text가 없어서만 막히면(409 AUTO_SEARCH_BLOCKED, findings = REQUEST_TEXT_MISSING뿐) ─▶ 기존 /search(제목 + 변경번호/Lot)로 대체하고 화면에 알림
+//   다른 검증 게이트 차단(범위 칸 형식·증빙 유형·request_text와 범위 불일치 등)·ACL(403)·상태(409) ─▶ 대체 검색 없이 기존 오류 표시
+//     (/search는 검증 게이트를 다시 보지 않으므로 대체하면 게이트를 우회하게 됨)
+//   MOCK ─▶ 기존 동작 그대로
+// AI 참고 답변 (2026-11-13, 기본 꺼짐): 패널 표시만 VITE_EVIDENCE_ANSWER=true가 정합니다 (Top 5 검색 경로와 무관).
+//   답변은 참고용 — 제출·검증·승인 판단에 쓰지 않습니다.
 //
 // 검색·PDF 열람·증빙 API는 각 담당자 것을 **호출만** 합니다 (파일 수정 없음):
 //   검색 searchDocuments · 자동 검색 autoSearch · 답변 EvidenceAnswerPanel · PDF createInternalPdfResolver (최윤지)
@@ -38,9 +42,16 @@ const EDITABLE = new Set(["ASSIGNED", "COLLECTING"]);
 /** 원문 snippet은 첫 줄(문서 번호·버전)만 — 본문 조각은 PDF로 봅니다 */
 export const firstLine = (snippet: string) => snippet.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
 
-/** 자동 검색을 검증 게이트가 막은 경우 (contracts §5-K, 409 AUTO_SEARCH_BLOCKED) → 기존 /search로 */
-export const isAutoSearchBlocked = (e: unknown) =>
+/** 자동 검색을 검증 게이트가 막은 경우 (contracts §5-K, 409 AUTO_SEARCH_BLOCKED) */
+export const isAutoSearchBlocked = (e: unknown): e is ApiError =>
   e instanceof ApiError && e.status === 409 && e.details.reason === "AUTO_SEARCH_BLOCKED";
+
+const blockingFindings = (e: ApiError) =>
+  (Array.isArray(e.details.findings) ? e.details.findings : []) as { code?: unknown; message?: unknown }[];
+
+/** 대체 검색(/search)을 허용하는 유일한 경우: 차단 사유가 request_text 없음(REQUEST_TEXT_MISSING)뿐 */
+export const isRequestTextMissingOnly = (e: unknown) =>
+  isAutoSearchBlocked(e) && blockingFindings(e).length > 0 && blockingFindings(e).every((f) => f?.code === "REQUEST_TEXT_MISSING");
 
 type OpenPdf = { document: DocRef; page: number };
 
@@ -56,6 +67,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
   const [revision, setRevision] = useState(0);
   const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
   const [answer, setAnswer] = useState<SearchAnswerResponse | null>(null);
+  const [fallback, setFallback] = useState(false);
   const [busy, setBusy] = useState<DocRef | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const [submitted, setSubmitted] = useState<DocRef[]>([]);
@@ -71,12 +83,13 @@ export function QuickTop5({ item }: { item: ActionItem }) {
 
   const check = useSearchPrecheck(item.id, hits.map((h) => h.document), revision, precheck);
 
-  // Action Item을 고르면 바로 Top 5 (검색어 = 제목 + 변경번호/Lot)
+  // Action Item을 고르면 바로 Top 5 (실제 API: 저장된 request_text로 자동 검색, 막히면 제목 + 변경번호/Lot로 대체)
   useEffect(() => {
     const controller = new AbortController();
     setPhase("loading");
     setHits([]);
     setAnswer(null);
+    setFallback(false);
     const plainSearch = () =>
       searchDocuments(
         { audit_session_id: item.audit_session_id, action_item_id: item.id, query_text: suggestedQuery(item), top_k: 5 },
@@ -87,24 +100,26 @@ export function QuickTop5({ item }: { item: ActionItem }) {
       try {
         let found: SearchHit[];
         let answered: SearchAnswerResponse | null = null;
+        let usedFallback = false;
         if (USE_MOCK) {
           found = (await evidenceApi.listMockSearchResults(item.id)).map((r, i) => ({
             document: r.document, title: r.title, snippet: `${r.doc_key} | ${r.document.version}`, page: 1, relevance_score: r.relevance_score, rank: i + 1,
           }));
-        } else if (EVIDENCE_ANSWER_UI) {
-          try {
-            answered = await autoSearch(item.id, item.audit_session_id, ctx.actor, controller.signal);
-            found = answered.hits;
-          } catch (e) {
-            if (!isAutoSearchBlocked(e)) throw e;
-            found = await plainSearch(); // 막힌 건은 답변 없이 기존 Top 5
-          }
         } else {
-          found = await plainSearch();
+          try {
+            const auto = await autoSearch(item.id, item.audit_session_id, ctx.actor, controller.signal);
+            found = auto.hits;
+            if (EVIDENCE_ANSWER_UI) answered = auto; // 답변 패널은 UI 플래그가 켜졌을 때만
+          } catch (e) {
+            if (!isRequestTextMissingOnly(e)) throw e; // 다른 차단·오류는 대체 검색으로 숨기지 않음
+            found = await plainSearch(); // request_text 없음 → 답변 없이 기존 Top 5 (대체 검색 — 화면에 알림)
+            usedFallback = true;
+          }
         }
         if (controller.signal.aborted) return;
         setHits(found.slice(0, 5));
         setAnswer(answered);
+        setFallback(usedFallback);
         setRevision((r) => r + 1);
         setPhase("done");
       } catch {
@@ -147,6 +162,11 @@ export function QuickTop5({ item }: { item: ActionItem }) {
     <section aria-label="관련 문서 Top 5" className="space-y-2 p-3">
       {phase === "loading" && <p role="status" className="text-sm text-muted">관련 문서를 찾는 중…</p>}
       {phase === "error" && <p role="alert" className="text-sm text-bad">관련 문서를 불러오지 못했습니다.</p>}
+      {phase === "done" && fallback && (
+        <p role="status" data-testid="top5-fallback" className="text-xs text-muted">
+          요청 문장이 없어 제목으로 대체 검색한 결과입니다.
+        </p>
+      )}
       {phase === "done" && !hits.length && <p role="status" className="text-sm text-muted">관련 문서를 찾지 못했습니다.</p>}
       {phase === "done" && (
         <EvidenceAnswerPanel answer={answer} onOpenCitation={(c) => setOpenPdf({ document: c.document, page: c.page })} />
