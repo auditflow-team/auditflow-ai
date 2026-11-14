@@ -224,7 +224,8 @@ def upload_evidence(
         doc = Document(
             id=uuid.uuid4(), doc_key=doc_key, document_number=doc_key, version="v1.0", sha256=sha,
             file_name=f"{UPLOAD_SUBDIR}/{sha}.pdf", title=title, document_type="업로드",
-            evidence_type_code=codes[0] if codes else None, approval_status="APPROVED",
+            evidence_type_code=codes[0] if codes else None,
+            approval_status="IN_REVIEW",  # 사내 발효 여부를 모르는 파일 (2026-11-14 신예림 지적) — 책임자·QA가 직접 봄
             product_code=item.product_code, lot_code=item.lot_code, change_number=item.change_number,
             owner_department=actor.department_code or "QA", disclosure_class="AUDIT_DISCLOSABLE",
             raw_metadata={"source": "UPLOAD", "uploaded_by": actor.actor_id, "original_name": filename[:255]},

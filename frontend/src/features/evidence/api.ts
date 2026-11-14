@@ -22,9 +22,16 @@ export async function listMockSearchResults(actionItemId: string): Promise<MockS
   return USE_MOCK ? evidenceMock.searchResults(actionItemId) : [];
 }
 
+/** 업로드 문서는 사내 문서관리 문서와 구분되게 제목 앞에 표시 (2026-11-14) — 증빙 화면·Front Room 제시가 모두 이 조회를 씀 */
+export const UPLOAD_LABEL = "[업로드 문서]";
+const labelUploads = (st: EvidenceStatus): EvidenceStatus => ({
+  ...st,
+  selections: st.selections.map((s) => (s.uploaded ? { ...s, title: `${UPLOAD_LABEL} ${s.title ?? ""}`.trim() } : s)),
+});
+
 export async function getEvidence(actionItemId: string): Promise<EvidenceStatus> {
-  if (USE_MOCK) return evidenceMock.status(actionItemId);
-  return apiFetch(`/action-items/${actionItemId}/evidence`, { headers: jsonActorHeaders() }); // 조회도 요청 주체 확인
+  if (USE_MOCK) return labelUploads(await evidenceMock.status(actionItemId));
+  return labelUploads(await apiFetch<EvidenceStatus>(`/action-items/${actionItemId}/evidence`, { headers: jsonActorHeaders() })); // 조회도 요청 주체 확인
 }
 
 export async function selectEvidence(actionItemId: string, document: DocRef, actor: ActorContext): Promise<unknown> {

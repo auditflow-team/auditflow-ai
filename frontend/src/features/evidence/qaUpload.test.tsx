@@ -92,3 +92,12 @@ describe("PDF 올리기 → QA 검토", () => {
     expect(mine.map((t) => [t.created_stage, t.status, t.ticket_reason])).toEqual([["QA", "FIX_IN_PROGRESS", "누락"]]);
   });
 });
+
+describe("업로드 문서 표시 (2026-11-14)", () => {
+  it("올린 PDF는 제목 앞에 [업로드 문서]", async () => {
+    const id = "00000000-0000-4000-8000-0000000000b1";
+    await api.uploadEvidence(id, new File(["%PDF-1.4"], "자체 점검표.pdf"), ASSIGNEE); // MOCK A-01은 이 파일에서 늘 COLLECTING
+    const mine = (await api.getEvidence(id)).selections.find((s) => s.title?.endsWith("자체 점검표"));
+    expect(mine?.title).toBe("[업로드 문서] 자체 점검표");
+  });
+});
