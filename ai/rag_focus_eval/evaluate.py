@@ -135,7 +135,9 @@ def run_eval(items, service, chunks, page_source, *, limit=None, budget=None, on
                 "evidence_hit": evidence_hit(meta.get("evidence_text"), gq) if lab else None,
                 "shown_evidence_hit": evidence_hit(f.evidence_text, gq) if lab else None,
                 "line_hits": [bool(evidence_hit(t, gq)) for t in ev_lines] if gq else [],
-                "requirements": [{"text": r.get("text"), "status": r.get("status"), "lines": r.get("evidence_lines")} for r in reqs],
+                "requirements": [{"id": r.get("id"), "text": r.get("text"), "status": r.get("status"), "lines": r.get("evidence_lines")}
+                                 for r in reqs],
+                "raw": raw or None,  # 모델 원출력 (검증기만 바꿀 때 재호출 없이 다시 채점하기 위해 — 결과 파일은 Git 밖)
                 "sentences": [{"text": s.get("text"), "requirement_ids": s.get("requirement_ids"), "lines": s.get("evidence_lines")}
                               for s in sents],
                 "model_scope": raw.get("answer_scope"), "verdict": meta.get("verdict") or {},
@@ -343,7 +345,7 @@ def compare(a: dict, b: dict) -> dict:
 def schema_fingerprint() -> str:
     """프롬프트·스키마·검증 상수의 해시 — 두 실행이 같은 계약을 썼는지 확인용."""
     from rag_service.document_focus import (MAX_EVIDENCE_LINES, MAX_SENTENCE, MAX_SENTENCES, MAX_SUMMARY, PROMPT_VERSION,
-                                            REMINDER, SYSTEM_PROMPT, focus_schema)
+                                            REMINDER, SYSTEM_PROMPT, VALIDATOR_VERSION, focus_schema)
     shape = json.dumps(focus_schema(), sort_keys=True, ensure_ascii=False)
-    consts = f"{MAX_SUMMARY}|{MAX_SENTENCE}|{MAX_SENTENCES}|{MAX_EVIDENCE_LINES}"
+    consts = f"{MAX_SUMMARY}|{MAX_SENTENCE}|{MAX_SENTENCES}|{MAX_EVIDENCE_LINES}|{VALIDATOR_VERSION}"
     return hashlib.sha256(f"{PROMPT_VERSION}\n{SYSTEM_PROMPT}\n{REMINDER}\n{shape}\n{consts}".encode("utf-8")).hexdigest()[:16]

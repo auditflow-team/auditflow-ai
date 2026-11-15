@@ -353,3 +353,34 @@ def test_backend_selection_from_env_is_fail_closed():
 def test_ollama_selection_builds_a_local_backend_without_network():
     svc = F.focus_service_from_env({F.BACKEND_ENV: "ollama", "EVIDENCE_ANSWER_LOCAL_URL": "http://127.0.0.1:11434"})
     assert svc is not None and svc.backend_name == "ollama" and svc.transfer_allowed() is True and svc.max_parallel == 1
+
+
+# --- v3.1 검증기 보정 (2026-11-15 실제 사전 평가 반영) ----------------------------------------
+
+
+def test_v31_server_never_upgrades_a_model_partial_to_full():
+    raw = answer([("R1", "함량", "FOUND", [5])], [("함량 시험 결과는 98.7%입니다.", ["R1"], [5])], "PARTIAL")
+    v = check(raw)
+    assert (v.status, v.scope) == (ANSWERED, "PARTIAL") and F.VALIDATOR_VERSION == "focus-validator-v3.1"
+
+
+def test_v31_requirement_ids_match_case_insensitively_but_duplicates_still_fail():
+    raw = answer([("r1", "함량", "FOUND", [5])], [("함량 시험 결과는 98.7%입니다.", ["R1"], [5])])
+    assert check(raw).status == ANSWERED
+    dup = answer([("R1", "a", "FOUND", [5]), ("r1", "b", "FOUND", [3])], [("함량 98.7%", ["R1"], [5])])
+    assert check(dup).reason == "INVALID_REQUIREMENTS"
+
+
+def test_v31_a_requirement_may_carry_up_to_15_lines_but_no_more():
+    many = list(range(1, 10))  # 9줄 (v3은 8줄 상한)
+    raw = answer([("R1", "문서 전체", "FOUND", many)], [("함량 시험 결과는 98.7%입니다.", ["R1"], [5])])
+    assert check(raw).status == ANSWERED
+    too_many = answer([("R1", "x", "FOUND", list(range(1, 10)) * 2)], [("함량 98.7%", ["R1"], [5])])
+    assert check(too_many).reason == "INVALID_REQUIREMENTS"
+
+
+def test_v31_the_evidence_section_name_counts_as_support():
+    # '세부'는 소제목 이름 '4. 세부 결과'에만 있음 — 근거 줄 본문에 없는 낱말이어도 문맥으로 인정
+    assert one("세부 결과의 함량 시험 결과는 98.7%입니다.").status == ANSWERED
+    # 단, 숫자는 근거 줄에서만: 소제목 번호 '4'를 사실처럼 쓰면 차단
+    assert one("4. 세부 결과의 함량 시험 결과는 98.7%입니다.").reason == "UNSUPPORTED_FACT"

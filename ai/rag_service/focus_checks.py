@@ -29,8 +29,9 @@ SUFFIXES = sorted({
     "이며", "이고", "였고", "였으며", "였습니다", "입니다", "합니다", "했습니다", "됐습니다", "되었습니다", "됩니다", "있습니다",
     "였다", "이다", "했다", "됐다", "되며", "되고", "하고", "하며", "라고", "부터", "까지", "보다", "처럼", "이라는", "라는",
     "으로써", "되어", "되었고", "됐고", "이었습니다", "이었고", "였음", "임", "함", "됨", "개", "건", "차",
-    "하다고", "다고", "이라고", "하다", "이었다", "인데", "이므로", "므로"}, key=len, reverse=True)
+    "하다고", "다고", "이라고", "하다", "이었다", "인데", "이므로", "므로", "해", "하여", "해서"}, key=len, reverse=True)
 STOP = {"각각", "모두", "및", "등", "해당", "경우", "이후", "또한", "따라서", "그리고", "있음", "없음", "기록", "기재", "표시",
+        "있다", "없다", "된다", "한다", "있으며",
         "확인", "불가", "문서"}
 
 
@@ -112,7 +113,9 @@ def check_sentence(sentence: str, evidence, lines, request_text: str) -> Sentenc
     """요약 한 문장을 그 문장에 연결된 근거 줄(+표 머리글)만으로 검사."""
     headers = {h.line_no: h for h in (header_line(ln, lines) for ln in evidence) if h is not None}
     ev_text = [ln.text for ln in evidence]
-    support_texts = ev_text + [h.text for h in headers.values()]
+    # v3.1: 근거 줄이 속한 소제목 이름도 근거 문맥으로 인정 (화면 출처로도 보여 주는 실제 구조 정보)
+    support_texts = ev_text + [h.text for h in headers.values()] + sorted({ln.section.section_path for ln in evidence
+                                                                           if ln.section.section_path})
     spaced, joined = " ".join(ev_text), "".join(ev_text)
     sup = _squash(" ".join(support_texts))
     req = _squash(request_text)

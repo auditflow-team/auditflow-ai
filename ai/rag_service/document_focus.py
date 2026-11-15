@@ -38,11 +38,12 @@ logger = logging.getLogger(__name__)
 UNVERIFIED = "UNVERIFIED"
 STATUSES = (ANSWERED, NO_EVIDENCE, UNVERIFIED, UNAVAILABLE, NOT_REQUESTED)
 PROMPT_VERSION = "document-focus-v3"
+VALIDATOR_VERSION = "focus-validator-v3.1"  # 프롬프트는 v3 그대로, 검증기만 v3.1 (2026-11-15 사전 평가 반영)
 FOUND, NOT_FOUND, REVIEW_REQUIRED = "FOUND", "NOT_FOUND", "REVIEW_REQUIRED"
 FULL, PARTIAL = "FULL", "PARTIAL"
 MAX_REQUIREMENTS = 6
-MAX_LINES_PER_REQUIREMENT = 8
-MAX_EVIDENCE_LINES = 15  # 문서당 근거 줄 전체 상한
+MAX_LINES_PER_REQUIREMENT = 15  # v3.1: 8 → 15 (사전 평가에서 답이 흩어진 요구사항 14줄). 크기 상한일 뿐, 문장은 자기 근거만으로 검사
+MAX_EVIDENCE_LINES = 30  # 문서당 근거 줄 전체 상한 (v3.1: 15 → 30)
 MAX_SENTENCES = 5
 MAX_SENTENCE = 200  # 글자
 MAX_SUMMARY = 450  # 문장을 이은 요약 전체
@@ -223,6 +224,10 @@ class Verdict:
     detail: dict = field(default_factory=dict)
 
 
+def _rid(v: str) -> str:
+    return v.strip().upper()
+
+
 def _ids(v) -> bool:
     return isinstance(v, list) and all(isinstance(i, int) and not isinstance(i, bool) for i in v)
 
@@ -244,12 +249,12 @@ def validate_focus(raw, lines: list[Line], pages, request_text: str) -> Verdict:
         return Verdict(UNVERIFIED, "INVALID_REQUIREMENTS")
     req_by_id = {}
     for r in reqs:
-        if (not isinstance(r, dict) or not isinstance(r.get("id"), str) or r["id"] in req_by_id
+        if (not isinstance(r, dict) or not isinstance(r.get("id"), str) or _rid(r["id"]) in req_by_id
                 or r.get("status") not in (FOUND, NOT_FOUND, REVIEW_REQUIRED) or not _ids(r.get("evidence_lines"))
                 or len(r["evidence_lines"]) > MAX_LINES_PER_REQUIREMENT or any(i not in by_no for i in r["evidence_lines"])
                 or (r["status"] == FOUND) != bool(r["evidence_lines"])):
             return Verdict(UNVERIFIED, "INVALID_REQUIREMENTS")
-        req_by_id[r["id"]] = r
+        req_by_id[_rid(r["id"])] = r  # v3.1: 'r1'·'R1'을 같은 id로 (대소문자·공백 무시)
     if any(r["status"] == REVIEW_REQUIRED for r in reqs):
         return Verdict(UNVERIFIED, "MODEL_REVIEW_REQUIRED")
     all_lines = {i for r in reqs for i in r["evidence_lines"]}
@@ -264,9 +269,10 @@ def validate_focus(raw, lines: list[Line], pages, request_text: str) -> Verdict:
                 or len(s["text"].strip()) > MAX_SENTENCE or not _ids(s.get("evidence_lines")) or not s["evidence_lines"]
                 or not isinstance(s.get("requirement_ids"), list) or not s["requirement_ids"]):
             return Verdict(UNVERIFIED, "INVALID_SUMMARY")
-        if any(rid not in req_by_id or req_by_id[rid]["status"] != FOUND for rid in s["requirement_ids"]):
+        rids = [_rid(x) if isinstance(x, str) else x for x in s["requirement_ids"]]
+        if any(rid not in req_by_id or req_by_id[rid]["status"] != FOUND for rid in rids):
             return Verdict(UNVERIFIED, "LINK_MISMATCH")  # 없는·근거 없는 요구사항에 연결
-        allowed = {i for rid in s["requirement_ids"] for i in req_by_id[rid]["evidence_lines"]}
+        allowed = {i for rid in rids for i in req_by_id[rid]["evidence_lines"]}
         if not set(s["evidence_lines"]) <= allowed:
             return Verdict(UNVERIFIED, "LINK_MISMATCH")  # 문장 근거가 연결한 요구사항의 근거 밖
         ev = [by_no[i] for i in sorted(set(s["evidence_lines"]))]
@@ -280,7 +286,7 @@ def validate_focus(raw, lines: list[Line], pages, request_text: str) -> Verdict:
         if not c.ok:
             return Verdict(UNVERIFIED, c.reason, detail={"sentence": text, "check": list(c.detail), "checks": checks})
         used_lines |= {ln.line_no for ln in ev}
-        covered |= set(s["requirement_ids"])
+        covered |= set(rids)
         texts.append(text)
     summary = " ".join(texts)
     if len(summary) > MAX_SUMMARY:
@@ -296,9 +302,11 @@ def validate_focus(raw, lines: list[Line], pages, request_text: str) -> Verdict:
         src = Source(ln.section.section_path, page)
         if not ln.heading and src not in sources:
             sources.append(src)
-    # 범위: 모든 요구사항이 FOUND이고 요약 문장이 모두 다루면 FULL, 아니면 PARTIAL (모델 신고와 별개로 서버가 정함)
-    found = {r["id"] for r in reqs if r["status"] == FOUND}
-    scope = FULL if found == set(req_by_id) and covered >= found else PARTIAL
+    # 범위: 모든 요구사항이 FOUND이고 요약 문장이 모두 다루면 FULL, 아니면 PARTIAL. v3.1: 모델이 PARTIAL이라 하면
+    # 서버가 FULL로 올리지 않음 (모델과 서버 중 더 엄격한 쪽)
+    found = {_rid(r["id"]) for r in reqs if r["status"] == FOUND}
+    server_full = found == set(req_by_id) and covered >= found
+    scope = FULL if server_full and raw["answer_scope"] == FULL else PARTIAL
     return Verdict(ANSWERED, None, summary, scope, tuple(sources), tuple(evidence),
                    detail={"model_scope": raw["answer_scope"], "requirements": len(reqs), "found": len(found),
                            "covered": len(covered & found), "sentences": len(texts), "checks": checks,
@@ -314,6 +322,7 @@ class DocumentFocusService:
     """Top 5 문서마다 독립 호출. ``backend``는 ``complete(system, user, schema) -> Completion``과 ``runs_locally``, ``model``."""
 
     prompt_version = PROMPT_VERSION
+    validator_version = VALIDATOR_VERSION
 
     def __init__(self, backend, *, external_transfer_approved: bool = False, max_parallel: int = 1, backend_name: str = ""):
         self.backend, self.max_parallel = backend, max(1, int(max_parallel))

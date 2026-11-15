@@ -28,7 +28,8 @@ import csv
 from rag_focus_eval.evaluate import (compare, file_sha256, metrics, review_metrics, run_eval, schema_fingerprint,
                                      write_review_csv)
 from rag_service.answer import Completion
-from rag_service.document_focus import BACKEND_ENV, NOT_FOUND, PROMPT_VERSION, DocumentFocusService, focus_service_from_env
+from rag_service.document_focus import (BACKEND_ENV, NOT_FOUND, PROMPT_VERSION, VALIDATOR_VERSION, DocumentFocusService,
+                                        focus_service_from_env)
 
 DEFAULT_GOLD_QUOTES = Path(__file__).parent / "data" / "focus_eval_gold_quotes_v1.json"
 DEFAULT_GOLD_PAGES = Path(__file__).parent / "data" / "focus_eval_gold_pages_v1.json"
@@ -128,6 +129,7 @@ def cmd_run(args) -> int:
     meta = {
         "label": args.label or f"{args.backend}:{svc.model}", "backend": args.backend, "model": svc.model,
         "input": str(args.input), "input_sha256": file_sha256(args.input), "prompt_version": PROMPT_VERSION,
+        "validator_version": VALIDATOR_VERSION,
         "schema": schema_fingerprint(), "corpus_fingerprint": info.fingerprint, "model_tag": cfg.model_tag,
         "chunker_version": cfg.chunker_version, "max_parallel": svc.max_parallel,
         "max_output_tokens": getattr(svc.backend, "max_output_tokens", None), "limit": args.limit,

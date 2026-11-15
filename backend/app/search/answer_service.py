@@ -95,7 +95,8 @@ def answer_event_payload(action_item_id, decision: RouteDecision, answer: Ground
             "summary_sha256": hashlib.sha256(f.summary.encode("utf-8")).hexdigest() if f.summary else None}
             for f in focus],
             "focus_model": getattr(focus_service, "model", None), "focus_backend": getattr(focus_service, "backend_name", None),
-            "focus_prompt_version": getattr(focus_service, "prompt_version", None)} if focus is not None else {}),
+            "focus_prompt_version": getattr(focus_service, "prompt_version", None),
+            "focus_validator_version": getattr(focus_service, "validator_version", None)} if focus is not None else {}),
     }
 
 
