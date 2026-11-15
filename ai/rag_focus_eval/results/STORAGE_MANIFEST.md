@@ -38,6 +38,7 @@
 | `v3_review_pack_20261115.json` | 오프라인: v3 문장별 근거·검사 자료 (호출 없음) | v3 | 276161 | `8054d1d7200fda3886b20e806c7fd1fc2773285c4d3be9c8afc71204df7c1843` |
 | `offline_v3x_20261115.json` | 오프라인: 검증기 v3.1·x1·x2·x3 비교·변형 반례 (호출 없음, 실험 브랜치) | v3 | 169266 | `129106c545962815bf473c2684954b32bdb8425b4a02b05dce9aa75e3fb0bccc` |
 | `v3_summary_review_86_20261115.csv` | **사람 검토표 86문서(Gold 43 ∪ 화면 73) — 516칸 UNREVIEWED** | v3 | 177864 | `954437d58ac123c5aafca43186075cb47e358219b2a19d0d66fb2ebbc848eb1d` |
+| `offline_v3s_20261115.json` | 오프라인: 검증기 v3.1·x1·x3·s0·s1 관계 대조 비교·변형 반례 M1~M11 (호출 없음, 실험 브랜치 v3s) | v3 | 220214 | `23864d4d319ce55e0dde3ca1d48fb4f8eb02fa1b60a25a38b8da00c5cdea150f` |
 
 ```bash
 cd storage/rag/focus
@@ -74,5 +75,6 @@ fe59fc671987895dcedd5f48ae9cd23c4276dfe615e1b32bb8bbe50c2eb5a9db  gpt_v3_full_re
 8054d1d7200fda3886b20e806c7fd1fc2773285c4d3be9c8afc71204df7c1843  v3_review_pack_20261115.json
 129106c545962815bf473c2684954b32bdb8425b4a02b05dce9aa75e3fb0bccc  offline_v3x_20261115.json
 954437d58ac123c5aafca43186075cb47e358219b2a19d0d66fb2ebbc848eb1d  v3_summary_review_86_20261115.csv
+23864d4d319ce55e0dde3ca1d48fb4f8eb02fa1b60a25a38b8da00c5cdea150f  offline_v3s_20261115.json
 EOF
 ```
