@@ -24,6 +24,10 @@
 | `gpt_v2_1_1_pretest_b_review_20261115.csv` | 사람 검토표 (UNREVIEWED) | v2.1.1 | 7294 | `18a2b8aedf12b73d79f3ff8eed75d96e0546f6fced98d3424c0af020a7873083` |
 | `gpt_v2_1_1_full_20261115.json` | **실제 API 전체 190건** | v2.1.1 | 240580 | `6315387e0d4147f6614589895fef2fcab7ab750d948b0e6e1dab1d7b63b7163b` |
 | `gpt_v2_1_1_full_review_20261115.csv` | **사람 검토표 190행 (1,140칸 전부 UNREVIEWED)** | v2.1.1 | 107869 | `6ac28938e9bbe1f0c5f0448b13f94a248c89c6b377a7f158dd73f54d5097f3ac` |
+| `offline_lowoverlap_ctx_20261115.json` | 오프라인: LOW_OVERLAP 9쌍 근거·머리글 문맥 (호출 없음) | v2.1.1 | 19722 | `142f4915375a956704ecb3a3df83a9028d3b8685763c559230acdc86e993996f` |
+| `offline_c1_20261115.json` | 오프라인: 검증기 c1 첫 비교 (호출 없음, 실험 브랜치) | v2.1.1 | 179743 | `3bac6bd8609e5476c781bd466cbde32f9ec7faa2852961de1c96179e3fe7e82d` |
+| `offline_validator_variants_20261115.json` | 오프라인: 검증기 v1·c1·c2·c3·v1b 비교·변형 반례 (호출 없음, 실험 브랜치) | v2.1.1 | 344546 | `4247a7257029394660678f9230368814bf0e2bdd736714468ecb5b7b805eaf68` |
+| `gpt_v2_1_1_full_review_prioritized_20261115.csv` | **사람 검토표 190행 — 우선순위 정렬(P1 9·P2 34 먼저), 1,140칸 UNREVIEWED** | v2.1.1 | 119474 | `9426968f0fdcfa2c174824e327f8b388b278083ea4d7e51dc348ed3a6f747cdc` |
 
 ```bash
 cd storage/rag/focus
@@ -46,5 +50,9 @@ c1f3316442a7286e9bc2d3e77f5944d62d9c12c214cd62ac9bbf972ab06fe03f  gpt_v2_1_2_pre
 18a2b8aedf12b73d79f3ff8eed75d96e0546f6fced98d3424c0af020a7873083  gpt_v2_1_1_pretest_b_review_20261115.csv
 6315387e0d4147f6614589895fef2fcab7ab750d948b0e6e1dab1d7b63b7163b  gpt_v2_1_1_full_20261115.json
 6ac28938e9bbe1f0c5f0448b13f94a248c89c6b377a7f158dd73f54d5097f3ac  gpt_v2_1_1_full_review_20261115.csv
+142f4915375a956704ecb3a3df83a9028d3b8685763c559230acdc86e993996f  offline_lowoverlap_ctx_20261115.json
+3bac6bd8609e5476c781bd466cbde32f9ec7faa2852961de1c96179e3fe7e82d  offline_c1_20261115.json
+4247a7257029394660678f9230368814bf0e2bdd736714468ecb5b7b805eaf68  offline_validator_variants_20261115.json
+9426968f0fdcfa2c174824e327f8b388b278083ea4d7e51dc348ed3a6f747cdc  gpt_v2_1_1_full_review_prioritized_20261115.csv
 EOF
 ```

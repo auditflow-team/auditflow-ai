@@ -98,6 +98,40 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env logs --tail=50 
 코퍼스 `…:975037032d992290`/`structure-v1-800`(지문 `3757c0d7…`), 프롬프트 `document-focus-v2.1.1`(스키마 지문 `664572c1…`, GPT 실측과 같은 코드 — 커밋 `650559b`).
 Qwen 쪽은 이 브랜치의 같은 `DocumentFocusService`를 `--backend ollama`로 실행합니다(문서 외부 전송 없음 — 승인 불필요).
 
+### 7-1. 월요일 실행 절차 (2026-11-15 준비, Qwen 미실행)
+
+같은 조건: 38건 × Top 5 = 190문서 · 출력 계약 v2.1.1(근거 줄 → 범위 → 요약) · 같은 소제목 경계 표시·역매핑 · **같은 검증기(운영 `validate_focus`)** · 같은 지표.
+코드는 브랜치 `backup/gpt-document-focus`의 `074bc45` 이후(프롬프트·검증기는 `650559b`와 같음 — 그 뒤 커밋은 평가 도구·문서만).
+
+```bash
+# 0) 호스트: Ollama + qwen3:8b (127.0.0.1:11434). 컨테이너에서는 http://host.docker.internal:11434
+ollama pull qwen3:8b && ollama list            # 이미지 digest를 결과와 함께 기록
+# 1) 코드 확인 — 스키마 지문이 GPT 실측과 같아야 함
+PYTHONPATH=ai python -c "from rag_focus_eval.evaluate import schema_fingerprint; print(schema_fingerprint())"   # 664572c116051af3
+# 2) 사전 테스트: 문맥 한도가 가장 큰 G049(DOC-021 포함) 1건
+docker exec -w /app/backend -e PYTHONPATH=/tmp/focusv2:/app/ai:/app/backend \
+  -e EVIDENCE_ANSWER_LOCAL_URL=http://host.docker.internal:11434 -e EVIDENCE_ANSWER_LOCAL_TIMEOUT_S=300 auditflow-e2e-backend-1 \
+  python -m rag_focus_eval.cli run --backend ollama --input /tmp/focusv2/rag_focus_eval/data/focus_eval_input_v1.json \
+  --gold-quotes /tmp/focusv2/rag_focus_eval/data/focus_eval_gold_quotes_v1.json --only "G049#1" \
+  --out /tmp/focusv2/out/qwen_v2_1_1_pretest.json --review-csv /tmp/focusv2/out/qwen_v2_1_1_pretest_review.csv --label qwen3-8b-v2.1.1-pretest
+#    확인: metrics.tokens.max_input < 7680, near_local_context_limit == 0 (넘으면 입력 잘림 → 공정 비교 아님, 중단·보고)
+#          INCOMPLETE_OUTPUT·MODEL_ERROR 0건, 지연(문서당)
+# 3) 전체 190 (동시 1 기본 — 시간이 오래 걸릴 수 있음)
+docker exec ... python -m rag_focus_eval.cli run --backend ollama ... --out /tmp/focusv2/out/qwen_v2_1_1_full.json \
+  --review-csv /tmp/focusv2/out/qwen_v2_1_1_full_review.csv --label qwen3-8b-v2.1.1
+# 4) 비교 (입력·프롬프트·스키마·코퍼스 지문이 다르면 거부)
+python -m rag_focus_eval.cli compare storage/rag/focus/gpt_v2_1_1_full_20261115.json storage/rag/focus/qwen_v2_1_1_full.json
+# 5) 검토표 (우선순위 정렬, 사람 칸 UNREVIEWED)
+python -m rag_focus_eval.cli review-sheet storage/rag/focus/qwen_v2_1_1_full.json storage/rag/focus/qwen_v2_1_1_review_prioritized.csv
+```
+
+- **문맥 한도:** Ollama `num_ctx 8192`, 출력 `num_predict 512` → 입력 7,680 토큰까지. GPT v2.1.1 최대 입력은 5,681 토큰(GPT 토크나이저, DOC-021)이며
+  Qwen 토크나이저는 측정하지 않았습니다(로컬에 없음). 사전 테스트의 `near_local_context_limit`로 확인합니다.
+- **검증기 변경 시:** 실험 브랜치 `exp/focus-validator-c1`의 후보(c1·c2·c3·v1b)는 오프라인 비교만 했고 **채택하지 않았습니다**.
+  나중에 검증기를 바꾸면 GPT·Qwen 저장 응답을 **같은 버전으로** 다시 채점합니다(`python -m rag_focus_eval.offline_c1 <run.json> <out.json>`,
+  실험 브랜치) — 모델 재호출 없이 가능하고, 변경 전후 결과를 둘 다 보존합니다.
+- 결과 원본은 `storage/rag/focus/`에, SHA-256은 `ai/rag_focus_eval/results/STORAGE_MANIFEST.md`에 추가합니다.
+
 ## 8. GPT로 바꿔야 할 때 (월요일 Qwen 결과가 낮을 경우) — 2026-11-15 점검
 
 **전제: GPT 문서별 요약은 main에 없습니다.** main 이미지에서 환경변수만 바꾸면 전환되지 않습니다(`EVIDENCE_FOCUS_*`를 읽는 코드가 없음).

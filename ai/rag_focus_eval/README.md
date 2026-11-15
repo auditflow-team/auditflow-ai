@@ -75,4 +75,5 @@ python -m rag_focus_eval.cli compare storage/rag/focus/qwen.json storage/rag/foc
 - 2026-11-15 v2 **실제 API 사전 테스트** 5건(G049, $0.0168): 5건 모두 `EVIDENCE_SPANS_SECTIONS` → 전체 실행 안 함. [기록](results/gpt-5.4-mini-v2_pretest_20261115.md)
 - 2026-11-15 v2.1 dry-run(모델 호출 없음): 프롬프트 1,227,929자(문서당 6,463자).
 - 2026-11-15 **v2.1.1 실제 API 전체 190건** (3회차 예외, 팀원 전원 동의): [결과](results/gpt-5.4-mini-v2.1.1_20261115.md) — 근거 일치 36/43, 화면 기준 Section@1 21/43, 검증 통과 84/148, Top 5 p50 1.05s, $0.5961 (사전 테스트 포함 누적 $0.7015). 요약 품질은 사람 검토 전(1,140칸 UNREVIEWED).
-- Qwen: **미실행** (월요일 예정). 원본 결과 파일 목록·SHA-256: [results/STORAGE_MANIFEST.md](results/STORAGE_MANIFEST.md)
+- 2026-11-15 검증기 오프라인 분석(호출 없음): 실험 브랜치 `exp/focus-validator-c1`의 `results/offline_validator_analysis_20261115.md` — 후보 c1·c2·c3·v1b 중 채택 없음, 운영 검증기 유지. 운영 검증기는 다른 소제목 문장·지어낸 서술을 덧붙인 변형 요약의 약 절반을 통과시킴(안전 공백, 기록).
+- Qwen: **미실행** (월요일 예정, 절차: runbook §7-1). 원본 결과 파일 목록·SHA-256: [results/STORAGE_MANIFEST.md](results/STORAGE_MANIFEST.md)
