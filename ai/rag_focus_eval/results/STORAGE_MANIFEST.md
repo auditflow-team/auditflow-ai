@@ -14,6 +14,16 @@
 | `gpt_v2_pretest_20261115.json` | **실제 API** 사전 테스트 5건 | v2 | 10392 | `ba486cf7e312e3cc9761390280d22ba4d6821ba077e6e9c5e9530997ad2f9713` |
 | `gpt_v2_pretest_review_20261115.csv` | 사람 검토표 (전부 UNREVIEWED) | v2 | 5826 | `a74ca247aaa41cd425fbbfe3a862b958325afa5487569fca52ec1d0e8e202e67` |
 | `dry_run_v2_1_20261115.json` | dry-run (모델 호출 없음) | v2.1 | 152705 | `852d0068399c033de9e913aa8b86e67e2031851041c0caf1bfa8986465b407e6` |
+| `gpt_v2_1_pretest_20261115.json` | **실제 API** 사전 테스트 5건 (G049) | v2.1 | 10148 | `766d1379c5f57b9af8f45c82d0ec0e5e3ee10c9c0e4b5ebbdf9712bc5ebe8754` |
+| `gpt_v2_1_pretest_review_20261115.csv` | 사람 검토표 (UNREVIEWED) | v2.1 | 5288 | `a9a7a65c1885bffdc13cab4c25981d507a36e0fff795ebf43da6112658b1dfdb` |
+| `gpt_v2_1_1_pretest_20261115.json` | **실제 API** 사전 테스트 5건 (G049) | v2.1.1 | 9500 | `0e51ecd8337c54113649401d59ed71abc7e060f34eafc7debf32f6e7ad348271` |
+| `gpt_v2_1_1_pretest_review_20261115.csv` | 사람 검토표 (UNREVIEWED) | v2.1.1 | 4453 | `909f973d206bfaa52e790afa015fe4d382c3273e64791dd9edcc8c59130793cc` |
+| `gpt_v2_1_2_pretest_20261115.json` | **실제 API** 사전 테스트 5건 (G049, 되돌린 버전) | v2.1.2 | 9998 | `f998144d66e045b8e23986a3a738baca7e75384286301cf8009a0b620a2275df` |
+| `gpt_v2_1_2_pretest_review_20261115.csv` | 사람 검토표 (UNREVIEWED) | v2.1.2 | 5229 | `c1f3316442a7286e9bc2d3e77f5944d62d9c12c214cd62ac9bbf972ab06fe03f` |
+| `gpt_v2_1_1_pretest_b_20261115.json` | **실제 API** 사전 테스트 10건 (G054·G056) | v2.1.1 | 16272 | `42e2176a742b77c9faa38e0c664b87f1ba0f295f91373a91beb09f6a1981b09a` |
+| `gpt_v2_1_1_pretest_b_review_20261115.csv` | 사람 검토표 (UNREVIEWED) | v2.1.1 | 7294 | `18a2b8aedf12b73d79f3ff8eed75d96e0546f6fced98d3424c0af020a7873083` |
+| `gpt_v2_1_1_full_20261115.json` | **실제 API 전체 190건** | v2.1.1 | 240580 | `6315387e0d4147f6614589895fef2fcab7ab750d948b0e6e1dab1d7b63b7163b` |
+| `gpt_v2_1_1_full_review_20261115.csv` | **사람 검토표 190행 (1,140칸 전부 UNREVIEWED)** | v2.1.1 | 107869 | `6ac28938e9bbe1f0c5f0448b13f94a248c89c6b377a7f158dd73f54d5097f3ac` |
 
 ```bash
 cd storage/rag/focus
@@ -26,5 +36,15 @@ e209e3bdbaeb1a5d1b6c825494b67cf02e6e7530b04db570c031bd590a46e46c  dry_run_v2_202
 ba486cf7e312e3cc9761390280d22ba4d6821ba077e6e9c5e9530997ad2f9713  gpt_v2_pretest_20261115.json
 a74ca247aaa41cd425fbbfe3a862b958325afa5487569fca52ec1d0e8e202e67  gpt_v2_pretest_review_20261115.csv
 852d0068399c033de9e913aa8b86e67e2031851041c0caf1bfa8986465b407e6  dry_run_v2_1_20261115.json
+766d1379c5f57b9af8f45c82d0ec0e5e3ee10c9c0e4b5ebbdf9712bc5ebe8754  gpt_v2_1_pretest_20261115.json
+a9a7a65c1885bffdc13cab4c25981d507a36e0fff795ebf43da6112658b1dfdb  gpt_v2_1_pretest_review_20261115.csv
+0e51ecd8337c54113649401d59ed71abc7e060f34eafc7debf32f6e7ad348271  gpt_v2_1_1_pretest_20261115.json
+909f973d206bfaa52e790afa015fe4d382c3273e64791dd9edcc8c59130793cc  gpt_v2_1_1_pretest_review_20261115.csv
+f998144d66e045b8e23986a3a738baca7e75384286301cf8009a0b620a2275df  gpt_v2_1_2_pretest_20261115.json
+c1f3316442a7286e9bc2d3e77f5944d62d9c12c214cd62ac9bbf972ab06fe03f  gpt_v2_1_2_pretest_review_20261115.csv
+42e2176a742b77c9faa38e0c664b87f1ba0f295f91373a91beb09f6a1981b09a  gpt_v2_1_1_pretest_b_20261115.json
+18a2b8aedf12b73d79f3ff8eed75d96e0546f6fced98d3424c0af020a7873083  gpt_v2_1_1_pretest_b_review_20261115.csv
+6315387e0d4147f6614589895fef2fcab7ab750d948b0e6e1dab1d7b63b7163b  gpt_v2_1_1_full_20261115.json
+6ac28938e9bbe1f0c5f0448b13f94a248c89c6b377a7f158dd73f54d5097f3ac  gpt_v2_1_1_full_review_20261115.csv
 EOF
 ```

@@ -78,7 +78,9 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env logs --tail=50 
 
 ## 6. 비용·지연
 
-**실측 (2026-11-15, GPT-5.4-mini, 평가 190문서, [결과](../../ai/rag_focus_eval/results/gpt-5.4-mini_20261115.md)):** 문서당 입력 평균 3,418 토큰·출력 90 토큰,
+**v2.1.1 실측 (2026-11-15, 현재 코드):** 문서당 입력 3,807·출력 63 토큰, 190문서 $0.5961, 문서당 p50 0.85s·p95 1.20s, Top 5 p50 1.05s·p95 1.35s ([결과](../../ai/rag_focus_eval/results/gpt-5.4-mini-v2.1.1_20261115.md)).
+
+**v1 실측 (2026-11-15, 이전 방식, [결과](../../ai/rag_focus_eval/results/gpt-5.4-mini_20261115.md)):** 문서당 입력 평균 3,418 토큰·출력 90 토큰,
 190문서 $0.564 (Top 5 한 화면 약 $0.015), 문서당 지연 p50 1.27초·p95 1.84초, Top 5(동시 5) p50 1.57초·p95 2.21초. 출력 잘림 0건.
 이 실행은 [평가 1회 한정 외부 전송 예외](../../ai/rag_focus_eval/EXTERNAL_TRANSFER_EXCEPTION.md)이며 운영 승인이 아닙니다.
 
@@ -93,7 +95,7 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env logs --tail=50 
 
 `ai/rag_focus_eval/README.md` 참고. 두 실행의 입력 해시·프롬프트 버전·스키마 지문·코퍼스 지문이 같아야 `compare`가 결과를 냅니다.
 같게 고정할 것: 입력 `focus_eval_input_v1.json`(sha256 `f8adf0d0…ff1`), Gold 인용 `focus_eval_gold_quotes_v1.json`(`a0be46ba…`),
-코퍼스 `…:975037032d992290`/`structure-v1-800`(지문 `3757c0d7…`), 프롬프트 `document-focus-v2.1`(스키마 지문 `02786bc0…`).
+코퍼스 `…:975037032d992290`/`structure-v1-800`(지문 `3757c0d7…`), 프롬프트 `document-focus-v2.1.1`(스키마 지문 `664572c1…`, GPT 실측과 같은 코드 — 커밋 `650559b`).
 Qwen 쪽은 이 브랜치의 같은 `DocumentFocusService`를 `--backend ollama`로 실행합니다(문서 외부 전송 없음 — 승인 불필요).
 
 ## 8. GPT로 바꿔야 할 때 (월요일 Qwen 결과가 낮을 경우) — 2026-11-15 점검
