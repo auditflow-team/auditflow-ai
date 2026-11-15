@@ -50,8 +50,9 @@ def test_metrics_separate_evidence_section_and_screen_results():
     assert m["evidence_section_at1_corrected"] == 0.5 and m["section_at1_corrected"] == 0.5 and m["section_at1_strict"] == 1.0
     assert m["screen_correct_auto"] == 0.5
     assert m["unlabelled_no_evidence_rate"] == 1.0 and m["validation_pass_rate"] == 1.0
-    assert set(m["needs_human_labels"]) == {"summary_groundedness", "summary_relevance", "validator_false_block",
-                                            "validator_correct_block"}  # 라벨 없는 지표는 계산하지 않음
+    assert set(m["needs_human_labels"]) == {"groundedness", "relevance", "completeness", "identifier_accuracy",
+                                            "source_consistency", "validator_verdict"}  # 라벨 없는 지표는 계산하지 않음
+    assert not any(k.startswith(("summary_", "shown_")) for k in m)  # 자동 지표에 요약 정확도가 섞이지 않음
     assert m["cost_usd"] == round(4 * 1200 / 1e6 + 4 * 80 * 10 / 1e6, 4)
 
 
@@ -110,17 +111,35 @@ def test_compare_refuses_runs_with_different_inputs_and_reports_agreement():
         compare(a, {**b, "meta": {**meta, "prompt_version": "document-focus-v1"}})
 
 
-def test_review_sheet_lists_only_documents_with_a_summary_and_scores_only_filled_cells():
-    bad = {**GOOD, "summary": "함량 시험 결과는 99.9%입니다."}
-    out = run(ITEMS[:1], {**REPLIES, "원자재 변경 Validation Report": bad})
+def test_review_sheet_has_every_document_and_human_cells_start_unreviewed():
+    out = run()
     sheet = review_rows(out["rows"])
-    assert [(r["doc_key"], r["status"]) for r in sheet] == [("DOC-001", "UNVERIFIED")]  # NO_EVIDENCE는 검토 대상 아님
-    assert sheet[0]["evidence_section"] == "4. 세부 결과" and sheet[0]["summary_shown_or_raw"] == bad["summary"]
-    filled = [{**sheet[0], "block_correct(Y/N)": "Y"},
-              {**sheet[0], "status": "ANSWERED", "grounded(Y/N)": "Y", "relevant(Y/N)": "N"},
-              {**sheet[0], "status": "ANSWERED"}]  # 미검토 칸은 분모에서 빠짐
+    assert len(sheet) == len(out["rows"]) == 4  # 모든 문서 (NO_EVIDENCE 포함)
+    first = sheet[0]
+    assert (first["action_item"], first["auto_status"], first["auto_returned_section"], first["auto_summary_shown"]) == \
+        ("G1#1", "ANSWERED", "4. 세부 결과", "Y")
+    assert first["auto_evidence_lines"] == "5" and first["auto_evidence_text"].startswith("함량 시험 결과 98.7%")
+    assert all(r[k] == "UNREVIEWED" for r in sheet for k in
+               ("groundedness", "relevance", "completeness", "identifier_accuracy", "source_consistency", "validator_verdict"))
+    # 사람이 아무것도 채우지 않으면 요약 정확도는 계산되지 않음 (추정 금지)
+    m = review_metrics(sheet)
+    assert m["shown_summaries"] == 2 and m["shown_groundedness"] == {"pass": 0, "reviewed": 0, "rate": None, "unreviewed": 2}
+
+
+def test_review_metrics_count_only_cells_a_person_filled():
+    bad = {**GOOD, "summary": "함량 시험 결과는 99.9%입니다."}
+    sheet = review_rows(run(ITEMS[:1], {**REPLIES, "원자재 변경 Validation Report": bad})["rows"])
+    blocked = sheet[0]
+    assert (blocked["auto_status"], blocked["auto_summary_shown"], blocked["auto_summary"]) == ("UNVERIFIED", "N", bad["summary"])
+    shown = {**blocked, "auto_status": "ANSWERED", "auto_summary_shown": "Y"}
+    filled = [{**blocked, "validator_verdict": "PASS"},
+              {**shown, "groundedness": "PASS", "relevance": "FAIL", "completeness": "PASS", "identifier_accuracy": "PASS",
+               "source_consistency": "PASS"},
+              {**shown, "groundedness": "NA"}]  # NA·UNREVIEWED는 분모에서 빠짐
     m = review_metrics(filled)
-    assert (m["summary_groundedness"], m["groundedness_reviewed"], m["summary_relevance"]) == (1.0, 1, 0.0)
+    assert m["shown_groundedness"] == {"pass": 1, "reviewed": 1, "rate": 1.0, "unreviewed": 0}
+    assert m["shown_relevance"]["rate"] == 0.0 and m["shown_completeness"]["unreviewed"] == 1
+    assert m["shown_all_criteria_pass"] == {"pass": 0, "reviewed": 1}  # Relevance FAIL
     assert (m["validator_correct_block"], m["validator_false_block"], m["blocks_reviewed"]) == (1, 0, 1)
 
 

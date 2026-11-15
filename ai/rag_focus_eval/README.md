@@ -56,8 +56,11 @@ python -m rag_focus_eval.cli compare storage/rag/focus/qwen.json storage/rag/foc
 | 검증기 오탐 / 정상 차단 | UNVERIFIED가 옳은 차단이었는가 | **라벨 없음 → 사람 검토** |
 | 지연·토큰·비용 | 문서당·Top 5 p50/p95/max, usage 합계, 단가 × usage | 자동 |
 
-검토표: `run ... --review-csv storage/rag/focus/review.csv`로 만들고 `grounded(Y/N)`·`relevant(Y/N)`·`block_correct(Y/N)`를 채운 뒤
-`python -m rag_focus_eval.cli review storage/rag/focus/review.csv`. 빈 칸은 미검토로 분모에서 뺍니다.
+검토표: `run ... --review-csv storage/rag/focus/review.csv` → **190행 전부**. `auto_*` 칸은 시스템 결과(사람 판정 아님),
+사람 칸 `groundedness`·`relevance`·`completeness`·`identifier_accuracy`·`source_consistency`·`validator_verdict`는 기본 `UNREVIEWED`이며
+`PASS`/`FAIL`/`NA`로 채웁니다(표현이 원문과 달라도 사실이 근거와 같으면 PASS, 근거에 없는 사실·다른 소제목 정보가 섞이면 FAIL).
+`python -m rag_focus_eval.cli review storage/rag/focus/review.csv` — PASS/FAIL로 채운 칸만 분모(UNREVIEWED·NA는 빠짐).
+검토표에는 문서 원문이 들어가므로 `/storage` 아래에 두고 커밋하지 않습니다.
 
 참고 기준선(2026-11-14, 모델 없음): 청크 순위만으로 고른 문서 내 소제목 @1 = 0.558, @2 0.860, @3 0.907 (43쌍, corrected), 무작위 0.105.
 **v1 결과(0.791 등)는 소제목 선택 방식이라 v2 수치와 처리 방식이 다릅니다** — 비교할 때 프롬프트 버전을 함께 적습니다.

@@ -193,7 +193,7 @@ def metrics(rows, top5_wall_ms, *, price_in_per_m=None, price_out_per_m=None) ->
         "unlabelled_no_evidence_rate": _ratio(sum(r["status"] == NO_EVIDENCE for r in unlab), len(unlab)),
         "validation_pass_rate": _ratio(len(answered), len(judged)),
         "identifier_recall": _ratio(sum(id_recall), len(id_recall)),
-        "needs_human_labels": ["summary_groundedness", "summary_relevance", "validator_false_block", "validator_correct_block"],
+        "needs_human_labels": [*HUMAN_CRITERIA, "validator_verdict"],
         "latency_ms_per_document": {"p50": _pct(lat, .5), "p95": _pct(lat, .95), "max": _pct(lat, 1)},
         "latency_ms_per_top5": {"p50": _pct(top5_wall_ms, .5), "p95": _pct(top5_wall_ms, .95), "max": _pct(top5_wall_ms, 1)},
         "tokens": {"input_total": sum(tin), "output_total": sum(tout),
@@ -203,21 +203,41 @@ def metrics(rows, top5_wall_ms, *, price_in_per_m=None, price_out_per_m=None) ->
     }
 
 
-REVIEW_FIELDS = ["candidate_id", "item_no", "doc_key", "request_text", "status", "reason", "evidence_section", "evidence_text",
-                 "summary_shown_or_raw", "grounded(Y/N)", "relevant(Y/N)", "block_correct(Y/N)", "note"]
+UNREVIEWED = "UNREVIEWED"
+REVIEW_VALUES = ("PASS", "FAIL", "NA")  # NA: 해당 없음 (예: 요약이 없는 문서)
+# 사람 검토 기준 — 표현이 원문과 달라도 사실이 근거와 같으면 PASS. 근거에 없는 사실·다른 소제목 정보가 섞이면 FAIL
+HUMAN_CRITERIA = ("groundedness", "relevance", "completeness", "identifier_accuracy", "source_consistency")
+REVIEW_FIELDS = ["action_item", "doc_key", "rank", "request_text",
+                 # 자동 (시스템이 채움 — 사람 판정 아님)
+                 "auto_status", "auto_reason", "auto_returned_section", "auto_evidence_lines", "auto_evidence_text",
+                 "auto_summary", "auto_summary_shown", "auto_labelled", "auto_gold_sections", "auto_evidence_hit",
+                 # 사람 검토 (기본 UNREVIEWED, PASS/FAIL/NA)
+                 *HUMAN_CRITERIA, "validator_verdict", "error_reason", "reviewer_note"]
+
+
+def _section_text(r) -> str:
+    if not r["evidence_mapped"]:
+        return ""
+    return r["evidence_section"] or HEADER_LABEL
 
 
 def review_rows(rows) -> list[dict]:
-    """사람 검토표: 요약을 낸 문서(ANSWERED·UNVERIFIED). 빈 칸(grounded·relevant·block_correct)을 검토자가 채움."""
+    """사람 검토표: **모든 문서**(190행). 자동 칸은 시스템 결과, 사람 칸은 UNREVIEWED로 비워 둠 (추정해서 채우지 않음).
+    요약 칸은 화면에 보인 요약(ANSWERED) 또는 검증에서 막힌 모델 원출력 — ``auto_summary_shown``으로 구분."""
     out = []
     for r in rows:
-        if r["status"] not in (ANSWERED, UNVERIFIED):
-            continue
-        out.append({"candidate_id": r["candidate_id"], "item_no": r["item_no"], "doc_key": r["doc_key"],
-                    "request_text": r["request_text"], "status": r["status"], "reason": r["reason"] or "",
-                    "evidence_section": r["evidence_section"] or (HEADER_LABEL if r["evidence_mapped"] else ""),
-                    "evidence_text": r["evidence_text"] or "", "summary_shown_or_raw": r["summary"] or r["raw_summary"] or "",
-                    "grounded(Y/N)": "", "relevant(Y/N)": "", "block_correct(Y/N)": "", "note": ""})
+        out.append({
+            "action_item": f"{r['candidate_id']}#{r['item_no']}", "doc_key": r["doc_key"], "rank": r["rank"],
+            "request_text": r["request_text"], "auto_status": r["status"], "auto_reason": r["reason"] or "",
+            "auto_returned_section": _section_text(r) if r["status"] == ANSWERED else "",
+            "auto_evidence_lines": " ".join(str(i) for i in (r.get("evidence_lines") or [])),
+            "auto_evidence_text": r["evidence_text"] or "",
+            "auto_summary": r["summary"] or r.get("raw_summary") or "",
+            "auto_summary_shown": "Y" if r["status"] == ANSWERED else "N",
+            "auto_labelled": "Y" if r["labelled"] else "N",
+            "auto_gold_sections": " | ".join(HEADER_LABEL if s is None else s for s in r["gold_corrected"]),
+            "auto_evidence_hit": "" if r["evidence_hit"] is None else ("Y" if r["evidence_hit"] else "N"),
+            **{c: UNREVIEWED for c in HUMAN_CRITERIA}, "validator_verdict": UNREVIEWED, "error_reason": "", "reviewer_note": ""})
     return out
 
 
@@ -231,19 +251,25 @@ def write_review_csv(rows, path) -> int:
 
 
 def review_metrics(reviewed: list[dict]) -> dict:
-    """채운 검토표 → Groundedness·Relevance(ANSWERED 기준), 검증기 오탐·정상 차단(UNVERIFIED 기준). 빈 칸은 미검토로 셈."""
-    yes = lambda v: (v or "").strip().upper() == "Y"
-    filled = lambda v: (v or "").strip().upper() in ("Y", "N")
-    ans = [r for r in reviewed if r["status"] == ANSWERED]
-    unv = [r for r in reviewed if r["status"] == UNVERIFIED]
-    g = [r for r in ans if filled(r["grounded(Y/N)"])]
-    rel = [r for r in ans if filled(r["relevant(Y/N)"])]
-    b = [r for r in unv if filled(r["block_correct(Y/N)"])]
-    return {"summary_groundedness": _ratio(sum(yes(r["grounded(Y/N)"]) for r in g), len(g)), "groundedness_reviewed": len(g),
-            "summary_relevance": _ratio(sum(yes(r["relevant(Y/N)"]) for r in rel), len(rel)), "relevance_reviewed": len(rel),
-            "validator_correct_block": sum(yes(r["block_correct(Y/N)"]) for r in b),
-            "validator_false_block": sum(not yes(r["block_correct(Y/N)"]) for r in b), "blocks_reviewed": len(b),
-            "answered_total": len(ans), "unverified_total": len(unv)}
+    """채운 검토표 → 기준별 PASS 비율. **PASS/FAIL로 채운 칸만** 분모 (UNREVIEWED·NA·빈 칸은 빠짐 — 추정하지 않음).
+    화면에 보인 요약(auto_summary_shown=Y)과 검증에서 막힌 원출력을 나눠 셈. validator_verdict: 막힌 건이 옳은 차단(PASS)인가."""
+    val = lambda r, k: (r.get(k) or "").strip().upper()
+    shown = [r for r in reviewed if val(r, "auto_summary_shown") == "Y"]
+    blocked = [r for r in reviewed if val(r, "auto_status") == UNVERIFIED]
+
+    def score(group, k):
+        done = [r for r in group if val(r, k) in ("PASS", "FAIL")]
+        return {"pass": sum(val(r, k) == "PASS" for r in done), "reviewed": len(done), "rate": _ratio(sum(val(r, k) == "PASS" for r in done), len(done)),
+                "unreviewed": sum(val(r, k) in ("", UNREVIEWED) for r in group)}
+
+    all_ok = [r for r in shown if all(val(r, k) in ("PASS", "FAIL") for k in HUMAN_CRITERIA)]
+    v = score(blocked, "validator_verdict")
+    return {"shown_summaries": len(shown), "blocked_summaries": len(blocked),
+            **{f"shown_{k}": score(shown, k) for k in HUMAN_CRITERIA},
+            "shown_all_criteria_pass": {"pass": sum(all(val(r, k) == "PASS" for k in HUMAN_CRITERIA) for r in all_ok),
+                                        "reviewed": len(all_ok)},
+            "validator_correct_block": v["pass"], "validator_false_block": v["reviewed"] - v["pass"],
+            "blocks_reviewed": v["reviewed"], "blocks_unreviewed": v["unreviewed"]}
 
 
 COMPARABLE_KEYS = ("input_sha256", "prompt_version", "corpus_fingerprint", "schema")
