@@ -1,0 +1,1338 @@
+{
+ "labeler": "Claude Code (claude-opus-5-5) — LLM 잠정 판정, 사람 검토 아님",
+ "created_before_v4_outputs": true,
+ "rubric": "ai/rag_focus_eval/v4/ROLE_RUBRIC.md",
+ "input_sha256": "f8adf0d030ed8f1f89a59c86a22a4d131c3b156b7f0ee35ebb791d6f79703ff1",
+ "labels": [
+  {
+   "item": "G049#1",
+   "rank": 1,
+   "doc": "DOC-022",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G049#1",
+   "rank": 2,
+   "doc": "DOC-002",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G049#1",
+   "rank": 3,
+   "doc": "DOC-001",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G049#1",
+   "rank": 4,
+   "doc": "DOC-021",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G049#1",
+   "rank": 5,
+   "doc": "DOC-023",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G050#1",
+   "rank": 1,
+   "doc": "DOC-056",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G050#1",
+   "rank": 2,
+   "doc": "DOC-021",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G050#1",
+   "rank": 3,
+   "doc": "DOC-002",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G050#1",
+   "rank": 4,
+   "doc": "DOC-022",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G050#1",
+   "rank": 5,
+   "doc": "DOC-037",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G051#1",
+   "rank": 1,
+   "doc": "DOC-057",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G051#1",
+   "rank": 2,
+   "doc": "DOC-058",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G051#1",
+   "rank": 3,
+   "doc": "DOC-056",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G051#1",
+   "rank": 4,
+   "doc": "DOC-064",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G051#1",
+   "rank": 5,
+   "doc": "DOC-070",
+   "role": "TARGET_RECORD",
+   "confidence": "L"
+  },
+  {
+   "item": "G052#1",
+   "rank": 1,
+   "doc": "DOC-058",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G052#1",
+   "rank": 2,
+   "doc": "DOC-004",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G052#1",
+   "rank": 3,
+   "doc": "DOC-063",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G052#1",
+   "rank": 4,
+   "doc": "DOC-057",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G052#1",
+   "rank": 5,
+   "doc": "DOC-066",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G053#1",
+   "rank": 1,
+   "doc": "DOC-071",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G053#1",
+   "rank": 2,
+   "doc": "DOC-008",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G053#1",
+   "rank": 3,
+   "doc": "DOC-104",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G053#1",
+   "rank": 4,
+   "doc": "DOC-072",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G053#1",
+   "rank": 5,
+   "doc": "DOC-077",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G054#1",
+   "rank": 1,
+   "doc": "DOC-006",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G054#1",
+   "rank": 2,
+   "doc": "DOC-073",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G054#1",
+   "rank": 3,
+   "doc": "DOC-088",
+   "role": "REVIEW_REQUIRED",
+   "confidence": "M"
+  },
+  {
+   "item": "G054#1",
+   "rank": 4,
+   "doc": "DOC-101",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G054#1",
+   "rank": 5,
+   "doc": "DOC-102",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G055#1",
+   "rank": 1,
+   "doc": "DOC-071",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G055#1",
+   "rank": 2,
+   "doc": "DOC-031",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G055#1",
+   "rank": 3,
+   "doc": "DOC-076",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G055#1",
+   "rank": 4,
+   "doc": "DOC-072",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G055#1",
+   "rank": 5,
+   "doc": "DOC-005",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G056#1",
+   "rank": 1,
+   "doc": "DOC-054",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G056#1",
+   "rank": 2,
+   "doc": "DOC-021",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G056#1",
+   "rank": 3,
+   "doc": "DOC-094",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G056#1",
+   "rank": 4,
+   "doc": "DOC-071",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G056#1",
+   "rank": 5,
+   "doc": "DOC-104",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G057#1",
+   "rank": 1,
+   "doc": "DOC-106",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G057#1",
+   "rank": 2,
+   "doc": "DOC-104",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G057#1",
+   "rank": 3,
+   "doc": "DOC-072",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G057#1",
+   "rank": 4,
+   "doc": "DOC-091",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G057#1",
+   "rank": 5,
+   "doc": "DOC-043",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G058#1",
+   "rank": 1,
+   "doc": "DOC-033",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G058#1",
+   "rank": 2,
+   "doc": "DOC-001",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G058#1",
+   "rank": 3,
+   "doc": "DOC-005",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G058#1",
+   "rank": 4,
+   "doc": "DOC-002",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G058#1",
+   "rank": 5,
+   "doc": "DOC-022",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G059#1",
+   "rank": 1,
+   "doc": "DOC-032",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G059#1",
+   "rank": 2,
+   "doc": "DOC-013",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G059#1",
+   "rank": 3,
+   "doc": "DOC-001",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G059#1",
+   "rank": 4,
+   "doc": "DOC-002",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G059#1",
+   "rank": 5,
+   "doc": "DOC-104",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G085#1",
+   "rank": 1,
+   "doc": "DOC-003",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G085#1",
+   "rank": 2,
+   "doc": "DOC-004",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G085#1",
+   "rank": 3,
+   "doc": "DOC-083",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G085#1",
+   "rank": 4,
+   "doc": "DOC-016",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G085#1",
+   "rank": 5,
+   "doc": "DOC-088",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G086#1",
+   "rank": 1,
+   "doc": "DOC-004",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G086#1",
+   "rank": 2,
+   "doc": "DOC-030",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G086#1",
+   "rank": 3,
+   "doc": "DOC-097",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G086#1",
+   "rank": 4,
+   "doc": "DOC-058",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G086#1",
+   "rank": 5,
+   "doc": "DOC-057",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G087#1",
+   "rank": 1,
+   "doc": "DOC-006",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G087#1",
+   "rank": 2,
+   "doc": "DOC-101",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G087#1",
+   "rank": 3,
+   "doc": "DOC-088",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G087#1",
+   "rank": 4,
+   "doc": "DOC-073",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G087#1",
+   "rank": 5,
+   "doc": "DOC-103",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G088#1",
+   "rank": 1,
+   "doc": "DOC-001",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G088#1",
+   "rank": 2,
+   "doc": "DOC-021",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G088#1",
+   "rank": 3,
+   "doc": "DOC-002",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G088#1",
+   "rank": 4,
+   "doc": "DOC-013",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G088#1",
+   "rank": 5,
+   "doc": "DOC-008",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G088#2",
+   "rank": 1,
+   "doc": "DOC-001",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G088#2",
+   "rank": 2,
+   "doc": "DOC-002",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G088#2",
+   "rank": 3,
+   "doc": "DOC-008",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G088#2",
+   "rank": 4,
+   "doc": "DOC-013",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G088#2",
+   "rank": 5,
+   "doc": "DOC-021",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G089#1",
+   "rank": 1,
+   "doc": "DOC-037",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G089#1",
+   "rank": 2,
+   "doc": "DOC-003",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G089#1",
+   "rank": 3,
+   "doc": "DOC-004",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G089#1",
+   "rank": 4,
+   "doc": "DOC-002",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G089#1",
+   "rank": 5,
+   "doc": "DOC-036",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G090#1",
+   "rank": 1,
+   "doc": "DOC-021",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G090#1",
+   "rank": 2,
+   "doc": "DOC-041",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G090#1",
+   "rank": 3,
+   "doc": "DOC-078",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G090#1",
+   "rank": 4,
+   "doc": "DOC-025",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G090#1",
+   "rank": 5,
+   "doc": "DOC-076",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G091#1",
+   "rank": 1,
+   "doc": "DOC-042",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G091#1",
+   "rank": 2,
+   "doc": "DOC-061",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G091#1",
+   "rank": 3,
+   "doc": "DOC-058",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G091#1",
+   "rank": 4,
+   "doc": "DOC-037",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G091#1",
+   "rank": 5,
+   "doc": "DOC-057",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G092#1",
+   "rank": 1,
+   "doc": "DOC-058",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G092#1",
+   "rank": 2,
+   "doc": "DOC-056",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G092#1",
+   "rank": 3,
+   "doc": "DOC-057",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G092#1",
+   "rank": 4,
+   "doc": "DOC-062",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G092#1",
+   "rank": 5,
+   "doc": "DOC-064",
+   "role": "TARGET_RECORD",
+   "confidence": "L"
+  },
+  {
+   "item": "G093#1",
+   "rank": 1,
+   "doc": "DOC-065",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G093#1",
+   "rank": 2,
+   "doc": "DOC-057",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G093#1",
+   "rank": 3,
+   "doc": "DOC-015",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G093#1",
+   "rank": 4,
+   "doc": "DOC-063",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G093#1",
+   "rank": 5,
+   "doc": "DOC-061",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G094#1",
+   "rank": 1,
+   "doc": "DOC-057",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G094#1",
+   "rank": 2,
+   "doc": "DOC-058",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G094#1",
+   "rank": 3,
+   "doc": "DOC-064",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G094#1",
+   "rank": 4,
+   "doc": "DOC-056",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G094#1",
+   "rank": 5,
+   "doc": "DOC-070",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G095#1",
+   "rank": 1,
+   "doc": "DOC-062",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G095#1",
+   "rank": 2,
+   "doc": "DOC-057",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G095#1",
+   "rank": 3,
+   "doc": "DOC-056",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G095#1",
+   "rank": 4,
+   "doc": "DOC-065",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G095#1",
+   "rank": 5,
+   "doc": "DOC-061",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G096#1",
+   "rank": 1,
+   "doc": "DOC-067",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G096#1",
+   "rank": 2,
+   "doc": "DOC-057",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G096#1",
+   "rank": 3,
+   "doc": "DOC-084",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G096#1",
+   "rank": 4,
+   "doc": "DOC-062",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G096#1",
+   "rank": 5,
+   "doc": "DOC-068",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G097#1",
+   "rank": 1,
+   "doc": "DOC-070",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G097#1",
+   "rank": 2,
+   "doc": "DOC-056",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G097#1",
+   "rank": 3,
+   "doc": "DOC-057",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G097#1",
+   "rank": 4,
+   "doc": "DOC-058",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G097#1",
+   "rank": 5,
+   "doc": "DOC-064",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G098#1",
+   "rank": 1,
+   "doc": "DOC-083",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G098#1",
+   "rank": 2,
+   "doc": "DOC-104",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G098#1",
+   "rank": 3,
+   "doc": "DOC-067",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G098#1",
+   "rank": 4,
+   "doc": "DOC-016",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G098#1",
+   "rank": 5,
+   "doc": "DOC-052",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G099#1",
+   "rank": 1,
+   "doc": "DOC-073",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G099#1",
+   "rank": 2,
+   "doc": "DOC-102",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G099#1",
+   "rank": 3,
+   "doc": "DOC-088",
+   "role": "REVIEW_REQUIRED",
+   "confidence": "M"
+  },
+  {
+   "item": "G099#1",
+   "rank": 4,
+   "doc": "DOC-101",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G099#1",
+   "rank": 5,
+   "doc": "DOC-103",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G100#1",
+   "rank": 1,
+   "doc": "DOC-073",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G100#1",
+   "rank": 2,
+   "doc": "DOC-088",
+   "role": "REVIEW_REQUIRED",
+   "confidence": "M"
+  },
+  {
+   "item": "G100#1",
+   "rank": 3,
+   "doc": "DOC-103",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G100#1",
+   "rank": 4,
+   "doc": "DOC-006",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G100#1",
+   "rank": 5,
+   "doc": "DOC-101",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G101#1",
+   "rank": 1,
+   "doc": "DOC-101",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G101#1",
+   "rank": 2,
+   "doc": "DOC-026",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G101#1",
+   "rank": 3,
+   "doc": "DOC-079",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G101#1",
+   "rank": 4,
+   "doc": "DOC-073",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G101#1",
+   "rank": 5,
+   "doc": "DOC-022",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G102#1",
+   "rank": 1,
+   "doc": "DOC-006",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G102#1",
+   "rank": 2,
+   "doc": "DOC-073",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G102#1",
+   "rank": 3,
+   "doc": "DOC-077",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G102#1",
+   "rank": 4,
+   "doc": "DOC-088",
+   "role": "REVIEW_REQUIRED",
+   "confidence": "M"
+  },
+  {
+   "item": "G102#1",
+   "rank": 5,
+   "doc": "DOC-103",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G103#1",
+   "rank": 1,
+   "doc": "DOC-104",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G103#1",
+   "rank": 2,
+   "doc": "DOC-091",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G103#1",
+   "rank": 3,
+   "doc": "DOC-106",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G103#1",
+   "rank": 4,
+   "doc": "DOC-022",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G103#1",
+   "rank": 5,
+   "doc": "DOC-024",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G104#1",
+   "rank": 1,
+   "doc": "DOC-107",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G104#1",
+   "rank": 2,
+   "doc": "DOC-104",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G104#1",
+   "rank": 3,
+   "doc": "DOC-091",
+   "role": "TARGET_RECORD",
+   "confidence": "M"
+  },
+  {
+   "item": "G104#1",
+   "rank": 4,
+   "doc": "DOC-106",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G104#1",
+   "rank": 5,
+   "doc": "DOC-077",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G105#1",
+   "rank": 1,
+   "doc": "DOC-095",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G105#1",
+   "rank": 2,
+   "doc": "DOC-047",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G105#1",
+   "rank": 3,
+   "doc": "DOC-076",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G105#1",
+   "rank": 4,
+   "doc": "DOC-059",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G105#1",
+   "rank": 5,
+   "doc": "DOC-092",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G106#1",
+   "rank": 1,
+   "doc": "DOC-096",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G106#1",
+   "rank": 2,
+   "doc": "DOC-009",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G106#1",
+   "rank": 3,
+   "doc": "DOC-047",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G106#1",
+   "rank": 4,
+   "doc": "DOC-081",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G106#1",
+   "rank": 5,
+   "doc": "DOC-064",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G107#1",
+   "rank": 1,
+   "doc": "DOC-097",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G107#1",
+   "rank": 2,
+   "doc": "DOC-061",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G107#1",
+   "rank": 3,
+   "doc": "DOC-063",
+   "role": "TARGET_RECORD",
+   "confidence": "L"
+  },
+  {
+   "item": "G107#1",
+   "rank": 4,
+   "doc": "DOC-067",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G107#1",
+   "rank": 5,
+   "doc": "DOC-057",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G108#1",
+   "rank": 1,
+   "doc": "DOC-093",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G108#1",
+   "rank": 2,
+   "doc": "DOC-001",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G108#1",
+   "rank": 3,
+   "doc": "DOC-104",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G108#1",
+   "rank": 4,
+   "doc": "DOC-087",
+   "role": "TARGET_MISMATCH",
+   "confidence": "M"
+  },
+  {
+   "item": "G108#1",
+   "rank": 5,
+   "doc": "DOC-013",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G109#1",
+   "rank": 1,
+   "doc": "DOC-105",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G109#1",
+   "rank": 2,
+   "doc": "DOC-109",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G109#1",
+   "rank": 3,
+   "doc": "DOC-089",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "H"
+  },
+  {
+   "item": "G109#1",
+   "rank": 4,
+   "doc": "DOC-011",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G109#1",
+   "rank": 5,
+   "doc": "DOC-108",
+   "role": "TARGET_MISMATCH",
+   "confidence": "H"
+  },
+  {
+   "item": "G110#1",
+   "rank": 1,
+   "doc": "DOC-057",
+   "role": "TARGET_RECORD",
+   "confidence": "H"
+  },
+  {
+   "item": "G110#1",
+   "rank": 2,
+   "doc": "DOC-004",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G110#1",
+   "rank": 3,
+   "doc": "DOC-015",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "L"
+  },
+  {
+   "item": "G110#1",
+   "rank": 4,
+   "doc": "DOC-067",
+   "role": "SUPPORTING_REFERENCE",
+   "confidence": "M"
+  },
+  {
+   "item": "G110#1",
+   "rank": 5,
+   "doc": "DOC-061",
+   "role": "INSUFFICIENT_EVIDENCE",
+   "confidence": "M"
+  }
+ ]
+}

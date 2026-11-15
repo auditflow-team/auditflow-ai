@@ -1,0 +1,310 @@
+{
+ "note": "SIMULATION / NOT FOR REGULATORY USE. 문서 원문·요약 문장 없음. 관련 라벨·판정은 Claude Code LLM 잠정 판정(사람 검토 아님).",
+ "run_meta": {
+  "label": "gpt-5.4-mini-simple",
+  "model": "gpt-5.4-mini",
+  "prompt_version": "document-focus-simple-1",
+  "validator_version": "focus-validator-simple-1.1",
+  "contract": "b86ace6574de1d8c",
+  "input_sha256": "f8adf0d030ed8f1f89a59c86a22a4d131c3b156b7f0ee35ebb791d6f79703ff1",
+  "corpus_fingerprint": "3757c0d7c4ec6ae44f2c224739ea54f8",
+  "labels_sha256": "cc06c6fa9b22a86be3eb4cd016813c76344cfa29e754f19afda51d297231b26c",
+  "frozen_prompts_sha256": "1ed65351de58fe0e75162761b093a552d2eca612c135c9b8602cf1ed8b620817",
+  "generation": {
+   "temperature": 0,
+   "max_output_tokens": 1500,
+   "model": "gpt-5.4-mini",
+   "timeout_s": 30.0,
+   "max_retries": 0
+  },
+  "code_sha256": {
+   "focus_simple.py": "9654622d1807f79b6be14fcea86f484cc93ab5422ca7ad1f299510d329c4b606",
+   "evaluate_simple.py": "7caead2aeb5ae90114cb171493bcd7a69a33a4e0c5539236973d74dabe10038d",
+   "cli_simple.py": "fe04e2e778746318ca470008166955c25194c472c5d448ef303083d209191d51",
+   "JUDGE_RUBRIC.md": "306cef8f4ac6f3a3d61261a369bf23387e0ae11a614565cd5eeb10225cc92c91",
+   "rag_focus_eval/v4/focus_v4.py": "d421577d4e2ee3a12bdd2200eeebd1c553843c05f52c010a28c2330d2df61a90",
+   "rag_focus_eval/v4/backends_v4.py": "2fded3af6b10b85cddb6935f030b282ca73d383a5fe587583b539ba171347ea4",
+   "rag_focus_eval/validator_v3s.py": "2e8d2d204f78a7d2364a6de97e3e84adc86670860739d783c3487c73a7fa9022",
+   "rag_focus_eval/validator_v3x.py": "83d63c9df223c366b0765fbda7993e0baec1ed7d2f43f9e214a232a773066b7f",
+   "rag_service/document_focus.py": "c30b5ed3fa374f69bb274c007b6c563b6aa12fe53669faa4e72217fd3fe4c607",
+   "rag_service/focus_checks.py": "393532971e93bc9ac7871e74443835f1a7fed3e386fa504109af49e14be1af64",
+   "rag_service/local_backend.py": "080dfb2693b442f916ff4cce158884f2782188dcae04f6a54aa9bbaae1e58406",
+   "rag_service/openai_backend.py": "d4ab92ab671704dfba9b36b9ab3843f97e65807f3f1ff9048c3359b0dd1bc2fb",
+   "rag_service/answer.py": "4ceb15066e535356426bfc0a6308511079af7d24062ad65fd920e8983b2010ba"
+  },
+  "started_at": "2026-11-15T13:07:35+00:00",
+  "stopped": null
+ },
+ "response_models": [
+  "gpt-5.4-mini-2026-03-17"
+ ],
+ "files_sha256": {
+  "gpt_simple_pretest_20261115.json": "e1743a6ba7c7b466222214e88bfa15a83cc2c0a7b24d409a406fad00682eb35f",
+  "gpt_simple_pretest_val11_20261115.json": "2f05854fed970dbb3b86d4b84b7b822b1780729ce38168c71354114942e1e150",
+  "gpt_simple_full_20261115.json": "93c9b28971d5ff5139f549f12a79253ed310749571109d50f6d8e6b8f6b88873",
+  "gpt_simple_judge_claude_20261115.csv": "84a23e19c1fdde2c5eae7f84a4a9c3c5dc8e3969ec951f665d26e724c6da3924",
+  "gpt_simple_judge_metrics_20261115.json": "6bd92c881a672d4317b09098d11565c643176919bc63bc41dce0ef2ce6066c8e",
+  "simple_frozen_prompts_20261115.jsonl": "1ed65351de58fe0e75162761b093a552d2eca612c135c9b8602cf1ed8b620817"
+ },
+ "pretest": {
+  "status_v1": {
+   "SUMMARY": 11,
+   "NO_RELATED": 3,
+   "UNVERIFIED": 1
+  },
+  "usage": {
+   "called": 15,
+   "latency_ms_per_document": {
+    "p50": 1205.9,
+    "p95": 3396.0,
+    "max": 3396.0
+   },
+   "latency_ms_per_top5": {
+    "p50": 1769.7,
+    "p95": 3564.1,
+    "max": 3564.1
+   },
+   "tokens": {
+    "input_total": 56480,
+    "output_total": 2114,
+    "input_mean": 3765.333,
+    "output_mean": 140.933,
+    "max_input": 5658,
+    "max_output": 254
+   },
+   "finish_reasons": {
+    "stop": 15
+   },
+   "output_truncated": 0,
+   "context_overflow": 0,
+   "num_ctx": null,
+   "max_output_tokens": 1500,
+   "near_context_limit": null,
+   "cost_usd": 0.0519,
+   "price_per_m": {
+    "input": 0.75,
+    "output": 4.5
+   }
+  }
+ },
+ "gpt_simple_auto": {
+  "status": {
+   "status_counts": {
+    "SUMMARY": 137,
+    "NO_RELATED": 41,
+    "UNVERIFIED": 12
+   },
+   "reason_counts": {
+    "ALL_SENTENCES_FAILED": 12
+   },
+   "dropped_sentence_reasons": {
+    "LOW_SUPPORT": 62,
+    "ATTRIBUTE_MISMATCH": 8,
+    "QUESTION_FRAME": 2,
+    "QUESTION_LABEL": 6,
+    "APPROVAL_STATUS_MISMATCH": 1,
+    "CHECKBOX_UNMARKED": 10,
+    "UNSUPPORTED_FACT": 14,
+    "UNSUPPORTED_LABEL": 5,
+    "EXAMPLE_MARKER_DROPPED": 3,
+    "UNIT_MISMATCH": 1,
+    "SUPERSEDED_AS_CURRENT": 1
+   },
+   "summaries_partial": 75,
+   "sentences_shown": 294,
+   "sentences_dropped_in_shown": 87,
+   "documents_per_item": 5,
+   "items": 38,
+   "documents": 190
+  },
+  "coverage": {
+   "H": {
+    "documents": 74,
+    "related": 60,
+    "not_related": 14,
+    "related_summarized": {
+     "n": 55,
+     "of": 60,
+     "rate": 0.917
+    },
+    "related_not_summarized": {
+     "n": 5,
+     "of": 60,
+     "rate": 0.083
+    },
+    "related_not_summarized_breakdown": {
+     "NO_RELATED": 2,
+     "UNVERIFIED": 3
+    },
+    "not_related_correct_hold": {
+     "n": 11,
+     "of": 14,
+     "rate": 0.786
+    },
+    "not_related_summarized": {
+     "n": 3,
+     "of": 14,
+     "rate": 0.214
+    }
+   },
+   "HM": {
+    "documents": 173,
+    "related": 110,
+    "not_related": 63,
+    "related_summarized": {
+     "n": 98,
+     "of": 110,
+     "rate": 0.891
+    },
+    "related_not_summarized": {
+     "n": 12,
+     "of": 110,
+     "rate": 0.109
+    },
+    "related_not_summarized_breakdown": {
+     "NO_RELATED": 7,
+     "UNVERIFIED": 5
+    },
+    "not_related_correct_hold": {
+     "n": 32,
+     "of": 63,
+     "rate": 0.508
+    },
+    "not_related_summarized": {
+     "n": 29,
+     "of": 63,
+     "rate": 0.46
+    }
+   },
+   "ALL": {
+    "documents": 190,
+    "related": 126,
+    "not_related": 64,
+    "related_summarized": {
+     "n": 107,
+     "of": 126,
+     "rate": 0.849
+    },
+    "related_not_summarized": {
+     "n": 19,
+     "of": 126,
+     "rate": 0.151
+    },
+    "related_not_summarized_breakdown": {
+     "NO_RELATED": 9,
+     "UNVERIFIED": 10
+    },
+    "not_related_correct_hold": {
+     "n": 32,
+     "of": 64,
+     "rate": 0.5
+    },
+    "not_related_summarized": {
+     "n": 30,
+     "of": 64,
+     "rate": 0.469
+    }
+   }
+  },
+  "sources": {
+   "gold_pairs": 43,
+   "gold_pairs_summarized": 39,
+   "source_section_recall_corrected": {
+    "n": 36,
+    "of": 43,
+    "rate": 0.837
+   },
+   "source_section_recall_strict": {
+    "n": 29,
+    "of": 34,
+    "rate": 0.853
+   },
+   "source_section_precision_mean": 0.696,
+   "source_page_recall": {
+    "n": 36,
+    "of": 43,
+    "rate": 0.837
+   },
+   "sentences_with_source": {
+    "n": 294,
+    "of": 294,
+    "rate": 1.0
+   },
+   "multi_section_summaries": 83,
+   "no_related_with_sources": 0
+  },
+  "usage": {
+   "called": 190,
+   "latency_ms_per_document": {
+    "p50": 1175.0,
+    "p95": 2156.3,
+    "max": 2860.6
+   },
+   "latency_ms_per_top5": {
+    "p50": 1902.8,
+    "p95": 2754.0,
+    "max": 3416.9
+   },
+   "tokens": {
+    "input_total": 721156,
+    "output_total": 26043,
+    "input_mean": 3795.558,
+    "output_mean": 137.068,
+    "max_input": 5670,
+    "max_output": 352
+   },
+   "finish_reasons": {
+    "stop": 190
+   },
+   "output_truncated": 0,
+   "context_overflow": 0,
+   "num_ctx": null,
+   "max_output_tokens": 1500,
+   "near_context_limit": null,
+   "cost_usd": 0.6581,
+   "price_per_m": {
+    "input": 0.75,
+    "output": 4.5
+   }
+  }
+ },
+ "gpt_simple_judge_claude": {
+  "judge": "Claude Code (claude-opus-5-5) LLM 잠정 판정 — 사람 검토 아님, 비눈가림",
+  "shown": 137,
+  "codes": {
+   "ok": 92,
+   "Xn": 17,
+   "noise": 9,
+   "incomplete": 10,
+   "review": 1,
+   "attr": 3,
+   "H": 5
+  },
+  "final": {
+   "PASS": 102,
+   "FAIL": 34,
+   "REVIEW_REQUIRED": 1
+  },
+  "fact_accuracy_pass": [
+   131,
+   137
+  ],
+  "target_misattribution": 17,
+  "value_type_confusion": 3,
+  "fabrication": 5,
+  "unrelated_shown": 9,
+  "incomplete_shown": 10,
+  "source_errors_judged": 0,
+  "judged_relevance": {
+   "related_total": 147,
+   "related_summarized": 128,
+   "related_accurate_summary": 102,
+   "related_no_related": 9,
+   "related_unverified": 10,
+   "not_related_total": 43,
+   "not_related_correct_hold": 34,
+   "not_related_summarized": 9
+  }
+ },
+ "round6_cost_usd": 0.71
+}
