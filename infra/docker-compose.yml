@@ -96,6 +96,16 @@ services:
       # loopback; do not set OLLAMA_HOST=0.0.0.0). The backend refuses any other host, proxy or redirect.
       EVIDENCE_ANSWER_LOCAL_URL: ${EVIDENCE_ANSWER_LOCAL_URL:-}
       EVIDENCE_ANSWER_LOCAL_TIMEOUT_S: ${EVIDENCE_ANSWER_LOCAL_TIMEOUT_S:-}
+      # (PROPOSED, backup/gpt-document-focus only) per-document section + summary on /auto-search EVIDENCE_ANSWER.
+      # Empty = off. "ollama" reuses EVIDENCE_ANSWER_LOCAL_URL. "openai" is refused before any call unless
+      # EVIDENCE_FOCUS_EXTERNAL_DOC_TRANSFER=approved (contracts §0-3 forbids sending document text out; keep it empty
+      # until the team amends §0-3). Runbook: docs/runbooks/gpt-document-focus.md
+      EVIDENCE_FOCUS_BACKEND: ${EVIDENCE_FOCUS_BACKEND:-}
+      EVIDENCE_FOCUS_EXTERNAL_DOC_TRANSFER: ${EVIDENCE_FOCUS_EXTERNAL_DOC_TRANSFER:-}
+      EVIDENCE_FOCUS_OPENAI_MODEL: ${EVIDENCE_FOCUS_OPENAI_MODEL:-}
+      EVIDENCE_FOCUS_MAX_PARALLEL: ${EVIDENCE_FOCUS_MAX_PARALLEL:-}
+      EVIDENCE_FOCUS_TIMEOUT_S: ${EVIDENCE_FOCUS_TIMEOUT_S:-}
+      EVIDENCE_FOCUS_MAX_OUTPUT_TOKENS: ${EVIDENCE_FOCUS_MAX_OUTPUT_TOKENS:-}
     volumes:
       # Host Hugging Face hub cache that holds models--BAAI--bge-m3 at revision 5617a9f6 (STEP 1 README, hf_cache/).
       # Read-only. If it is missing or empty, only search fails closed (503 SEARCH_NOT_CONFIGURED); other APIs work.

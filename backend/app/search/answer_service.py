@@ -17,6 +17,10 @@ SIMULATION / NOT FOR REGULATORY USE. 제약회사 내부 직원용. 외부 공�
    1단계의 거부·오류는 이 이벤트를 남기지 않습니다. 질문·문서 발췌·인용 구절·답변 문장은 기록하지 않습니다.
 
 - Top5(hits)는 ``/api/v1/search``와 같은 객체·같은 순위입니다. 라우팅·답변은 순위를 바꾸지 않습니다.
+- (PROPOSED, 백업 브랜치) EVIDENCE_ANSWER 경로에서 ``DocumentFocusService``가 설정돼 있으면 Top5 문서마다 독립적으로
+  본문 근거를 먼저 찾고 그 근거가 속한 소제목 출처 1개 + 근거 요약 1개를 만듭니다 (``rag_service.document_focus`` v2).
+  기본 비활성(``EVIDENCE_FOCUS_BACKEND`` 비움).
+  외부(비로컬) 백엔드는 별도 승인 스위치 없이는 호출하지 않습니다. 기록 payload에는 문서·상태·소제목·페이지만 넣습니다.
 - 답변·인용은 참고용이며 증빙 선택·Rule Engine·미리 검사·Release Gate·QA 판단의 입력이 아닙니다.
 """
 
@@ -37,6 +41,7 @@ from rag_service import hits as _hits
 from rag_service import router as _router
 from rag_service.answer import (ANSWERED, NO_EVIDENCE, NOT_REQUESTED, UNAVAILABLE, GroundedAnswer,
                                 LocalAnswerGenerator, answer_generator_from_env)
+from rag_service.document_focus import DocumentFocusService, focus_service_from_env
 from rag_service.evidence import extract_evidence
 from rag_service.hits import HitInconsistency
 from rag_service.router import DOCUMENT_SEARCH, EVIDENCE_ANSWER, JevRouter, RouteDecision
@@ -51,6 +56,7 @@ class AnswerResult:
     route: RouteDecision
     hits: list
     answer: GroundedAnswer
+    focus: tuple = ()  # (PROPOSED) DocumentFocus per hit, same order; empty when not computed
 
 
 def search_config_id(runtime, top_k: int) -> str:
@@ -62,7 +68,7 @@ def search_config_id(runtime, top_k: int) -> str:
 
 
 def answer_event_payload(action_item_id, decision: RouteDecision, answer: GroundedAnswer, generator,
-                         generator_called: bool, config_id: str) -> dict:
+                         generator_called: bool, config_id: str, focus=None, focus_service=None) -> dict:
     """``EVIDENCE_ANSWER_GENERATED`` payload (contracts §6.1). 질문·발췌·인용 구절·답변 문장은 넣지 않습니다.
 
     citations·evidence_count는 사용자에게 돌려준 ``ANSWERED`` 답이 실제로 인용한 (DocRef, page)만 셉니다.
@@ -82,6 +88,13 @@ def answer_event_payload(action_item_id, decision: RouteDecision, answer: Ground
         "search_config_id": config_id,
         "evidence_count": len(cited), "citations": [{"document": doc, "page": page} for doc, page in cited],
         "answer_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest() if text else None,
+        # (PROPOSED) 문서별 소제목 요약 — 기능이 켜졌을 때만. 요약·인용 원문은 넣지 않고 해시만
+        **({"document_focus": [{
+            "document": f.document, "status": f.status, "reason": f.reason, "section_path": f.section_path, "page": f.page,
+            "summary_sha256": hashlib.sha256(f.summary.encode("utf-8")).hexdigest() if f.summary else None}
+            for f in focus],
+            "focus_model": getattr(focus_service, "model", None), "focus_backend": getattr(focus_service, "backend_name", None),
+            "focus_prompt_version": getattr(focus_service, "prompt_version", None)} if focus is not None else {}),
     }
 
 
@@ -93,9 +106,10 @@ def record_answer_event(session, actor: ActorContext, query: SearchQuery, payloa
 
 class AnswerService:
     def __init__(self, search: SearchService, router: JevRouter | None, generator: LocalAnswerGenerator | None,
-                 enabled: bool = True, evidence=extract_evidence, recorder=record_answer_event):
+                 enabled: bool = True, evidence=extract_evidence, recorder=record_answer_event,
+                 focus: DocumentFocusService | None = None):
         self.search, self.router, self.generator, self.enabled = search, router, generator, enabled
-        self._evidence, self.recorder = evidence, recorder
+        self._evidence, self.recorder, self.focus = evidence, recorder, focus
 
     def answer(self, session, actor, query: SearchQuery) -> AnswerResult:
         ctx = self.search.search_with_context(session, actor, query)  # 403/404/409/422/503 그대로 전파 (기록 없음)
@@ -107,14 +121,29 @@ class AnswerService:
         if decision.route != EVIDENCE_ANSWER:
             return AnswerResult(ctx.result.action_item_id, decision, hits, GroundedAnswer(NOT_REQUESTED))
         answer, called, n_evidence = self._evidence_answer(ctx, query, hits)
+        focus = self._document_focus(ctx, query, hits)
         # 공통 기록 지점: 모든 EA 반환 경로가 여기로 모입니다. 위에서 예외가 나면(정해진 결과 없음) 기록하지 않습니다.
         self.recorder(session, actor, query, answer_event_payload(
             ctx.result.action_item_id, decision, answer, self.generator, called,
-            search_config_id(self.search.runtime, query.top_k)))
+            search_config_id(self.search.runtime, query.top_k), focus=focus, focus_service=self.focus))
         logger.info("search/answer route=%s source=%s reason=%s confidence=%s answer=%s/%s evidence=%d",
                     decision.route, decision.source, decision.reason, decision.confidence, answer.status,
                     answer.reason, n_evidence)
-        return AnswerResult(ctx.result.action_item_id, decision, hits, answer)
+        return AnswerResult(ctx.result.action_item_id, decision, hits, answer, focus or ())
+
+    def _document_focus(self, ctx, query: SearchQuery, hits):
+        """(PROPOSED) Top5 문서마다 소제목 1개 + 근거 요약. 꺼져 있으면 None (기록 payload에도 키 없음).
+        Top5·순위는 그대로이며, ACL 허용 범위(ctx.allowed)와 같은 코퍼스(ctx.retriever)만 씁니다. 오류는 검색을 막지 않습니다."""
+        if self.focus is None:
+            return None
+        if not hits or ctx.retriever is None:
+            return ()
+        try:
+            return self.focus.run(ctx.retriever.corpus.chunks, self.search.runtime.page_source, query.query_text, hits,
+                                  ctx.allowed)
+        except Exception:  # noqa: BLE001 — never break the search result
+            logger.exception("document focus failed")
+            return ()
 
     def _evidence_answer(self, ctx, query: SearchQuery, hits) -> tuple[GroundedAnswer, bool, int]:
         """EA 최종 결과, 생성기 호출 여부, 근거 수. 답변 단계의 오류는 결과(UNAVAILABLE)로 바꾸고 예외로 내보내지 않습니다."""
@@ -151,9 +180,17 @@ def build_answer_parts(environ=None) -> tuple[JevRouter, LocalAnswerGenerator | 
     return JevRouter.from_env(env), answer_generator_from_env(env), enabled
 
 
+def get_focus_service() -> DocumentFocusService | None:
+    """(PROPOSED) ``EVIDENCE_FOCUS_BACKEND``로 고른 문서별 요약 서비스. 프로세스당 한 번 만들고, 꺼져 있으면 None."""
+    with _lock:
+        if "focus" not in _parts:
+            _parts["focus"] = focus_service_from_env()
+        return _parts["focus"]
+
+
 def get_answer_parts():
     with _lock:
-        if not _parts:
+        if "value" not in _parts:
             _parts["value"] = build_answer_parts()
         return _parts["value"]
 
@@ -165,4 +202,4 @@ def reset_answer_parts() -> None:
 
 
 __all__ = ["AnswerService", "AnswerResult", "SearchUnavailable", "answer_event_payload", "build_answer_parts",
-           "get_answer_parts", "record_answer_event", "search_config_id"]
+           "get_answer_parts", "get_focus_service", "record_answer_event", "search_config_id"]
