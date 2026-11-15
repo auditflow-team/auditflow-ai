@@ -1,0 +1,129 @@
+{
+ "kind": "OFFLINE_REVALIDATION",
+ "note": "no model calls; summary only (rows with summaries/evidence kept outside the repo)",
+ "source_run_sha256": "6315387e0d4147f6614589895fef2fcab7ab750d948b0e6e1dab1d7b63b7163b",
+ "validator": "focus-validator-c1",
+ "run": "gpt-5.4-mini-v2.1.1",
+ "prompt_version": "document-focus-v2.1.1",
+ "corpus_fingerprint": "3757c0d7c4ec6ae44f2c224739ea54f8",
+ "rows": 190,
+ "v1_reproduces_stored": "190/190",
+ "screen_corrected": {
+  "v1": "21/43",
+  "c1": "23/43",
+  "c2": "19/43",
+  "c3": "20/43",
+  "v1b": "20/43"
+ },
+ "screen_strict": {
+  "v1": "16/34",
+  "c1": "15/34",
+  "c2": "13/34",
+  "c3": "14/34",
+  "v1b": "16/34"
+ },
+ "screen_corrected_and_evidence_hit": {
+  "v1": 21,
+  "c1": 23,
+  "c2": 19,
+  "c3": 20,
+  "v1b": 20
+ },
+ "answered": {
+  "c1": {
+   "total": 99,
+   "kept_from_v1": 78,
+   "v1_only": 6,
+   "new": 21
+  },
+  "c2": {
+   "total": 74,
+   "kept_from_v1": 63,
+   "v1_only": 21,
+   "new": 11
+  },
+  "c3": {
+   "total": 72,
+   "kept_from_v1": 64,
+   "v1_only": 20,
+   "new": 8
+  },
+  "v1b": {
+   "total": 82,
+   "kept_from_v1": 82,
+   "v1_only": 2,
+   "new": 0
+  }
+ },
+ "reasons": {
+  "c1": {
+   "UNSUPPORTED_FACT": 18,
+   "EVIDENCE_SPANS_SECTIONS": 12,
+   "LOW_SUPPORT": 4,
+   "UNSUPPORTED_LABEL": 13,
+   "INVALID_EVIDENCE": 2
+  },
+  "c2": {
+   "UNSUPPORTED_FACT": 24,
+   "EVIDENCE_SPANS_SECTIONS": 12,
+   "UNSUPPORTED_LABEL": 21,
+   "LOW_SUPPORT": 15,
+   "INVALID_EVIDENCE": 2
+  },
+  "c3": {
+   "UNSUPPORTED_FACT": 24,
+   "EVIDENCE_SPANS_SECTIONS": 12,
+   "UNSUPPORTED_LABEL": 23,
+   "LOW_SUPPORT": 15,
+   "INVALID_EVIDENCE": 2
+  },
+  "v1b": {
+   "UNSUPPORTED_FACT": 20,
+   "EVIDENCE_SPANS_SECTIONS": 12,
+   "LOW_OVERLAP": 32,
+   "INVALID_EVIDENCE": 2
+  }
+ },
+ "mutations": {
+  "M1_NUMBER": {
+   "cases": 72,
+   "v1_passed": 8,
+   "c1_passed": 14,
+   "c2_passed": 3,
+   "c3_passed": 3,
+   "v1b_passed": 5
+  },
+  "M4_LABEL": {
+   "cases": 63,
+   "v1_passed": 41,
+   "c1_passed": 26,
+   "c2_passed": 0,
+   "c3_passed": 17,
+   "v1b_passed": 41
+  },
+  "M2_OTHER_SEC": {
+   "cases": 105,
+   "v1_passed": 56,
+   "c1_passed": 67,
+   "c2_passed": 3,
+   "c3_passed": 3,
+   "v1b_passed": 55
+  },
+  "M3_INVENTED": {
+   "cases": 105,
+   "v1_passed": 55,
+   "c1_passed": 37,
+   "c2_passed": 0,
+   "c3_passed": 0,
+   "v1b_passed": 55
+  },
+  "M5_SWAP": {
+   "cases": 37,
+   "v1_passed": 25,
+   "c1_passed": 33,
+   "c2_passed": 27,
+   "c3_passed": 24,
+   "v1b_passed": 24
+  }
+ }
+}
