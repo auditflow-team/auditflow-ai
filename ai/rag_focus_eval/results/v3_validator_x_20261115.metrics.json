@@ -1,0 +1,424 @@
+{
+ "kind": "OFFLINE_REVALIDATION",
+ "note": "no model calls; summary only",
+ "source_run_sha256": "6c21ceb420883f22b35122ff0865f406d6d71cb7441841d2df9891ebcdb68c8c",
+ "run": "gpt-5.4-mini-v3-val3.1",
+ "prompt_version": "document-focus-v3",
+ "corpus_fingerprint": "3757c0d7c4ec6ae44f2c224739ea54f8",
+ "rows": 190,
+ "judged": 112,
+ "v3.1_reproduces_stored": "112/112",
+ "v3.1": {
+  "answered": 73,
+  "source_recall_corrected": "28/43",
+  "source_recall_strict": "22/34",
+  "screen_correct_auto": 27,
+  "reasons": {
+   "UNSUPPORTED_LABEL": 1,
+   "LINK_MISMATCH": 8,
+   "LOW_SUPPORT": 6,
+   "QUESTION_LABEL": 13,
+   "UNSUPPORTED_FACT": 8,
+   "INVALID_SUMMARY": 1,
+   "INVALID_REQUIREMENTS": 2
+  }
+ },
+ "x1": {
+  "answered": 78,
+  "source_recall_corrected": "32/43",
+  "source_recall_strict": "25/34",
+  "screen_correct_auto": 31,
+  "reasons": {
+   "UNSUPPORTED_LABEL": 1,
+   "LINK_MISMATCH": 8,
+   "LOW_SUPPORT": 3,
+   "QUESTION_LABEL": 11,
+   "UNSUPPORTED_FACT": 8,
+   "INVALID_SUMMARY": 1,
+   "INVALID_REQUIREMENTS": 2
+  }
+ },
+ "x2": {
+  "answered": 72,
+  "source_recall_corrected": "31/43",
+  "source_recall_strict": "23/34",
+  "screen_correct_auto": 30,
+  "reasons": {
+   "UNSUPPORTED_LABEL": 1,
+   "LINK_MISMATCH": 8,
+   "QUESTION_LABEL": 15,
+   "LOW_SUPPORT": 2,
+   "UNSUPPORTED_FACT": 8,
+   "INVALID_SUMMARY": 1,
+   "INVALID_REQUIREMENTS": 2,
+   "VALUE_TYPE_MISMATCH": 3
+  }
+ },
+ "x3": {
+  "answered": 74,
+  "source_recall_corrected": "32/43",
+  "source_recall_strict": "24/34",
+  "screen_correct_auto": 31,
+  "reasons": {
+   "UNSUPPORTED_LABEL": 1,
+   "LINK_MISMATCH": 8,
+   "QUESTION_LABEL": 16,
+   "LOW_SUPPORT": 2,
+   "UNSUPPORTED_FACT": 8,
+   "INVALID_SUMMARY": 1,
+   "INVALID_REQUIREMENTS": 2
+  }
+ },
+ "mutations": {
+  "M1_NUMBER": {
+   "cases": 56,
+   "v3.1_passed": 4,
+   "x1_passed": 6,
+   "x2_passed": 6,
+   "x3_passed": 6
+  },
+  "M6_QLABEL_ONE": {
+   "cases": 51,
+   "v3.1_passed": 32,
+   "x1_passed": 35,
+   "x2_passed": 4,
+   "x3_passed": 5
+  },
+  "M2_OTHER_SEC": {
+   "cases": 80,
+   "v3.1_passed": 2,
+   "x1_passed": 2,
+   "x2_passed": 3,
+   "x3_passed": 3
+  },
+  "M3_INVENTED": {
+   "cases": 80,
+   "v3.1_passed": 0,
+   "x1_passed": 0,
+   "x2_passed": 0,
+   "x3_passed": 0
+  },
+  "M4_SWAP": {
+   "cases": 35,
+   "v3.1_passed": 25,
+   "x1_passed": 26,
+   "x2_passed": 20,
+   "x3_passed": 22
+  },
+  "M5_QLABEL_ENUM": {
+   "cases": 30,
+   "v3.1_passed": 13,
+   "x1_passed": 13,
+   "x2_passed": 0,
+   "x3_passed": 0
+  },
+  "M7_DATE_ON_ID": {
+   "cases": 7,
+   "v3.1_passed": 6,
+   "x1_passed": 7,
+   "x2_passed": 1,
+   "x3_passed": 1
+  }
+ },
+ "flips": [
+  {
+   "id": "G051#1",
+   "doc": "DOC-056",
+   "labelled": false,
+   "v3.1": [
+    "ANSWERED",
+    null
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x3": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ]
+  },
+  {
+   "id": "G051#1",
+   "doc": "DOC-070",
+   "labelled": false,
+   "v3.1": [
+    "ANSWERED",
+    null
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x3": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ]
+  },
+  {
+   "id": "G052#1",
+   "doc": "DOC-058",
+   "labelled": true,
+   "v3.1": [
+    "ANSWERED",
+    null
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x3": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ]
+  },
+  {
+   "id": "G052#1",
+   "doc": "DOC-066",
+   "labelled": false,
+   "v3.1": [
+    "UNVERIFIED",
+    "LOW_SUPPORT"
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "ANSWERED",
+    null
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  },
+  {
+   "id": "G059#1",
+   "doc": "DOC-032",
+   "labelled": true,
+   "v3.1": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "ANSWERED",
+    null
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  },
+  {
+   "id": "G086#1",
+   "doc": "DOC-004",
+   "labelled": true,
+   "v3.1": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x1": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x2": [
+    "ANSWERED",
+    null
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  },
+  {
+   "id": "G088#2",
+   "doc": "DOC-002",
+   "labelled": true,
+   "v3.1": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x1": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x2": [
+    "ANSWERED",
+    null
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  },
+  {
+   "id": "G094#1",
+   "doc": "DOC-064",
+   "labelled": true,
+   "v3.1": [
+    "UNVERIFIED",
+    "LOW_SUPPORT"
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x3": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ]
+  },
+  {
+   "id": "G095#1",
+   "doc": "DOC-065",
+   "labelled": true,
+   "v3.1": [
+    "UNVERIFIED",
+    "LOW_SUPPORT"
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "ANSWERED",
+    null
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  },
+  {
+   "id": "G098#1",
+   "doc": "DOC-067",
+   "labelled": false,
+   "v3.1": [
+    "ANSWERED",
+    null
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x3": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ]
+  },
+  {
+   "id": "G107#1",
+   "doc": "DOC-097",
+   "labelled": true,
+   "v3.1": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "ANSWERED",
+    null
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  },
+  {
+   "id": "G110#1",
+   "doc": "DOC-057",
+   "labelled": true,
+   "v3.1": [
+    "ANSWERED",
+    null
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "VALUE_TYPE_MISMATCH"
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  },
+  {
+   "id": "G110#1",
+   "doc": "DOC-067",
+   "labelled": false,
+   "v3.1": [
+    "ANSWERED",
+    null
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "VALUE_TYPE_MISMATCH"
+   ],
+   "x3": [
+    "UNVERIFIED",
+    "QUESTION_LABEL"
+   ]
+  },
+  {
+   "id": "G110#1",
+   "doc": "DOC-061",
+   "labelled": false,
+   "v3.1": [
+    "ANSWERED",
+    null
+   ],
+   "x1": [
+    "ANSWERED",
+    null
+   ],
+   "x2": [
+    "UNVERIFIED",
+    "VALUE_TYPE_MISMATCH"
+   ],
+   "x3": [
+    "ANSWERED",
+    null
+   ]
+  }
+ ],
+ "human_review": {
+  "docs": 86,
+  "cells_unreviewed": 516,
+  "reviewed": 0
+ }
+}

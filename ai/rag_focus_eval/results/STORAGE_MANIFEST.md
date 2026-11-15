@@ -35,6 +35,9 @@
 | `gpt_v3_val31_pretest_review_20261115.csv` | 사람 검토표 (UNREVIEWED) | v3 | 40970 | `2ac353cd4f18861830e0a11b9537eb54c5621239782209dcc11db64730acca9e` |
 | `gpt_v3_full_20261115.json` | **실제 API 전체 190건 (검증기 v3.1, 모델 원출력 포함)** | v3 | 633715 | `6c21ceb420883f22b35122ff0865f406d6d71cb7441841d2df9891ebcdb68c8c` |
 | `gpt_v3_full_review_20261115.csv` | **사람 검토표 190행 — 우선순위 정렬, 1,140칸 UNREVIEWED** | v3 | 218508 | `fe59fc671987895dcedd5f48ae9cd23c4276dfe615e1b32bb8bbe50c2eb5a9db` |
+| `v3_review_pack_20261115.json` | 오프라인: v3 문장별 근거·검사 자료 (호출 없음) | v3 | 276161 | `8054d1d7200fda3886b20e806c7fd1fc2773285c4d3be9c8afc71204df7c1843` |
+| `offline_v3x_20261115.json` | 오프라인: 검증기 v3.1·x1·x2·x3 비교·변형 반례 (호출 없음, 실험 브랜치) | v3 | 169266 | `129106c545962815bf473c2684954b32bdb8425b4a02b05dce9aa75e3fb0bccc` |
+| `v3_summary_review_86_20261115.csv` | **사람 검토표 86문서(Gold 43 ∪ 화면 73) — 516칸 UNREVIEWED** | v3 | 177864 | `954437d58ac123c5aafca43186075cb47e358219b2a19d0d66fb2ebbc848eb1d` |
 
 ```bash
 cd storage/rag/focus
@@ -68,5 +71,8 @@ a55f7b2a85ae48f5fc25b3837b0abdbc6fd9f4561b5c77ac4738dc5b36f07319  gpt_v3_val31_p
 2ac353cd4f18861830e0a11b9537eb54c5621239782209dcc11db64730acca9e  gpt_v3_val31_pretest_review_20261115.csv
 6c21ceb420883f22b35122ff0865f406d6d71cb7441841d2df9891ebcdb68c8c  gpt_v3_full_20261115.json
 fe59fc671987895dcedd5f48ae9cd23c4276dfe615e1b32bb8bbe50c2eb5a9db  gpt_v3_full_review_20261115.csv
+8054d1d7200fda3886b20e806c7fd1fc2773285c4d3be9c8afc71204df7c1843  v3_review_pack_20261115.json
+129106c545962815bf473c2684954b32bdb8425b4a02b05dce9aa75e3fb0bccc  offline_v3x_20261115.json
+954437d58ac123c5aafca43186075cb47e358219b2a19d0d66fb2ebbc848eb1d  v3_summary_review_86_20261115.csv
 EOF
 ```
