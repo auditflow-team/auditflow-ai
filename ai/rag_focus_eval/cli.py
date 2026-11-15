@@ -158,6 +158,14 @@ def cmd_review(args) -> int:
     return 0
 
 
+def cmd_review_sheet(args) -> int:
+    """저장된 실행 결과(JSON) → 우선순위 순 검토표 CSV. 모델·네트워크 호출 없음. 사람 칸은 UNREVIEWED."""
+    rows = json.loads(Path(args.run).read_text(encoding="utf-8"))["rows"]
+    n = write_review_csv(rows, args.out)
+    print(f"review sheet: {n} rows -> {args.out}", file=sys.stderr)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="rag_focus_eval")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -179,8 +187,11 @@ def main(argv=None) -> int:
     c.add_argument("b")
     v = sub.add_parser("review")
     v.add_argument("csv")
+    s = sub.add_parser("review-sheet", help="저장된 실행 결과로 검토표만 다시 만듦 (호출 없음)")
+    s.add_argument("run")
+    s.add_argument("out")
     args = ap.parse_args(argv)
-    return {"run": cmd_run, "compare": cmd_compare, "review": cmd_review}[args.cmd](args)
+    return {"run": cmd_run, "compare": cmd_compare, "review": cmd_review, "review-sheet": cmd_review_sheet}[args.cmd](args)
 
 
 if __name__ == "__main__":

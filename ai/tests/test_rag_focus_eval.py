@@ -171,3 +171,22 @@ def test_short_table_row_evidence_inside_the_gold_quote_counts_but_tiny_fragment
     assert evidence_hit("수분 NMT 0.50% 0.18% Pass", gold) is True  # 19자 — 통째로 Gold 안
     assert evidence_hit("Pass", gold) is False  # 너무 짧은 조각은 일치로 보지 않음
     assert evidence_hit("수분 NMT 0.60% 0.18% Pass", gold) is False  # 값이 다르면 불일치
+
+
+def test_review_sheet_puts_blocked_gold_pairs_first_then_gold_then_the_rest():
+    low = {**GOOD, "summary": "보관 조건과 장비 교정 이력 정리입니다."}  # 근거 줄과 동떨어짐 → LOW_OVERLAP
+    rows = run(replies={**REPLIES, "원자재 변경 Validation Report": low})["rows"]
+    sheet = review_rows(rows)
+    assert [(r["review_priority"], r["action_item"], r["doc_key"]) for r in sheet] == [
+        ("P1", "G1#1", "DOC-001"),  # Gold 소제목·근거인데 LOW_OVERLAP
+        ("P2", "G1#2", "DOC-001"),  # 나머지 Gold 쌍 (근거 소제목이 Gold와 다름)
+        ("P5", "G1#1", "DOC-002"), ("P5", "G1#2", "DOC-002")]  # 근거 없음
+    assert sheet[0]["priority_reason"].startswith("REVIEW_REQUIRED") and sheet[0]["auto_evidence_section"] == "4. 세부 결과"
+    assert sheet[0]["groundedness"] == "UNREVIEWED"  # 우선순위는 판정이 아님
+
+
+def test_metrics_flag_documents_near_the_local_qwen_context_limit():
+    out = run()
+    rows = [{**r, "input_tokens": 7700} if i == 0 else r for i, r in enumerate(out["rows"])]
+    t = metrics(rows, out["top5_wall_ms"])["tokens"]
+    assert (t["max_input"], t["near_local_context_limit"]) == (7700, 1)

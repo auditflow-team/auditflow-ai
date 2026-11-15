@@ -32,6 +32,7 @@ import time
 from rag_service.answer import NUMBER_OR_CODE
 from rag_service.document_focus import ANSWERED, HEADER_LABEL, NO_EVIDENCE, UNVERIFIED, build_sections
 
+LOCAL_INPUT_LIMIT = 8192 - 512  # rag_service.local_backend OPTIONS num_ctx − num_predict
 PRE_CALL_REASONS = {"OUTSIDE_ACL", "DOCUMENT_VERSION_MISMATCH", "EXTERNAL_DOC_TRANSFER_BLOCKED", "PAGE_SOURCE_ERROR", "AMBIGUOUS_SECTIONS"}
 EVIDENCE_MATCH_CHARS = 20  # Gold 인용문과 이 길이 이상(공백 무시) 연속으로 같으면 근거 일치. Gold나 근거가 더 짧으면 그 전체
 MIN_EVIDENCE_CHARS = 8  # 이보다 짧은 근거(예: "Pass")는 Gold에 들어 있어도 일치로 보지 않음
@@ -201,7 +202,9 @@ def metrics(rows, top5_wall_ms, *, price_in_per_m=None, price_out_per_m=None) ->
         "latency_ms_per_top5": {"p50": _pct(top5_wall_ms, .5), "p95": _pct(top5_wall_ms, .95), "max": _pct(top5_wall_ms, 1)},
         "tokens": {"input_total": sum(tin), "output_total": sum(tout),
                    "input_mean": _ratio(sum(tin), len(tin)), "output_mean": _ratio(sum(tout), len(tout)),
-                   "reported_calls": len(tin)},
+                   "reported_calls": len(tin), "max_input": max(tin) if tin else None,
+                   # 로컬 Qwen(Ollama num_ctx 8192 − num_predict 512) 기준 입력이 잘릴 수 있는 문서 수. GPT에는 해당 없음(참고)
+                   "near_local_context_limit": sum(t >= LOCAL_INPUT_LIMIT for t in tin)},
         "cost_usd": cost, "price_per_m": {"input": price_in_per_m, "output": price_out_per_m},
     }
 
@@ -210,9 +213,10 @@ UNREVIEWED = "UNREVIEWED"
 REVIEW_VALUES = ("PASS", "FAIL", "NA")  # NA: 해당 없음 (예: 요약이 없는 문서)
 # 사람 검토 기준 — 표현이 원문과 달라도 사실이 근거와 같으면 PASS. 근거에 없는 사실·다른 소제목 정보가 섞이면 FAIL
 HUMAN_CRITERIA = ("groundedness", "relevance", "completeness", "identifier_accuracy", "source_consistency")
-REVIEW_FIELDS = ["action_item", "doc_key", "rank", "request_text",
+REVIEW_FIELDS = ["review_priority", "priority_reason", "action_item", "doc_key", "rank", "request_text",
                  # 자동 (시스템이 채움 — 사람 판정 아님)
-                 "auto_status", "auto_reason", "auto_returned_section", "auto_evidence_lines", "auto_evidence_text",
+                 "auto_status", "auto_reason", "auto_returned_section", "auto_evidence_section", "auto_evidence_lines",
+                 "auto_evidence_text",
                  "auto_summary", "auto_summary_shown", "auto_answer_scope", "auto_labelled", "auto_gold_sections",
                  "auto_evidence_hit",
                  # 사람 검토 (기본 UNREVIEWED, PASS/FAIL/NA)
@@ -225,15 +229,34 @@ def _section_text(r) -> str:
     return r["evidence_section"] or HEADER_LABEL
 
 
+def review_priority(r) -> tuple[int, str]:
+    """검토 순서: P1 정답 소제목·근거인데 LOW_OVERLAP으로 막힌 Gold 쌍 → P2 나머지 Gold 쌍 → P3 화면 표시(라벨 없음)
+    → P4 검증 차단(라벨 없음) → P5 근거 없음·사용 불가. 우선순위는 검토 순서일 뿐 판정이 아님."""
+    sec_ok = r["evidence_mapped"] and r["evidence_section"] in r["gold_corrected"]
+    if r["labelled"] and r["status"] == UNVERIFIED and r["reason"] == "LOW_OVERLAP" and sec_ok:
+        return 1, "REVIEW_REQUIRED: Gold 소제목·근거인데 LOW_OVERLAP 차단 (오탐 여부 확인)"
+    if r["labelled"]:
+        return 2, "Gold 라벨 쌍"
+    if r["status"] == ANSWERED:
+        return 3, "화면 표시 요약 (라벨 없음)"
+    if r["status"] == UNVERIFIED:
+        return 4, "검증 차단 (라벨 없음)"
+    return 5, "근거 없음·사용 불가"
+
+
 def review_rows(rows) -> list[dict]:
-    """사람 검토표: **모든 문서**(190행). 자동 칸은 시스템 결과, 사람 칸은 UNREVIEWED로 비워 둠 (추정해서 채우지 않음).
+    """사람 검토표: **모든 문서**(190행), 검토 우선순위 순(같은 순위 안에서는 원래 순서). 자동 칸은 시스템 결과,
+    사람 칸은 UNREVIEWED로 비워 둠 (추정해서 채우지 않음).
     요약 칸은 화면에 보인 요약(ANSWERED) 또는 검증에서 막힌 모델 원출력 — ``auto_summary_shown``으로 구분."""
     out = []
     for r in rows:
+        prio, why = review_priority(r)
         out.append({
+            "review_priority": f"P{prio}", "priority_reason": why,
             "action_item": f"{r['candidate_id']}#{r['item_no']}", "doc_key": r["doc_key"], "rank": r["rank"],
             "request_text": r["request_text"], "auto_status": r["status"], "auto_reason": r["reason"] or "",
             "auto_returned_section": _section_text(r) if r["status"] == ANSWERED else "",
+            "auto_evidence_section": _section_text(r),
             "auto_evidence_lines": " ".join(str(i) for i in (r.get("evidence_lines") or [])),
             "auto_evidence_text": r["evidence_text"] or "",
             "auto_summary": r["summary"] or r.get("raw_summary") or "",
@@ -243,7 +266,7 @@ def review_rows(rows) -> list[dict]:
             "auto_gold_sections": " | ".join(HEADER_LABEL if s is None else s for s in r["gold_corrected"]),
             "auto_evidence_hit": "" if r["evidence_hit"] is None else ("Y" if r["evidence_hit"] else "N"),
             **{c: UNREVIEWED for c in HUMAN_CRITERIA}, "validator_verdict": UNREVIEWED, "error_reason": "", "reviewer_note": ""})
-    return out
+    return sorted(out, key=lambda x: int(x["review_priority"][1:]))  # sorted는 안정 정렬
 
 
 def write_review_csv(rows, path) -> int:
