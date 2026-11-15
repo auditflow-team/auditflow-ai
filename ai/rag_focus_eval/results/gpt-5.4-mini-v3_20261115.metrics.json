@@ -1,0 +1,163 @@
+{
+ "kind": "REAL_API_RUN",
+ "prompt_version": "document-focus-v3",
+ "validator_version": "focus-validator-v3.1",
+ "note": "metrics only; rows with evidence/summaries/raw outputs kept outside the repo",
+ "meta": {
+  "label": "gpt-5.4-mini-v3-val3.1",
+  "backend": "openai",
+  "model": "gpt-5.4-mini",
+  "input_sha256": "f8adf0d030ed8f1f89a59c86a22a4d131c3b156b7f0ee35ebb791d6f79703ff1",
+  "prompt_version": "document-focus-v3",
+  "validator_version": "focus-validator-v3.1",
+  "schema": "4d555191ffa66912",
+  "corpus_fingerprint": "3757c0d7c4ec6ae44f2c224739ea54f8",
+  "model_tag": "BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181:975037032d992290",
+  "chunker_version": "structure-v1-800",
+  "max_parallel": 5,
+  "max_output_tokens": 1000,
+  "limit": null,
+  "started_at": "2026-11-15T06:36:23+00:00",
+  "stopped": null,
+  "gold_quotes_sha256": "a0be46baf94f5881d0161f0e1c5c8036a5dc43cea35040c2156548cf46adec04",
+  "gold_pages_sha256": "8f2dded9cc6a26b95f050ef2afa27ed2e274b19c749975a743b017fbdefdcd19"
+ },
+ "response_model": [
+  "gpt-5.4-mini-2026-03-17"
+ ],
+ "metrics": {
+  "items": 38,
+  "documents": 190,
+  "called": 190,
+  "labelled_pairs": 43,
+  "strict_pairs": 34,
+  "gold_quote_pairs": 43,
+  "status_counts": {
+   "ANSWERED": 73,
+   "NO_EVIDENCE": 78,
+   "UNVERIFIED": 39
+  },
+  "reason_counts": {
+   "MODEL_NOT_FOUND": 78,
+   "UNSUPPORTED_LABEL": 1,
+   "LINK_MISMATCH": 8,
+   "LOW_SUPPORT": 6,
+   "QUESTION_LABEL": 13,
+   "UNSUPPORTED_FACT": 8,
+   "INVALID_SUMMARY": 1,
+   "INVALID_REQUIREMENTS": 2
+  },
+  "gold_evidence_coverage": {
+   "n": 41,
+   "of": 43,
+   "rate": 0.953
+  },
+  "evidence_line_precision": 0.656,
+  "evidence_section_recall": {
+   "n": 41,
+   "of": 43,
+   "rate": 0.953
+  },
+  "evidence_sections_per_doc": 2.087,
+  "source_section_recall_corrected": {
+   "n": 28,
+   "of": 43,
+   "rate": 0.651
+  },
+  "source_section_recall_strict": {
+   "n": 22,
+   "of": 34,
+   "rate": 0.647
+  },
+  "source_section_precision": 0.707,
+  "source_page_recall": {
+   "n": 28,
+   "of": 43,
+   "rate": 0.651
+  },
+  "sources_per_answer": 1.767,
+  "screen_correct_auto": {
+   "n": 27,
+   "of": 43,
+   "rate": 0.628
+  },
+  "requirement_fill": 0.546,
+  "answered_partial": 13,
+  "scope_overclaim": 0,
+  "validation_pass_rate": {
+   "n": 73,
+   "of": 112,
+   "rate": 0.652
+  },
+  "auto_unsupported_claim_docs": {
+   "n": 28,
+   "of": 112,
+   "rate": 0.25
+  },
+  "labelled_answered_rate": 0.698,
+  "unlabelled_no_evidence_rate": 0.531,
+  "needs_human_labels": [
+   "groundedness",
+   "relevance",
+   "completeness",
+   "identifier_accuracy",
+   "source_consistency",
+   "validator_verdict"
+  ],
+  "latency_ms_per_document": {
+   "p50": 1094.1,
+   "p95": 1808.1,
+   "max": 2472.6
+  },
+  "latency_ms_per_top5": {
+   "p50": 1439.3,
+   "p95": 2092.0,
+   "max": 2479.5
+  },
+  "tokens": {
+   "input_total": 764856,
+   "output_total": 28966,
+   "input_mean": 4025.558,
+   "output_mean": 152.453,
+   "reported_calls": 190,
+   "max_input": 5900,
+   "max_output": 436,
+   "near_local_context_limit": 0
+  },
+  "cost_usd": 0.704,
+  "price_per_m": {
+   "input": 0.75,
+   "output": 4.5
+  }
+ },
+ "pretests": [
+  {
+   "validator": "v3",
+   "items": "G049#1,G054#1,G088#1,G088#2,G104#1",
+   "calls": 25,
+   "cost_usd": 0.0997,
+   "answered": 6,
+   "screen_correct_auto": "1/9"
+  },
+  {
+   "validator": "v3.1",
+   "items": "same",
+   "calls": 25,
+   "cost_usd": 0.1003,
+   "answered": 9,
+   "screen_correct_auto": "3/9"
+  }
+ ],
+ "round4_cost_usd": 0.904,
+ "round4_calls": 215,
+ "v2_1_1_same_rules": {
+  "gold_evidence_coverage": "36/43",
+  "screen_correct_auto": "21/43 (single-source definition)",
+  "validation_pass": "84/148"
+ },
+ "human_review": {
+  "sheet_rows": 190,
+  "cells_unreviewed": 1140,
+  "summary_quality": "NOT_MEASURED"
+ }
+}

@@ -12,6 +12,8 @@
 //   MOCK ─▶ 기존 동작 그대로
 // AI 참고 답변 (2026-11-13, 기본 꺼짐): 패널 표시만 VITE_EVIDENCE_ANSWER=true가 정합니다 (Top 5 검색 경로와 무관).
 //   답변은 참고용 — 제출·검증·승인 판단에 쓰지 않습니다.
+// (PROPOSED, 백업 브랜치 backup/gpt-document-focus, 최윤지) 같은 플래그 + EVIDENCE_ANSWER이면 카드마다 문서별 소제목·근거 요약
+//   한 줄(DocumentFocusLine)을 붙입니다. 서버 기능이 꺼져 있으면 document_focus가 비어 있어 화면은 그대로입니다.
 //
 // 검색·PDF 열람·증빙 API는 각 담당자 것을 **호출만** 합니다 (파일 수정 없음):
 //   검색 searchDocuments · 자동 검색 autoSearch · 답변 EvidenceAnswerPanel · PDF createInternalPdfResolver (최윤지)
@@ -26,7 +28,8 @@ import { Button } from "@/shared/ui/button";
 import { USE_MOCK } from "@/mocks";
 import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { searchDocuments } from "@/features/search/searchApi";
-import { autoSearch } from "@/features/search/autoSearchApi";
+import { autoSearch, type DocumentFocus } from "@/features/search/autoSearchApi";
+import { DocumentFocusLine } from "@/features/search/DocumentFocusLine";
 import { createPrecheck } from "@/features/search/precheckApi";
 import { PrecheckBadge, useSearchPrecheck } from "@/features/search/SearchPrecheck";
 import { EVIDENCE_ANSWER_UI, type SearchAnswerResponse } from "@/features/search/answerApi";
@@ -67,6 +70,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
   const [revision, setRevision] = useState(0);
   const [openPdf, setOpenPdf] = useState<OpenPdf | null>(null);
   const [answer, setAnswer] = useState<SearchAnswerResponse | null>(null);
+  const [focus, setFocus] = useState<DocumentFocus[]>([]); // (PROPOSED 백업) 문서별 소제목 요약, hits와 같은 순서
   const [fallback, setFallback] = useState(false);
   const [busy, setBusy] = useState<DocRef | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
@@ -89,6 +93,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
     setPhase("loading");
     setHits([]);
     setAnswer(null);
+    setFocus([]);
     setFallback(false);
     const plainSearch = () =>
       searchDocuments(
@@ -100,6 +105,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
       try {
         let found: SearchHit[];
         let answered: SearchAnswerResponse | null = null;
+        let focused: DocumentFocus[] = [];
         let usedFallback = false;
         if (USE_MOCK) {
           found = (await evidenceApi.listMockSearchResults(item.id)).map((r, i) => ({
@@ -110,6 +116,10 @@ export function QuickTop5({ item }: { item: ActionItem }) {
             const auto = await autoSearch(item.id, item.audit_session_id, ctx.actor, controller.signal);
             found = auto.hits;
             if (EVIDENCE_ANSWER_UI) answered = auto; // 답변 패널은 UI 플래그가 켜졌을 때만
+            // (PROPOSED 백업) 문서별 요약도 같은 UI 플래그 + EVIDENCE_ANSWER일 때만. Top 5 순위·개수는 그대로
+            const docFocus = auto.document_focus ?? [];
+            if (EVIDENCE_ANSWER_UI && auto.route === "EVIDENCE_ANSWER" && docFocus.length === auto.hits.length)
+              focused = docFocus;
           } catch (e) {
             if (!isRequestTextMissingOnly(e)) throw e; // 다른 차단·오류는 대체 검색으로 숨기지 않음
             found = await plainSearch(); // request_text 없음 → 답변 없이 기존 Top 5 (대체 검색 — 화면에 알림)
@@ -119,6 +129,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
         if (controller.signal.aborted) return;
         setHits(found.slice(0, 5));
         setAnswer(answered);
+        setFocus(focused.slice(0, 5));
         setFallback(usedFallback);
         setRevision((r) => r + 1);
         setPhase("done");
@@ -173,8 +184,9 @@ export function QuickTop5({ item }: { item: ActionItem }) {
       )}
       {notice && <p role="status" className={notice.tone === "ok" ? "rounded-md bg-ok-soft px-2 py-1.5 text-sm text-ok" : "rounded-md bg-bad-soft px-2 py-1.5 text-sm text-bad"}>{notice.text}</p>}
       <ul className="space-y-2">
-        {hits.map((hit) => {
+        {hits.map((hit, i) => {
           const isOpen = !!openPdf && sameDocRef(openPdf.document, hit.document);
+          const f = focus[i] && sameDocRef(focus[i].document, hit.document) ? focus[i] : null;
           const done = submitted.some((d) => sameDocRef(d, hit.document));
           return (
             <li key={JSON.stringify(hit.document)} className="space-y-1.5 rounded-lg border border-line px-3 py-2">
@@ -197,6 +209,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
                   </Button>
                 </div>
               </div>
+              {f && <DocumentFocusLine focus={f} onOpen={(page) => setOpenPdf({ document: hit.document, page })} />}
               {isOpen && <InlinePdf document={hit.document} page={openPdf?.page ?? hit.page} resolvePdf={resolvePdf} />}
             </li>
           );
