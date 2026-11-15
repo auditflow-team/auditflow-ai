@@ -92,3 +92,52 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env logs --tail=50 
 ## 7. 월요일 비교 (Qwen vs GPT, 같은 입력·스키마·기준)
 
 `ai/rag_focus_eval/README.md` 참고. 두 실행의 입력 해시·프롬프트 버전·스키마 지문·코퍼스 지문이 같아야 `compare`가 결과를 냅니다.
+같게 고정할 것: 입력 `focus_eval_input_v1.json`(sha256 `f8adf0d0…ff1`), Gold 인용 `focus_eval_gold_quotes_v1.json`(`a0be46ba…`),
+코퍼스 `…:975037032d992290`/`structure-v1-800`(지문 `3757c0d7…`), 프롬프트 `document-focus-v2.1`(스키마 지문 `02786bc0…`).
+Qwen 쪽은 이 브랜치의 같은 `DocumentFocusService`를 `--backend ollama`로 실행합니다(문서 외부 전송 없음 — 승인 불필요).
+
+## 8. GPT로 바꿔야 할 때 (월요일 Qwen 결과가 낮을 경우) — 2026-11-15 점검
+
+**전제: GPT 문서별 요약은 main에 없습니다.** main 이미지에서 환경변수만 바꾸면 전환되지 않습니다(`EVIDENCE_FOCUS_*`를 읽는 코드가 없음).
+이 브랜치 코드로 만든 이미지가 필요합니다.
+
+점검 결과 (main `476f3c1`, 이 브랜치 `ed487fd`):
+- 분기 뒤 main 커밋 5개(#177 건별 QA 승인, #179 ADR 정리). 이 브랜치와 겹치는 파일은 `docs/contracts.md`·`docs/architecture-decisions.md`뿐이고 **자동 병합됨(충돌 0)**.
+- **main에 새 마이그레이션 `9d4f7b2e6c18`(#177, DB 스키마 변경)** — 이 브랜치에는 없음. main으로 마이그레이션한 DB에 이 브랜치 이미지를 그대로 올리면
+  `migrate`가 모르는 리비전에서 실패합니다. → **반드시 최신 main을 병합한 상태로 빌드**합니다.
+- 시험 병합(임시 worktree, 푸시 안 함)에서 Alembic head 1개(`9d4f7b2e6c18`), `ai` 문서별 요약 테스트 51 passed,
+  `tests/backend/search·governance·api` 443 passed / 1 failed(Windows 전용 `test_synthetic_only_with_external_keys_sends_no_excerpt_anywhere`,
+  수정 없는 main에서도 동일 실패, Linux CI 통과).
+- API·UI 호환: `/auto-search` 응답에 `document_focus`가 **추가**될 뿐 기존 칸은 그대로(꺼져 있으면 `[]`). 프론트는 이 칸이 없어도 검증 통과.
+  main 쪽 프론트(`QuickTop5.tsx`·`autoSearchApi.ts`)는 분기 뒤 바뀌지 않음. `QuickTop5.tsx` 변경은 **유수환님 검토 전**.
+
+전환 절차 (별도 배포 브랜치에서 — main 병합 아님):
+```bash
+git fetch origin
+git switch -c deploy/gpt-document-focus origin/backup/gpt-document-focus
+git merge origin/main                       # 충돌 나면 중단하고 보고 (2026-11-15 기준 충돌 0)
+# 테스트
+PYTHONPATH=ai python -m pytest ai/tests/test_document_focus.py ai/tests/test_rag_focus_eval.py
+TEST_DATABASE_URL=... PYTHONPATH="backend;ai" python -m pytest tests/backend/search
+cd frontend && npm run typecheck && npm test && npm run build && cd ..
+# infra/.env (호스트, 커밋 금지): EVIDENCE_ANSWER_ENABLED=true, Jev 설정, EVIDENCE_FOCUS_BACKEND=openai,
+#   EVIDENCE_FOCUS_EXTERNAL_DOC_TRANSFER=approved (§0-3 개정 또는 팀 동의가 있을 때만), OPENAI_API_KEY
+docker compose -f infra/docker-compose.yml --env-file infra/.env config --quiet
+docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build      # migrate가 9d4f7b2e6c18까지 올림
+# 프론트: compose의 frontend 서비스는 VITE_EVIDENCE_ANSWER를 넘기지 않습니다(main도 같음).
+#   카드 아래 요약을 보려면 VITE_EVIDENCE_ANSWER=true로 개발 서버를 띄우거나(로컬 npm run dev) override 파일로 넘깁니다.
+```
+
+화면 E2E 확인 (실제 브라우저):
+1. `?api=real`, 담당자(예: `val-1`)로 EVIDENCE_ANSWER로 분류되는 Action Item 열기 → Top 5 카드 5개가 이전과 같은 순서
+2. 카드마다 "소제목 출처: …"와 "요약: …"(또는 "요약(일부 답변): …") 두 줄, 또는 상태 한 줄. 인용문 없음
+3. 소제목 출처를 누르면 그 카드 아래 PDF가 근거 페이지로 열림
+4. DOCUMENT_SEARCH 건은 카드 아래 아무것도 없음 · 기록 `EVIDENCE_ANSWER_GENERATED`의 `focus_backend = openai`, 요약 원문 없음(해시만)
+5. `EVIDENCE_FOCUS_EXTERNAL_DOC_TRANSFER`를 비우고 재시작 → 모든 카드 "지금은 이 문서의 요약을 만들 수 없습니다"(호출 0회)
+
+Qwen으로 되돌리기:
+- 같은 배포 브랜치 이미지에서 `EVIDENCE_FOCUS_BACKEND=ollama`(+ `EVIDENCE_ANSWER_LOCAL_URL`), `EVIDENCE_FOCUS_EXTERNAL_DOC_TRANSFER=` 비움
+  → `docker compose ... up -d --force-recreate backend` (프롬프트·스키마·검증 동일, DB 변경 없음)
+- 기능 자체를 끄기: `EVIDENCE_FOCUS_BACKEND=` 비움 → 재생성 (응답 `document_focus: []`, 기록 payload 기존과 같음)
+- main 이미지로 완전 복귀: `git switch main && git pull` 후 `up -d --build`. 이 기능은 DB를 쓰지 않으므로 데이터 복구 없음
+  (단 #177 마이그레이션은 main 것이므로 그대로 둡니다)

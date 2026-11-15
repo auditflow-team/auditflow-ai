@@ -72,4 +72,6 @@ python -m rag_focus_eval.cli compare storage/rag/focus/qwen.json storage/rag/foc
   — 선택 @1 0.791 (Hybrid 0.558, 같은 43쌍), 화면 기준 Section@1 0.535, 검증 통과율 0.563, 문서당 p50 1.27초, 총 $0.58.
   ※ **v1(소제목 먼저 선택) 방식**의 결과입니다. v1 출력의 인용을 Gold 인용과 대조한 근거 일치(오프라인, 추가 호출 없음)는 33/43.
 - 2026-11-15 v2 dry-run(모델 호출 없음): 190문서 줄 복원 성공(문서당 59–183줄, 평균 101.7), 프롬프트 1,086,923자(문서당 평균 5,721자).
-- v2 실제 API 평가: **미실행** (승인 대기). Qwen: **미실행** (월요일 예정).
+- 2026-11-15 v2 **실제 API 사전 테스트** 5건(G049, $0.0168): 5건 모두 `EVIDENCE_SPANS_SECTIONS` → 전체 실행 안 함. [기록](results/gpt-5.4-mini-v2_pretest_20261115.md)
+- 2026-11-15 v2.1 dry-run(모델 호출 없음): 프롬프트 1,227,929자(문서당 6,463자). **v2.1 실제 API 평가: 미실행** — 기록된 팀 동의(v2, "소제목 목록은 보내지 않음") 범위 확인 필요.
+- Qwen: **미실행** (월요일 예정). 원본 결과 파일 목록·SHA-256: [results/STORAGE_MANIFEST.md](results/STORAGE_MANIFEST.md)
