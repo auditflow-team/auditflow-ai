@@ -64,13 +64,15 @@ class GateFindingOut(BaseModel):
 
 class DocumentFocusOut(BaseModel):
     """(PROPOSED) Top5 문서 하나의 소제목 출처·요약. hits[i]와 같은 문서. 검증 통과(ANSWERED)일 때만 채움.
-    ``section_path``는 근거가 실제로 속한 소제목(null = 문서 머리말), ``page``는 근거 첫 줄의 페이지(PDF 이동용)."""
+    ``section_path``는 근거가 실제로 속한 소제목(null = 문서 머리말), ``page``는 근거 첫 줄의 페이지(PDF 이동용).
+    ``answer_scope``: 그 소제목 근거만으로 질문에 다 답하면 FULL, 일부만이면 PARTIAL (요약을 '일부 답변'으로 표시)."""
     document: DocRefOut
     status: Literal["ANSWERED", "NO_EVIDENCE", "UNVERIFIED", "UNAVAILABLE"]
     reason: str | None
     section_path: str | None
     page: int | None
     summary: str | None
+    answer_scope: Literal["FULL", "PARTIAL"] | None = None
 
 
 class ActionItemEvidenceOut(BaseModel):
@@ -138,5 +140,6 @@ def action_item_evidence(action_item_id: uuid.UUID, body: EvidenceRequestIn, db:
                                document=_doc(c.document)) for c in a.citations],
         notice=ANSWER_NOTICE,
         document_focus=[DocumentFocusOut(document=_doc(f.document), status=f.status, reason=f.reason,
-                                         section_path=f.section_path, page=f.page, summary=f.summary)
+                                         section_path=f.section_path, page=f.page, summary=f.summary,
+                                         answer_scope=f.answer_scope)
                         for f in r.focus])

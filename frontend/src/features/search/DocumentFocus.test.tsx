@@ -59,6 +59,7 @@ describe("verifyDocumentFocus", () => {
     ["bad page", [{ ...focus[0], page: 0 }, focus[1], focus[2]]],
     ["summary on a non-ANSWERED entry", [focus[0], { ...focus[1], summary: "추측" }, focus[2]]],
     ["section on a non-ANSWERED entry", [focus[0], focus[1], { ...focus[2], section_path: "4. 결과" }]],
+    ["unknown answer scope", [{ ...focus[0], answer_scope: "MOST" as never }, focus[1], focus[2]]],
   ])("rejects %s", (_, value) => {
     expect(() => verifyDocumentFocus(value, hits)).toThrow("Invalid document focus");
   });
@@ -73,6 +74,13 @@ describe("DocumentFocusLine", () => {
     expect(line.querySelectorAll("p")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "소제목 출처 5. 결과 > 5.1 판정 — 원문 4페이지 열기" }));
     expect(onOpen).toHaveBeenCalledWith(4);
+  });
+
+  it("a partial answer is labelled 일부 답변 and still shows only two items", () => {
+    render(<DocumentFocusLine focus={{ ...answeredFocus(1), answer_scope: "PARTIAL" }} onOpen={vi.fn()} />);
+    const line = screen.getByTestId("document-focus");
+    expect(line.textContent).toBe("소제목 출처: 5. 결과 > 5.1 판정요약(일부 답변): Lot L-241 시험 결과는 적합입니다.");
+    expect(line.querySelectorAll("p")).toHaveLength(2);
   });
 
   it("evidence in the document header is shown as 문서 머리말", () => {

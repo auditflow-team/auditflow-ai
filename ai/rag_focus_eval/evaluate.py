@@ -32,7 +32,7 @@ import time
 from rag_service.answer import NUMBER_OR_CODE
 from rag_service.document_focus import ANSWERED, HEADER_LABEL, NO_EVIDENCE, UNVERIFIED, build_sections
 
-PRE_CALL_REASONS = {"OUTSIDE_ACL", "DOCUMENT_VERSION_MISMATCH", "EXTERNAL_DOC_TRANSFER_BLOCKED", "PAGE_SOURCE_ERROR"}
+PRE_CALL_REASONS = {"OUTSIDE_ACL", "DOCUMENT_VERSION_MISMATCH", "EXTERNAL_DOC_TRANSFER_BLOCKED", "PAGE_SOURCE_ERROR", "AMBIGUOUS_SECTIONS"}
 EVIDENCE_MATCH_CHARS = 20  # Gold 인용문과 이 길이 이상(공백 무시) 연속으로 같으면 근거 일치. Gold가 더 짧으면 Gold 전체
 
 
@@ -125,6 +125,7 @@ def run_eval(items, service, chunks, page_source, *, limit=None, budget=None, on
                 "section_path": f.section_path, "page": f.page, "summary": f.summary,
                 "evidence_lines": meta.get("evidence_lines"), "evidence_text": meta.get("evidence_text"),
                 "evidence_hit": evidence_hit(meta.get("evidence_text"), gq) if lab else None,
+                "answer_scope": meta.get("answer_scope"),  # FULL | PARTIAL (모델 자기 신고 — 사람 Completeness 검토와 별개)
                 "model": f.model, "input_tokens": f.input_tokens, "output_tokens": f.output_tokens, "latency_ms": f.latency_ms,
                 "called": f.reason not in PRE_CALL_REASONS,
                 # 검증 실패 분석용 모델 원출력 (결과 파일은 /storage 아래, 커밋 안 함)
@@ -190,6 +191,7 @@ def metrics(rows, top5_wall_ms, *, price_in_per_m=None, price_out_per_m=None) ->
         "section_at1_strict": _ratio(sum(sec_ok(r, "gold_strict") for r in strict), len(strict)),
         "screen_correct_auto": _ratio(sum(sec_ok(r, "gold_corrected") and bool(r["evidence_hit"]) for r in lab), len(lab)),
         "labelled_answered_rate": _ratio(sum(r["status"] == ANSWERED for r in lab), len(lab)),
+        "answered_partial": sum(r["status"] == ANSWERED and r.get("answer_scope") == "PARTIAL" for r in rows),
         "unlabelled_no_evidence_rate": _ratio(sum(r["status"] == NO_EVIDENCE for r in unlab), len(unlab)),
         "validation_pass_rate": _ratio(len(answered), len(judged)),
         "identifier_recall": _ratio(sum(id_recall), len(id_recall)),
@@ -210,7 +212,8 @@ HUMAN_CRITERIA = ("groundedness", "relevance", "completeness", "identifier_accur
 REVIEW_FIELDS = ["action_item", "doc_key", "rank", "request_text",
                  # 자동 (시스템이 채움 — 사람 판정 아님)
                  "auto_status", "auto_reason", "auto_returned_section", "auto_evidence_lines", "auto_evidence_text",
-                 "auto_summary", "auto_summary_shown", "auto_labelled", "auto_gold_sections", "auto_evidence_hit",
+                 "auto_summary", "auto_summary_shown", "auto_answer_scope", "auto_labelled", "auto_gold_sections",
+                 "auto_evidence_hit",
                  # 사람 검토 (기본 UNREVIEWED, PASS/FAIL/NA)
                  *HUMAN_CRITERIA, "validator_verdict", "error_reason", "reviewer_note"]
 
@@ -234,6 +237,7 @@ def review_rows(rows) -> list[dict]:
             "auto_evidence_text": r["evidence_text"] or "",
             "auto_summary": r["summary"] or r.get("raw_summary") or "",
             "auto_summary_shown": "Y" if r["status"] == ANSWERED else "N",
+            "auto_answer_scope": r.get("answer_scope") or "",
             "auto_labelled": "Y" if r["labelled"] else "N",
             "auto_gold_sections": " | ".join(HEADER_LABEL if s is None else s for s in r["gold_corrected"]),
             "auto_evidence_hit": "" if r["evidence_hit"] is None else ("Y" if r["evidence_hit"] else "N"),

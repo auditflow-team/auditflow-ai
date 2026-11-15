@@ -28,7 +28,7 @@ export function DocumentFocusLine({ focus, onOpen }: { focus: DocumentFocus; onO
         <button type="button" className="font-medium text-ink underline underline-offset-2" onClick={() => onOpen(page)}
           aria-label={`소제목 출처 ${section} — 원문 ${page}페이지 열기`}>{section}</button>
       </p>
-      <p className="text-sm">요약: {focus.summary}</p>
+      <p className="text-sm">{focus.answer_scope === "PARTIAL" ? "요약(일부 답변)" : "요약"}: {focus.summary}</p>
     </div>
   );
 }

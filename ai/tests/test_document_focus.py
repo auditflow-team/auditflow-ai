@@ -67,8 +67,8 @@ class FakeBackend:
         return Completion(json.dumps(self.replies[title], ensure_ascii=False), self.finish, None, self.model, 1200, 80)
 
 
-GOOD = {"status": "FOUND", "evidence_lines": [5], "summary": "함량 시험 결과는 98.7%로 기준 95.0~105.0%를 충족했습니다."}
-NONE = {"status": "NOT_FOUND", "evidence_lines": [], "summary": ""}
+GOOD = {"status": "FOUND", "evidence_lines": [5], "answer_scope": "FULL", "summary": "함량 시험 결과는 98.7%로 기준 95.0~105.0%를 충족했습니다."}
+NONE = {"status": "NOT_FOUND", "evidence_lines": [], "answer_scope": "PARTIAL", "summary": ""}
 
 
 def service(backend, **kw):
@@ -111,9 +111,49 @@ def test_model_gets_the_whole_document_with_line_numbers_and_no_section_list():
 
 def test_schema_asks_for_evidence_lines_before_the_summary_and_has_no_section_field():
     schema = F.focus_schema()["json_schema"]
-    assert schema["strict"] is True and schema["schema"]["required"] == ["status", "evidence_lines", "summary"]
+    assert schema["strict"] is True and schema["schema"]["required"] == ["status", "evidence_lines", "answer_scope", "summary"]
     assert not any("section" in k or "quote" in k for k in schema["schema"]["properties"])
-    assert F.PROMPT_VERSION == "document-focus-v2"
+    assert F.PROMPT_VERSION == "document-focus-v2.1"
+
+
+# --- v2.1: 소제목 경계 표시 -----------------------------------------------------
+
+
+def test_boundary_markers_follow_the_parser_sections_and_carry_no_line_number():
+    user = F.user_message(QUESTION, D1.title, lines())
+    body = user.split("\n")[4:]
+    markers = [b for b in body if b.startswith("=== 소제목:")]
+    # 파서 소제목 그대로, 문서 순서대로, 소제목마다 한 번 (청크 둘로 나뉜 '4. 세부 결과'도 한 번)
+    assert markers == ["=== 소제목: (문서 머리말) ===", "=== 소제목: 1. 목적 ===", "=== 소제목: 4. 세부 결과 ==="]
+    assert not any(m.startswith("L") for m in markers)  # 표시 줄은 근거로 고를 수 없음
+    # 각 근거 줄은 자기 소제목 표시 아래에 있음
+    for ln in lines():
+        before = [b for b in body[:body.index(f"L{ln.line_no} | {ln.text}")] if b.startswith("=== 소제목:")]
+        assert before[-1] == F.boundary_marker(ln.section)
+    assert "소제목 목록" not in user
+
+
+def test_evidence_across_two_marked_sections_is_still_rejected():
+    status, reason, *_ = _check(evidence_lines=[3, 5])  # '1. 목적' 줄 + '4. 세부 결과' 줄
+    assert (status, reason) == (F.UNVERIFIED, "EVIDENCE_SPANS_SECTIONS")
+
+
+def test_partial_answer_is_kept_as_partial_and_bad_scope_is_rejected():
+    be = FakeBackend({D1.title: {**GOOD, "answer_scope": "PARTIAL"}, D2.title: NONE})
+    a = service(be).run(CHUNKS, PAGES.get, QUESTION, HITS, ALLOWED)[0]
+    assert (a.status, a.answer_scope, a.section_path) == (ANSWERED, "PARTIAL", "4. 세부 결과")
+    assert _check(answer_scope="MAYBE")[:2] == (F.UNVERIFIED, "INVALID_OUTPUT")
+    assert _check(answer_scope=None)[:2] == (F.UNVERIFIED, "INVALID_OUTPUT")
+
+
+def test_a_document_whose_section_path_repeats_apart_fails_closed_before_any_call():
+    d3 = doc(3, "경계 불명확 문서")
+    chunks = (CorpusChunk(d3, 0, 1, 1, "1. 범위", "1. 범위\nA", "x"), CorpusChunk(d3, 1, 1, 1, "2. 결과", "2. 결과\nB", "x"),
+              CorpusChunk(d3, 2, 2, 2, "1. 범위", "1. 범위\nC", "x"))
+    be = FakeBackend({d3.title: GOOD})
+    out = service(be).run(chunks, lambda r: [], QUESTION, [hit(d3, 1)], {ref(3).document_id})
+    assert (out[0].status, out[0].reason, out[0].section_path, out[0].summary) == (UNAVAILABLE, "AMBIGUOUS_SECTIONS", None, None)
+    assert be.calls == []
 
 
 # --- 서비스: 문서별 독립 호출, 출력은 소제목 출처 + 요약 ----------------------------
@@ -136,7 +176,7 @@ def test_a_section_name_from_the_model_is_ignored_the_evidence_location_decides(
 
 
 def test_header_evidence_maps_to_the_document_header():
-    raw = {"status": "FOUND", "evidence_lines": [1], "summary": "DOC-001 VR-0412 v1.0 제목 블록입니다."}
+    raw = {"status": "FOUND", "evidence_lines": [1], "answer_scope": "FULL", "summary": "DOC-001 VR-0412 v1.0 제목 블록입니다."}
     status, reason, section, page, *_ = F.validate_focus(raw, lines(), PAGES[ref(1)])
     assert (status, reason, section.section_path, page) == (ANSWERED, None, None, 1)
 

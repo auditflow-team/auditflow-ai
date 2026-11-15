@@ -42,6 +42,8 @@ export interface DocumentFocus {
   section_path: string | null;
   page: number | null;
   summary: string | null;
+  /** (v2.1) PARTIAL = the source section's evidence answers only part of the request. Older servers omit it. */
+  answer_scope?: "FULL" | "PARTIAL" | null;
 }
 
 /** Full /auto-search body. Assignable to SearchAnswerResponse. */
@@ -75,6 +77,8 @@ function isFocus(f: unknown, hit: SearchHit): f is DocumentFocus {
   if (!nullableString(x.reason) || !nullableString(x.section_path) || !nullableString(x.summary)) return false;
   if (x.page !== null && !(Number.isSafeInteger(x.page) && x.page >= 1)) return false;
   // 검증 통과(ANSWERED)일 때만 요약·페이지가 있고, 그 외에는 소제목·요약이 없어야 함 (만들어 낸 출처를 보여 주지 않음)
+  if (!(x.answer_scope === undefined || x.answer_scope === null || x.answer_scope === "FULL" || x.answer_scope === "PARTIAL"))
+    return false;
   if (x.status === "ANSWERED") return nonEmpty(x.summary) && x.page !== null;
   return x.summary === null && x.section_path === null;
 }
