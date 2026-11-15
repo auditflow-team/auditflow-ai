@@ -62,10 +62,16 @@ class GateFindingOut(BaseModel):
     message: str
 
 
+class FocusSourceOut(BaseModel):
+    """(PROPOSED v3) 요약을 뒷받침하는 출처 하나 — 서버가 근거 줄 위치로 정한 실제 소제목(null = 문서 머리말)·페이지."""
+    section_path: str | None
+    page: int
+
+
 class DocumentFocusOut(BaseModel):
-    """(PROPOSED) Top5 문서 하나의 소제목 출처·요약. hits[i]와 같은 문서. 검증 통과(ANSWERED)일 때만 채움.
-    ``section_path``는 근거가 실제로 속한 소제목(null = 문서 머리말), ``page``는 근거 첫 줄의 페이지(PDF 이동용).
-    ``answer_scope``: 그 소제목 근거만으로 질문에 다 답하면 FULL, 일부만이면 PARTIAL (요약을 '일부 답변'으로 표시)."""
+    """(PROPOSED) Top5 문서 하나의 근거 요약. hits[i]와 같은 문서. 검증 통과(ANSWERED)일 때만 채움.
+    v3: ``sources``가 요약을 뒷받침하는 출처 목록(복수, 문서 순서). ``section_path``·``page``는 첫 출처(v2 하위 호환).
+    ``answer_scope``: 요청 항목을 모두 근거로 확인하면 FULL, 일부면 PARTIAL(화면 '일부 답변') — 서버가 정함."""
     document: DocRefOut
     status: Literal["ANSWERED", "NO_EVIDENCE", "UNVERIFIED", "UNAVAILABLE"]
     reason: str | None
@@ -73,6 +79,7 @@ class DocumentFocusOut(BaseModel):
     page: int | None
     summary: str | None
     answer_scope: Literal["FULL", "PARTIAL"] | None = None
+    sources: list[FocusSourceOut] = []
 
 
 class ActionItemEvidenceOut(BaseModel):
@@ -141,5 +148,7 @@ def action_item_evidence(action_item_id: uuid.UUID, body: EvidenceRequestIn, db:
         notice=ANSWER_NOTICE,
         document_focus=[DocumentFocusOut(document=_doc(f.document), status=f.status, reason=f.reason,
                                          section_path=f.section_path, page=f.page, summary=f.summary,
-                                         answer_scope=f.answer_scope)
+                                         answer_scope=f.answer_scope,
+                                         sources=[FocusSourceOut(section_path=s.section_path, page=s.page)
+                                                  for s in getattr(f, "sources", ())])
                         for f in r.focus])

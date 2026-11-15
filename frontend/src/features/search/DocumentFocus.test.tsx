@@ -60,27 +60,39 @@ describe("verifyDocumentFocus", () => {
     ["summary on a non-ANSWERED entry", [focus[0], { ...focus[1], summary: "추측" }, focus[2]]],
     ["section on a non-ANSWERED entry", [focus[0], focus[1], { ...focus[2], section_path: "4. 결과" }]],
     ["unknown answer scope", [{ ...focus[0], answer_scope: "MOST" as never }, focus[1], focus[2]]],
+    ["bad source page", [{ ...focus[0], sources: [{ section_path: "5. 결과", page: 0 }] }, focus[1], focus[2]]],
+    ["sources on a non-ANSWERED entry", [focus[0], { ...focus[1], sources: [{ section_path: "1. 범위", page: 1 }] }, focus[2]]],
   ])("rejects %s", (_, value) => {
     expect(() => verifyDocumentFocus(value, hits)).toThrow("Invalid document focus");
   });
 });
 
 describe("DocumentFocusLine", () => {
-  it("shows exactly two items — section source and summary — and the source opens the evidence page", () => {
+  it("shows one summary and its section source, and the source opens the evidence page (older server: one source)", () => {
     const onOpen = vi.fn();
     render(<DocumentFocusLine focus={answeredFocus(1)} onOpen={onOpen} />);
     const line = screen.getByTestId("document-focus");
-    expect(line.textContent).toBe("소제목 출처: 5. 결과 > 5.1 판정요약: Lot L-241 시험 결과는 적합입니다.");
+    expect(line.textContent).toBe("요약: Lot L-241 시험 결과는 적합입니다.소제목 출처: 5. 결과 > 5.1 판정 (p.4)");
     expect(line.querySelectorAll("p")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "소제목 출처 5. 결과 > 5.1 판정 — 원문 4페이지 열기" }));
     expect(onOpen).toHaveBeenCalledWith(4);
   });
 
-  it("a partial answer is labelled 일부 답변 and still shows only two items", () => {
+  it("lists every source of a v3 summary, each opening its own page", () => {
+    const onOpen = vi.fn();
+    const f = { ...answeredFocus(1), sources: [{ section_path: null, page: 1 }, { section_path: "2. 변경 요청 및 사유", page: 1 },
+      { section_path: "8. 검토·승인", page: 4 }] };
+    render(<DocumentFocusLine focus={f} onOpen={onOpen} />);
+    expect(screen.getByTestId("document-focus").textContent).toContain(
+      "소제목 출처: 문서 머리말 (p.1) · 2. 변경 요청 및 사유 (p.1) · 8. 검토·승인 (p.4)");
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "소제목 출처 8. 검토·승인 — 원문 4페이지 열기" }));
+    expect(onOpen).toHaveBeenCalledWith(4);
+  });
+
+  it("a partial answer is labelled 일부 답변", () => {
     render(<DocumentFocusLine focus={{ ...answeredFocus(1), answer_scope: "PARTIAL" }} onOpen={vi.fn()} />);
-    const line = screen.getByTestId("document-focus");
-    expect(line.textContent).toBe("소제목 출처: 5. 결과 > 5.1 판정요약(일부 답변): Lot L-241 시험 결과는 적합입니다.");
-    expect(line.querySelectorAll("p")).toHaveLength(2);
+    expect(screen.getByTestId("document-focus").textContent).toContain("요약(일부 답변): Lot L-241 시험 결과는 적합입니다.");
   });
 
   it("evidence in the document header is shown as 문서 머리말", () => {

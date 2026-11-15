@@ -31,6 +31,7 @@ from rag_service.answer import Completion
 from rag_service.document_focus import BACKEND_ENV, NOT_FOUND, PROMPT_VERSION, DocumentFocusService, focus_service_from_env
 
 DEFAULT_GOLD_QUOTES = Path(__file__).parent / "data" / "focus_eval_gold_quotes_v1.json"
+DEFAULT_GOLD_PAGES = Path(__file__).parent / "data" / "focus_eval_gold_pages_v1.json"
 
 
 class DryRunBackend:
@@ -42,7 +43,7 @@ class DryRunBackend:
 
     def complete(self, system, user, schema):
         self.prompt_chars.append(len(system) + len(user))
-        raw = {"status": NOT_FOUND, "evidence_lines": [], "summary": ""}
+        raw = {"requirements": [], "summary_sentences": [], "answer_scope": NOT_FOUND}
         return Completion(json.dumps(raw), "stop", None, self.model, None, None)
 
 
@@ -121,7 +122,8 @@ def cmd_run(args) -> int:
             spent = metrics(rows, [0], price_in_per_m=args.price_in, price_out_per_m=args.price_out)["cost_usd"] or 0
             return spent < args.budget_usd
     gold_quotes = json.loads(Path(args.gold_quotes).read_text(encoding="utf-8"))["quotes"] if args.gold_quotes else None
-    out = run_eval(items, svc, chunks, pages, limit=args.limit, budget=budget, gold_quotes=gold_quotes,
+    gold_pages = json.loads(Path(args.gold_pages).read_text(encoding="utf-8"))["pages"] if args.gold_pages else None
+    out = run_eval(items, svc, chunks, pages, limit=args.limit, budget=budget, gold_quotes=gold_quotes, gold_pages=gold_pages,
                    on_item=lambda n, _: print(f"item {n}/{len(items[:args.limit] if args.limit else items)}", file=sys.stderr))
     meta = {
         "label": args.label or f"{args.backend}:{svc.model}", "backend": args.backend, "model": svc.model,
@@ -131,6 +133,7 @@ def cmd_run(args) -> int:
         "max_output_tokens": getattr(svc.backend, "max_output_tokens", None), "limit": args.limit,
         "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "stopped": out["stopped"],
         "gold_quotes_sha256": file_sha256(args.gold_quotes) if args.gold_quotes else None,
+        "gold_pages_sha256": file_sha256(args.gold_pages) if args.gold_pages else None,
     }
     if dry is not None:
         meta["prompt_chars_total"], meta["prompt_chars_calls"] = sum(dry.prompt_chars), len(dry.prompt_chars)
@@ -180,7 +183,8 @@ def main(argv=None) -> int:
     r.add_argument("--price-out", type=float, help="USD per 1M output tokens (확인한 단가)")
     r.add_argument("--budget-usd", type=float, help="openai: 추정 상한이 넘으면 시작 안 함, 실제 비용이 넘으면 중단")
     r.add_argument("--chars-per-token", type=float, default=1.0, help="추정용 (한국어 보수적 1.0)")
-    r.add_argument("--gold-quotes", default=str(DEFAULT_GOLD_QUOTES), help="Evidence Localization 채점용 Gold 근거 인용문")
+    r.add_argument("--gold-quotes", default=str(DEFAULT_GOLD_QUOTES), help="근거 커버리지 채점용 Gold 근거 인용문")
+    r.add_argument("--gold-pages", default=str(DEFAULT_GOLD_PAGES), help="출처 페이지 채점용 Gold 근거 페이지")
     r.add_argument("--review-csv", help="사람 검토표(요약 근거성·관련성·검증기 판정) 저장 경로 — /storage 아래 권장")
     c = sub.add_parser("compare")
     c.add_argument("a")

@@ -33,6 +33,12 @@ export interface GateFinding {
 
 export type DocumentFocusStatus = "ANSWERED" | "NO_EVIDENCE" | "UNVERIFIED" | "UNAVAILABLE";
 
+/** (v3) One source of a summary: the real section (null = document header) and the page of its evidence. */
+export interface FocusSource {
+  section_path: string | null;
+  page: number;
+}
+
 /** (PROPOSED) One Top-5 document's section source + evidence summary. hits[i] and document_focus[i] are the same document.
  *  section_path null with status ANSWERED = the evidence is in the document header. */
 export interface DocumentFocus {
@@ -44,6 +50,8 @@ export interface DocumentFocus {
   summary: string | null;
   /** (v2.1) PARTIAL = the source section's evidence answers only part of the request. Older servers omit it. */
   answer_scope?: "FULL" | "PARTIAL" | null;
+  /** (v3) every section the summary's evidence actually sits in (server-derived, document order). Older servers omit it. */
+  sources?: FocusSource[];
 }
 
 /** Full /auto-search body. Assignable to SearchAnswerResponse. */
@@ -70,6 +78,10 @@ const FOCUS_STATUS = new Set<string>(["ANSWERED", "NO_EVIDENCE", "UNVERIFIED", "
 const sameDoc = (a: DocRef, b: DocRef) =>
   !!a && !!b && a.document_id === b.document_id && a.version === b.version && a.sha256 === b.sha256;
 const nonEmpty = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+const isSource = (s: unknown) => {
+  const x = s as FocusSource | null;
+  return !!x && typeof x === "object" && nullableString(x.section_path) && Number.isSafeInteger(x.page) && x.page >= 1;
+};
 
 function isFocus(f: unknown, hit: SearchHit): f is DocumentFocus {
   const x = f as DocumentFocus | null;
@@ -79,6 +91,10 @@ function isFocus(f: unknown, hit: SearchHit): f is DocumentFocus {
   // 검증 통과(ANSWERED)일 때만 요약·페이지가 있고, 그 외에는 소제목·요약이 없어야 함 (만들어 낸 출처를 보여 주지 않음)
   if (!(x.answer_scope === undefined || x.answer_scope === null || x.answer_scope === "FULL" || x.answer_scope === "PARTIAL"))
     return false;
+  if (x.sources !== undefined) {
+    if (!Array.isArray(x.sources) || !x.sources.every(isSource)) return false;
+    if (x.status !== "ANSWERED" && x.sources.length) return false; // 검증 통과 전에는 출처를 만들어 보여 주지 않음
+  }
   if (x.status === "ANSWERED") return nonEmpty(x.summary) && x.page !== null;
   return x.summary === null && x.section_path === null;
 }

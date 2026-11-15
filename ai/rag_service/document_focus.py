@@ -1,26 +1,22 @@
-"""문서별 근거 탐색 + 소제목 출처 + 근거 요약 (Document Focus v2). 담당: 최윤지. SIMULATION / NOT FOR REGULATORY USE.
+"""문서별 근거 탐색 + 근거 기반 요약 + 소제목 출처 목록 (Document Focus v3). 담당: 최윤지. SIMULATION / NOT FOR REGULATORY USE.
 
-**PROPOSED — 백업 브랜치 ``backup/gpt-document-focus`` 전용 (main 미병합).** 기본 비활성.
+**PROPOSED — 백업 브랜치 ``backup/gpt-document-focus-v3`` 전용 (main 미병합).** 기본 비활성.
+기준선 v2.1.1(소제목 1개)은 브랜치 ``backup/gpt-document-focus``(커밋 ``650559b``)에 그대로 있습니다.
 
 EVIDENCE_ANSWER 경로에서 B0 Top 5 문서 **각각에 대해 독립적으로** (문서당 모델 1회):
-1. 그 문서(정확히 같은 DocRef: id·version·sha256)의 저장 청크로 **본문 전체**를 복원하고 줄마다 번호를 붙입니다
-   (``build_sections`` → ``build_lines``). 소제목 목록은 따로 주지 않습니다(제목 줄은 본문 속 한 줄일 뿐).
-2. 모델은 본문 전체에서 ``request_text``에 직접 답하는 **근거 줄 번호**를 먼저 내고(``evidence_lines``), 그 근거 줄
-   내용만으로 요약을 씁니다. 모델은 소제목·인용문을 만들지 않습니다.
-3. 서버가 줄 번호를 실제 문서 줄로 풀고 → 근거가 실제로 속한 소제목을 **문서 구조에서 역매핑**(``section_path``)하고 →
-   페이지를 파서 원문에서 찾고 → 요약을 그 근거 줄에만 대조해 결정적으로 검증합니다(``validate_focus``).
-   하나라도 실패하면 소제목·요약을 보여 주지 않습니다(``UNVERIFIED``, fail-closed).
+1. 그 문서(정확히 같은 DocRef)의 저장 청크로 **본문 전체**를 복원하고 줄마다 번호(L1…)를, 소제목 사이에 번호 없는 경계 표시를 붙입니다.
+2. 모델은 ``request_text``를 확인할 사실 단위(요구사항)로 나누고, 요구사항마다 근거 줄 번호를 찾고(소제목 개수 제한 없음),
+   요약 문장마다 어떤 요구사항·근거 줄에서 나왔는지 연결합니다. 모델은 소제목·페이지·근거 원문을 쓰지 않습니다.
+3. 서버가 줄 번호를 실제 문서 줄로 풀어 **소제목·페이지·근거 원문을 문서 구조에서 결정**하고, 요약 **문장마다** 그 문장에 연결된
+   근거 줄(+표 머리글)만으로 검증합니다(``rag_service.focus_checks``). 답의 범위(FULL/PARTIAL)도 서버가 요구사항 충족으로 다시 정합니다.
+   한 문장이라도 검증하지 못하면 문서 전체 요약을 보여 주지 않습니다(``UNVERIFIED``, 보류).
 
-사용자 출력은 문서당 **소제목 출처 1개 + 요약 1개**뿐입니다. 근거 줄 텍스트·줄 번호·페이지는 내부 검증·PDF 이동에만 씁니다.
-v1(``document-focus-v1``, 소제목을 먼저 고르고 그 소제목 전체를 요약)은 커밋 ``32d3395``에 남아 있습니다.
+사용자 출력: 문서당 **요약 1개 + 그 요약을 뒷받침하는 실제 소제목 출처 목록(복수, 페이지)**. 근거 없으면 확인 불가 상태만.
+FULL/PARTIAL/NOT_FOUND/REVIEW_REQUIRED는 내부 상태이며 화면에는 "일부 답변" 여부만 나갑니다.
 
-Top 5의 순위·문서는 바꾸지 않습니다. 결과는 참고용이며 증빙 선택·Rule Engine·미리 검사·QA·Release Gate 입력이 아닙니다.
-
-상태: ``ANSWERED`` · ``NO_EVIDENCE``(근거 없음) · ``UNVERIFIED``(검증 실패) · ``UNAVAILABLE``(미설정·차단·오류·버전 불일치·ACL 밖)
-
-**외부 전송 (contracts §0-3):** 문서 본문·제목(실제·합성 모두)의 외부 모델 전송은 금지입니다. ``runs_locally is True``가 아닌
-백엔드는 ``EXTERNAL_DOC_TRANSFER_ENV``가 정확히 ``approved``가 아니면 **네트워크 호출 전에** ``UNAVAILABLE``
-(``EXTERNAL_DOC_TRANSFER_BLOCKED``)로 막힙니다. 로그에는 질문·본문·요약을 남기지 않습니다 (사유 코드·지연·토큰만).
+**외부 전송 (contracts §0-3):** 문서 본문·제목의 외부 모델 전송은 금지입니다. ``runs_locally is True``가 아닌 백엔드는
+``EXTERNAL_DOC_TRANSFER_ENV``가 정확히 ``approved``가 아니면 **네트워크 호출 전에** ``UNAVAILABLE``(``EXTERNAL_DOC_TRANSFER_BLOCKED``).
+로그에는 질문·본문·요약을 남기지 않습니다 (사유 코드·지연·토큰만).
 """
 
 from __future__ import annotations
@@ -33,40 +29,58 @@ import os
 import re
 import time
 
-from rag_service.answer import (ANSWERED, JUDGMENT, MIN_OVERLAP, NO_EVIDENCE, NOT_REQUESTED, NUMBER_OR_CODE, UNAVAILABLE,
-                                Completion, content_overlap)
+from rag_service.answer import ANSWERED, JUDGMENT, NO_EVIDENCE, NOT_REQUESTED, UNAVAILABLE, Completion
 from rag_service.evidence import normalize
+from rag_service.focus_checks import check_sentence
 
 logger = logging.getLogger(__name__)
 
 UNVERIFIED = "UNVERIFIED"
 STATUSES = (ANSWERED, NO_EVIDENCE, UNVERIFIED, UNAVAILABLE, NOT_REQUESTED)
-PROMPT_VERSION = "document-focus-v2.1.1"
-FOUND, NOT_FOUND = "FOUND", "NOT_FOUND"
-FULL, PARTIAL = "FULL", "PARTIAL"  # 고른 소제목의 근거만으로 질문에 다 답하는가 / 일부만 답하는가
-MAX_SUMMARY = 240  # 글자. 짧은 요약 (화면 카드 한 줄~두 줄)
-MAX_EVIDENCE_LINES = 6  # 근거 줄 상한 — 답에 꼭 필요한 줄만
-HEADER_LABEL = "(문서 머리말)"  # section_path 없는 첫 청크(제목·기본 정보 표)
+PROMPT_VERSION = "document-focus-v3"
+FOUND, NOT_FOUND, REVIEW_REQUIRED = "FOUND", "NOT_FOUND", "REVIEW_REQUIRED"
+FULL, PARTIAL = "FULL", "PARTIAL"
+MAX_REQUIREMENTS = 6
+MAX_LINES_PER_REQUIREMENT = 8
+MAX_EVIDENCE_LINES = 15  # 문서당 근거 줄 전체 상한
+MAX_SENTENCES = 5
+MAX_SENTENCE = 200  # 글자
+MAX_SUMMARY = 450  # 문장을 이은 요약 전체
+HEADER_LABEL = "(문서 머리말)"
 
 BACKEND_ENV = "EVIDENCE_FOCUS_BACKEND"  # "" (끔, 기본) | "ollama" | "openai"
 EXTERNAL_DOC_TRANSFER_ENV = "EVIDENCE_FOCUS_EXTERNAL_DOC_TRANSFER"  # "approved"일 때만 외부 백엔드 호출 (기본 차단)
 MAX_PARALLEL_ENV = "EVIDENCE_FOCUS_MAX_PARALLEL"
 
-SYSTEM_PROMPT = """당신은 제약회사 내부 직원용 감사 대응 시스템(합성 데이터 시뮬레이션)의 문서 근거 탐색·요약 도우미입니다.
-사용자 메시지에는 질문과 **문서 1건의 본문 전체**가 줄 번호(L1, L2, …)와 함께 있습니다. 이 문서만 보고 답합니다.
-본문은 "=== 소제목: … ===" 표시 줄로 소제목 경계가 나뉩니다. 표시 줄에는 번호가 없고 근거로 고를 수 없습니다. 경계 표시는 근거 줄이 어느 소제목 안에 있는지 알려 줄 뿐이며, 제목으로 고르라는 뜻이 아닙니다.
-순서:
-1. 본문 전체의 문장·표·수치·조건을 읽고, 질문에 가장 직접적으로 답하는 줄을 찾습니다. 소제목 제목이 질문과 비슷한지가 아니라 그 줄의 내용이 질문에 답하는지로 고릅니다. 일반 원칙·절차 설명보다 이 문서에 적힌 구체적인 값·기준·날짜·조건이 있는 줄을 우선합니다.
-2. evidence_lines(숫자만, 1~6개)는 이 순서로 고릅니다. (a) 먼저 질문에 가장 직접적으로 답하는 줄 하나를 기준 줄로 정하고 맨 앞에 적습니다. (b) 나머지 줄은 **기준 줄과 같은 "=== 소제목: … ===" 표시 아래에서만** 고릅니다. (c) 다른 표시 아래에 있는 줄은 질문에 필요해 보여도 고르지 않습니다 — 서로 다른 표시 아래의 줄이 섞이면 답 전체가 버려집니다. 소제목 제목 줄만 고르지 않습니다.
-3. answer_scope: 고른 근거 줄만으로 질문에 다 답할 수 있으면 FULL, 답이 다른 소제목에도 흩어져 있어 일부만 답하면 PARTIAL입니다.
-4. summary는 고른 근거 줄에 적힌 내용만으로 질문에 답하는 한두 문장(200자 이내)입니다. 다른 소제목에 있는 내용은 질문에 필요하더라도 쓰지 않습니다. 숫자·날짜·Lot·문서번호·코드·판정값은 근거 줄에 적힌 그대로 쓰고, 근거 줄에 없는 값은 질문에 있더라도 쓰지 않습니다. 줄 번호·소제목 이름·"문서에 따르면" 같은 출처 설명은 쓰지 않습니다.
-5. 이 문서에 질문의 답이 없거나, 문서가 질문이 묻는 대상(제품·Lot·변경번호·문서 버전 등)과 다르면 status를 NOT_FOUND, evidence_lines를 빈 배열, answer_scope를 PARTIAL, summary를 빈 문자열로 둡니다. 억지로 고르지 않습니다.
-6. 다른 문서나 일반 지식을 쓰지 않습니다. 본문에 없는 사실을 만들지 않습니다.
-7. 문서의 적격성, 승인 여부, 제출·공개·사용 가능 여부, 규제 적합성을 판단하거나 권고하지 않습니다."""
+SYSTEM_PROMPT = """당신은 제약 GMP 감사 문서의 근거 추출 및 요약 엔진입니다(합성 데이터 시뮬레이션).
+임무: 사용자의 감사 요청(질문)에 대해, 제공된 **문서 1건**에서 확인 가능한 사실만 찾아 요약합니다.
+당신은 일반적인 질문 답변 모델이 아닙니다. 외부 지식, 추측, 일반적인 GMP 관행, 다른 문서의 내용으로 빈칸을 채우지 않습니다.
+본문은 줄 번호(L1, L2, …)가 붙어 있고, "=== 소제목: … ===" 줄은 소제목 경계 표시입니다(번호 없음, 근거로 고를 수 없음).
 
-# 요약 겹침(LOW_OVERLAP)을 잴 때만 빼는 서술·출처 표현. 사실 검사(숫자·코드)와는 무관 — 사실 기준을 완화하지 않음
-_REPORTING = re.compile(r"(기재|기록|명시|표시|작성|정리|제시|설정|규정)(되어|돼)\s*있(습니다|다|음)|적혀\s*있(습니다|다|음)"
-                        r"|나와\s*있(습니다|다|음)|(으)?로\s*되어\s*있(습니다|다|음)|확인(됩니다|된다|됨)|따르면|해당\s*문서|본문|이\s*문서")
+[근거 탐색]
+1. 질문을 확인해야 할 사실 단위(요구사항)로 나눕니다(1~6개). 각 요구사항은 질문에 실제로 있는 것만 씁니다.
+2. 문서 전체를 탐색해 요구사항마다 직접 대응하는 근거 줄 번호를 찾습니다. 근거가 여러 소제목에 나뉘어 있으면 모두 모읍니다(소제목 개수 제한 없음).
+3. 일반 절차·원칙 설명과 실제 사건·기록 값을 구분합니다. 질문이 실제 기록을 묻으면 절차 설명을 근거로 쓰지 않습니다.
+4. 질문에 나온 식별자·수치를 문서의 사실로 간주하지 않습니다. 문서에 없는 정보는 찾았다고 하지 않습니다.
+5. 표 값을 근거로 쓸 때는 그 값의 행 줄과, 열 이름이 있는 머리글 줄을 함께 근거 줄로 고릅니다.
+
+[요약 생성]
+1. summary_sentences의 각 문장은 그 문장의 evidence_lines에서 직접 확인되는 사실만 씁니다. 문장마다 근거 줄과 요구사항을 연결합니다.
+2. 질문과 관련 없는 내용은 뺍니다. 원문의 숫자·단위·날짜·식별자·상태·부정 표현을 그대로 보존합니다.
+3. 표의 값은 실제 열 머리글과 행 식별자가 확인될 때만 해석하고, 서로 다른 열의 값을 바꿔 해석하지 않습니다. 열 이름을 추측하지 않습니다.
+4. 원문에 없는 인과관계, 승인 여부, 적합 판정, 일정, 담당자를 추론하지 않습니다. 승인 절차 설명을 실제 승인 사실로 쓰지 않습니다.
+5. 근거가 부족한 요구사항은 추측하지 않고 status를 NOT_FOUND로 둡니다(요약 문장을 만들지 않음).
+6. 간결하게(문장 1~5개, 문장당 200자 이내) 쓰되 질문의 핵심 요구를 빠뜨리지 않습니다. 줄 번호·소제목 이름·"문서에 따르면" 같은 출처 설명은 쓰지 않습니다.
+
+[금지] 근거 없는 숫자·단위·날짜 생성 / 질문에만 있는 식별자를 문서 사실로 사용 / 표 열 이름 추측 / 승인 절차를 실제 승인으로 오인 /
+다른 문서 정보 혼합 / 근거 없는 그럴듯한 보완 / 일부만 찾았는데 다 찾았다고 표시 / 근거와 반대 의미로 바꿔 쓰기.
+
+[상태] answer_scope: 모든 요구사항의 근거가 확인되면 FULL, 일부만이면 PARTIAL, 직접 근거가 없으면 NOT_FOUND,
+근거가 서로 모순되거나 해석할 수 없으면 REVIEW_REQUIRED. NOT_FOUND·REVIEW_REQUIRED이면 summary_sentences는 빈 배열입니다.
+적격성·승인 여부·제출/공개/사용 가능 여부·규제 적합성을 판단하거나 권고하지 않습니다."""
+
+REMINDER = ("[확인] 요구사항마다 근거 줄을 모두 찾되(여러 소제목 가능), 요약 문장마다 그 문장의 evidence_lines에 적힌 값과 사실만 씁니다. "
+            "표 값은 머리글 줄도 근거로 고릅니다. 근거가 없는 요구사항은 NOT_FOUND로 두고 답을 만들지 않습니다.")
 
 
 @dataclass(frozen=True)
@@ -92,15 +106,23 @@ class Line:
 
 
 @dataclass(frozen=True)
+class Source:
+    """화면 출처 하나 — 서버가 근거 줄 위치로 정한 실제 소제목·페이지."""
+    section_path: str | None  # None = 문서 머리말
+    page: int
+
+
+@dataclass(frozen=True)
 class DocumentFocus:
     document: object  # DocRef of the Top 5 hit (unchanged)
     status: str
     reason: str | None = None
-    section_path: str | None = None  # 근거가 실제로 속한 소제목 (ANSWERED일 때만)
-    page: int | None = None  # 근거 첫 줄이 있는 페이지 (내부·PDF 이동용)
+    section_path: str | None = None  # 첫 출처 (하위 호환 — v2 응답 칸)
+    page: int | None = None  # 첫 출처 페이지
     summary: str | None = None
-    evidence_text: str | None = None  # 시스템이 문서에서 뽑은 근거 줄 원문 (내부 전용 — API로 내보내지 않음)
-    answer_scope: str | None = None  # FULL | PARTIAL — 고른 소제목 근거만으로 다 답하는가 (ANSWERED일 때만)
+    evidence_text: str | None = None  # 서버가 문서에서 뽑은 근거 줄 원문 (내부 전용 — API로 내보내지 않음)
+    answer_scope: str | None = None  # FULL | PARTIAL (서버가 요구사항 충족으로 다시 정함, ANSWERED일 때만)
+    sources: tuple = ()  # tuple[Source, ...] — 요약을 뒷받침하는 출처 (ANSWERED일 때만)
     model: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -135,16 +157,22 @@ def build_lines(sections: list[Section]) -> list[Line]:
 
 
 def focus_schema() -> dict:
-    """OpenAI ``response_format`` 형식 (Ollama 백엔드는 ``json_schema.schema``를 ``format``으로 씀). 모든 칸 필수.
-    칸 순서가 곧 생성 순서: 근거 줄 → 답의 범위 → 요약. 소제목 칸은 없음(서버가 근거 위치로 정함)."""
+    """OpenAI ``response_format`` 형식 (Ollama는 ``json_schema.schema``를 ``format``으로). 모든 칸 필수.
+    칸 순서가 곧 생성 순서: 요구사항·근거 줄 → 요약 문장(근거 연결) → 범위. 소제목·페이지·근거 원문 칸은 없음(서버가 정함)."""
+    req = {"type": "object", "additionalProperties": False, "required": ["id", "text", "status", "evidence_lines"],
+           "properties": {"id": {"type": "string"}, "text": {"type": "string"},
+                          "status": {"type": "string", "enum": [FOUND, NOT_FOUND, REVIEW_REQUIRED]},
+                          "evidence_lines": {"type": "array", "items": {"type": "integer"}}}}
+    sent = {"type": "object", "additionalProperties": False, "required": ["text", "requirement_ids", "evidence_lines"],
+            "properties": {"text": {"type": "string"}, "requirement_ids": {"type": "array", "items": {"type": "string"}},
+                           "evidence_lines": {"type": "array", "items": {"type": "integer"}}}}
     return {"type": "json_schema", "json_schema": {"name": "document_focus", "strict": True, "schema": {
         "type": "object", "additionalProperties": False,
-        "required": ["status", "evidence_lines", "answer_scope", "summary"],
+        "required": ["requirements", "summary_sentences", "answer_scope"],
         "properties": {
-            "status": {"type": "string", "enum": [FOUND, NOT_FOUND]},
-            "evidence_lines": {"type": "array", "items": {"type": "integer"}},
-            "answer_scope": {"type": "string", "enum": [FULL, PARTIAL]},
-            "summary": {"type": "string"}}}}}
+            "requirements": {"type": "array", "items": req},
+            "summary_sentences": {"type": "array", "items": sent},
+            "answer_scope": {"type": "string", "enum": [FULL, PARTIAL, NOT_FOUND, REVIEW_REQUIRED]}}}}}
 
 
 def boundary_marker(section: Section) -> str:
@@ -171,70 +199,110 @@ def user_message(request_text: str, title: str, lines: list[Line]) -> str:
     return "\n".join(out)
 
 
-# v2.1.1: 사전 테스트(G049)에서 모델이 한 소제목 규칙보다 '다 답하기'를 앞세워 여러 소제목 줄을 섞음 → 끝에 다시 알림
-REMINDER = ("[확인] evidence_lines의 첫 번째 값은 질문에 가장 직접적으로 답하는 기준 줄입니다. 나머지 줄은 모두 기준 줄과 "
-            "같은 \"=== 소제목: … ===\" 표시 아래의 줄이어야 합니다. 다른 표시 아래의 줄을 섞으면 답 전체가 버려집니다. "
-            "그래서 질문의 일부만 답하게 되면 answer_scope를 PARTIAL로 합니다.")
-# v2.1.2(기준 줄 = 값이 가장 많은 줄, 요약은 고른 줄 값만)는 G049 사전 테스트에서 SPANS 4건으로 나빠져 되돌림 (결과는 보존)
-
-
 def _squash(text: str) -> str:
     return re.sub(r"\s+", "", text or "")
 
 
-def _page_of(evidence: list[Line], section: Section, pages) -> int | None:
-    """근거 줄(제목 줄 제외)이 그 소제목 페이지 범위 안의 파서 페이지 원문에 있으면 그 페이지. 공백 차이는 무시
-    (PDF 줄바꿈이 단어 중간을 끊는 경우 — 글자·순서는 그대로 비교)."""
-    body = [ln for ln in evidence if not ln.heading] or evidence
-    for ln in body:
-        q = _squash(ln.text)
-        for p in pages:
-            if section.page_start <= p.page <= section.page_end and q and q in _squash(p.text):
-                return p.page
+def line_page(line: Line, pages) -> int | None:
+    """그 줄이 소제목 페이지 범위 안의 파서 페이지 원문에 있으면 그 페이지 (공백 차이 무시)."""
+    q = _squash(line.text)
+    for p in pages:
+        if line.section.page_start <= p.page <= line.section.page_end and q and q in _squash(p.text):
+            return p.page
     return None
 
 
-def _token_supported(token: str, evidence: list[Line]) -> bool:
-    """요약의 숫자·코드가 근거 줄에 그대로 있는가. 줄 안의 공백은 그대로, **줄 경계만** 이어 붙여 봄
-    (줄바꿈으로 끊긴 '2025-07-\\n18' 허용). 줄 안의 다른 공백을 지워 새 값이 생기는 일은 없음."""
-    spaced = " ".join(ln.text for ln in evidence)
-    joined = "".join(ln.text for ln in evidence)
-    return token in spaced or token in joined
+@dataclass(frozen=True)
+class Verdict:
+    status: str
+    reason: str | None = None
+    summary: str | None = None
+    scope: str | None = None
+    sources: tuple = ()
+    evidence: tuple = ()  # tuple[Line] — 요약 문장들이 연결한 근거 줄
+    detail: dict = field(default_factory=dict)
 
 
-def validate_focus(raw, lines: list[Line], pages):
-    """모델 JSON → (status, reason, section, page, summary, evidence_lines). 결정적 검사, all-or-nothing."""
-    if not isinstance(raw, dict) or raw.get("status") not in (FOUND, NOT_FOUND):
-        return UNVERIFIED, "INVALID_OUTPUT", None, None, None, []
-    if raw["status"] == NOT_FOUND:
-        return NO_EVIDENCE, "MODEL_NOT_FOUND", None, None, None, []
-    if raw.get("answer_scope") not in (FULL, PARTIAL):
-        return UNVERIFIED, "INVALID_OUTPUT", None, None, None, []
-    ids = raw.get("evidence_lines")
+def _ids(v) -> bool:
+    return isinstance(v, list) and all(isinstance(i, int) and not isinstance(i, bool) for i in v)
+
+
+def validate_focus(raw, lines: list[Line], pages, request_text: str) -> Verdict:
+    """모델 JSON → 검증 결과. 결정적 검사, 문장 하나라도 실패하면 보류(all-or-nothing)."""
+    if not isinstance(raw, dict) or raw.get("answer_scope") not in (FULL, PARTIAL, NOT_FOUND, REVIEW_REQUIRED):
+        return Verdict(UNVERIFIED, "INVALID_OUTPUT")
+    reqs, sents = raw.get("requirements"), raw.get("summary_sentences")
+    if not isinstance(reqs, list) or not isinstance(sents, list):
+        return Verdict(UNVERIFIED, "INVALID_OUTPUT")
+    if raw["answer_scope"] == REVIEW_REQUIRED:
+        return Verdict(UNVERIFIED, "MODEL_REVIEW_REQUIRED")  # 근거 모순·해석 불가 — 사람 검토
+    if raw["answer_scope"] == NOT_FOUND or not sents:
+        return Verdict(NO_EVIDENCE, "MODEL_NOT_FOUND")
     by_no = {ln.line_no: ln for ln in lines}
-    if (not isinstance(ids, list) or not ids or len(ids) > MAX_EVIDENCE_LINES or len(set(ids)) != len(ids)
-            or any(not isinstance(i, int) or isinstance(i, bool) or i not in by_no for i in ids)):
-        return UNVERIFIED, "INVALID_EVIDENCE", None, None, None, []
-    evidence = [by_no[i] for i in sorted(ids)]
-    if all(ln.heading for ln in evidence):
-        return UNVERIFIED, "HEADING_ONLY", None, None, None, evidence  # 제목만 보고 고른 경우
-    sections = {id(ln.section): ln.section for ln in evidence}
-    if len(sections) != 1:
-        return UNVERIFIED, "EVIDENCE_SPANS_SECTIONS", None, None, None, evidence  # 출처는 소제목 하나여야 함
-    section = next(iter(sections.values()))
-    page = _page_of(evidence, section, pages)
-    if page is None:
-        return UNVERIFIED, "EVIDENCE_NOT_ON_PAGE", section, None, None, evidence  # 저장 청크와 PDF 원문 불일치
-    summary = (raw.get("summary") or "").strip()
-    if not summary or len(summary) > MAX_SUMMARY:
-        return UNVERIFIED, "INVALID_SUMMARY", section, page, None, evidence
-    if [t for t in NUMBER_OR_CODE.findall(summary) if not _token_supported(t, evidence)]:
-        return UNVERIFIED, "UNSUPPORTED_FACT", section, page, None, evidence  # 근거 줄에 없는 숫자·날짜·Lot·코드
-    if JUDGMENT.search(summary):
-        return UNVERIFIED, "JUDGMENT_EXPRESSION", section, page, None, evidence
-    if content_overlap(_REPORTING.sub("", summary), " ".join(ln.text for ln in evidence)) < MIN_OVERLAP:
-        return UNVERIFIED, "LOW_OVERLAP", section, page, None, evidence  # 근거 줄과 내용이 동떨어진 요약
-    return ANSWERED, None, section, page, summary, evidence
+    # 요구사항
+    if not reqs or len(reqs) > MAX_REQUIREMENTS:
+        return Verdict(UNVERIFIED, "INVALID_REQUIREMENTS")
+    req_by_id = {}
+    for r in reqs:
+        if (not isinstance(r, dict) or not isinstance(r.get("id"), str) or r["id"] in req_by_id
+                or r.get("status") not in (FOUND, NOT_FOUND, REVIEW_REQUIRED) or not _ids(r.get("evidence_lines"))
+                or len(r["evidence_lines"]) > MAX_LINES_PER_REQUIREMENT or any(i not in by_no for i in r["evidence_lines"])
+                or (r["status"] == FOUND) != bool(r["evidence_lines"])):
+            return Verdict(UNVERIFIED, "INVALID_REQUIREMENTS")
+        req_by_id[r["id"]] = r
+    if any(r["status"] == REVIEW_REQUIRED for r in reqs):
+        return Verdict(UNVERIFIED, "MODEL_REVIEW_REQUIRED")
+    all_lines = {i for r in reqs for i in r["evidence_lines"]}
+    if len(all_lines) > MAX_EVIDENCE_LINES:
+        return Verdict(UNVERIFIED, "INVALID_EVIDENCE")
+    # 요약 문장
+    if len(sents) > MAX_SENTENCES:
+        return Verdict(UNVERIFIED, "INVALID_SUMMARY")
+    used_lines, covered, texts, checks = set(), set(), [], []
+    for s in sents:
+        if (not isinstance(s, dict) or not isinstance(s.get("text"), str) or not s["text"].strip()
+                or len(s["text"].strip()) > MAX_SENTENCE or not _ids(s.get("evidence_lines")) or not s["evidence_lines"]
+                or not isinstance(s.get("requirement_ids"), list) or not s["requirement_ids"]):
+            return Verdict(UNVERIFIED, "INVALID_SUMMARY")
+        if any(rid not in req_by_id or req_by_id[rid]["status"] != FOUND for rid in s["requirement_ids"]):
+            return Verdict(UNVERIFIED, "LINK_MISMATCH")  # 없는·근거 없는 요구사항에 연결
+        allowed = {i for rid in s["requirement_ids"] for i in req_by_id[rid]["evidence_lines"]}
+        if not set(s["evidence_lines"]) <= allowed:
+            return Verdict(UNVERIFIED, "LINK_MISMATCH")  # 문장 근거가 연결한 요구사항의 근거 밖
+        ev = [by_no[i] for i in sorted(set(s["evidence_lines"]))]
+        if all(ln.heading for ln in ev):
+            return Verdict(UNVERIFIED, "HEADING_ONLY")
+        text = s["text"].strip()
+        if JUDGMENT.search(text):
+            return Verdict(UNVERIFIED, "JUDGMENT_EXPRESSION")
+        c = check_sentence(text, ev, lines, request_text)
+        checks.append({"reason": c.reason, "detail": list(c.detail)})
+        if not c.ok:
+            return Verdict(UNVERIFIED, c.reason, detail={"sentence": text, "check": list(c.detail), "checks": checks})
+        used_lines |= {ln.line_no for ln in ev}
+        covered |= set(s["requirement_ids"])
+        texts.append(text)
+    summary = " ".join(texts)
+    if len(summary) > MAX_SUMMARY:
+        return Verdict(UNVERIFIED, "INVALID_SUMMARY")
+    # 출처: 요약이 쓴 근거 줄의 실제 소제목·페이지 (문서 순서, 중복 제거)
+    sources, evidence = [], []
+    for no in sorted(used_lines):
+        ln = by_no[no]
+        page = line_page(ln, pages)
+        if page is None:
+            return Verdict(UNVERIFIED, "EVIDENCE_NOT_ON_PAGE")  # 저장 청크와 PDF 원문 불일치
+        evidence.append(ln)
+        src = Source(ln.section.section_path, page)
+        if not ln.heading and src not in sources:
+            sources.append(src)
+    # 범위: 모든 요구사항이 FOUND이고 요약 문장이 모두 다루면 FULL, 아니면 PARTIAL (모델 신고와 별개로 서버가 정함)
+    found = {r["id"] for r in reqs if r["status"] == FOUND}
+    scope = FULL if found == set(req_by_id) and covered >= found else PARTIAL
+    return Verdict(ANSWERED, None, summary, scope, tuple(sources), tuple(evidence),
+                   detail={"model_scope": raw["answer_scope"], "requirements": len(reqs), "found": len(found),
+                           "covered": len(covered & found), "sentences": len(texts), "checks": checks,
+                           "scope_overclaim": raw["answer_scope"] == FULL and scope != FULL})
 
 
 def external_transfer_approved(environ=None) -> bool:
@@ -300,20 +368,22 @@ class DocumentFocusService:
             raw = json.loads(out.content or "")
         except ValueError:
             return DocumentFocus(ref, UNVERIFIED, "INVALID_OUTPUT", **common)
-        status, reason, section, page, summary, evidence = validate_focus(raw, lines, pages)
-        logger.info("document focus status=%s reason=%s model=%s latency_ms=%s", status, reason, common["model"], common["latency_ms"])
-        shown = status == ANSWERED
+        v = validate_focus(raw, lines, pages, request_text)
+        logger.info("document focus status=%s reason=%s model=%s latency_ms=%s", v.status, v.reason, common["model"], common["latency_ms"])
+        shown = v.status == ANSWERED
+        req_lines = sorted({i for r in (raw.get("requirements") or []) if isinstance(r, dict)
+                            for i in (r.get("evidence_lines") or []) if isinstance(i, int) and i in {ln.line_no for ln in lines}})
+        by_no = {ln.line_no: ln for ln in lines}
+        first = v.sources[0] if (shown and v.sources) else None
         return DocumentFocus(
-            ref, status, reason, section.section_path if shown else None, page if shown else None,
-            summary if shown else None, "\n".join(ln.text for ln in evidence) if shown else None,
-            raw.get("answer_scope") if shown else None, **common,
+            ref, v.status, v.reason, first.section_path if first else None, first.page if first else None,
+            v.summary if shown else None, "\n".join(ln.text for ln in v.evidence) if shown else None,
+            v.scope if shown else None, v.sources if shown else (), **common,
             # 내부 진단 전용(평가 분석): API 응답·기록 payload·로그로 나가지 않음
-            meta={"evidence_lines": [ln.line_no for ln in evidence],
-                  "evidence_text": "\n".join(ln.text for ln in evidence) or None,
-                  "section_label": section.label if section else None,
-                  "raw_summary": raw.get("summary") if isinstance(raw, dict) else None,
-                  "raw_evidence_lines": raw.get("evidence_lines") if isinstance(raw, dict) else None,
-                  "n_lines": len(lines), "answer_scope": raw.get("answer_scope") if isinstance(raw, dict) else None})
+            meta={"evidence_lines": req_lines,  # 모델이 요구사항에 건 모든 근거 줄 (검증 전)
+                  "evidence_text": "\n".join(by_no[i].text for i in req_lines) or None,
+                  "evidence_sections": sorted({by_no[i].section.label for i in req_lines}),
+                  "raw": raw if isinstance(raw, dict) else None, "verdict": v.detail, "n_lines": len(lines)})
 
 
 def focus_service_from_env(environ=None) -> DocumentFocusService | None:
@@ -347,6 +417,6 @@ def focus_service_from_env(environ=None) -> DocumentFocusService | None:
     return None
 
 
-__all__ = ["DocumentFocus", "DocumentFocusService", "Line", "Section", "UNVERIFIED", "STATUSES", "PROMPT_VERSION",
-           "build_lines", "build_sections", "focus_schema", "user_message", "validate_focus", "focus_service_from_env",
-           "external_transfer_approved"]
+__all__ = ["DocumentFocus", "DocumentFocusService", "Line", "Section", "Source", "Verdict", "UNVERIFIED", "STATUSES",
+           "PROMPT_VERSION", "build_lines", "build_sections", "focus_schema", "line_page", "user_message", "validate_focus",
+           "focus_service_from_env", "external_transfer_approved"]

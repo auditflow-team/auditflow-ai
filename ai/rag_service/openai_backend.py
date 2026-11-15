@@ -22,7 +22,7 @@ KEY_ENV = "OPENAI_API_KEY"
 TIMEOUT_ENV = "EVIDENCE_FOCUS_TIMEOUT_S"
 MAX_OUTPUT_ENV = "EVIDENCE_FOCUS_MAX_OUTPUT_TOKENS"
 DEFAULT_TIMEOUT_S = 30.0
-DEFAULT_MAX_OUTPUT_TOKENS = 400  # 요약 200자 + 인용 200자 + JSON 여유. 넘으면 finish_reason=length → UNVERIFIED
+DEFAULT_MAX_OUTPUT_TOKENS = 1000  # v3: 요구사항·근거 줄·요약 문장(근거 연결) JSON. 넘으면 finish_reason=length → UNVERIFIED (v2.1.1은 400)
 
 
 class OpenAIDocumentBackend:

@@ -91,6 +91,7 @@ def answer_event_payload(action_item_id, decision: RouteDecision, answer: Ground
         # (PROPOSED) 문서별 소제목 요약 — 기능이 켜졌을 때만. 요약·인용 원문은 넣지 않고 해시만
         **({"document_focus": [{
             "document": f.document, "status": f.status, "reason": f.reason, "section_path": f.section_path, "page": f.page,
+            "sources": [{"section_path": s.section_path, "page": s.page} for s in getattr(f, "sources", ())],
             "summary_sha256": hashlib.sha256(f.summary.encode("utf-8")).hexdigest() if f.summary else None}
             for f in focus],
             "focus_model": getattr(focus_service, "model", None), "focus_backend": getattr(focus_service, "backend_name", None),
