@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 UNVERIFIED = "UNVERIFIED"
 STATUSES = (ANSWERED, NO_EVIDENCE, UNVERIFIED, UNAVAILABLE, NOT_REQUESTED)
-PROMPT_VERSION = "document-focus-v2.1"
+PROMPT_VERSION = "document-focus-v2.1.1"
 FOUND, NOT_FOUND = "FOUND", "NOT_FOUND"
 FULL, PARTIAL = "FULL", "PARTIAL"  # 고른 소제목의 근거만으로 질문에 다 답하는가 / 일부만 답하는가
 MAX_SUMMARY = 240  # 글자. 짧은 요약 (화면 카드 한 줄~두 줄)
@@ -57,8 +57,8 @@ SYSTEM_PROMPT = """당신은 제약회사 내부 직원용 감사 대응 시스�
 본문은 "=== 소제목: … ===" 표시 줄로 소제목 경계가 나뉩니다. 표시 줄에는 번호가 없고 근거로 고를 수 없습니다. 경계 표시는 근거 줄이 어느 소제목 안에 있는지 알려 줄 뿐이며, 제목으로 고르라는 뜻이 아닙니다.
 순서:
 1. 본문 전체의 문장·표·수치·조건을 읽고, 질문에 가장 직접적으로 답하는 줄을 찾습니다. 소제목 제목이 질문과 비슷한지가 아니라 그 줄의 내용이 질문에 답하는지로 고릅니다. 일반 원칙·절차 설명보다 이 문서에 적힌 구체적인 값·기준·날짜·조건이 있는 줄을 우선합니다.
-2. evidence_lines에 그 근거 줄 번호(숫자만)를 1~6개 적습니다. **모든 근거 줄은 하나의 경계 표시 아래(같은 소제목 안)에 있어야 합니다.** 답이 여러 소제목에 흩어져 있으면, 질문에 가장 직접적이고 많이 답하는 소제목 한 곳만 골라 그 안의 줄만 적습니다. 소제목 제목 줄만 고르지 않습니다.
-3. answer_scope: 고른 근거 줄만으로 질문에 다 답할 수 있으면 FULL, 질문의 일부만 답할 수 있으면 PARTIAL입니다.
+2. evidence_lines(숫자만, 1~6개)는 이 순서로 고릅니다. (a) 먼저 질문에 가장 직접적으로 답하는 줄 하나를 기준 줄로 정하고 맨 앞에 적습니다. (b) 나머지 줄은 **기준 줄과 같은 "=== 소제목: … ===" 표시 아래에서만** 고릅니다. (c) 다른 표시 아래에 있는 줄은 질문에 필요해 보여도 고르지 않습니다 — 서로 다른 표시 아래의 줄이 섞이면 답 전체가 버려집니다. 소제목 제목 줄만 고르지 않습니다.
+3. answer_scope: 고른 근거 줄만으로 질문에 다 답할 수 있으면 FULL, 답이 다른 소제목에도 흩어져 있어 일부만 답하면 PARTIAL입니다.
 4. summary는 고른 근거 줄에 적힌 내용만으로 질문에 답하는 한두 문장(200자 이내)입니다. 다른 소제목에 있는 내용은 질문에 필요하더라도 쓰지 않습니다. 숫자·날짜·Lot·문서번호·코드·판정값은 근거 줄에 적힌 그대로 쓰고, 근거 줄에 없는 값은 질문에 있더라도 쓰지 않습니다. 줄 번호·소제목 이름·"문서에 따르면" 같은 출처 설명은 쓰지 않습니다.
 5. 이 문서에 질문의 답이 없거나, 문서가 질문이 묻는 대상(제품·Lot·변경번호·문서 버전 등)과 다르면 status를 NOT_FOUND, evidence_lines를 빈 배열, answer_scope를 PARTIAL, summary를 빈 문자열로 둡니다. 억지로 고르지 않습니다.
 6. 다른 문서나 일반 지식을 쓰지 않습니다. 본문에 없는 사실을 만들지 않습니다.
@@ -167,7 +167,15 @@ def user_message(request_text: str, title: str, lines: list[Line]) -> str:
             current = ln.section
             out.append(boundary_marker(current))
         out.append(f"L{ln.line_no} | {ln.text}")
+    out += ["", REMINDER]
     return "\n".join(out)
+
+
+# v2.1.1: 사전 테스트(G049)에서 모델이 한 소제목 규칙보다 '다 답하기'를 앞세워 여러 소제목 줄을 섞음 → 끝에 다시 알림
+REMINDER = ("[확인] evidence_lines의 첫 번째 값은 질문에 가장 직접적으로 답하는 기준 줄입니다. 나머지 줄은 모두 기준 줄과 "
+            "같은 \"=== 소제목: … ===\" 표시 아래의 줄이어야 합니다. 다른 표시 아래의 줄을 섞으면 답 전체가 버려집니다. "
+            "그래서 질문의 일부만 답하게 되면 answer_scope를 PARTIAL로 합니다.")
+# v2.1.2(기준 줄 = 값이 가장 많은 줄, 요약은 고른 줄 값만)는 G049 사전 테스트에서 SPANS 4건으로 나빠져 되돌림 (결과는 보존)
 
 
 def _squash(text: str) -> str:

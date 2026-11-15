@@ -156,3 +156,18 @@ def test_build_input_keeps_section_names_only_and_maps_header_to_null():
     assert "본문 인용" not in json.dumps(out, ensure_ascii=False)  # 입력 파일에는 Gold 인용 원문을 넣지 않음
     gq = build_input.build_gold_quotes(source, out)
     assert gq["quotes"] == {"G1#1#DOC-001": ["본문 인용 …"]}  # 라벨 쌍의 기존 Gold 인용만, 새로 만들지 않음
+
+
+def test_only_selects_named_items_in_input_order_and_rejects_unknown_ones():
+    from rag_focus_eval.cli import select_items
+    assert [i["item_no"] for i in select_items(ITEMS, "G1#2, G1#1")] == [1, 2]
+    assert select_items(ITEMS, None) is ITEMS
+    with pytest.raises(SystemExit, match="unknown items"):
+        select_items(ITEMS, "G9#1")
+
+
+def test_short_table_row_evidence_inside_the_gold_quote_counts_but_tiny_fragments_do_not():
+    gold = ["시험항목 규격 결과 판정 함량 98.0–102.0% 99.6% Pass 수분 NMT 0.50% 0.18% Pass 표의 값은 합성 레코드다."]
+    assert evidence_hit("수분 NMT 0.50% 0.18% Pass", gold) is True  # 19자 — 통째로 Gold 안
+    assert evidence_hit("Pass", gold) is False  # 너무 짧은 조각은 일치로 보지 않음
+    assert evidence_hit("수분 NMT 0.60% 0.18% Pass", gold) is False  # 값이 다르면 불일치

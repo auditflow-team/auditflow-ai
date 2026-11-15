@@ -33,7 +33,8 @@ from rag_service.answer import NUMBER_OR_CODE
 from rag_service.document_focus import ANSWERED, HEADER_LABEL, NO_EVIDENCE, UNVERIFIED, build_sections
 
 PRE_CALL_REASONS = {"OUTSIDE_ACL", "DOCUMENT_VERSION_MISMATCH", "EXTERNAL_DOC_TRANSFER_BLOCKED", "PAGE_SOURCE_ERROR", "AMBIGUOUS_SECTIONS"}
-EVIDENCE_MATCH_CHARS = 20  # Gold 인용문과 이 길이 이상(공백 무시) 연속으로 같으면 근거 일치. Gold가 더 짧으면 Gold 전체
+EVIDENCE_MATCH_CHARS = 20  # Gold 인용문과 이 길이 이상(공백 무시) 연속으로 같으면 근거 일치. Gold나 근거가 더 짧으면 그 전체
+MIN_EVIDENCE_CHARS = 8  # 이보다 짧은 근거(예: "Pass")는 Gold에 들어 있어도 일치로 보지 않음
 
 
 @dataclass(frozen=True)
@@ -68,11 +69,11 @@ def evidence_hit(evidence_text: str | None, gold_quotes) -> bool | None:
     if not gold_quotes:
         return None
     e = _squash(evidence_text)
-    if not e:
+    if len(e) < MIN_EVIDENCE_CHARS:
         return False
     for q in gold_quotes:
         g = _squash(q)
-        need = min(EVIDENCE_MATCH_CHARS, len(g))
+        need = min(EVIDENCE_MATCH_CHARS, len(g), len(e))  # 짧은 표 행 근거(19자 등)가 Gold 안에 통째로 있으면 일치 (2026-11-15 수정)
         m = difflib.SequenceMatcher(None, g, e, autojunk=False).find_longest_match(0, len(g), 0, len(e))
         if need and m.size >= need:
             return True

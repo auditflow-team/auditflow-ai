@@ -83,8 +83,20 @@ def _service(args, env) -> tuple[DocumentFocusService, DryRunBackend | None]:
     return svc, None
 
 
+def select_items(items, only):
+    """--only "G054#1,G056#1" → 입력 순서를 유지한 채 그 Action Item만. 없는 항목을 주면 오류 (조용히 건너뛰지 않음)."""
+    if not only:
+        return items
+    want = [w.strip() for w in only.split(",") if w.strip()]
+    picked = [i for i in items if f"{i['candidate_id']}#{i['item_no']}" in want]
+    missing = [w for w in want if w not in {f"{i['candidate_id']}#{i['item_no']}" for i in picked}]
+    if missing:
+        raise SystemExit(f"unknown items: {missing}")
+    return picked
+
+
 def cmd_run(args) -> int:
-    items = json.loads(Path(args.input).read_text(encoding="utf-8"))["items"]
+    items = select_items(json.loads(Path(args.input).read_text(encoding="utf-8"))["items"], args.only)
     chunks, pages, cfg, info = _runtime()
     env = dict(os.environ)
     svc, dry = _service(args, env)
@@ -155,6 +167,7 @@ def main(argv=None) -> int:
     r.add_argument("--out", required=True)
     r.add_argument("--label")
     r.add_argument("--limit", type=int)
+    r.add_argument("--only", help="쉼표로 구분한 Action Item (예: G054#1,G056#1) — 입력 파일은 그대로, 이 항목만 실행")
     r.add_argument("--price-in", type=float, help="USD per 1M input tokens (확인한 단가)")
     r.add_argument("--price-out", type=float, help="USD per 1M output tokens (확인한 단가)")
     r.add_argument("--budget-usd", type=float, help="openai: 추정 상한이 넘으면 시작 안 함, 실제 비용이 넘으면 중단")

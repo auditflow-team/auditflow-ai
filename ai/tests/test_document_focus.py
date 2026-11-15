@@ -113,7 +113,7 @@ def test_schema_asks_for_evidence_lines_before_the_summary_and_has_no_section_fi
     schema = F.focus_schema()["json_schema"]
     assert schema["strict"] is True and schema["schema"]["required"] == ["status", "evidence_lines", "answer_scope", "summary"]
     assert not any("section" in k or "quote" in k for k in schema["schema"]["properties"])
-    assert F.PROMPT_VERSION == "document-focus-v2.1"
+    assert F.PROMPT_VERSION == "document-focus-v2.1.1"
 
 
 # --- v2.1: 소제목 경계 표시 -----------------------------------------------------

@@ -103,7 +103,7 @@ def test_audit_payload_has_focus_status_but_never_the_summary_text(make):
     out = _post(build(EA, Backend()), item_id, session_id)
     payload = _answer_event(engine)
     assert [d["status"] for d in payload["document_focus"]] == ["ANSWERED"] * 3
-    assert (payload["focus_model"], payload["focus_backend"], payload["focus_prompt_version"]) == ("fake-focus", "", "document-focus-v2.1")
+    assert (payload["focus_model"], payload["focus_backend"], payload["focus_prompt_version"]) == ("fake-focus", "", "document-focus-v2.1.1")
     dumped = json.dumps(payload, ensure_ascii=False)
     for f in out["document_focus"]:
         assert f["summary"] not in dumped  # 해시만
