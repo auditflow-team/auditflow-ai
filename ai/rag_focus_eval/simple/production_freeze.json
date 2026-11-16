@@ -1,0 +1,18 @@
+{
+  "source_branch": "exp/focus-v4",
+  "source_commit": "bbeeab1b69521d5f5cb27acb8cd7b2bc0df15fd5",
+  "contract": "b86ace6574de1d8c",
+  "normalization": "CRLF to LF",
+  "files": {
+    "ai/rag_service/document_focus.py": "54cf94686231a7a2596fef079462a993fe292ab0f711da010ae1223d2ec21d08",
+    "ai/rag_service/focus_checks.py": "73c0bd589623246d4c25b37dd738755289992e611dd0dab066799e568179bb31",
+    "ai/rag_focus_eval/__init__.py": "96ea10b4352ad214f8f7b910b0553dece36ad0a1cb1daa4d475f406cb5a79108",
+    "ai/rag_focus_eval/validator_v3s.py": "70c10b819fb713df0bdd3a83e93c5ffad4356d7db9bb1a35f4f34bd3c14ce9f2",
+    "ai/rag_focus_eval/validator_v3x.py": "a94f9459385f160aee672a5aed47cd331981d13f3f18db7cffe5ca645bae5c63",
+    "ai/rag_focus_eval/v4/__init__.py": "f7219393ad47c870c5c5bc7c4b1923385daf0eb88be5f5b3631ec4c5c99ef477",
+    "ai/rag_focus_eval/v4/focus_v4.py": "d421577d4e2ee3a12bdd2200eeebd1c553843c05f52c010a28c2330d2df61a90",
+    "ai/rag_focus_eval/v4/backends_v4.py": "2fded3af6b10b85cddb6935f030b282ca73d383a5fe587583b539ba171347ea4",
+    "ai/rag_focus_eval/simple/__init__.py": "1d259b29186575c450885d2854d687719c5a9f6841f2c8b3bb9011f384eee785",
+    "ai/rag_focus_eval/simple/focus_simple.py": "9654622d1807f79b6be14fcea86f484cc93ab5422ca7ad1f299510d329c4b606"
+  }
+}

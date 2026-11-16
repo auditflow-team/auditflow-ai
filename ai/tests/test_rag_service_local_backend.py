@@ -443,12 +443,18 @@ def test_env_builds_local_qwen_generator_without_network(url, host, monkeypatch)
         raise AssertionError("no connection at construction")
     monkeypatch.setattr(LB.socket, "getaddrinfo", no_network)
     gen = AN.answer_generator_from_env({"EVIDENCE_ANSWER_LOCAL_URL": url, "EXTERNAL_LLM_TRANSFER": "deny"})
-    assert isinstance(gen, AN.LocalAnswerGenerator) and isinstance(gen.backend, LB.OllamaBackend)
+    from rag_service.simple_answer import SimpleAnswerGenerator
+    from rag_focus_eval.v4.backends_v4 import ExperimentOllamaBackend
+    assert isinstance(gen, SimpleAnswerGenerator) and isinstance(gen.backend, ExperimentOllamaBackend)
     assert gen.runs_locally is True and gen.model == "qwen3:8b"
-    assert (gen.backend.host, gen.backend.port, gen.backend.timeout_s) == (host, 11434, 120.0)
+    assert (gen.backend._inner.host, gen.backend._inner.port, gen.backend._inner.timeout_s) == (host, 11434, 600.0)
+    assert gen.backend.options == {"num_ctx": 16384, "num_predict": 1500, "temperature": 0}
 
 
-def test_env_timeout_override():
+def test_env_rejects_timeout_changes_to_frozen_contract():
     gen = AN.answer_generator_from_env({"EVIDENCE_ANSWER_LOCAL_URL": "http://localhost:11434",
                                         "EVIDENCE_ANSWER_LOCAL_TIMEOUT_S": "45"})
-    assert gen.backend.timeout_s == 45.0
+    assert gen is None
+    gen = AN.answer_generator_from_env({"EVIDENCE_ANSWER_LOCAL_URL": "http://localhost:11434",
+                                        "EVIDENCE_ANSWER_LOCAL_TIMEOUT_S": "600"})
+    assert gen.backend._inner.timeout_s == 600.0

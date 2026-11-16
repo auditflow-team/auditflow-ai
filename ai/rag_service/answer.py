@@ -259,8 +259,8 @@ LOCAL_URL_ENV = "EVIDENCE_ANSWER_LOCAL_URL"
 LOCAL_TIMEOUT_ENV = "EVIDENCE_ANSWER_LOCAL_TIMEOUT_S"
 
 
-def answer_generator_from_env(environ=None) -> LocalAnswerGenerator | None:
-    """운영 경로의 답변 생성기: ``EVIDENCE_ANSWER_LOCAL_URL``이 허용 로컬 엔드포인트일 때만 Ollama ``qwen3:8b`` 생성기.
+def answer_generator_from_env(environ=None):
+    """운영 생성기: 허용 로컬 Ollama의 frozen simple-1.1 (기존 EA 프롬프트 사용 안 함).
 
     URL이 없거나 허용 조건 밖이거나 타임아웃 값이 잘못되면 ``None`` → ``UNAVAILABLE`` (fail-closed). 여기서는 네트워크에
     연결하지 않으며, 실제 목적지·로컬 모델 확인은 호출할 때마다 백엔드가 합니다 (``rag_service.local_backend``).
@@ -268,7 +268,8 @@ def answer_generator_from_env(environ=None) -> LocalAnswerGenerator | None:
     """
     import os
 
-    from rag_service.local_backend import DEFAULT_TIMEOUT_S, OllamaBackend
+    from rag_focus_eval.v4.backends_v4 import ExperimentOllamaBackend
+    from rag_service.simple_answer import SimpleAnswerGenerator
 
     env = os.environ if environ is None else environ
     url = (env.get(LOCAL_URL_ENV) or "").strip()
@@ -276,8 +277,9 @@ def answer_generator_from_env(environ=None) -> LocalAnswerGenerator | None:
         return None
     raw_timeout = (env.get(LOCAL_TIMEOUT_ENV) or "").strip()
     try:
-        timeout_s = float(raw_timeout) if raw_timeout else DEFAULT_TIMEOUT_S
-        return LocalAnswerGenerator(OllamaBackend(url, timeout_s=timeout_s))
+        if raw_timeout and float(raw_timeout) != 600.0:
+            raise ValueError("SIMPLE_TIMEOUT_IS_FROZEN")
+        return SimpleAnswerGenerator(ExperimentOllamaBackend(url))
     except (LocalModelError, ValueError):
         logger.warning("evidence answer local backend not configured: rejected settings")
         return None
