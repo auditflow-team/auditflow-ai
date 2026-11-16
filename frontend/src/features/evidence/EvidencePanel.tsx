@@ -828,7 +828,11 @@ function QaCheck({ onGoToError }: { onGoToError?: (ticketId: string) => void }) 
   const entry = data?.items.find((q) => q.action_item_id === id);
   if (!entry) return error ? <ErrorLine error={error} /> : null;
 
-  const approved = entry.submitted.length > 0 && entry.submitted.every((ref) => entry.release_status[ref.document_id] === "ACTIVE");
+  // 2026-11-16: QA 승인은 건별 기록(qa_approved)으로 판단. 문서 공개 승인(release_status)만 보면 같은 문서를 다른 건이
+  // QA 승인했을 때 이 건까지 '승인됨'으로 보이고 버튼이 잠김 (#177 이후 서버 기준과 어긋남). qa_approved가 없는 예전 응답만 문서 기준으로 추정
+  const approved =
+    entry.qa_approved ??
+    (entry.submitted.length > 0 && entry.submitted.every((ref) => entry.release_status[ref.document_id] === "ACTIVE"));
   const isQa = ctx.actor.role === "QA";
   const done = approved || decide.isSuccess;
   const locked = !isQa || done || decide.isPending;

@@ -50,6 +50,33 @@ def test_shared_document_approved_for_another_item_does_not_make_this_item_qa_ap
     assert _place(client, b, auditor).status_code == 201
 
 
+def test_qa_review_queue_reports_per_item_qa_approval_not_document_approval(api):
+    """QA 검토 대기열(GET .../qa-review?include_ready=true)이 건별 qa_approved를 줌 (2026-11-16, 테스터1 시나리오 8-4).
+    화면은 이 값으로 'QA 승인됨'·버튼 잠금을 정함 — 문서 공개 승인(release_status)만 보면 B까지 승인됨으로 보였음."""
+    client, engine, _ = api
+    a, _ = _item(engine)
+    b = _sibling(engine, a)
+    _to_audit_ready(client, engine, a)
+    _to_audit_ready(client, engine, b)  # 같은 PDF
+    with Session(engine) as s:
+        sid = s.get(ActionItem, a).audit_session_id
+
+    def queue():
+        r = client.get(u(f"/audit-sessions/{sid}/qa-review?include_ready=true"), headers=QA)
+        assert r.status_code == 200
+        return {x["action_item_id"]: x for x in r.json()["items"]}
+
+    rows = queue()
+    assert (rows[str(a)]["qa_approved"], rows[str(b)]["qa_approved"]) == (False, False)
+    assert _qa(client, a, "APPROVE").status_code == 200
+    rows = queue()
+    doc = rows[str(b)]["submitted"][0]["document_id"]
+    assert rows[str(b)]["release_status"][doc] == "ACTIVE"  # 문서는 A 덕분에 공개 승인됨
+    assert (rows[str(a)]["qa_approved"], rows[str(b)]["qa_approved"]) == (True, False)  # 그래도 B는 QA 승인 전
+    assert _qa(client, b, "REJECT", "확인 필요").status_code == 200  # B는 여전히 QA가 결정할 수 있음
+    assert queue()[str(a)]["qa_approved"] is True  # B의 Fail이 A를 풀지 않음 (#175)
+
+
 def test_qa_fail_revokes_shared_document_when_other_item_has_no_qa_record(api):
     client, engine, _ = api
     a, _ = _item(engine)

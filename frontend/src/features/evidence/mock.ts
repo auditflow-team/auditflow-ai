@@ -50,6 +50,11 @@ let tickets: Ticket[] = [];
 /** 업로드한 문서 (2026-11-13): 규칙의 문서별 판정·필수 증빙 누락을 받지 않고 사람이 봄 (서버와 같음) */
 const uploaded = new Set<string>();
 const approvals: (ReleaseApproval & { audit_session_id: string })[] = [];
+// 건별 QA 승인 기록 (서버 action_items.qa_approved_at과 같은 뜻, 2026-11-16). 문서 공개 승인과 따로 — QA가 그 건을 직접 승인해야 들어감
+const qaApprovedItems = new Set<string>();
+const isQaApproved = (id: string, it: ItemState, submitted: DocRef[]) =>
+  it.status === "AUDIT_READY" && qaApprovedItems.has(id) && submitted.length > 0 &&
+  submitted.every((ref) => approvals.some((a) => a.status === "ACTIVE" && sameRef(a.document, ref)));
 
 function item(id: string): ItemState {
   const it = items.get(id);
@@ -243,7 +248,7 @@ export const evidenceMock = {
         }
         return {
           action_item_id: id, title: it.title, row_version: it.row_version, submitted, release_status, active_approval_ids,
-          latest_validation: it.lastValidation,
+          latest_validation: it.lastValidation, qa_approved: isQaApproved(id, it, submitted),
           warnings: tickets.filter((t) => t.action_item_id === id && t.severity === "WARNING" && OPEN.includes(t.status)),
         }; // prettier-ignore
       });
@@ -296,13 +301,15 @@ export const evidenceMock = {
         approvals.push({ id: uuid(), audit_session_id: session, document: ref, status: "ACTIVE", approved_by: actorId, approved_at: now() });
       if (decision === "REJECT" && active) (active as { status: string }).status = "REVOKED";
     }
+    if (decision === "APPROVE") qaApprovedItems.add(itemId);
     if (decision === "REJECT") {
       it.status = "COLLECTING";
       it.row_version += 1;
+      qaApprovedItems.delete(itemId); // 감사 대기를 떠나면 기록을 비움 (서버 상태 머신과 같음)
       tickets.push(otherTicket(itemId, "QA", reason!, actorId, null));
     }
     tickets = [...tickets];
-    const qa_approved = it.status === "AUDIT_READY" && submitted.length > 0;
+    const qa_approved = isQaApproved(itemId, it, submitted);
     return mockDelay({ action_item_id: itemId, status: it.status, row_version: it.row_version, qa_approved });
   },
 
