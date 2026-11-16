@@ -1,0 +1,710 @@
+{
+  "ds": {
+    "response": {
+      "action_item_id": "13657d0d-1f2b-408c-9033-359ce4856e31",
+      "query_source": "REQUEST_TEXT",
+      "request_text": "CHG-2507 원자재 RM-17 공급처·규격 변경의 변경관리 기록서 가져와",
+      "scope": {
+        "product_code": null,
+        "lot_code": null,
+        "change_number": "CHG-2507"
+      },
+      "gate_warnings": [],
+      "route": "DOCUMENT_SEARCH",
+      "route_source": "jev",
+      "hits": [
+        {
+          "document": {
+            "document_id": "008710f3-1644-5ae1-9c9b-2ff3a9561578",
+            "version": "v1.0",
+            "sha256": "4ac1526bf6ee503384488b3e47a8f23d85b617f383ede2f48fc0b107993dfca4"
+          },
+          "title": "원자재 RM-17 공급처 및 규격 변경",
+          "snippet": "변경관리 기록서\n원자재 RM-17 공급처 및 규격 변경\n\nCHG-2507  | 문서번호 DOC-021  | 개정 v1.0\n\n\n 관리 항목             기록 내용             관리 항목             기록 내용\n\n 문서 유형             변경관리             승인 상태             승인\n\n 요청 등록일",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.032787,
+          "rank": 1
+        },
+        {
+          "document": {
+            "document_id": "6ebf79db-5506-518a-a8ad-3aec02e5b170",
+            "version": "v1.0",
+            "sha256": "4cfdbb15fd71197240f53267383cf7780b92fff39de9036b2574d240464df8a6"
+          },
+          "title": "RM-17 원자재 규격 개정 비교",
+          "snippet": "1. 변경관리 문서 정보\n\n문서 목적 RM-17 규격 개정 비교은 CHG-2507-SPEC 식별자 아래 해당 변경 판단과 증거를 보존한다. 본 문서는 원본 승인 기록을 대체하지 않\n으며, 검색 시 문서번호·변경번호·제품·Lot·상태를 함께 확인하도록 구성한다.\n\n상태 및 범위 공급처 전환과 규격 개정은 동시에 제안되었지만 두 변화가 동일한 품질 영향이라고",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.032002,
+          "rank": 2
+        },
+        {
+          "document": {
+            "document_id": "b8fcb508-1ccd-5e0e-91b3-ed43cf2caf0b",
+            "version": "v1.0",
+            "sha256": "4d15833eb18afa421ee8b8d3977fca80324101b42ea173383ba411a5f4e17671"
+          },
+          "title": "CHG-2507 변경 승인 기록",
+          "snippet": "1. 변경관리 문서 정보\n\n문서 목적 변경 승인 기록은 CHG-2507-APP 식별자 아래 해당 변경 판단과 증거를 보존한다. 본 문서는 원본 승인 기록을 대체하지 않으며, 검색\n시 문서번호·변경번호·제품·Lot·상태를 함께 확인하도록 구성한다.\n\n상태 및 범위 기록상 변경 승인 범위는 RM-17 공급처 SUP-01→SUP-02 및 규격 RM17-SPEC",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.030769,
+          "rank": 3
+        },
+        {
+          "document": {
+            "document_id": "ded223b3-2a55-5aaf-b5d3-7bdd32ef0de0",
+            "version": "v1.0",
+            "sha256": "f6946d53524a3881caf7735653550f1def32ac864f55a7be70586903e17e5f28"
+          },
+          "title": "RM-17 공급업체 평가 기록",
+          "snippet": "1. 변경관리 문서 정보\n\n문서 목적 RM-17 공급업체 평가 기록은 CHG-2507-SUP 식별자 아래 해당 변경 판단과 증거를 보존한다. 본 문서는 원본 승인 기록을 대체하지\n않으며, 검색 시 문서번호·변경번호·제품·Lot·상태를 함께 확인하도록 구성한다.\n\n상태 및 범위 평가 시 확인할 범위는 법인·제조소 식별, 생산·시험 책임, 변경 통지 의무, 추",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.030018,
+          "rank": 4
+        },
+        {
+          "document": {
+            "document_id": "87327e64-ebe2-5bdb-b64b-b3061b788a85",
+            "version": "v1.0",
+            "sha256": "2db14c4ffb1cf947742df3bb2519e220e071b59035ee1e8ae3a393da6e5c3e80"
+          },
+          "title": "P-01 Lot L-2507 제조기록서 Master",
+          "snippet": "AUDITFLOW AI  | SYNTHETIC QUALITY RECORD\n\n\n P-01 Lot L-2507 제조기록서 Master\n\n DOC-104 | MBR-P01-2507-MASTER | v1.0 | 제조기록서\n\n\n 이 Master 예시는 CHG-2507에 따른 RM-17 변경 후 P-01 Lot L-2507 제조 단계의 기록 구조를 제공한다. 아래 공",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.029644,
+          "rank": 5
+        }
+      ],
+      "answer_status": "NOT_REQUESTED",
+      "answer_reason": null,
+      "grounded_answer": null,
+      "claims": [],
+      "citations": [],
+      "notice": "AI 참고 답변입니다. 인용한 문서·페이지 원문을 직접 확인하세요. 증빙 적격성·승인·제출 가능 여부 판단이 아닙니다."
+    },
+    "item": {
+      "id": "13657d0d-1f2b-408c-9033-359ce4856e31",
+      "audit_session_id": "00000000-0000-4000-8000-000000000001",
+      "audit_request_id": "8b0d4928-f43c-4bce-a1ea-282ab0569c65",
+      "display_no": "A-127",
+      "title": "변경관리 기록서",
+      "description": "CHG-2507 원자재 RM-17 공급처·규격 변경의 변경관리 기록서 가져와",
+      "evidence_type_codes": [
+        "CHANGE_CONTROL"
+      ],
+      "status": "ASSIGNED",
+      "status_changed_at": "2026-11-16T04:55:40.026715+00:00",
+      "department_codes": [
+        "QA"
+      ],
+      "assignee_id": "qa-2",
+      "reviewer_id": "qa-1",
+      "needs_reassignment": false,
+      "source": "LLM",
+      "product_code": null,
+      "lot_code": null,
+      "change_number": "CHG-2507",
+      "request_text": "CHG-2507 원자재 RM-17 공급처·규격 변경의 변경관리 기록서 가져와",
+      "row_version": 4,
+      "qa_approved": false,
+      "scheduled": false
+    },
+    "source_sha256": "db43a1ce173d0d14493f46f8cf4ee581f73f2550a1ff61946d6e5021a8459a5b"
+  },
+  "dates": {
+    "response": {
+      "action_item_id": "d38f7e65-9de2-4e4e-9204-0753ed6a2f88",
+      "query_source": "REQUEST_TEXT",
+      "request_text": "CHG-2507 변경 승인일과 현장 적용 가능일은 각각 언제인가요?",
+      "scope": {
+        "product_code": null,
+        "lot_code": null,
+        "change_number": "CHG-2507"
+      },
+      "gate_warnings": [],
+      "route": "EVIDENCE_ANSWER",
+      "route_source": "jev",
+      "hits": [
+        {
+          "document": {
+            "document_id": "008710f3-1644-5ae1-9c9b-2ff3a9561578",
+            "version": "v1.0",
+            "sha256": "4ac1526bf6ee503384488b3e47a8f23d85b617f383ede2f48fc0b107993dfca4"
+          },
+          "title": "원자재 RM-17 공급처 및 규격 변경",
+          "snippet": "변경관리 기록서\n원자재 RM-17 공급처 및 규격 변경\n\nCHG-2507  | 문서번호 DOC-021  | 개정 v1.0\n\n\n 관리 항목             기록 내용             관리 항목             기록 내용\n\n 문서 유형             변경관리             승인 상태             승인\n\n 요청 등록일",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.032266,
+          "rank": 1
+        },
+        {
+          "document": {
+            "document_id": "b8fcb508-1ccd-5e0e-91b3-ed43cf2caf0b",
+            "version": "v1.0",
+            "sha256": "4d15833eb18afa421ee8b8d3977fca80324101b42ea173383ba411a5f4e17671"
+          },
+          "title": "CHG-2507 변경 승인 기록",
+          "snippet": "2. 변경 요청 및 사유\n\n요청 배경 본 기록은 CHG-2507에 대한 단계별 승인 시점과 승인 조건을 구별한다. 2025-07-18 변경 추진 승인, 2025-07-20 VP-0412 사전 승\n인, 2025-08-01 VR-0412 결과 승인, 2025-08-04 적용 가능일은 서로 다른 통제 사건이다.\n\n평가 질문 변경 필요성, 대상의 명확성, 근거자료",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.032266,
+          "rank": 2
+        },
+        {
+          "document": {
+            "document_id": "a4dd6c8d-93fa-5019-a731-220278cea1c7",
+            "version": "v1.0",
+            "sha256": "2f24b3c5938cd364632c1e6bf074e0f208d8250ca1a1897a65886cf3ccfcf85c"
+          },
+          "title": "CHG-2507 변경 영향 평가",
+          "snippet": "9. 변경 실행 및 적용일\n\n실행 게이트 검토 결과, 공급처 및 규격 문서 변경은 자재 식별과 수입검사, 제조 투입 전 상태관리, 시험·Validation 계획에 관리 조치가 필요하\n다. 변경 승인 2025-07-18은 계획 추진 승인이고, Validation 결과 승인 2025-08-01 및 적용 가능일 2025-08-04 이전에는 신규 공급 원료를 제",
+          "page": 4,
+          "section_path": null,
+          "relevance_score": 0.031754,
+          "rank": 3
+        },
+        {
+          "document": {
+            "document_id": "8a7b4e56-8690-504b-ac0d-ec0342643043",
+            "version": "v1.0",
+            "sha256": "48c335b30e442f225a4ae044eca56d98a5853ac4a716c69e70c8100ec96b0793"
+          },
+          "title": "CHG-2507 종료 확인서",
+          "snippet": "9. 변경 실행 및 적용일\n\n실행 게이트 종결 기록은 변경번호 CHG-2507, 종료 검토일 2025-10-10으로 식별한다. 세부 종료 증거가 첨부되지 않은 항목의 실제 결과는 이\n요약에서 임의 생성하지 않는다. 문서 상태 승인과 사건별 완료 상태를 구분해 기록한다.\n\n적용 범위 적용 가능일과 실제 적용 증거는 원본 승인 기록에서 확인한다. 제품 P-01",
+          "page": 4,
+          "section_path": null,
+          "relevance_score": 0.03101,
+          "rank": 4
+        },
+        {
+          "document": {
+            "document_id": "f5af8392-9dbc-5457-8af7-1db089c89c02",
+            "version": "v1.0",
+            "sha256": "879fba274850805b050bf4e2a93de9d87299260464d7ab057f09197b643e9d98"
+          },
+          "title": "CHG-2507 Validation 영향평가",
+          "snippet": "9. 변경 실행 및 적용일\n\n실행 게이트 결과 판정 시 모든 사전 정의 기준, 최초 결과, 재시험, 편차, 계산식과 원자료를 함께 검토한다. 실패한 결과를 평균 또는 선택적 제외\n로 숨기지 않는다. VR-0412 승인일은 결과 승인 사건을 가리키며 실제 시험값 그 자체는 아니다.\n\n적용 범위 적용 가능일과 실제 적용 증거는 원본 승인 기록에서 확인한다. 제",
+          "page": 4,
+          "section_path": null,
+          "relevance_score": 0.030214,
+          "rank": 5
+        }
+      ],
+      "answer_status": "ANSWERED",
+      "answer_reason": null,
+      "grounded_answer": "변경 승인일은 2025-07-18입니다.\n현장 적용 가능일은 2025-08-04입니다.\nCHG-2507 변경 승인일은 2025-07-18입니다.\nCHG-2507 변경 승인일은 2025-07-18입니다.\nCHG-2507의 현장 적용 가능일은 2025-08-04입니다.\nCHG-2507의 현장 적용 가능일은 2025-08-04입니다.\n변경 승인일은 2025-07-18입니다.\n현장 적용 가능일은 2025-08-04입니다.\n변경 적용 가능일과 실제 적용 증거는 원본 승인 기록에서 확인합니다.\nVR-0412 승인일은 결과 승인 사건을 가리키며 실제 시험값 그 자체는 아니다.\n승인 전 실행 자료는 프로토콜 이탈 여부와 사용 가능성을 검토해야 한다.",
+      "claims": [
+        {
+          "statement": "변경 승인일은 2025-07-18입니다.",
+          "citation_id": "C1"
+        },
+        {
+          "statement": "현장 적용 가능일은 2025-08-04입니다.",
+          "citation_id": "C2"
+        },
+        {
+          "statement": "CHG-2507 변경 승인일은 2025-07-18입니다.",
+          "citation_id": "C3"
+        },
+        {
+          "statement": "CHG-2507 변경 승인일은 2025-07-18입니다.",
+          "citation_id": "C4"
+        },
+        {
+          "statement": "CHG-2507의 현장 적용 가능일은 2025-08-04입니다.",
+          "citation_id": "C5"
+        },
+        {
+          "statement": "CHG-2507의 현장 적용 가능일은 2025-08-04입니다.",
+          "citation_id": "C6"
+        },
+        {
+          "statement": "변경 승인일은 2025-07-18입니다.",
+          "citation_id": "C7"
+        },
+        {
+          "statement": "현장 적용 가능일은 2025-08-04입니다.",
+          "citation_id": "C8"
+        },
+        {
+          "statement": "변경 적용 가능일과 실제 적용 증거는 원본 승인 기록에서 확인합니다.",
+          "citation_id": "C9"
+        },
+        {
+          "statement": "VR-0412 승인일은 결과 승인 사건을 가리키며 실제 시험값 그 자체는 아니다.",
+          "citation_id": "C10"
+        },
+        {
+          "statement": "승인 전 실행 자료는 프로토콜 이탈 여부와 사용 가능성을 검토해야 한다.",
+          "citation_id": "C11"
+        }
+      ],
+      "citations": [
+        {
+          "citation_id": "C1",
+          "document": {
+            "document_id": "008710f3-1644-5ae1-9c9b-2ff3a9561578",
+            "version": "v1.0",
+            "sha256": "4ac1526bf6ee503384488b3e47a8f23d85b617f383ede2f48fc0b107993dfca4"
+          },
+          "title": "원자재 RM-17 공급처 및 규격 변경",
+          "page": 1,
+          "section_path": null,
+          "quote": "변경 승인일 2025-07-18 적용 가능일 2025-08-04"
+        },
+        {
+          "citation_id": "C2",
+          "document": {
+            "document_id": "008710f3-1644-5ae1-9c9b-2ff3a9561578",
+            "version": "v1.0",
+            "sha256": "4ac1526bf6ee503384488b3e47a8f23d85b617f383ede2f48fc0b107993dfca4"
+          },
+          "title": "원자재 RM-17 공급처 및 규격 변경",
+          "page": 1,
+          "section_path": null,
+          "quote": "변경 승인일 2025-07-18 적용 가능일 2025-08-04"
+        },
+        {
+          "citation_id": "C3",
+          "document": {
+            "document_id": "b8fcb508-1ccd-5e0e-91b3-ed43cf2caf0b",
+            "version": "v1.0",
+            "sha256": "4d15833eb18afa421ee8b8d3977fca80324101b42ea173383ba411a5f4e17671"
+          },
+          "title": "CHG-2507 변경 승인 기록",
+          "page": 1,
+          "section_path": null,
+          "quote": "본 기록은 CHG-2507에 대한 단계별 승인 시점과 승인 조건을 구별한다. 2025-07-18 변경 추진 승인, 2025-07-20 VP-0412 사전 승인, 2025-"
+        },
+        {
+          "citation_id": "C4",
+          "document": {
+            "document_id": "b8fcb508-1ccd-5e0e-91b3-ed43cf2caf0b",
+            "version": "v1.0",
+            "sha256": "4d15833eb18afa421ee8b8d3977fca80324101b42ea173383ba411a5f4e17671"
+          },
+          "title": "CHG-2507 변경 승인 기록",
+          "page": 4,
+          "section_path": "8. 검토·승인",
+          "quote": "품질 승인 QA 승인권자 범위·잔여 위험·선행조건 상태 승인 / 2025-07-18"
+        },
+        {
+          "citation_id": "C5",
+          "document": {
+            "document_id": "b8fcb508-1ccd-5e0e-91b3-ed43cf2caf0b",
+            "version": "v1.0",
+            "sha256": "4d15833eb18afa421ee8b8d3977fca80324101b42ea173383ba411a5f4e17671"
+          },
+          "title": "CHG-2507 변경 승인 기록",
+          "page": 4,
+          "section_path": "9. 변경 실행 및 적용일",
+          "quote": "2025-08-04 적용 가능이다. 승인과 실행은 동일 사건이 아니며, 근거 문서가 없는 날짜는 완료의 증거로 사용하지 않는다."
+        },
+        {
+          "citation_id": "C6",
+          "document": {
+            "document_id": "b8fcb508-1ccd-5e0e-91b3-ed43cf2caf0b",
+            "version": "v1.0",
+            "sha256": "4d15833eb18afa421ee8b8d3977fca80324101b42ea173383ba411a5f4e17671"
+          },
+          "title": "CHG-2507 변경 승인 기록",
+          "page": 5,
+          "section_path": "10. 실행 후 확인·종결",
+          "quote": "08-04 적용 가능이다. 승인과 실행은 동일 사건이 아니며, 근거 문서가 없는 날짜는 완료의 증거로 사용하지 않는다."
+        },
+        {
+          "citation_id": "C7",
+          "document": {
+            "document_id": "a4dd6c8d-93fa-5019-a731-220278cea1c7",
+            "version": "v1.0",
+            "sha256": "2f24b3c5938cd364632c1e6bf074e0f208d8250ca1a1897a65886cf3ccfcf85c"
+          },
+          "title": "CHG-2507 변경 영향 평가",
+          "page": 4,
+          "section_path": "9. 변경 실행 및 적용일",
+          "quote": "다. 변경 승인 2025-07-18은 계획 추진 승인이고, Validation 결과 승인 2025-08-01 및 적용 가능일 2025-08-04 이전에는 신규 공급 원료를 제"
+        },
+        {
+          "citation_id": "C8",
+          "document": {
+            "document_id": "a4dd6c8d-93fa-5019-a731-220278cea1c7",
+            "version": "v1.0",
+            "sha256": "2f24b3c5938cd364632c1e6bf074e0f208d8250ca1a1897a65886cf3ccfcf85c"
+          },
+          "title": "CHG-2507 변경 영향 평가",
+          "page": 4,
+          "section_path": "9. 변경 실행 및 적용일",
+          "quote": "다. 변경 승인 2025-07-18은 계획 추진 승인이고, Validation 결과 승인 2025-08-01 및 적용 가능일 2025-08-04 이전에는 신규 공급 원료를 제"
+        },
+        {
+          "citation_id": "C9",
+          "document": {
+            "document_id": "8a7b4e56-8690-504b-ac0d-ec0342643043",
+            "version": "v1.0",
+            "sha256": "48c335b30e442f225a4ae044eca56d98a5853ac4a716c69e70c8100ec96b0793"
+          },
+          "title": "CHG-2507 종료 확인서",
+          "page": 4,
+          "section_path": "9. 변경 실행 및 적용일",
+          "quote": "적용 범위 적용 가능일과 실제 적용 증거는 원본 승인 기록에서 확인한다. 제품 P-01, Lot L-2507 범위를 벗어나는 사용은 별도 승인 없이 허용된"
+        },
+        {
+          "citation_id": "C10",
+          "document": {
+            "document_id": "f5af8392-9dbc-5457-8af7-1db089c89c02",
+            "version": "v1.0",
+            "sha256": "879fba274850805b050bf4e2a93de9d87299260464d7ab057f09197b643e9d98"
+          },
+          "title": "CHG-2507 Validation 영향평가",
+          "page": 3,
+          "section_path": "6. 위험평가",
+          "quote": "숨기지 않는다. VR-0412 승인일은 결과 승인 사건을 가리키며 실제 시험값 그 자체는 아니다."
+        },
+        {
+          "citation_id": "C11",
+          "document": {
+            "document_id": "f5af8392-9dbc-5457-8af7-1db089c89c02",
+            "version": "v1.0",
+            "sha256": "879fba274850805b050bf4e2a93de9d87299260464d7ab057f09197b643e9d98"
+          },
+          "title": "CHG-2507 Validation 영향평가",
+          "page": 3,
+          "section_path": "5. 영향평가",
+          "quote": "로 기록한다. 이 식별자와 날짜는 단계별로 다르며, 승인 전 실행 자료는 프로토콜 이탈 여부와 사용 가능성을 검토해야 한다."
+        }
+      ],
+      "notice": "AI 참고 답변입니다. 인용한 문서·페이지 원문을 직접 확인하세요. 증빙 적격성·승인·제출 가능 여부 판단이 아닙니다."
+    },
+    "item": {
+      "id": "d38f7e65-9de2-4e4e-9204-0753ed6a2f88",
+      "audit_session_id": "00000000-0000-4000-8000-000000000001",
+      "audit_request_id": "3bdcc04a-75c2-41ae-8251-5947b67cf867",
+      "display_no": "A-128",
+      "title": "CHG-2507 변경 승인일과 현장 적용 가능일",
+      "description": "CHG-2507 변경 승인일과 현장 적용 가능일은 각각 언제인가요?",
+      "evidence_type_codes": [
+        "CHANGE_CONTROL"
+      ],
+      "status": "ASSIGNED",
+      "status_changed_at": "2026-11-16T04:56:11.164396+00:00",
+      "department_codes": [
+        "QA"
+      ],
+      "assignee_id": "qa-2",
+      "reviewer_id": "qa-1",
+      "needs_reassignment": false,
+      "source": "LLM",
+      "product_code": null,
+      "lot_code": null,
+      "change_number": "CHG-2507",
+      "request_text": "CHG-2507 변경 승인일과 현장 적용 가능일은 각각 언제인가요?",
+      "row_version": 4,
+      "qa_approved": false,
+      "scheduled": false
+    },
+    "source_sha256": "742c0748a96179aceaa582edf4d7ac9dfc79b8c58382bc5649e96b265a7a94e6"
+  },
+  "stability": {
+    "response": {
+      "action_item_id": "dc6b58d2-4371-4405-a54d-1b830da4ab6e",
+      "query_source": "REQUEST_TEXT",
+      "request_text": "L-2507 Stability 16주차까지 시점별 함량 결과 값을 알려줘",
+      "scope": {
+        "product_code": null,
+        "lot_code": "L-2507",
+        "change_number": null
+      },
+      "gate_warnings": [],
+      "route": "EVIDENCE_ANSWER",
+      "route_source": "jev",
+      "hits": [
+        {
+          "document": {
+            "document_id": "a6602c00-5ba3-5e28-b3b3-5d11b6104ca6",
+            "version": "v1.0",
+            "sha256": "c02bdb1a07f6771892f604da2475b3e35af5ef8d41d11726598456d414f9e044"
+          },
+          "title": "시점별 시험 결과 요약",
+          "snippet": "DOC-064 | STB-0112 | v1.0\n\n\n\n  Stability 문서\n\n시점별 시험 결과 요약\n\n DOC-064 | STB-0112 | v1.0 | 상태 승인\n\n\n  관리 항목       기록 내용                관리 항목       기록 내용\n\n  문서 유형                Stability                승인",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.032266,
+          "rank": 1
+        },
+        {
+          "document": {
+            "document_id": "ab23c921-392f-5ee7-b0f9-64eb09976ead",
+            "version": "v1.0",
+            "sha256": "fa25dd7723a16ea40d9b55665795aa51cc2fcdc12e87a84b351c1712f5810ec5"
+          },
+          "title": "시험 결과 승인 기록",
+          "snippet": "DOC-068 | STB-0116 | v1.0\n\n\n\n  Stability 문서\n\n시험 결과 승인 기록\n\n DOC-068 | STB-0116 | v1.0 | 상태 승인\n\n\n  관리 항목       기록 내용                관리 항목       기록 내용\n\n  문서 유형                Stability                승인",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.032258,
+          "rank": 2
+        },
+        {
+          "document": {
+            "document_id": "b2f2def2-7b53-59da-ba4b-f324a7c7f447",
+            "version": "v1.0",
+            "sha256": "66618148e1f0a24c6182a0c73067172679e875959bbf7be5d613cfd4cfdc0115"
+          },
+          "title": "RM-17 Stability 시험 계획서",
+          "snippet": "4. 세부 검토 항목 및 기록\n\n 각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다. 시험·보고 데이터가 없는 경우 추정값을 채우지 않고 “미확인” 또는 “미실시”로\n 유지한다.\n\n  계획 항목           장기 보관                가속 보관                기록 방식\n\n  조건                     25",
+          "page": 2,
+          "section_path": null,
+          "relevance_score": 0.031258,
+          "rank": 3
+        },
+        {
+          "document": {
+            "document_id": "9d66d705-8e24-5107-8b34-ae6118fdb984",
+            "version": "v1.0",
+            "sha256": "ede9d4a2983f39f01d16128d55ba165ddd894a65a95e1076d7c6905a2fdb3342"
+          },
+          "title": "RM-17 변경 원자재 Stability Test Report",
+          "snippet": "DOC-056 | STB-0107 | v1.0\n\n\n\n  Stability 문서\n\n RM-17 변경 원자재 Stability Test Report\n\n DOC-056 | STB-0107 | v1.0 | 상태 승인\n\n\n  관리 항목       기록 내용                관리 항목       기록 내용\n\n  문서 유형                Stab",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.031099,
+          "rank": 4
+        },
+        {
+          "document": {
+            "document_id": "666161b8-27f1-55a0-b7ef-c2e0193281fa",
+            "version": "v1.0",
+            "sha256": "dd190f86eb54b78ec587a7f6dfe7159d4d245d066071a8a2aa10a2b9e0a7afcc"
+          },
+          "title": "장기 안정성 시험 결과",
+          "snippet": "4. 세부 검토 항목 및 기록\n\n 각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다. 시험·보고 데이터가 없는 경우 추정값을 채우지 않고 “미확인” 또는 “미실시”로\n 유지한다.\n\n  시점             계획일                     실측일(합성)              함량 % / 수분 % / pH\n\n  초기",
+          "page": 2,
+          "section_path": null,
+          "relevance_score": 0.030777,
+          "rank": 5
+        }
+      ],
+      "answer_status": "ANSWERED",
+      "answer_reason": null,
+      "grounded_answer": "16주차 시점의 함량 결과 값은 원자료 대조가 필요합니다.\n시료 ID·보관 위치·실험실 정보는 시료 식별·인계 시 기록하며, 인계는 60분 이내에 이루어져야 한다.\n0주 시점의 함량은 100.1%이며, 4주 시점은 99.7%, 8주 시점은 99.4%로 기록되어 있다.\n가속 조건에서 4주 시점의 함량은 98.6%, 8주 시점은 97.9%로 기록되어 있다.",
+      "claims": [
+        {
+          "statement": "16주차 시점의 함량 결과 값은 원자료 대조가 필요합니다.",
+          "citation_id": "C1"
+        },
+        {
+          "statement": "시료 ID·보관 위치·실험실 정보는 시료 식별·인계 시 기록하며, 인계는 60분 이내에 이루어져야 한다.",
+          "citation_id": "C2"
+        },
+        {
+          "statement": "0주 시점의 함량은 100.1%이며, 4주 시점은 99.7%, 8주 시점은 99.4%로 기록되어 있다.",
+          "citation_id": "C3"
+        },
+        {
+          "statement": "가속 조건에서 4주 시점의 함량은 98.6%, 8주 시점은 97.9%로 기록되어 있다.",
+          "citation_id": "C4"
+        }
+      ],
+      "citations": [
+        {
+          "citation_id": "C1",
+          "document": {
+            "document_id": "a6602c00-5ba3-5e28-b3b3-5d11b6104ca6",
+            "version": "v1.0",
+            "sha256": "c02bdb1a07f6771892f604da2475b3e35af5ef8d41d11726598456d414f9e044"
+          },
+          "title": "시점별 시험 결과 요약",
+          "page": 2,
+          "section_path": "4. 세부 검토 항목 및 기록",
+          "quote": "16 98.8 1.8 6.4 완료, 원자료 대조 필요"
+        },
+        {
+          "citation_id": "C2",
+          "document": {
+            "document_id": "b2f2def2-7b53-59da-ba4b-f324a7c7f447",
+            "version": "v1.0",
+            "sha256": "66618148e1f0a24c6182a0c73067172679e875959bbf7be5d613cfd4cfdc0115"
+          },
+          "title": "RM-17 Stability 시험 계획서",
+          "page": 2,
+          "section_path": "4. 세부 검토 항목 및 기록",
+          "quote": "시료 ID·보관 위치·실험실 시료 식별·인계 L-2507 안정성 시료 세트 독립 보관 세트 인계 60분 이내"
+        },
+        {
+          "citation_id": "C3",
+          "document": {
+            "document_id": "9d66d705-8e24-5107-8b34-ae6118fdb984",
+            "version": "v1.0",
+            "sha256": "ede9d4a2983f39f01d16128d55ba165ddd894a65a95e1076d7c6905a2fdb3342"
+          },
+          "title": "RM-17 변경 원자재 Stability Test Report",
+          "page": 2,
+          "section_path": "4. 세부 검토 항목 및 기록",
+          "quote": "장기 0주 25±2°C / 60±5% RH 6.2 / 100.1% / 1.4% 기준상태 / 적합 장기 4주 25±2°C / 60±5% RH 6.3 / 99.7% / 1.6% 변화 관찰 없음 / 적합 장기 8주 25±2°C / 60±5% RH 6.3 / 99.4% / 1.7% 변화 관찰 없음 / 적합"
+        },
+        {
+          "citation_id": "C4",
+          "document": {
+            "document_id": "9d66d705-8e24-5107-8b34-ae6118fdb984",
+            "version": "v1.0",
+            "sha256": "ede9d4a2983f39f01d16128d55ba165ddd894a65a95e1076d7c6905a2fdb3342"
+          },
+          "title": "RM-17 변경 원자재 Stability Test Report",
+          "page": 2,
+          "section_path": "4. 세부 검토 항목 및 기록",
+          "quote": "가속 4주 40±2°C / 75±5% RH 6.3 / 98.6% / 1.9% 기준 이내 / 적합 가속 8주 40±2°C / 75±5% RH 6.4 / 97.9% / 1.9% 기준 이내 / 적합"
+        }
+      ],
+      "notice": "AI 참고 답변입니다. 인용한 문서·페이지 원문을 직접 확인하세요. 증빙 적격성·승인·제출 가능 여부 판단이 아닙니다."
+    },
+    "item": {
+      "id": "dc6b58d2-4371-4405-a54d-1b830da4ab6e",
+      "audit_session_id": "00000000-0000-4000-8000-000000000001",
+      "audit_request_id": "4a9eb2f0-ac91-4487-8f32-518bff265dcb",
+      "display_no": "A-129",
+      "title": "Stability 시점별 함량 결과",
+      "description": "L-2507 Stability 16주차까지 시점별 함량 결과 값을 알려줘",
+      "evidence_type_codes": [
+        "STABILITY"
+      ],
+      "status": "ASSIGNED",
+      "status_changed_at": "2026-11-16T04:57:54.582663+00:00",
+      "department_codes": [
+        "VALIDATION"
+      ],
+      "assignee_id": "val-1",
+      "reviewer_id": "qa-1",
+      "needs_reassignment": false,
+      "source": "LLM",
+      "product_code": null,
+      "lot_code": "L-2507",
+      "change_number": null,
+      "request_text": "L-2507 Stability 16주차까지 시점별 함량 결과 값을 알려줘",
+      "row_version": 4,
+      "qa_approved": false,
+      "scheduled": false
+    },
+    "source_sha256": "52b5a1884f291daadc71d5930c10a3c4b39effdd7ebfc1e756ac7be221bbdc25"
+  },
+  "absent": {
+    "response": {
+      "action_item_id": "4ecdbe13-9fa7-48ed-af73-caac7d68e44f",
+      "query_source": "REQUEST_TEXT",
+      "request_text": "L-2507 Stability 시험의 52주차 함량 결과 값은 얼마인가요?",
+      "scope": {
+        "product_code": null,
+        "lot_code": "L-2507",
+        "change_number": null
+      },
+      "gate_warnings": [],
+      "route": "EVIDENCE_ANSWER",
+      "route_source": "jev",
+      "hits": [
+        {
+          "document": {
+            "document_id": "2f799e2e-3f76-528a-9968-63203ad863c4",
+            "version": "v1.0",
+            "sha256": "c92f6c4b2677f062035f4bb8b7e2e709fee5f5adf809f9a6b51940388f656364"
+          },
+          "title": "RM-17 Stability 원자료 및 결과표",
+          "snippet": "DOC-058 | STB-0107-DATA | v1.0\n\n\n\n  Stability 문서\n\n RM-17 Stability 원자료 및 결과표\n\n DOC-058 | STB-0107-DATA | v1.0 | 상태 승인\n\n\n  관리 항목       기록 내용                관리 항목       기록 내용\n\n  문서 유형                Sta",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.032266,
+          "rank": 1
+        },
+        {
+          "document": {
+            "document_id": "d770688f-53d9-5f0d-a879-b2860c4141d9",
+            "version": "v1.0",
+            "sha256": "a64b7a5648553ba233b682995e1ac8307a90d94c504c1757387c2b71ed4d381a"
+          },
+          "title": "가속 안정성 시험 결과",
+          "snippet": "4. 세부 검토 항목 및 기록\n\n 각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다. 시험·보고 데이터가 없는 경우 추정값을 채우지 않고 “미확인” 또는 “미실시”로\n 유지한다.\n\n  주차             시료 ID                        pH                   함량 %           수분 %\n\n   0",
+          "page": 2,
+          "section_path": null,
+          "relevance_score": 0.031498,
+          "rank": 2
+        },
+        {
+          "document": {
+            "document_id": "9d66d705-8e24-5107-8b34-ae6118fdb984",
+            "version": "v1.0",
+            "sha256": "ede9d4a2983f39f01d16128d55ba165ddd894a65a95e1076d7c6905a2fdb3342"
+          },
+          "title": "RM-17 변경 원자재 Stability Test Report",
+          "snippet": "DOC-056 | STB-0107 | v1.0\n\n\n\n  Stability 문서\n\n RM-17 변경 원자재 Stability Test Report\n\n DOC-056 | STB-0107 | v1.0 | 상태 승인\n\n\n  관리 항목       기록 내용                관리 항목       기록 내용\n\n  문서 유형                Stab",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.031319,
+          "rank": 3
+        },
+        {
+          "document": {
+            "document_id": "b2f2def2-7b53-59da-ba4b-f324a7c7f447",
+            "version": "v1.0",
+            "sha256": "66618148e1f0a24c6182a0c73067172679e875959bbf7be5d613cfd4cfdc0115"
+          },
+          "title": "RM-17 Stability 시험 계획서",
+          "snippet": "4. 세부 검토 항목 및 기록\n\n 각 항목은 식별 가능한 근거와 관찰 결과를 짝지어 기록한다. 시험·보고 데이터가 없는 경우 추정값을 채우지 않고 “미확인” 또는 “미실시”로\n 유지한다.\n\n  계획 항목           장기 보관                가속 보관                기록 방식\n\n  조건                     25",
+          "page": 2,
+          "section_path": null,
+          "relevance_score": 0.03101,
+          "rank": 4
+        },
+        {
+          "document": {
+            "document_id": "666161b8-27f1-55a0-b7ef-c2e0193281fa",
+            "version": "v1.0",
+            "sha256": "dd190f86eb54b78ec587a7f6dfe7159d4d245d066071a8a2aa10a2b9e0a7afcc"
+          },
+          "title": "장기 안정성 시험 결과",
+          "snippet": "DOC-061 | STB-0109 | v1.0\n\n\n\n  Stability 문서\n\n장기 안정성 시험 결과\n\n DOC-061 | STB-0109 | v1.0 | 상태 승인\n\n\n  관리 항목       기록 내용                관리 항목       기록 내용\n\n  문서 유형                Stability                승인",
+          "page": 1,
+          "section_path": null,
+          "relevance_score": 0.030835,
+          "rank": 5
+        }
+      ],
+      "answer_status": "NO_EVIDENCE",
+      "answer_reason": "NO_VERIFIED_RELATED_CONTENT",
+      "grounded_answer": null,
+      "claims": [],
+      "citations": [],
+      "notice": "AI 참고 답변입니다. 인용한 문서·페이지 원문을 직접 확인하세요. 증빙 적격성·승인·제출 가능 여부 판단이 아닙니다."
+    },
+    "item": {
+      "id": "4ecdbe13-9fa7-48ed-af73-caac7d68e44f",
+      "audit_session_id": "00000000-0000-4000-8000-000000000001",
+      "audit_request_id": "f0da6416-e2ba-4bb9-92b5-f8e484dd9ca4",
+      "display_no": "A-130",
+      "title": "52주차 함량 결과 값",
+      "description": "L-2507 Stability 시험의 52주차 함량 결과 값은 얼마인가요?",
+      "evidence_type_codes": [
+        "STABILITY"
+      ],
+      "status": "ASSIGNED",
+      "status_changed_at": "2026-11-16T04:59:01.337332+00:00",
+      "department_codes": [
+        "VALIDATION"
+      ],
+      "assignee_id": "val-1",
+      "reviewer_id": "qa-1",
+      "needs_reassignment": false,
+      "source": "LLM",
+      "product_code": null,
+      "lot_code": "L-2507",
+      "change_number": null,
+      "request_text": "L-2507 Stability 시험의 52주차 함량 결과 값은 얼마인가요?",
+      "row_version": 4,
+      "qa_approved": false,
+      "scheduled": false
+    },
+    "source_sha256": "99b7b3adfed6c7f5aa7752c1e99d42a5fbef1d92eb136134af26796b32ff5a3d"
+  }
+}

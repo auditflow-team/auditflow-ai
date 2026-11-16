@@ -8,8 +8,8 @@ SIMULATION / NOT FOR REGULATORY USE. 제약회사 내부 직원용. 외부 공�
    병렬 실행을 하지 않는 이유: 권한이 거부될 요청의 질문을 외부 모델에 보내지 않기 위해서입니다.
 2. ``JevRouter.route`` — 출력 형태만 분류. 외부로는 질문만 갑니다. 실패·비활성은 DOCUMENT_SEARCH.
 3. DOCUMENT_SEARCH → Top5만 (answer_status NOT_REQUESTED).
-4. EVIDENCE_ANSWER → ``extract_evidence``(Top5 ∩ ACL 허용 ∩ 같은 Scope 안의 원문 청크) → **로컬** 답변 생성기
-   (검증 실패 시 NO_EVIDENCE). 문서 발췌는 회사 밖 모델로 보내지 않습니다: ``runs_locally is True``가 아닌 생성기는
+4. EVIDENCE_ANSWER → Top5 ∩ ACL ∩ 같은 Scope의 전체 본문 → **로컬 simple-1.1** 문서별 요약 생성기.
+   검증 통과 문장만 기존 claims/citations로 변환합니다. 문서 발췌는 회사 밖 모델로 보내지 않습니다: ``runs_locally is True``가 아닌 생성기는
    호출하지 않고 UNAVAILABLE(``EXTERNAL_ANSWER_BLOCKED``), 생성기가 없으면 UNAVAILABLE(``LOCAL_ANSWER_NOT_CONFIGURED``).
    답변 단계 오류는 검색 결과를 막지 않습니다(UNAVAILABLE).
 5. EVIDENCE_ANSWER 경로면 최종 상태가 정해진 뒤 ``EVIDENCE_ANSWER_GENERATED``를 **요청당 정확히 1건** 기록합니다
@@ -120,6 +120,22 @@ class AnswerService:
         """EA 최종 결과, 생성기 호출 여부, 근거 수. 답변 단계의 오류는 결과(UNAVAILABLE)로 바꾸고 예외로 내보내지 않습니다."""
         if not hits or ctx.retriever is None:
             return GroundedAnswer(NO_EVIDENCE, "NO_SEARCH_HITS"), False, 0
+        if self.generator is not None and hasattr(self.generator, "generate_documents"):
+            if getattr(self.generator, "runs_locally", None) is not True:
+                return GroundedAnswer(UNAVAILABLE, "EXTERNAL_ANSWER_BLOCKED"), False, 0
+            try:
+                answer = self.generator.generate_documents(
+                    query.query_text, ctx.retriever.corpus.chunks, self.search.runtime.page_source,
+                    hits, ctx.allowed, ctx.scope)
+            except Exception:
+                logger.warning("simple document summaries failed")
+                return GroundedAnswer(UNAVAILABLE, "DOCUMENT_SUMMARIES_FAILED"), True, 0
+            hit_refs = {h.document for h in hits}
+            if answer.status == ANSWERED and any(c.document not in hit_refs for c in answer.citations):
+                answer = GroundedAnswer(NO_EVIDENCE, "CITATION_OUTSIDE_TOP5", model=answer.model)
+            return answer, True, len(answer.citations)
+        # Compatibility for explicitly injected legacy generators in older clients/tests.
+        # Environment construction always selects SimpleAnswerGenerator.
         try:
             evidence = self._evidence(ctx.retriever, query.query_text, ctx.scope, ctx.allowed, hits,
                                       self.search.runtime.page_source)
@@ -144,8 +160,8 @@ _lock = threading.Lock()
 _parts: dict = {}
 
 
-def build_answer_parts(environ=None) -> tuple[JevRouter, LocalAnswerGenerator | None, bool]:
-    """운영 경로 구성. 답변 생성기는 로컬 생성기만(현재 미설정 → None → UNAVAILABLE). 외부 답변 키는 읽지 않습니다."""
+def build_answer_parts(environ=None):
+    """운영 경로: Jev + frozen simple-1.1 Qwen. 미설정은 None → UNAVAILABLE."""
     env = os.environ if environ is None else environ
     enabled = (env.get(ENABLED_ENV) or "").strip().lower() == "true"
     return JevRouter.from_env(env), answer_generator_from_env(env), enabled

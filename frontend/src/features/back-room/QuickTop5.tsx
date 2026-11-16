@@ -26,11 +26,11 @@ import { Button } from "@/shared/ui/button";
 import { USE_MOCK } from "@/mocks";
 import { sameDocRef, useBackRoomContext } from "@/features/back-room-frame/BackRoomContext";
 import { searchDocuments } from "@/features/search/searchApi";
-import { autoSearch } from "@/features/search/autoSearchApi";
+import { autoSearch, type AutoSearchResponse } from "@/features/search/autoSearchApi";
 import { createPrecheck } from "@/features/search/precheckApi";
 import { PrecheckBadge, useSearchPrecheck } from "@/features/search/SearchPrecheck";
 import { EVIDENCE_ANSWER_UI, type SearchAnswerResponse } from "@/features/search/answerApi";
-import { EvidenceAnswerPanel } from "@/features/search/EvidenceAnswerPanel";
+import { DocumentAnswerSummary } from "@/features/search/EvidenceAnswerPanel";
 import { createInternalPdfResolver } from "@/features/pdf-viewer/internalPdfApi";
 import type { ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
 import { InlinePdf } from "@/features/pdf-viewer/InlinePdf";
@@ -55,11 +55,13 @@ export const isRequestTextMissingOnly = (e: unknown) =>
 
 type OpenPdf = { document: DocRef; page: number };
 
-export function QuickTop5({ item }: { item: ActionItem }) {
+export interface SavedSearchPreview { answer: AutoSearchResponse; resolvePdf: ResolvePdf }
+
+export function QuickTop5({ item, preview }: { item: ActionItem; preview?: SavedSearchPreview }) {
   const ctx = useBackRoomContext();
   const qc = useQueryClient();
   const { actor_id, role, department_code } = ctx.actor;
-  const isOwner = role === "ASSIGNEE" && actor_id === item.assignee_id;
+  const isOwner = !preview && role === "ASSIGNEE" && actor_id === item.assignee_id;
   const editable = EDITABLE.has(item.status);
 
   const [hits, setHits] = useState<SearchHit[]>([]);
@@ -73,12 +75,12 @@ export function QuickTop5({ item }: { item: ActionItem }) {
   const [submitted, setSubmitted] = useState<DocRef[]>([]);
 
   const precheck = useMemo(
-    () => (USE_MOCK ? undefined : createPrecheck(item.id, { actor_id, role, department_code })),
-    [item.id, actor_id, role, department_code],
+    () => (USE_MOCK || preview ? undefined : createPrecheck(item.id, { actor_id, role, department_code })),
+    [item.id, actor_id, role, department_code, preview],
   );
   const resolvePdf = useMemo<ResolvePdf | null>(
-    () => (USE_MOCK ? null : createInternalPdfResolver(item.id, { actor_id, role, department_code })),
-    [item.id, actor_id, role, department_code],
+    () => preview?.resolvePdf ?? (USE_MOCK ? null : createInternalPdfResolver(item.id, { actor_id, role, department_code })),
+    [item.id, actor_id, role, department_code, preview],
   );
 
   const check = useSearchPrecheck(item.id, hits.map((h) => h.document), revision, precheck);
@@ -96,6 +98,12 @@ export function QuickTop5({ item }: { item: ActionItem }) {
         ctx.actor,
         controller.signal,
       );
+    if (preview) {
+      setHits(preview.answer.hits.slice(0, 5));
+      setAnswer(preview.answer);
+      setPhase("done");
+      return () => controller.abort();
+    }
     void (async () => {
       try {
         let found: SearchHit[];
@@ -128,7 +136,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
     })();
     return () => controller.abort();
     // 같은 건이면 한 번만 검색 (역할을 바꾸면 페이지가 새로 그려져 다시 검색, #134)
-  }, [item.id]); // eslint-disable-line
+  }, [item.id, preview]); // eslint-disable-line
 
   /** 한 번에: (아직 안 골랐으면) 증빙 선택 → 최신 row_version으로 제출(검증). 결과는 서버 판정 그대로 */
   async function submit(hit: SearchHit) {
@@ -168,9 +176,6 @@ export function QuickTop5({ item }: { item: ActionItem }) {
         </p>
       )}
       {phase === "done" && !hits.length && <p role="status" className="text-sm text-muted">관련 문서를 찾지 못했습니다.</p>}
-      {phase === "done" && (
-        <EvidenceAnswerPanel answer={answer} onOpenCitation={(c) => setOpenPdf({ document: c.document, page: c.page })} />
-      )}
       {notice && <p role="status" className={notice.tone === "ok" ? "rounded-md bg-ok-soft px-2 py-1.5 text-sm text-ok" : "rounded-md bg-bad-soft px-2 py-1.5 text-sm text-bad"}>{notice.text}</p>}
       <ul className="space-y-2">
         {hits.map((hit) => {
@@ -182,7 +187,7 @@ export function QuickTop5({ item }: { item: ActionItem }) {
                 <h3 className="min-w-0 text-sm font-semibold">{hit.title}</h3>
                 <span className="text-xs text-muted">{firstLine(hit.snippet)}</span>
                 <div className="ml-auto flex shrink-0 items-center gap-2">
-                  <PrecheckBadge check={check} document={hit.document} />
+                  {!preview && <PrecheckBadge check={check} document={hit.document} />}
                   <Button size="sm" variant="outline" aria-expanded={isOpen} onClick={() => setOpenPdf(isOpen ? null : { document: hit.document, page: hit.page })}>
                     {isOpen ? "PDF 닫기" : "PDF 열기"}
                   </Button>
@@ -190,13 +195,14 @@ export function QuickTop5({ item }: { item: ActionItem }) {
                   <Button
                     size="sm"
                     disabled={!isOwner || !editable || !!busy || done}
-                    title={isOwner ? undefined : "그 건의 담당자만 제출할 수 있습니다"}
+                    title={preview ? "저장 응답 데모에서는 제출하지 않습니다" : isOwner ? undefined : "그 건의 담당자만 제출할 수 있습니다"}
                     onClick={() => void submit(hit)}
                   >
                     {done ? "제출함" : busy && sameDocRef(busy, hit.document) ? "제출 중…" : "제출"}
                   </Button>
                 </div>
               </div>
+              <DocumentAnswerSummary answer={answer} document={hit.document} onOpenCitation={(c) => setOpenPdf({ document: c.document, page: c.page })} />
               {isOpen && <InlinePdf document={hit.document} page={openPdf?.page ?? hit.page} resolvePdf={resolvePdf} />}
             </li>
           );

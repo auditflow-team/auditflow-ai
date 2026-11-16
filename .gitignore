@@ -338,3 +338,6 @@ parsed_cache/
 *.secret
 *.secrets
 .secrets/
+
+# Worktree-local verification environment
+.venv312/

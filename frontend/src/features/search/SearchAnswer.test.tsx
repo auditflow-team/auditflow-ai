@@ -90,15 +90,15 @@ describe("SearchPanel answer mode", () => {
     answered.mockResolvedValue(base({}));
     render(<Harness answer />);
     await run();
-    const panel = screen.getByRole("region", { name: "AI 참고 답변" });
-    expect(within(panel).getByText("승인일은 2025-07-18입니다.")).toBeTruthy();
-    expect(within(panel).getByText(/적격성·승인·제출 가능 여부 판단이 아닙니다/)).toBeTruthy();
+    const panel = screen.getByLabelText("문서별 요약");
+    expect(within(panel).getByText(/2025-07-18/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "AI 참고 답변" })).toBeNull();
     // source line is visible without expanding anything: title, document id, page and the original section heading
     const source = within(panel).getByTestId("citation-source").textContent ?? "";
-    expect(source).toContain(`문서 ${doc(2).document_id}`);
+    expect(panel.getAttribute("data-document-id")).toBe(doc(2).document_id);
     expect(source).toContain("3페이지");
-    expect(source).toContain("소제목: 2. 일정");
-    fireEvent.click(within(panel).getByRole("button", { name: "근거 열기: 문서 2 3페이지" }));
+    expect(source).toContain("2. 일정");
+    fireEvent.click(within(panel).getByRole("button", { name: /근거 열기: 문서 2 3페이지/ }));
     // the existing PDF viewer selection is used (same as "PDF 열람"), candidates are not touched
     expect(screen.getAllByRole("button", { name: "후보로 보내기" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "PDF 열람" })).toHaveLength(2);
@@ -107,22 +107,24 @@ describe("SearchPanel answer mode", () => {
   it.each([
     ["NO_EVIDENCE", /근거를 찾지 못해 답변을 만들지 않았습니다/],
     ["UNAVAILABLE", /지금은 AI 참고 답변을 만들 수 없습니다/],
-  ] as const)("%s shows a notice and still lists the Top5", async (status, text) => {
+  ] as const)("%s keeps Top5 without an optional summary or failure notice", async (status, text) => {
     answered.mockResolvedValue(base({ answer_status: status, answer_reason: "X", grounded_answer: null, claims: [],
       citations: [] }));
     render(<Harness answer />);
     await run();
-    expect(within(screen.getByRole("region", { name: "AI 참고 답변" })).getByText(text)).toBeTruthy();
+    expect(screen.queryByText(text)).toBeNull();
     expect(screen.getAllByRole("button", { name: "후보로 보내기" })).toHaveLength(2);
   });
 });
 
 describe("citation source line", () => {
-  it("shows a placeholder when the cited chunk has no section heading (document preface)", async () => {
+  it("shows the page only (no invented heading) when the cited chunk has no section heading (document preface)", async () => {
     answered.mockResolvedValue(base({ citations: [{ ...base({}).citations[0], section_path: null }] }));
     render(<Harness answer />);
     await run();
-    const source = within(screen.getByRole("region", { name: "AI 참고 답변" })).getByTestId("citation-source").textContent;
-    expect(source).toContain("소제목: 소제목 없음(문서 머리말)");
+    const source = within(screen.getByLabelText("문서별 요약")).getByTestId("citation-source").textContent;
+    expect(source?.replace(/\s+/g, " ").trim()).toBe("출처: 3페이지");
+    expect(source).not.toContain("소제목 없음");
+    expect(source).not.toContain("머리말");
   });
 });

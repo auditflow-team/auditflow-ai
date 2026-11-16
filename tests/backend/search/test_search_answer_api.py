@@ -483,7 +483,9 @@ def test_synthetic_only_with_external_keys_sends_no_excerpt_anywhere(monkeypatch
         attempts.append(a)
         raise OSError("network blocked in test")
     monkeypatch.setattr(socket, "create_connection", no_network)
-    monkeypatch.setattr(socket.socket, "connect", no_network)
+    # Patch model transport, preserving Windows asyncio self-pipe sockets.
+    from http.client import HTTPConnection
+    monkeypatch.setattr(HTTPConnection, "connect", no_network)
     it, events = item(), []
     data = _post(it, FakeRouter(), generator, events).json()
     assert (data["answer_status"], data["answer_reason"]) == ("UNAVAILABLE", "LOCAL_ANSWER_NOT_CONFIGURED")

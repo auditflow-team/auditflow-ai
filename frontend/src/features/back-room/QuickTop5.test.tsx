@@ -89,24 +89,25 @@ describe("QuickTop5 자동 검색 연결", () => {
     expect(screen.queryByText("승인일은 2025-07-18입니다.")).toBeNull();
   });
 
-  it("플래그가 켜지면 /auto-search의 Top 5와 그 위의 AI 참고 답변을 보여 준다", async () => {
+  it("플래그가 켜지면 /auto-search의 요약을 정확한 Top5 문서 카드 안에 보여 준다", async () => {
     flags.answerUi = true;
     auto.mockResolvedValue(autoAnswered);
     renderTop5();
-    const panel = await screen.findByRole("region", { name: "AI 참고 답변" });
+    const panel = await screen.findByLabelText("문서별 요약");
     expect(auto).toHaveBeenCalledWith("A", "session", expect.objectContaining({ actor_id: "val-1" }), expect.any(AbortSignal));
     expect(plain).not.toHaveBeenCalled();
     expect(panel.textContent).toContain("승인일은 2025-07-18입니다.");
-    // 답변 패널이 Top 5 카드보다 먼저(위에)
+    // 요약은 출처가 가리키는 두 번째 카드 안에만 표시한다.
     const first = screen.getByText("문서 1");
-    expect(panel.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(first.closest("li")?.querySelector("[data-document-id]")).toBeNull();
+    expect(panel.closest("li")).toBe(screen.getByText("문서 2").closest("li"));
   });
 
   it("근거 버튼을 누르면 그 문서 카드에서 인용 페이지로 PDF를 연다", async () => {
     flags.answerUi = true;
     auto.mockResolvedValue(autoAnswered);
     renderTop5();
-    fireEvent.click(await screen.findByRole("button", { name: "근거 열기: 문서 2 3페이지" }));
+    fireEvent.click(await screen.findByRole("button", { name: /근거 열기: 문서 2 3페이지/ }));
     expect(screen.getByRole("button", { name: "PDF 닫기" })).toBeTruthy();
     expect(await screen.findByText("PDF 여는 중…")).toBeTruthy();
   });
