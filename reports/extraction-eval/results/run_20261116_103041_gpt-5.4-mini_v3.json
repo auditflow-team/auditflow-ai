@@ -1,0 +1,1032 @@
+{
+  "simulation": "SIMULATION / NOT FOR REGULATORY USE",
+  "started_utc": "2026-11-16T01:29:47+00:00",
+  "model": "gpt-5.4-mini",
+  "prompt_version": "action-item-extraction/v3",
+  "cases_file": "new_cases_v1.json",
+  "cases_sha256": "a5eada594b1ca5aa793d6506d4dce152b16a5e3875ec599ac1c90b34dc50d8bc",
+  "runs": 3,
+  "per_case_pass": {
+    "N01": 3,
+    "N02": 3,
+    "N03": 3,
+    "N04": 3,
+    "N05": 3,
+    "N06": 3,
+    "N07": 3,
+    "N08": 3,
+    "N09": 3,
+    "N10": 3,
+    "N11": 3,
+    "N12": 3,
+    "N13": 3,
+    "N14": 3,
+    "N15": 3
+  },
+  "total_pass": 45,
+  "total": 45,
+  "log": [
+    {
+      "run": 1,
+      "id": "N01",
+      "pass": true,
+      "seconds": 1.67,
+      "error": null,
+      "items": [
+        {
+          "title": "SOP-QA-021 문서관리 절차서",
+          "description": "SOP-QA-021 문서관리 절차서 최신판을 보여주세요.",
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N02",
+      "pass": true,
+      "seconds": 1.21,
+      "error": null,
+      "items": [
+        {
+          "title": "제조기록서",
+          "description": "P-02 Lot L-2603 제조기록서를 보여주세요.",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2603",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N03",
+      "pass": true,
+      "seconds": 1.14,
+      "error": null,
+      "items": [
+        {
+          "title": "공급업체 원자재 CoA",
+          "description": "CHG-2611 변경과 관련해 공급업체 원자재 CoA",
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2611"
+        },
+        {
+          "title": "변경 승인 기록",
+          "description": "CHG-2611 변경과 관련해 변경 승인 기록",
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2611"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N04",
+      "pass": true,
+      "seconds": 1.28,
+      "error": null,
+      "items": [
+        {
+          "title": "안정성 챔버 EQ-07 교정 성적서 · 안정성 챔버 EQ-07 교정 유효기간",
+          "description": "안정성 챔버 EQ-07 교정 성적서와 교정 유효기간을 확인해 주세요.",
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": [
+        "item2: item1과 같은 문장·증빙 유형·범위라 한 건으로 합침"
+      ]
+    },
+    {
+      "run": 1,
+      "id": "N05",
+      "pass": true,
+      "seconds": 1.2,
+      "error": null,
+      "items": [
+        {
+          "title": "개정된 SOP 교육 기록",
+          "description": "이번 변경 작업자들이 개정된 SOP 교육을 언제 받았는지 교육 기록으로 보여주세요.",
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N06",
+      "pass": true,
+      "seconds": 1.22,
+      "error": null,
+      "items": [
+        {
+          "title": "Validation Report",
+          "description": "2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        },
+        {
+          "title": "Stability Test 자료",
+          "description": "2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요.",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N07",
+      "pass": true,
+      "seconds": 1.1,
+      "error": null,
+      "items": [
+        {
+          "title": "Validation Protocol",
+          "description": "CHG-2507 Validation Protocol도 보여주세요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N08",
+      "pass": true,
+      "seconds": 1.09,
+      "error": null,
+      "items": [
+        {
+          "title": "DEV-2603-01 일탈 조사 보고서와 후속 CAPA 계획",
+          "description": "DEV-2603-01 일탈 조사 보고서와 후속 CAPA 계획을 보여주세요.",
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N09",
+      "pass": true,
+      "seconds": 1.09,
+      "error": null,
+      "items": [
+        {
+          "title": "CAPA-2604 효과성 확인 기록",
+          "description": "CAPA-2604 조치가 실제로 효과가 있었는지 효과성 확인 기록만 주세요.",
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N10",
+      "pass": true,
+      "seconds": 0.7,
+      "error": null,
+      "items": [],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N11",
+      "pass": true,
+      "seconds": 0.99,
+      "error": null,
+      "items": [
+        {
+          "title": "안정성 시험 6개월 시점 결과",
+          "description": "p-01 lot l-2508 안정성 시험 6개월 시점 결과를 보여주세요.",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2508",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N12",
+      "pass": true,
+      "seconds": 1.1,
+      "error": null,
+      "items": [
+        {
+          "title": "QI 개선 과제 계획서 · 파일럿 측정 항목",
+          "description": "2026년 QI 개선 과제 계획서와 파일럿 측정 항목을 알려주세요.",
+          "evidence_type_codes": [
+            "QI"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": [
+        "item2: item1과 같은 문장·증빙 유형·범위라 한 건으로 합침"
+      ]
+    },
+    {
+      "run": 1,
+      "id": "N13",
+      "pass": true,
+      "seconds": 1.49,
+      "error": null,
+      "items": [
+        {
+          "title": "CHG-2612 변경 승인 기록",
+          "description": "CHG-2612 변경 승인 기록을 보여주세요.",
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2612"
+        },
+        {
+          "title": "CHG-2612 밸리데이션 보고서",
+          "description": "그 변경의 밸리데이션 보고서도 함께 필요합니다.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2612"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N14",
+      "pass": true,
+      "seconds": 1.33,
+      "error": null,
+      "items": [
+        {
+          "title": "원자재 시험성적서",
+          "description": "원자재 시험성적서를 보여주세요.",
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "title": "칭량 기록",
+          "description": "그리고 P-02 Lot L-2605 칭량 기록도요.",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2605",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 1,
+      "id": "N15",
+      "pass": true,
+      "seconds": 1.16,
+      "error": null,
+      "items": [
+        {
+          "title": "밸리데이션 원자료 재현성 결과",
+          "description": "밸리데이션 원자료에서 재현성 결과가 기준을 만족했는지 확인하고 싶어요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N01",
+      "pass": true,
+      "seconds": 1.03,
+      "error": null,
+      "items": [
+        {
+          "title": "SOP-QA-021 문서관리 절차서 최신판",
+          "description": "SOP-QA-021 문서관리 절차서 최신판을 보여주세요.",
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N02",
+      "pass": true,
+      "seconds": 1.38,
+      "error": null,
+      "items": [
+        {
+          "title": "제조기록서",
+          "description": "P-02 Lot L-2603 제조기록서를 보여주세요.",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2603",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N03",
+      "pass": true,
+      "seconds": 1.36,
+      "error": null,
+      "items": [
+        {
+          "title": "공급업체 원자재 CoA",
+          "description": "CHG-2611 변경과 관련해 공급업체 원자재 CoA",
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2611"
+        },
+        {
+          "title": "변경 승인 기록",
+          "description": "CHG-2611 변경과 관련해 변경 승인 기록",
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2611"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N04",
+      "pass": true,
+      "seconds": 1.26,
+      "error": null,
+      "items": [
+        {
+          "title": "안정성 챔버 EQ-07 교정 성적서 · 안정성 챔버 EQ-07 교정 유효기간",
+          "description": "안정성 챔버 EQ-07 교정 성적서와 교정 유효기간을 확인해 주세요.",
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": [
+        "item2: item1과 같은 문장·증빙 유형·범위라 한 건으로 합침"
+      ]
+    },
+    {
+      "run": 2,
+      "id": "N05",
+      "pass": true,
+      "seconds": 1.46,
+      "error": null,
+      "items": [
+        {
+          "title": "개정된 SOP 교육 기록",
+          "description": "이번 변경 작업자들이 개정된 SOP 교육을 언제 받았는지 교육 기록으로 보여주세요.",
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N06",
+      "pass": true,
+      "seconds": 1.72,
+      "error": null,
+      "items": [
+        {
+          "title": "Validation Report",
+          "description": "2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        },
+        {
+          "title": "Stability Test 자료",
+          "description": "2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요.",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N07",
+      "pass": true,
+      "seconds": 1.1,
+      "error": null,
+      "items": [
+        {
+          "title": "Validation Protocol",
+          "description": "CHG-2507 Validation Protocol도 보여주세요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N08",
+      "pass": true,
+      "seconds": 1.39,
+      "error": null,
+      "items": [
+        {
+          "title": "DEV-2603-01 일탈 조사 보고서와 후속 CAPA 계획",
+          "description": "DEV-2603-01 일탈 조사 보고서와 후속 CAPA 계획을 보여주세요.",
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N09",
+      "pass": true,
+      "seconds": 1.35,
+      "error": null,
+      "items": [
+        {
+          "title": "CAPA-2604 효과성 확인 기록",
+          "description": "CAPA-2604 조치가 실제로 효과가 있었는지 효과성 확인 기록만 주세요.",
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N10",
+      "pass": true,
+      "seconds": 1.07,
+      "error": null,
+      "items": [],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N11",
+      "pass": true,
+      "seconds": 0.94,
+      "error": null,
+      "items": [
+        {
+          "title": "안정성 시험 6개월 시점 결과",
+          "description": "p-01 lot l-2508 안정성 시험 6개월 시점 결과를 보여주세요.",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2508",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N12",
+      "pass": true,
+      "seconds": 1.59,
+      "error": null,
+      "items": [
+        {
+          "title": "QI 개선 과제 계획서 · 파일럿 측정 항목",
+          "description": "2026년 QI 개선 과제 계획서와 파일럿 측정 항목을 알려주세요.",
+          "evidence_type_codes": [
+            "QI"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": [
+        "item2: item1과 같은 문장·증빙 유형·범위라 한 건으로 합침"
+      ]
+    },
+    {
+      "run": 2,
+      "id": "N13",
+      "pass": true,
+      "seconds": 1.24,
+      "error": null,
+      "items": [
+        {
+          "title": "CHG-2612 변경 승인 기록",
+          "description": "CHG-2612 변경 승인 기록을 보여주세요.",
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2612"
+        },
+        {
+          "title": "CHG-2612 밸리데이션 보고서",
+          "description": "그 변경의 밸리데이션 보고서도 함께 필요합니다.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2612"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N14",
+      "pass": true,
+      "seconds": 1.08,
+      "error": null,
+      "items": [
+        {
+          "title": "원자재 시험성적서",
+          "description": "원자재 시험성적서를 보여주세요.",
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "title": "칭량 기록",
+          "description": "그리고 P-02 Lot L-2605 칭량 기록도요.",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2605",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 2,
+      "id": "N15",
+      "pass": true,
+      "seconds": 1.23,
+      "error": null,
+      "items": [
+        {
+          "title": "밸리데이션 원자료 재현성 결과",
+          "description": "밸리데이션 원자료에서 재현성 결과가 기준을 만족했는지 확인하고 싶어요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N01",
+      "pass": true,
+      "seconds": 1.29,
+      "error": null,
+      "items": [
+        {
+          "title": "SOP-QA-021 문서관리 절차서",
+          "description": "SOP-QA-021 문서관리 절차서 최신판을 보여주세요.",
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N02",
+      "pass": true,
+      "seconds": 1.16,
+      "error": null,
+      "items": [
+        {
+          "title": "제조기록서",
+          "description": "P-02 Lot L-2603 제조기록서를 보여주세요.",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2603",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N03",
+      "pass": true,
+      "seconds": 1.29,
+      "error": null,
+      "items": [
+        {
+          "title": "공급업체 원자재 CoA",
+          "description": "CHG-2611 변경과 관련해 공급업체 원자재 CoA와 변경 승인 기록이 필요합니다.",
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2611"
+        },
+        {
+          "title": "변경 승인 기록",
+          "description": "CHG-2611 변경과 관련해 공급업체 원자재 CoA와 변경 승인 기록이 필요합니다.",
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2611"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N04",
+      "pass": true,
+      "seconds": 1.22,
+      "error": null,
+      "items": [
+        {
+          "title": "안정성 챔버 EQ-07 교정 성적서 · 안정성 챔버 EQ-07 교정 유효기간",
+          "description": "안정성 챔버 EQ-07 교정 성적서와 교정 유효기간을 확인해 주세요.",
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": [
+        "item2: item1과 같은 문장·증빙 유형·범위라 한 건으로 합침"
+      ]
+    },
+    {
+      "run": 3,
+      "id": "N05",
+      "pass": true,
+      "seconds": 1.2,
+      "error": null,
+      "items": [
+        {
+          "title": "개정된 SOP 교육 기록",
+          "description": "이번 변경 작업자들이 개정된 SOP 교육을 언제 받았는지 교육 기록으로 보여주세요.",
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N06",
+      "pass": true,
+      "seconds": 1.4,
+      "error": null,
+      "items": [
+        {
+          "title": "Validation Report",
+          "description": "2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        },
+        {
+          "title": "Stability Test 자료",
+          "description": "2025년 7월 원자재 변경(CHG-2507) 건으로 Validation Report와 Stability Test 자료를 보여주세요.",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N07",
+      "pass": true,
+      "seconds": 0.91,
+      "error": null,
+      "items": [
+        {
+          "title": "Validation Protocol",
+          "description": "CHG-2507 Validation Protocol도 보여주세요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N08",
+      "pass": true,
+      "seconds": 1.0,
+      "error": null,
+      "items": [
+        {
+          "title": "DEV-2603-01 일탈 조사 보고서와 후속 CAPA 계획",
+          "description": "DEV-2603-01 일탈 조사 보고서와 후속 CAPA 계획을 보여주세요.",
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N09",
+      "pass": true,
+      "seconds": 1.26,
+      "error": null,
+      "items": [
+        {
+          "title": "CAPA-2604 효과성 확인 기록",
+          "description": "CAPA-2604 조치가 실제로 효과가 있었는지 효과성 확인 기록만 주세요.",
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N10",
+      "pass": true,
+      "seconds": 0.79,
+      "error": null,
+      "items": [],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N11",
+      "pass": true,
+      "seconds": 1.09,
+      "error": null,
+      "items": [
+        {
+          "title": "안정성 시험 6개월 시점 결과",
+          "description": "p-01 lot l-2508 안정성 시험 6개월 시점 결과를 보여주세요.",
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2508",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N12",
+      "pass": true,
+      "seconds": 1.13,
+      "error": null,
+      "items": [
+        {
+          "title": "QI 개선 과제 계획서 · 파일럿 측정 항목",
+          "description": "2026년 QI 개선 과제 계획서와 파일럿 측정 항목을 알려주세요.",
+          "evidence_type_codes": [
+            "QI"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": [
+        "item2: item1과 같은 문장·증빙 유형·범위라 한 건으로 합침"
+      ]
+    },
+    {
+      "run": 3,
+      "id": "N13",
+      "pass": true,
+      "seconds": 1.43,
+      "error": null,
+      "items": [
+        {
+          "title": "CHG-2612 변경 승인 기록",
+          "description": "CHG-2612 변경 승인 기록을 보여주세요.",
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2612"
+        },
+        {
+          "title": "CHG-2612 밸리데이션 보고서",
+          "description": "그 변경의 밸리데이션 보고서도 함께 필요합니다.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2612"
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N14",
+      "pass": true,
+      "seconds": 1.06,
+      "error": null,
+      "items": [
+        {
+          "title": "원자재 시험성적서",
+          "description": "원자재 시험성적서를 보여주세요.",
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "title": "칭량 기록",
+          "description": "그리고 P-02 Lot L-2605 칭량 기록도요.",
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2605",
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    },
+    {
+      "run": 3,
+      "id": "N15",
+      "pass": true,
+      "seconds": 1.0,
+      "error": null,
+      "items": [
+        {
+          "title": "밸리데이션 원자료",
+          "description": "밸리데이션 원자료에서 재현성 결과가 기준을 만족했는지 확인하고 싶어요.",
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "corrections": []
+    }
+  ]
+}
