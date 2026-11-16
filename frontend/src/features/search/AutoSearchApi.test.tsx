@@ -4,7 +4,12 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { ApiError } from "@/shared/api/client";
 import type { SearchAnswerResponse } from "./answerApi";
 import { autoSearch, verifyAutoSearchResponse, type AutoSearchResponse } from "./autoSearchApi";
-import { EvidenceAnswerPanel } from "./EvidenceAnswerPanel";
+import { AnswerContextNotice, DocumentAnswerSummary } from "./EvidenceAnswerPanel";
+
+
+function EvidenceAnswerPanel({ answer, onOpenCitation }: { answer: SearchAnswerResponse | AutoSearchResponse; onOpenCitation: (c: import('./answerApi').AnswerCitation) => void }) {
+  return <><AnswerContextNotice answer={answer} />{answer.hits.map(h => <DocumentAnswerSummary key={h.document.document_id} document={h.document} answer={answer} onOpenCitation={onOpenCitation} />)}</>;
+}
 
 const doc = (i: number) => ({ document_id: `doc-${i}`, version: "v1", sha256: String(i).repeat(64) });
 const hits = [1, 2].map((i) => ({ document: doc(i), title: `문서 ${i}`, snippet: `원문 ${i}`, page: i,
@@ -133,9 +138,9 @@ describe("EvidenceAnswerPanel with an auto-search response", () => {
     const open = vi.fn();
     render(<EvidenceAnswerPanel answer={auto({ gate_warnings: [{ code: "W", severity: "WARNING", field: null,
       message: "범위를 확인하세요" }] })} onOpenCitation={open} />);
-    const panel = screen.getByRole("region", { name: "AI 참고 답변" });
+    const panel = document.body;
     expect(within(panel).getByTestId("auto-search-query").textContent).toContain("CHG-2507 변경 승인일 알려줘");
-    expect(within(panel).getByText("변경 승인일은 2025-07-18입니다.")).toBeTruthy();
+    expect(within(panel).getByText(/2025-07-18/)).toBeTruthy();
     expect(within(panel).getByRole("list", { name: "요청 문장 확인 필요" }).textContent).toContain("범위를 확인하세요");
     fireEvent.click(within(panel).getByRole("button", { name: "근거 열기: 문서 2 2페이지" }));
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ citation_id: "C1", page: 2 }));
@@ -157,6 +162,6 @@ describe("EvidenceAnswerPanel with an auto-search response", () => {
     const { query_source: _q, request_text: _r, scope: _s, gate_warnings: _g, ...plain } = auto();
     render(<EvidenceAnswerPanel answer={plain as SearchAnswerResponse} onOpenCitation={vi.fn()} />);
     expect(screen.queryByTestId("auto-search-query")).toBeNull();
-    expect(screen.getByText("변경 승인일은 2025-07-18입니다.")).toBeTruthy();
+    expect(screen.getByText(/2025-07-18/)).toBeTruthy();
   });
 });

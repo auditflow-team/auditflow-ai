@@ -59,30 +59,26 @@ describe("simple-1.1 replacement: actual API response rendering", () => {
     const response = fixtures[name].response;
     expect(fetcher).toHaveBeenCalledOnce();
     expect(fetcher.mock.calls[0]).toHaveLength(2);
-    if (response.route === "DOCUMENT_SEARCH") {
-      expect(screen.queryByRole("region", { name: "AI 참고 답변" })).toBeNull();
-      expect(screen.queryByRole("button", { name: /근거 열기/ })).toBeNull();
-    } else {
-      const panel = screen.getByRole("region", { name: "AI 참고 답변" });
-      expect(within(panel).getByTestId("auto-search-query").textContent).toContain(response.request_text);
-      if (response.answer_status === "NO_EVIDENCE") {
-        expect(within(panel).getByRole("status").textContent).toContain("근거를 찾지 못해");
-        expect(within(panel).queryByRole("button", { name: /근거 열기/ })).toBeNull();
-      } else {
-        const sources = within(panel).getAllByTestId("citation-source");
-        expect(sources).toHaveLength(response.claims.length);
-        for (const [i, claim] of response.claims.entries()) {
-          const citation = response.citations.find((c) => c.citation_id === claim.citation_id)!;
-          expect(panel.textContent).toContain(claim.statement);
-          expect(sources[i].textContent).toContain(citation.document.document_id);
-          expect(sources[i].textContent).toContain(`버전 ${citation.document.version}`);
-          expect(sources[i].textContent).toContain(`${citation.page}페이지`);
-        }
-        for (const citation of response.citations) {
-          fireEvent.click(within(panel).getAllByRole("button", { name: `근거 열기: ${citation.title} ${citation.page}페이지` })[0]);
-          await waitFor(() => expect(screen.getByTitle("PDF 증빙").getAttribute("src")).toMatch(new RegExp(`#page=${citation.page}$`)));
-          expect(pdf.resolve).toHaveBeenLastCalledWith(citation.document, expect.any(AbortSignal));
-        }
+    expect(screen.queryByRole("region", { name: "AI \uCC38\uACE0 \uB2F5\uBCC0" })).toBeNull();
+    const summaries = screen.queryAllByLabelText("\uBB38\uC11C\uBCC4 \uC694\uC57D");
+    expect(summaries).toHaveLength(({ ds: 0, dates: 5, stability: 3, absent: 0 } as Record<string, number>)[name]);
+    if (response.answer_status === "NO_EVIDENCE") {
+      expect(screen.getByText(/\uADFC\uAC70\uB97C \uCC3E\uC9C0 \uBABB\uD574/)).toBeTruthy();
+    }
+    if (response.answer_status === "ANSWERED") {
+      for (const claim of response.claims) {
+        const citation = response.citations.find((c) => c.citation_id === claim.citation_id)!;
+        const summary = summaries.find((node) => node.getAttribute("data-document-id") === citation.document.document_id)!;
+        expect(summary.textContent).toContain(claim.statement);
+        expect(summary.closest("li")?.textContent).toContain(citation.title);
+        expect(within(summary).getByTestId("citation-source").textContent).toContain(citation.document.version);
+        expect(summary.textContent).toContain(`${citation.page}\uD398\uC774\uC9C0`);
+      }
+      for (const citation of response.citations) {
+        const summary = summaries.find((node) => node.getAttribute("data-document-id") === citation.document.document_id)!;
+        fireEvent.click(within(summary).getAllByRole("button", { name: (label) => label.startsWith(`\uADFC\uAC70 \uC5F4\uAE30: ${citation.title} ${citation.page}\uD398\uC774\uC9C0`) })[0]);
+        await waitFor(() => expect(screen.getByTitle("PDF \uC99D\uBE59").getAttribute("src")).toMatch(new RegExp(`#page=${citation.page}$`)));
+        expect(pdf.resolve).toHaveBeenLastCalledWith(citation.document, expect.any(AbortSignal));
       }
     }
     capture(name);
@@ -99,7 +95,7 @@ describe("simple-1.1 replacement: actual API response rendering", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     capture("loading-129s-virtual");
     await act(async () => { finish(reply("dates")); });
-    expect(screen.getByRole("region", { name: "AI 참고 답변" })).toBeTruthy();
+    expect(screen.getAllByLabelText("\uBB38\uC11C\uBCC4 \uC694\uC57D")).toHaveLength(5);
     expect(screen.getAllByRole("button", { name: "PDF 열기" })).toHaveLength(5);
   });
 

@@ -10,7 +10,7 @@ import type { ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
 import type { PrecheckDocuments } from "./precheckApi";
 import { PrecheckBadge, PrecheckSummary, useSearchPrecheck } from "./SearchPrecheck";
 import { searchWithAnswer, type SearchAnswerResponse } from "./answerApi";
-import { EvidenceAnswerPanel } from "./EvidenceAnswerPanel";
+import { AnswerContextNotice, DocumentAnswerSummary } from "./EvidenceAnswerPanel";
 
 interface SearchPanelProps {
   actionItem?: ActionItem;
@@ -93,8 +93,7 @@ function ItemSearch({ actionItem, resolvePdf, precheck, answer: answerMode }: Se
       {phase === "done" && <p role="status" className="text-xs text-muted">{hits.length ? `${hits.length}건 · 문서 버전별 최대 5건` : "검색 결과가 없습니다."}</p>}
       <p role="status" className="text-xs text-muted">{notice}</p>
       <PrecheckSummary check={check} />
-      {phase === "done" && <EvidenceAnswerPanel answer={answer} onOpenCitation={(c) => allowed && setPdfSelection({
-        actionItemId: ctx.action_item_id!, evidence: { document: c.document, title: c.title, page: c.page } })} />}
+      {phase === "done" && <AnswerContextNotice answer={answer} />}
       <ul className="space-y-2">
         {hits.map((hit) => {
           const sent = ctx.candidates.some((c) => sameDocRef(c.document, hit.document));
@@ -103,6 +102,8 @@ function ItemSearch({ actionItem, resolvePdf, precheck, answer: answerMode }: Se
               <h3 className="text-sm font-semibold">{hit.title}</h3>
               <p className="text-xs text-muted">문서 {hit.document.document_id} · 버전 {hit.document.version} · 페이지: {hit.page} · 관련도: {hit.relevance_score.toFixed(2)}</p>
               <p className="whitespace-pre-wrap text-sm">원문 snippet: {hit.snippet}</p>
+              <DocumentAnswerSummary answer={answer} document={hit.document} onOpenCitation={(c) => allowed && setPdfSelection({
+                actionItemId: ctx.action_item_id!, evidence: { document: c.document, title: c.title, page: c.page } })} />
               <PrecheckBadge check={check} document={hit.document} />
               <Button type="button" size="sm" variant="outline" disabled={!allowed}
                 aria-pressed={!!pdfSelection && sameDocRef(pdfSelection.evidence.document, hit.document)}

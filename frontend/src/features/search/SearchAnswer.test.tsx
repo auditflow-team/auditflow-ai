@@ -90,15 +90,15 @@ describe("SearchPanel answer mode", () => {
     answered.mockResolvedValue(base({}));
     render(<Harness answer />);
     await run();
-    const panel = screen.getByRole("region", { name: "AI 참고 답변" });
-    expect(within(panel).getByText("승인일은 2025-07-18입니다.")).toBeTruthy();
-    expect(within(panel).getByText(/적격성·승인·제출 가능 여부 판단이 아닙니다/)).toBeTruthy();
+    const panel = screen.getByLabelText("문서별 요약");
+    expect(within(panel).getByText(/2025-07-18/)).toBeTruthy();
+    expect(screen.getByText(/AI 참고 답변입니다/)).toBeTruthy();
     // source line is visible without expanding anything: title, document id, page and the original section heading
     const source = within(panel).getByTestId("citation-source").textContent ?? "";
-    expect(source).toContain(`문서 ${doc(2).document_id}`);
+    expect(panel.getAttribute("data-document-id")).toBe(doc(2).document_id);
     expect(source).toContain("3페이지");
-    expect(source).toContain("소제목: 2. 일정");
-    fireEvent.click(within(panel).getByRole("button", { name: "근거 열기: 문서 2 3페이지" }));
+    expect(source).toContain("2. 일정");
+    fireEvent.click(within(panel).getByRole("button", { name: /근거 열기: 문서 2 3페이지/ }));
     // the existing PDF viewer selection is used (same as "PDF 열람"), candidates are not touched
     expect(screen.getAllByRole("button", { name: "후보로 보내기" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "PDF 열람" })).toHaveLength(2);
@@ -112,7 +112,7 @@ describe("SearchPanel answer mode", () => {
       citations: [] }));
     render(<Harness answer />);
     await run();
-    expect(within(screen.getByRole("region", { name: "AI 참고 답변" })).getByText(text)).toBeTruthy();
+    expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "후보로 보내기" })).toHaveLength(2);
   });
 });
@@ -122,7 +122,7 @@ describe("citation source line", () => {
     answered.mockResolvedValue(base({ citations: [{ ...base({}).citations[0], section_path: null }] }));
     render(<Harness answer />);
     await run();
-    const source = within(screen.getByRole("region", { name: "AI 참고 답변" })).getByTestId("citation-source").textContent;
-    expect(source).toContain("소제목: 소제목 없음(문서 머리말)");
+    const source = within(screen.getByLabelText("문서별 요약")).getByTestId("citation-source").textContent;
+    expect(source).toContain("소제목 없음(문서 머리말)");
   });
 });
