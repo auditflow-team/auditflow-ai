@@ -82,7 +82,7 @@ function EvidenceTab() {
   const [result, setResult] = useState<SubmissionResult | null>(null);
   const select = useEvidenceMutation((ref: DocRef) => api.selectEvidence(id!, ref, ctx.actor));
   const exclude = useEvidenceMutation((v: { documentId: string; reason: string }) => api.excludeEvidence(id!, v.documentId, v.reason, ctx.actor));
-  const submit = useEvidenceMutation(() => api.submitEvidence(id!, status!.row_version, ctx.actor));
+  const submit = useEvidenceMutation(() => api.submitMarkingFixes(id!, ctx.audit_session_id, ctx.actor)); // 2026-11-16 F3: 반려 오류 '수정 완료' 표시 포함
 
   if (!id) return <p className="p-4 text-sm text-muted">왼쪽에서 Action Item을 고르세요.</p>;
   if (loadError) return <div className="p-4"><ErrorLine error={loadError} /></div>;
@@ -747,27 +747,21 @@ function ReviewDecision() {
 
 /**
  * 담당자 PDF 업로드 (2026-11-13 ADR-018): 고른 PDF를 올리고 바로 제출 → 검토 중(책임자 검토).
- * fixing(② Error 탭): 이 건의 '수정 중'인 사람이 만든 오류(책임자 반려·QA Fail·문제 보고)를 먼저 '수정 완료'로 바꾼 뒤 올림.
+ * 제출할 때 이 건의 '수정 중'인 사람이 만든 오류(책임자 반려·QA Fail·문제 보고)를 먼저 '수정 완료'로 바꿈 — Error 탭이든 [증빙] 탭이든
+ * 같음 (2026-11-16 F3, api.submitMarkingFixes). fixing(② Error 탭)은 안내 문구만 다름.
  * 그 건의 담당자만 올릴 수 있습니다(서버가 확인). 업로드 문서는 규칙 자동 판정 없이 책임자·QA가 직접 봅니다.
  */
 function UploadPdf({ fixing = false, disabled = false }: { fixing?: boolean; disabled?: boolean }) {
   const ctx = useBackRoomContext();
   const id = ctx.action_item_id;
   const { data: status } = useEvidence(id);
-  const { data: tickets } = useTickets(ctx.audit_session_id, true);
   const input = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const upload = useEvidenceMutation(async (files: File[]) => {
     for (const f of files) await api.uploadEvidence(id!, f, ctx.actor);
   });
   // 2026-11-14: 올리기와 제출을 나눔 — [PDF 올리기]로 붙이고 옆 [제출]로 책임자 검토에 보냄
-  const submit = useEvidenceMutation(async () => {
-    if (fixing)
-      for (const t of (tickets?.items ?? []).filter((x) => x.action_item_id === id && x.error_code === "OTHER" && x.status === "FIX_IN_PROGRESS"))
-        await api.changeTicketStatus(t, "RECHECK", ctx.actor, { reason: "보완 PDF 제출" });
-    const fresh = await api.getEvidence(id!);
-    return api.submitEvidence(id!, fresh.row_version, ctx.actor);
-  });
+  const submit = useEvidenceMutation(() => api.submitMarkingFixes(id!, ctx.audit_session_id, ctx.actor));
   if (!id) return null;
   const docs = (status?.selections ?? []).filter((x) => x.status !== "EXCLUDED").length;
   const busy = upload.isPending || submit.isPending;
