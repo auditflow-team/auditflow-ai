@@ -96,6 +96,8 @@ export interface QaReviewItem {
   release_status: Record<Uuid, ReleaseStatus>;
   active_approval_ids: Record<Uuid, Uuid>; // document_id → 유효한 공개 승인 ID (무효화에 씀)
   latest_validation: ValidationSummary | null;
+  /** 이 건의 QA 승인 여부 (2026-11-16, 서버 건별 기록). 문서 공개 승인과 다름 — 같은 문서를 다른 건이 QA 승인해도 false일 수 있음 */
+  qa_approved?: boolean;
 }
 
 /** contracts §3.2 공개 승인 */

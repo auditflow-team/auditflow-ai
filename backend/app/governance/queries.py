@@ -112,6 +112,9 @@ class QaReviewItem:
     release_status: dict[str, str]  # document_id → ACTIVE / REVOKED / NONE
     active_approval_ids: dict[str, str]  # document_id → 유효한(ACTIVE) 공개 승인 ID (무효화 요청에 씀)
     latest_validation: ValidationSummary | None
+    # 이 건의 QA 승인 여부 (2026-11-16, 마이그레이션 9d4f7b2e6c18 건별 기록): qa_check.is_qa_approved와 같은 조건.
+    # 문서 공개 승인(release_status)만으로 추정하지 않음 — 같은 문서를 다른 건이 QA 승인해도 이 건은 QA 승인 전일 수 있음
+    qa_approved: bool = False
 
 
 def release_status_of(statuses: Iterable[str]) -> str:
@@ -267,6 +270,17 @@ def evidence_status(session: Session, action_item_id: uuid.UUID) -> EvidenceStat
     )
 
 
+def _qa_approved(item: ActionItem, refs: list[DocRef], active_ids: dict[tuple, str]) -> bool:
+    """qa_check.is_qa_approved와 같은 조건 (순환 import를 피해 여기서 계산): 감사 대기 + 이 건의 QA 승인 기록
+    + 제출 증빙이 있고 모두 이 세션에서 공개 승인(ACTIVE)."""
+    return (
+        item.status == AIS.AUDIT_READY.value
+        and item.qa_approved_at is not None
+        and bool(refs)
+        and all((r.document_id, r.version, r.sha256) in active_ids for r in refs)
+    )
+
+
 def qa_review_queue(
     session: Session, audit_session_id: uuid.UUID, *, limit: int = 50, offset: int = 0, include_ready: bool = False
 ) -> Page[QaReviewItem]:
@@ -326,6 +340,7 @@ def qa_review_queue(
                     if (r.document_id, r.version, r.sha256) in active_ids
                 },
                 latest_validation=validations.get(str(i.id)),
+                qa_approved=_qa_approved(i, submitted[i.id], active_ids),
             )
             for i in items
         ),
