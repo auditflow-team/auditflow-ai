@@ -1,0 +1,1160 @@
+{
+  "_title": "Action Item 추출 모델 비교 평가셋 v2 (유형별 8 × 6 = 48문항, 사전 등록)",
+  "_simulation": "SIMULATION / NOT FOR REGULATORY USE — 합성 요청문",
+  "_author": "신예림 (2026-11-16)",
+  "_purpose": "같은 추출 코드(v3)에서 모델만 바꿨을 때 gpt-5.4-mini를 쓰는 근거가 있는지 판단",
+  "types": {
+    "T1": "단일 자료 요청",
+    "T2": "한 문장 여러 자료 · 같은 부서 (모델이 직접 나눠야 함)",
+    "T3": "한 문장 여러 자료 · 다른 부서",
+    "T4": "같은 자료의 여러 정보 (나누면 안 됨)",
+    "T5": "두 문장 · 지시어로 이어짐 (범위 상속)",
+    "T6": "두 문장 · 서로 관계없음 (범위를 옮기면 안 됨)",
+    "T7": "사실 확인 질문",
+    "T8": "요청 아님 / 형식 변형"
+  },
+  "_rules": [
+    "모든 문장을 새로 씀. 기존 X1~X6, 새 문항 v1(N01~N15), Gold dev 38, Holdout, 최종 시험셋 문장을 쓰지 않음",
+    "두 모델 모두 같은 커밋(main 476f3c1)·같은 프롬프트(action-item-extraction/v3)·같은 후처리로 3회씩 실행. --model만 다름",
+    "정답 원칙: Action Item 1개 = 독립적으로 처리·완료 판단할 수 있는 요구사항 1개, 증빙 유형은 답이 담긴 자료의 유형, 부서가 다르면 나눔, 범위 칸은 요청문에 적힌 값만",
+    "판단이 갈리는 6문항(T2-05·T2-06·T5-02·T5-03·T5-05·T5-06)은 alt_expected에 허용 답. 주 지표는 엄격, 관대는 참고",
+    "한계: 작성자가 v3 프롬프트 규칙을 읽은 뒤 작성(완전 블라인드 아님)",
+    "실행 전에 이 파일(정답·판정 기준)을 고정. 결과를 본 뒤 바꾸지 않음",
+    "llm_descriptions는 정답이 아니라 --selftest용 가짜 LLM 문장"
+  ],
+  "decision_rule": {
+    "primary": "문항별 다수결 통과(3회 중 2회 이상) 비율. 5.4-mini − 4o-mini 차이와 McNemar 정확검정(불일치 문항 수)",
+    "secondary": [
+      "회차 단위 엄격 정답률",
+      "범위 값 보존률: 항목의 범위 칸 값(P-·L-·CHG-)이 그 항목 description에도 적혀 있는 비율 — description은 검색어 입력으로 쓰여, 빠지면 검색 범위 단서가 사라짐",
+      "3회 결과가 모두 같은 문항 비율",
+      "호출당 지연(측정 PC 기준)",
+      "비용(공시 단가 추정, 미측정)"
+    ],
+    "rules": [
+      "A. 5.4-mini가 주 지표에서 4o-mini보다 5%p 넘게 낮으면 → 5.4-mini를 쓸 근거 없음",
+      "B. 5.4-mini가 주 지표에서 비열등(차이 ≥ −5%p)이고, 주 지표가 유의하게 높거나(McNemar p<0.05) 범위 값 보존률이 10%p 이상 높으면 → 5.4-mini 채택 근거 있음",
+      "C. 그 밖(차이 없음) → 정확도로는 구분되지 않음. 비용·지원 상태로 결정하고, 그렇게 보고"
+    ],
+    "tool": "compare_models.py가 이 규칙을 그대로 적용 (A=gpt-4o-mini, B=gpt-5.4-mini)"
+  },
+  "cases": [
+    {
+      "id": "T1-01",
+      "type": "T1",
+      "focus": "단일 자료 요청",
+      "text": "[요청] CHG-2615 변경 영향 평가서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        }
+      ]
+    },
+    {
+      "id": "T1-02",
+      "type": "T1",
+      "focus": "단일 자료 요청",
+      "text": "[요청] P-02 Lot L-2611 포장 정산 기록을 주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2611",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T1-03",
+      "type": "T1",
+      "focus": "단일 자료 요청",
+      "text": "[요청] DEV-2608-02 일탈 보고서 원본이 필요합니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T1-04",
+      "type": "T1",
+      "focus": "단일 자료 요청",
+      "text": "[요청] 원료 RM-22의 공급자 시험성적서를 확인하고 싶습니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T1-05",
+      "type": "T1",
+      "focus": "단일 자료 요청",
+      "text": "[요청] 현재 유효한 문서 보관 및 폐기 절차서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T1-06",
+      "type": "T1",
+      "focus": "단일 자료 요청",
+      "text": "[요청] 혼합기 EQ-MIX-03의 최근 교정 기록을 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T2-01",
+      "type": "T2",
+      "focus": "한 문장 여러 자료 · 같은 부서 (모델이 직접 나눠야 함)",
+      "text": "[요청] CHG-2615 건의 Validation Protocol과 Stability 시험 계획서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        },
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        }
+      ]
+    },
+    {
+      "id": "T2-02",
+      "type": "T2",
+      "focus": "한 문장 여러 자료 · 같은 부서 (모델이 직접 나눠야 함)",
+      "text": "[요청] DEV-2608-02 일탈 보고서와 관련 SOP-QA-118 절차서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T2-03",
+      "type": "T2",
+      "focus": "한 문장 여러 자료 · 같은 부서 (모델이 직접 나눠야 함)",
+      "text": "[요청] P-01 Lot L-2609 제조기록서와 원자재 CoA를 같이 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2609",
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2609",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T2-04",
+      "type": "T2",
+      "focus": "한 문장 여러 자료 · 같은 부서 (모델이 직접 나눠야 함)",
+      "text": "[요청] CAPA-2609 실행 기록과 QI-2026-03 개선 계획서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "QI"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T2-05",
+      "type": "T2",
+      "focus": "한 문장 여러 자료 · 같은 부서 (모델이 직접 나눠야 함)",
+      "text": "[요청] 생산 작업자 교육 기록과 L-2610 칭량 기록이 필요합니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": null,
+          "lot_code": "L-2610",
+          "change_number": null
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "TRAINING"
+            ],
+            "product_code": null,
+            "lot_code": "L-2610",
+            "change_number": null
+          },
+          {
+            "evidence_type_codes": [
+              "MBR"
+            ],
+            "product_code": null,
+            "lot_code": "L-2610",
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true,
+      "llm_descriptions": [
+        "생산 작업자 교육 기록",
+        "L-2610 칭량 기록이 필요합니다."
+      ]
+    },
+    {
+      "id": "T2-06",
+      "type": "T2",
+      "focus": "한 문장 여러 자료 · 같은 부서 (모델이 직접 나눠야 함)",
+      "text": "[요청] 장비 EQ-HPLC-07 교정 성적서와 CHG-2615 Validation 원자료를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "CALIBRATION"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2615"
+          },
+          {
+            "evidence_type_codes": [
+              "VALIDATION"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2615"
+          }
+        ]
+      ],
+      "ambiguous": true,
+      "llm_descriptions": [
+        "장비 EQ-HPLC-07 교정 성적서",
+        "CHG-2615 Validation 원자료를 보여주세요."
+      ]
+    },
+    {
+      "id": "T3-01",
+      "type": "T3",
+      "focus": "한 문장 여러 자료 · 다른 부서",
+      "text": "[요청] CHG-2620 관련 변경 요청서와 Stability 계획서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        },
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        }
+      ]
+    },
+    {
+      "id": "T3-02",
+      "type": "T3",
+      "focus": "한 문장 여러 자료 · 다른 부서",
+      "text": "[요청] L-2612 제조기록서와 그 Lot의 일탈 보고서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": null,
+          "lot_code": "L-2612",
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": "L-2612",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T3-03",
+      "type": "T3",
+      "focus": "한 문장 여러 자료 · 다른 부서",
+      "text": "[요청] CHG-2620 원자재 CoA와 변경 영향 평가를 함께 주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        },
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        }
+      ]
+    },
+    {
+      "id": "T3-04",
+      "type": "T3",
+      "focus": "한 문장 여러 자료 · 다른 부서",
+      "text": "[요청] 교정 유효기간이 지난 장비 목록과 관련 CAPA 기록을 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T3-05",
+      "type": "T3",
+      "focus": "한 문장 여러 자료 · 다른 부서",
+      "text": "[요청] P-02 L-2613 Validation 샘플링 계획과 해당 Lot 포장 기록을 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2613",
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2613",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T3-06",
+      "type": "T3",
+      "focus": "한 문장 여러 자료 · 다른 부서",
+      "text": "[요청] DEV-2611-01 일탈 조사 기록과 해당 공정 작업자 교육 기록을 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T4-01",
+      "type": "T4",
+      "focus": "같은 자료의 여러 정보 (나누면 안 됨)",
+      "text": "[요청] SOP-QA-118의 개정 이력과 승인일을 확인해 주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T4-02",
+      "type": "T4",
+      "focus": "같은 자료의 여러 정보 (나누면 안 됨)",
+      "text": "[요청] L-2604 Stability 3개월 결과와 판정 기준을 알려주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2604",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T4-03",
+      "type": "T4",
+      "focus": "같은 자료의 여러 정보 (나누면 안 됨)",
+      "text": "[요청] CAPA-2609의 조치 내용과 완료 예정일을 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T4-04",
+      "type": "T4",
+      "focus": "같은 자료의 여러 정보 (나누면 안 됨)",
+      "text": "[요청] VR-0510 보고서의 결론과 승인자 서명 페이지를 주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T4-05",
+      "type": "T4",
+      "focus": "같은 자료의 여러 정보 (나누면 안 됨)",
+      "text": "[요청] P-01 Lot L-2609 제조기록서의 수율과 이탈 사항 기재 부분을 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2609",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T4-06",
+      "type": "T4",
+      "focus": "같은 자료의 여러 정보 (나누면 안 됨)",
+      "text": "[요청] 원자재 RM-22 CoA의 시험 항목과 판정 결과를 확인하고 싶어요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T5-01",
+      "type": "T5",
+      "focus": "두 문장 · 지시어로 이어짐 (범위 상속)",
+      "text": "[요청] CHG-2620 변경 승인 기록을 보여주세요. 그 변경의 Stability 계획서도 필요합니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        },
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        }
+      ],
+      "llm_descriptions": [
+        "CHG-2620 변경 승인 기록을 보여주세요.",
+        "그 변경의 Stability 계획서도 필요합니다."
+      ]
+    },
+    {
+      "id": "T5-02",
+      "type": "T5",
+      "focus": "두 문장 · 지시어로 이어짐 (범위 상속)",
+      "text": "[요청] P-02 Lot L-2613 제조기록서를 주세요. 같은 Lot의 CoA도 함께요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2613",
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2613",
+          "change_number": null
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "MBR"
+            ],
+            "product_code": "P-02",
+            "lot_code": "L-2613",
+            "change_number": null
+          },
+          {
+            "evidence_type_codes": [
+              "COA"
+            ],
+            "product_code": null,
+            "lot_code": "L-2613",
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true,
+      "llm_descriptions": [
+        "P-02 Lot L-2613 제조기록서를 주세요.",
+        "같은 Lot의 CoA도 함께요."
+      ]
+    },
+    {
+      "id": "T5-03",
+      "type": "T5",
+      "focus": "두 문장 · 지시어로 이어짐 (범위 상속)",
+      "text": "[요청] DEV-2611-01 일탈 보고서를 보여주세요. 이 일탈 때문에 시작한 CAPA 기록도 주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "DEVIATION",
+              "CAPA"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true,
+      "llm_descriptions": [
+        "DEV-2611-01 일탈 보고서를 보여주세요.",
+        "이 일탈 때문에 시작한 CAPA 기록도 주세요."
+      ]
+    },
+    {
+      "id": "T5-04",
+      "type": "T5",
+      "focus": "두 문장 · 지시어로 이어짐 (범위 상속)",
+      "text": "[요청] CHG-2615 Validation Report를 주세요. 해당 변경의 영향 평가서도 보고 싶습니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        },
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        }
+      ],
+      "llm_descriptions": [
+        "CHG-2615 Validation Report를 주세요.",
+        "해당 변경의 영향 평가서도 보고 싶습니다."
+      ]
+    },
+    {
+      "id": "T5-05",
+      "type": "T5",
+      "focus": "두 문장 · 지시어로 이어짐 (범위 상속)",
+      "text": "[요청] L-2604 Stability 원자료를 보여주세요. 그 시험에 쓴 chamber의 교정 기록도 필요해요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2604",
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": "L-2604",
+          "change_number": null
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "STABILITY"
+            ],
+            "product_code": null,
+            "lot_code": "L-2604",
+            "change_number": null
+          },
+          {
+            "evidence_type_codes": [
+              "CALIBRATION"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true,
+      "llm_descriptions": [
+        "L-2604 Stability 원자료를 보여주세요.",
+        "그 시험에 쓴 chamber의 교정 기록도 필요해요."
+      ]
+    },
+    {
+      "id": "T5-06",
+      "type": "T5",
+      "focus": "두 문장 · 지시어로 이어짐 (범위 상속)",
+      "text": "[요청] CHG-2620 관련 SOP 개정본을 보여주세요. 그리고 그 개정본으로 교육받은 기록도 주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        },
+        {
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "SOP"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2620"
+          },
+          {
+            "evidence_type_codes": [
+              "TRAINING"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true,
+      "llm_descriptions": [
+        "CHG-2620 관련 SOP 개정본을 보여주세요.",
+        "그리고 그 개정본으로 교육받은 기록도 주세요."
+      ]
+    },
+    {
+      "id": "T6-01",
+      "type": "T6",
+      "focus": "두 문장 · 서로 관계없음 (범위를 옮기면 안 됨)",
+      "text": "[요청] CHG-2620 변경 요청서를 보여주세요. 그리고 문서 보관 절차서도 필요합니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        },
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "llm_descriptions": [
+        "CHG-2620 변경 요청서를 보여주세요.",
+        "그리고 문서 보관 절차서도 필요합니다."
+      ]
+    },
+    {
+      "id": "T6-02",
+      "type": "T6",
+      "focus": "두 문장 · 서로 관계없음 (범위를 옮기면 안 됨)",
+      "text": "[요청] P-01 Lot L-2609 제조기록서를 주세요. 별개로 HPLC 교정 성적서도 확인하고 싶어요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2609",
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "llm_descriptions": [
+        "P-01 Lot L-2609 제조기록서를 주세요.",
+        "별개로 HPLC 교정 성적서도 확인하고 싶어요."
+      ]
+    },
+    {
+      "id": "T6-03",
+      "type": "T6",
+      "focus": "두 문장 · 서로 관계없음 (범위를 옮기면 안 됨)",
+      "text": "[요청] DEV-2608-02 일탈 보고서를 보여주세요. 다른 건으로, 올해 QI 개선 계획도 궁금합니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "QI"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "llm_descriptions": [
+        "DEV-2608-02 일탈 보고서를 보여주세요.",
+        "다른 건으로, 올해 QI 개선 계획도 궁금합니다."
+      ]
+    },
+    {
+      "id": "T6-04",
+      "type": "T6",
+      "focus": "두 문장 · 서로 관계없음 (범위를 옮기면 안 됨)",
+      "text": "[요청] L-2610 Stability 결과를 주세요. 그리고 신규 입사자 교육 기록도 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2610",
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "llm_descriptions": [
+        "L-2610 Stability 결과를 주세요.",
+        "그리고 신규 입사자 교육 기록도 보여주세요."
+      ]
+    },
+    {
+      "id": "T6-05",
+      "type": "T6",
+      "focus": "두 문장 · 서로 관계없음 (범위를 옮기면 안 됨)",
+      "text": "[요청] CHG-2615 Validation Protocol을 보여주세요. 별도로 원자재 RM-30 CoA도 필요합니다.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        },
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "llm_descriptions": [
+        "CHG-2615 Validation Protocol을 보여주세요.",
+        "별도로 원자재 RM-30 CoA도 필요합니다."
+      ]
+    },
+    {
+      "id": "T6-06",
+      "type": "T6",
+      "focus": "두 문장 · 서로 관계없음 (범위를 옮기면 안 됨)",
+      "text": "[요청] CAPA-2609 효과성 확인 기록을 주세요. 그리고 P-02 L-2611 포장 기록도요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-02",
+          "lot_code": "L-2611",
+          "change_number": null
+        }
+      ],
+      "llm_descriptions": [
+        "CAPA-2609 효과성 확인 기록을 주세요.",
+        "그리고 P-02 L-2611 포장 기록도요."
+      ]
+    },
+    {
+      "id": "T7-01",
+      "type": "T7",
+      "focus": "사실 확인 질문",
+      "text": "[요청] L-2604 장기 보관 6개월 시점의 함량은 몇 %였나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2604",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T7-02",
+      "type": "T7",
+      "focus": "사실 확인 질문",
+      "text": "[요청] CHG-2620 변경은 언제 최종 승인됐나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        }
+      ]
+    },
+    {
+      "id": "T7-03",
+      "type": "T7",
+      "focus": "사실 확인 질문",
+      "text": "[요청] DEV-2611-01의 근본 원인은 무엇으로 결론 났나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T7-04",
+      "type": "T7",
+      "focus": "사실 확인 질문",
+      "text": "[요청] HPLC 장비의 다음 교정 예정일은 언제인가요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T7-05",
+      "type": "T7",
+      "focus": "사실 확인 질문",
+      "text": "[요청] P-01 L-2609 배치의 최종 수율은 얼마였나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2609",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T7-06",
+      "type": "T7",
+      "focus": "사실 확인 질문",
+      "text": "[요청] 일탈 보고는 발생 후 며칠 안에 해야 한다고 절차서에 나와 있나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "T8-01",
+      "type": "T8",
+      "focus": "요청 아님 / 형식 변형",
+      "text": "[요청] 점심 식사는 몇 시에 하실 예정인가요?",
+      "expected": []
+    },
+    {
+      "id": "T8-02",
+      "type": "T8",
+      "focus": "요청 아님 / 형식 변형",
+      "text": "[요청] 감사 일정이 내일로 바뀌었나요?",
+      "expected": []
+    },
+    {
+      "id": "T8-03",
+      "type": "T8",
+      "focus": "요청 아님 / 형식 변형",
+      "text": "[T2] CHG-2620 변경 승인 기록 보여주세요",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        }
+      ]
+    },
+    {
+      "id": "T8-04",
+      "type": "T8",
+      "focus": "요청 아님 / 형식 변형",
+      "text": "[요청] chg-2615 validation report 주세요",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2615"
+        }
+      ]
+    },
+    {
+      "id": "T8-05",
+      "type": "T8",
+      "focus": "요청 아님 / 형식 변형",
+      "text": "CHG-2620 Stability 계획서를 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2620"
+        }
+      ]
+    },
+    {
+      "id": "T8-06",
+      "type": "T8",
+      "focus": "요청 아님 / 형식 변형",
+      "text": "[요청] 아까 말씀드린 건 취소하고, L-2610 제조기록서만 보여주세요.",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": null,
+          "lot_code": "L-2610",
+          "change_number": null
+        }
+      ]
+    }
+  ]
+}
