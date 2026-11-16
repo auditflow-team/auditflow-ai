@@ -63,7 +63,7 @@ describe("simple-1.1 replacement: actual API response rendering", () => {
     const summaries = screen.queryAllByLabelText("\uBB38\uC11C\uBCC4 \uC694\uC57D");
     expect(summaries).toHaveLength(({ ds: 0, dates: 5, stability: 3, absent: 0 } as Record<string, number>)[name]);
     if (response.answer_status === "NO_EVIDENCE") {
-      expect(screen.getByText(/\uADFC\uAC70\uB97C \uCC3E\uC9C0 \uBABB\uD574/)).toBeTruthy();
+      expect(screen.queryAllByLabelText("\uBB38\uC11C\uBCC4 \uC694\uC57D")).toHaveLength(0);
     }
     if (response.answer_status === "ANSWERED") {
       for (const claim of response.claims) {
@@ -81,6 +81,7 @@ describe("simple-1.1 replacement: actual API response rendering", () => {
         expect(pdf.resolve).toHaveBeenLastCalledWith(citation.document, expect.any(AbortSignal));
       }
     }
+    expect(screen.queryByTestId("auto-search-query")).toBeNull();
     capture(name);
   });
 

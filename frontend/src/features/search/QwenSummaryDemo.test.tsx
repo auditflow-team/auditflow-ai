@@ -15,7 +15,7 @@ it('uses actual QuickTop5 with saved Qwen responses and never calls live APIs or
   expect(screen.getAllByRole('button', { name: '제출' }).every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'NO_EVIDENCE' }));
   await waitFor(() => expect(screen.queryAllByLabelText('문서별 요약')).toHaveLength(0));
-  expect(screen.getByText(/근거를 찾지 못해/)).toBeTruthy();
+  expect(screen.queryByText(/근거를 찾지 못해/)).toBeNull();
   expect(screen.getAllByRole('button', { name: 'PDF 열기' })).toHaveLength(5);
   fireEvent.click(screen.getByRole('button', { name: 'DS · 문서 검색' }));
   expect(screen.getAllByRole('button', { name: 'PDF 열기' })).toHaveLength(5);

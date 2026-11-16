@@ -30,7 +30,7 @@ import { autoSearch, type AutoSearchResponse } from "@/features/search/autoSearc
 import { createPrecheck } from "@/features/search/precheckApi";
 import { PrecheckBadge, useSearchPrecheck } from "@/features/search/SearchPrecheck";
 import { EVIDENCE_ANSWER_UI, type SearchAnswerResponse } from "@/features/search/answerApi";
-import { AnswerContextNotice, DocumentAnswerSummary } from "@/features/search/EvidenceAnswerPanel";
+import { DocumentAnswerSummary } from "@/features/search/EvidenceAnswerPanel";
 import { createInternalPdfResolver } from "@/features/pdf-viewer/internalPdfApi";
 import type { ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
 import { InlinePdf } from "@/features/pdf-viewer/InlinePdf";
@@ -176,9 +176,6 @@ export function QuickTop5({ item, preview }: { item: ActionItem; preview?: Saved
         </p>
       )}
       {phase === "done" && !hits.length && <p role="status" className="text-sm text-muted">관련 문서를 찾지 못했습니다.</p>}
-      {phase === "done" && (
-        <AnswerContextNotice answer={answer} />
-      )}
       {notice && <p role="status" className={notice.tone === "ok" ? "rounded-md bg-ok-soft px-2 py-1.5 text-sm text-ok" : "rounded-md bg-bad-soft px-2 py-1.5 text-sm text-bad"}>{notice.text}</p>}
       <ul className="space-y-2">
         {hits.map((hit) => {

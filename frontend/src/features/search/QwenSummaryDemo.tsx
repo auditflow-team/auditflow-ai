@@ -15,7 +15,7 @@ const resolvePdf: ResolvePdf = async (document) => ({ status: 'allowed', documen
 export default function QwenSummaryDemo() {
   const [selected, setSelected] = useState<keyof typeof labels>('dates');
   const entry = cases[selected];
-  const answer = verifyAutoSearchResponse(entry.response, entry.item.id);
+  const answer = verifyAutoSearchResponse(entry.response, entry.item.id, true);
   return <main className="mx-auto max-w-5xl space-y-4 p-6">
     <header className="space-y-2">
       <h1 className="text-xl font-semibold">Qwen 문서별 요약 · 실제 저장 응답 데모</h1>
@@ -27,7 +27,7 @@ export default function QwenSummaryDemo() {
         className="rounded border border-line px-3 py-2 text-sm" aria-pressed={key === selected}
         onClick={() => setSelected(key)}>{labels[key]}</button>)}
     </nav>
-    <p className="text-sm">실제 요청: {answer.request_text}</p>
+    <p className="text-sm">Action Item: {entry.item.display_no} · {entry.item.title}</p>
     <BackRoomProvider key={selected} context={{ audit_session_id: entry.item.audit_session_id, action_item_id: entry.item.id,
       department_code: 'VALIDATION', actor: { actor_id: entry.item.assignee_id!, role: 'ASSIGNEE', department_code: 'VALIDATION' } }}>
       <QuickTop5 item={entry.item} preview={{ answer, resolvePdf }} />

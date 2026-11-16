@@ -8,7 +8,7 @@
 import { jsonActorHeaders } from "@/app/actor";
 import { apiFetch } from "@/shared/api/client";
 import type { ActorContext, SearchHit } from "@/shared/contracts";
-import { verifyAnswerResponse, type SearchAnswerResponse } from "./answerApi";
+import { verifyAnswerResponse, verifyOptionalAnswerResponse, type SearchAnswerResponse } from "./answerApi";
 
 export interface AutoSearchHit extends SearchHit {
   section_path: string | null;
@@ -45,8 +45,8 @@ function isFinding(f: unknown): f is GateFinding {
     && typeof x.message === "string";
 }
 
-export function verifyAutoSearchResponse(value: unknown, actionItemId: string): AutoSearchResponse {
-  const r = verifyAnswerResponse(value, actionItemId) as unknown as AutoSearchResponse;
+export function verifyAutoSearchResponse(value: unknown, actionItemId: string, optionalAnswer = false): AutoSearchResponse {
+  const r = (optionalAnswer ? verifyOptionalAnswerResponse : verifyAnswerResponse)(value, actionItemId) as unknown as AutoSearchResponse;
   if (r.query_source !== "REQUEST_TEXT" || typeof r.request_text !== "string" || !r.request_text.trim())
     throw new Error("Invalid auto-search query source");
   const scope = r.scope as unknown as Record<string, unknown> | null;
@@ -64,5 +64,5 @@ export async function autoSearch(actionItemId: string, auditSessionId: string, a
     method: "POST", headers: jsonActorHeaders(actor), signal, cache: "no-store",
     body: JSON.stringify({ audit_session_id: auditSessionId }),
   });
-  return verifyAutoSearchResponse(response, actionItemId);
+  return verifyAutoSearchResponse(response, actionItemId, true);
 }

@@ -10,7 +10,7 @@ import type { ResolvePdf } from "@/features/pdf-viewer/PdfEvidenceViewer";
 import type { PrecheckDocuments } from "./precheckApi";
 import { PrecheckBadge, PrecheckSummary, useSearchPrecheck } from "./SearchPrecheck";
 import { searchWithAnswer, type SearchAnswerResponse } from "./answerApi";
-import { AnswerContextNotice, DocumentAnswerSummary } from "./EvidenceAnswerPanel";
+import { DocumentAnswerSummary } from "./EvidenceAnswerPanel";
 
 interface SearchPanelProps {
   actionItem?: ActionItem;
@@ -93,7 +93,6 @@ function ItemSearch({ actionItem, resolvePdf, precheck, answer: answerMode }: Se
       {phase === "done" && <p role="status" className="text-xs text-muted">{hits.length ? `${hits.length}건 · 문서 버전별 최대 5건` : "검색 결과가 없습니다."}</p>}
       <p role="status" className="text-xs text-muted">{notice}</p>
       <PrecheckSummary check={check} />
-      {phase === "done" && <AnswerContextNotice answer={answer} />}
       <ul className="space-y-2">
         {hits.map((hit) => {
           const sent = ctx.candidates.some((c) => sameDocRef(c.document, hit.document));

@@ -92,7 +92,7 @@ describe("SearchPanel answer mode", () => {
     await run();
     const panel = screen.getByLabelText("문서별 요약");
     expect(within(panel).getByText(/2025-07-18/)).toBeTruthy();
-    expect(screen.getByText(/AI 참고 답변입니다/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "AI 참고 답변" })).toBeNull();
     // source line is visible without expanding anything: title, document id, page and the original section heading
     const source = within(panel).getByTestId("citation-source").textContent ?? "";
     expect(panel.getAttribute("data-document-id")).toBe(doc(2).document_id);
@@ -107,12 +107,12 @@ describe("SearchPanel answer mode", () => {
   it.each([
     ["NO_EVIDENCE", /근거를 찾지 못해 답변을 만들지 않았습니다/],
     ["UNAVAILABLE", /지금은 AI 참고 답변을 만들 수 없습니다/],
-  ] as const)("%s shows a notice and still lists the Top5", async (status, text) => {
+  ] as const)("%s keeps Top5 without an optional summary or failure notice", async (status, text) => {
     answered.mockResolvedValue(base({ answer_status: status, answer_reason: "X", grounded_answer: null, claims: [],
       citations: [] }));
     render(<Harness answer />);
     await run();
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText(text)).toBeNull();
     expect(screen.getAllByRole("button", { name: "후보로 보내기" })).toHaveLength(2);
   });
 });

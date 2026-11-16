@@ -60,7 +60,7 @@ export function verifyAnswerResponse(value: unknown, actionItemId: string): Sear
   if (typeof r.grounded_answer !== "string" || !r.grounded_answer.trim() || !r.claims.length || !r.citations.length)
     throw new Error("Invalid grounded answer");
   r.citations.forEach((c) => {
-    if (!c || typeof c.citation_id !== "string" || ids.has(c.citation_id) || !hasCompleteDocRef(c.document)
+    if (!c || typeof c.citation_id !== "string" || !c.citation_id.trim() || ids.has(c.citation_id) || !hasCompleteDocRef(c.document)
       || !inTop5.has(refKey(c.document)) || typeof c.title !== "string" || !Number.isSafeInteger(c.page) || c.page < 1
       || !(c.section_path === null || typeof c.section_path === "string")
       || typeof c.quote !== "string" || !c.quote.trim()) throw new Error("Invalid citation");
@@ -73,13 +73,50 @@ export function verifyAnswerResponse(value: unknown, actionItemId: string): Sear
   return r;
 }
 
+/** Search is mandatory; optional summary failures must not discard valid hits.
+ * Strict contract verifier above stays available. Only original claim/citation
+ * pairs that pass it individually may survive this presentation boundary.
+ */
+export function verifyOptionalAnswerResponse(value: unknown, actionItemId: string): SearchAnswerResponse {
+  const base = verifySearchResponse(value, actionItemId);
+  const raw = value as SearchAnswerResponse;
+  if (!ROUTES.has(raw.route) || !SOURCES.has(raw.route_source)) throw new Error('Invalid search route');
+  try { return verifyAnswerResponse(value, actionItemId); } catch { /* isolate optional output below */ }
+  const fallback: SearchAnswerResponse = { ...raw, ...base,
+    answer_status: raw.route === 'DOCUMENT_SEARCH' ? 'NOT_REQUESTED' : 'UNAVAILABLE',
+    answer_reason: 'OPTIONAL_ANSWER_INVALID', grounded_answer: null, claims: [], citations: [],
+    notice: typeof raw.notice === 'string' ? raw.notice : '' };
+  if (raw.route !== 'EVIDENCE_ANSWER' || raw.answer_status !== 'ANSWERED'
+    || !Array.isArray(raw.claims) || !Array.isArray(raw.citations)) return fallback;
+  const ids = new Map<string, AnswerCitation[]>();
+  for (const citation of raw.citations) {
+    if (!citation || typeof citation.citation_id !== 'string') continue;
+    ids.set(citation.citation_id, [...(ids.get(citation.citation_id) ?? []), citation]);
+  }
+  const claims: AnswerClaim[] = [];
+  const citations = new Map<string, AnswerCitation>();
+  for (const claim of raw.claims) {
+    if (!claim || typeof claim.statement !== 'string' || typeof claim.citation_id !== 'string') continue;
+    const matches = ids.get(claim.citation_id);
+    if (matches?.length !== 1) continue;
+    const citation = matches[0];
+    try {
+      verifyAnswerResponse({ ...fallback, answer_status: 'ANSWERED', grounded_answer: claim.statement,
+        claims: [claim], citations: [citation] }, actionItemId);
+      claims.push(claim); citations.set(citation.citation_id, citation);
+    } catch { /* omit summary and source together; keep other verified pairs */ }
+  }
+  return claims.length ? verifyAnswerResponse({ ...fallback, answer_status: 'ANSWERED', answer_reason: null,
+    grounded_answer: claims.map((claim) => claim.statement).join('\n'), claims, citations: [...citations.values()] }, actionItemId) : fallback;
+}
+
 export async function searchWithAnswer(request: SearchRequest, actor: ActorContext, signal: AbortSignal) {
   const { audit_session_id, action_item_id, query_text } = request;
   const response = await apiFetch<unknown>("/search/answer", {
     method: "POST", headers: jsonActorHeaders(actor), signal, cache: "no-store",
     body: JSON.stringify({ audit_session_id, action_item_id, query_text, top_k: 5 }),
   });
-  return verifyAnswerResponse(response, action_item_id);
+  return verifyOptionalAnswerResponse(response, action_item_id);
 }
 
 /** Opt-in until the team agrees on contracts §0-3 / §5-J. Default off: the Back Room search is unchanged. */

@@ -1,14 +1,14 @@
-// POST /action-items/{id}/auto-search client + EvidenceAnswerPanel rendering of its response. No network: fetch is stubbed.
+// POST /action-items/{id}/auto-search client + DocumentSummaries rendering of its response. No network: fetch is stubbed.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { ApiError } from "@/shared/api/client";
 import type { SearchAnswerResponse } from "./answerApi";
 import { autoSearch, verifyAutoSearchResponse, type AutoSearchResponse } from "./autoSearchApi";
-import { AnswerContextNotice, DocumentAnswerSummary } from "./EvidenceAnswerPanel";
+import { DocumentAnswerSummary } from "./DocumentAnswerSummary";
 
 
-function EvidenceAnswerPanel({ answer, onOpenCitation }: { answer: SearchAnswerResponse | AutoSearchResponse; onOpenCitation: (c: import('./answerApi').AnswerCitation) => void }) {
-  return <><AnswerContextNotice answer={answer} />{answer.hits.map(h => <DocumentAnswerSummary key={h.document.document_id} document={h.document} answer={answer} onOpenCitation={onOpenCitation} />)}</>;
+function DocumentSummaries({ answer, onOpenCitation }: { answer: SearchAnswerResponse | AutoSearchResponse; onOpenCitation: (c: import('./answerApi').AnswerCitation) => void }) {
+  return <>{answer.hits.map(h => <DocumentAnswerSummary key={h.document.document_id} document={h.document} answer={answer} onOpenCitation={onOpenCitation} />)}</>;
 }
 
 const doc = (i: number) => ({ document_id: `doc-${i}`, version: "v1", sha256: String(i).repeat(64) });
@@ -123,44 +123,51 @@ describe("autoSearch(actionItemId, auditSessionId, actor, signal)", () => {
 
   it.each([
     ["auto-search field missing", { ...auto(), query_source: "USER" }],
-    ["answer rule broken (citation outside Top5)", auto({ citations: [{ ...auto().citations[0], document: doc(9) }] })],
     ["other action item", auto({ action_item_id: "B" })],
   ])("throws when the success body fails validation (%s)", async (_, body) => {
     vi.stubGlobal("fetch", respond(200, body));
     await expect(call()).rejects.toThrow();
   });
+
+  it("retains validated hits but drops an optional citation outside Top5", async () => {
+    vi.stubGlobal("fetch", respond(200, auto({ citations: [{ ...auto().citations[0], document: doc(9) }] })));
+    const response = await call();
+    expect(response.hits).toEqual(hits);
+    expect(response.claims).toEqual([]);
+    expect(response.citations).toEqual([]);
+  });
 });
 
-describe("EvidenceAnswerPanel with an auto-search response", () => {
+describe("DocumentSummaries with an auto-search response", () => {
   beforeEach(() => { vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Network calls forbidden"); })); });
 
-  it("shows the stored request sentence, the claims and the citation", () => {
+  it("shows only document summaries and sources without a repeated request sentence", () => {
     const open = vi.fn();
-    render(<EvidenceAnswerPanel answer={auto({ gate_warnings: [{ code: "W", severity: "WARNING", field: null,
+    render(<DocumentSummaries answer={auto({ gate_warnings: [{ code: "W", severity: "WARNING", field: null,
       message: "범위를 확인하세요" }] })} onOpenCitation={open} />);
     const panel = document.body;
-    expect(within(panel).getByTestId("auto-search-query").textContent).toContain("CHG-2507 변경 승인일 알려줘");
+    expect(screen.queryByTestId("auto-search-query")).toBeNull();
     expect(within(panel).getByText(/2025-07-18/)).toBeTruthy();
-    expect(within(panel).getByRole("list", { name: "요청 문장 확인 필요" }).textContent).toContain("범위를 확인하세요");
+    expect(screen.queryByRole("region", { name: "AI 참고 답변" })).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: "근거 열기: 문서 2 2페이지" }));
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ citation_id: "C1", page: 2 }));
   });
 
-  it("shows the no-evidence notice and no claims", () => {
-    render(<EvidenceAnswerPanel answer={auto(noAnswer)} onOpenCitation={vi.fn()} />);
-    expect(screen.getByRole("status").textContent).toContain("근거를 찾지 못해");
+  it("shows no optional summary or notice for NO_EVIDENCE", () => {
+    render(<DocumentSummaries answer={auto(noAnswer)} onOpenCitation={vi.fn()} />);
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("button", { name: /근거 열기/ })).toBeNull();
   });
 
   it("renders nothing for DOCUMENT_SEARCH", () => {
-    const { container } = render(<EvidenceAnswerPanel answer={auto({ route: "DOCUMENT_SEARCH",
+    const { container } = render(<DocumentSummaries answer={auto({ route: "DOCUMENT_SEARCH",
       answer_status: "NOT_REQUESTED", grounded_answer: null, claims: [], citations: [] })} onOpenCitation={vi.fn()} />);
     expect(container.innerHTML).toBe("");
   });
 
   it("a /search/answer response shows no request-sentence line (unchanged rendering)", () => {
     const { query_source: _q, request_text: _r, scope: _s, gate_warnings: _g, ...plain } = auto();
-    render(<EvidenceAnswerPanel answer={plain as SearchAnswerResponse} onOpenCitation={vi.fn()} />);
+    render(<DocumentSummaries answer={plain as SearchAnswerResponse} onOpenCitation={vi.fn()} />);
     expect(screen.queryByTestId("auto-search-query")).toBeNull();
     expect(screen.getByText(/2025-07-18/)).toBeTruthy();
   });
