@@ -20,12 +20,19 @@ export interface FloorLayout {
   hallSpots: Point[];
   /** 감사관 id → 감사관 자리 / 제시하는 사람 자리 / 테이블 */
   frontSeats: Map<string, { auditor: Point; presenter: Point; table: Point }>;
+  /** Back Room 마지막 줄의 빈 칸에 두는 복합기 (빈 칸이 없으면 null) */
+  printer: Point | null;
 }
 
 export const DESK_SPACING = 120;
-export const ROW_SPACING = 96;
-const TOP = 112; // 첫 줄 발끝 y (팻말·말풍선 자리)
-const BOTTOM_PAD = 56;
+export const ROW_SPACING = 132;
+/** 바깥 벽 두께, 방 위쪽 벽(책장·창문·자판기) 높이 (2026-11-16 사무실 그림) */
+export const FRAME = 20;
+export const WALL_H = 76;
+const TOP = FRAME + WALL_H + 100; // 첫 줄 발끝 y — 말풍선이 위쪽 벽에 걸리지 않게
+const AISLE_GAP = 72; // 마지막 줄 → 큰 통로(방 사이 문 높이)
+const BOTTOM_PAD = 64;
+const FRONT_GAP = 136; // 감사관 테이블 사이
 
 /** 화면 너비에 맞춰 책상을 줄 세움. 너비가 좁으면 열이 줄고 줄이 늘어남 */
 export function computeLayout(width: number, staffIds: readonly string[], auditorIds: readonly string[]): FloorLayout {
@@ -44,24 +51,31 @@ export function computeLayout(width: number, staffIds: readonly string[], audito
     desks.set(id, { x: back.left + colW * (c + 0.5), y: TOP + r * ROW_SPACING });
   });
   const lastRowY = TOP + (rows - 1) * ROW_SPACING;
-  const aisleY = lastRowY + 48;
+  const aisleY = lastRowY + AISLE_GAP;
 
+  // 복도 대기 자리: 통로에서 위로, 지그재그. 말풍선이 위쪽 벽에 덜 걸리게 간격을 줄임
   const hallX = (hall.left + hall.right) / 2;
-  const hallSpots = Array.from({ length: 6 }, (_, i) => ({ x: hallX, y: aisleY - i * 72 }));
+  const zig = Math.max(0, Math.min(22, (hall.right - hall.left) / 2 - 22));
+  const step = Math.max(36, Math.min(72, (aisleY - (TOP - 4)) / 5));
+  const hallSpots = Array.from({ length: 6 }, (_, i) => ({ x: hallX + (i % 2 ? zig : 0), y: aisleY - i * step }));
+
+  // 복합기: 마지막 줄 오른쪽에서 두 번째 칸이 비어 있으면
+  const printerIndex = (rows - 1) * cols + (cols - 2);
+  const printer = cols >= 3 && printerIndex >= staffIds.length ? { x: back.left + colW * (cols - 1.5), y: lastRowY } : null;
 
   const frontSeats = new Map<string, { auditor: Point; presenter: Point; table: Point }>();
   const fw = front.right - front.left;
   auditorIds.forEach((id, i) => {
-    const y = TOP + 24 + i * 112;
+    const y = TOP + 16 + i * FRONT_GAP;
     frontSeats.set(id, {
       table: { x: front.left + fw * 0.5, y: y + 6 },
       presenter: { x: front.left + fw * 0.2, y },
       auditor: { x: front.left + fw * 0.8, y },
     });
   });
-  const frontBottom = TOP + 24 + Math.max(0, auditorIds.length - 1) * 112 + 40;
+  const frontBottom = TOP + 16 + Math.max(0, auditorIds.length - 1) * FRONT_GAP + 40;
 
-  return { width: w, height: Math.max(aisleY, frontBottom) + BOTTOM_PAD, back, hall, front, desks, aisleY, hallSpots, frontSeats };
+  return { width: w, height: Math.max(aisleY, frontBottom) + BOTTOM_PAD, back, hall, front, desks, aisleY, hallSpots, frontSeats, printer };
 }
 
 /**

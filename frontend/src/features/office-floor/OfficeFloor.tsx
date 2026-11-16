@@ -1,10 +1,12 @@
 // Command Center 하단 사무실 애니메이션 (담당: 유수환, 2026-11-09)
-// 위에서 내려다본 열린 사무실: Back Room 러그(책상 1인 1개) · 복도(입장 대기) · Front Room(감사관 테이블).
+// 남색 벽으로 나뉜 방 세 개: Back Room(나무 마루 · 책상 1인 1개) · 복도(체크 타일 · 입장 대기) · Front Room(파란 카펫 · 감사관 테이블).
+// 2026-11-16 그림 개편: 방마다 위쪽 벽(책장·창문·자판기 등), 문, 의자·노트북·복합기. 소품은 decor.tsx.
 // 누가 어디서 무엇을 하는지는 scene.ts 규칙이 데이터로 정하고, 이 파일은 그리고 걷게만 합니다.
 // 캐릭터는 PPT 디자인(노란 머리 · 둥근 몸통 · 감사관 모자와 줄무늬). 외부 그림 파일 없이 SVG로 그립니다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FloorActor, Look } from "./scene";
-import { computeLayout, walkPath, type FloorLayout, type Point } from "./layout";
+import { FRAME, computeLayout, walkPath, type FloorLayout, type Point } from "./layout";
+import { BackWall, Bench, Desk, DeskChair, FLOOR, FrontRug, FrontSeat, FrontWall, HallWall, LampTable, Plant, Printer, Room } from "./decor";
 
 const BODY: Record<Look, string> = {
   WORKING: "#8BBF5A",
@@ -16,6 +18,7 @@ const BODY: Record<Look, string> = {
 const SPEED = 0.075; // px / ms
 const FIG_H = 58;
 const BUBBLE_GAP = 62;
+const OUTER_WALL = "#2B3550"; // 바깥 벽 (방 사이 남색)
 
 const CSS = `
 .of-walk .of-l1{animation:of-sw .5s ease-in-out infinite alternate}
@@ -184,8 +187,10 @@ export function OfficeFloor({ actors }: { actors: readonly FloorActor[] }) {
   }, []);
 
   const byId = new Map(actors.map((a) => [a.id, a]));
+  const roomH = layout.height;
+  const doorTop = layout.aisleY - 38;
   return (
-    <div ref={boxRef} className="relative w-full overflow-hidden rounded-2xl border-2 border-line" style={{ height: layout.height, background: "linear-gradient(#C2E1DE 0 30px,#F5F1E6 30px)" }}>
+    <div ref={boxRef} className="relative w-full overflow-hidden rounded-2xl" style={{ height: layout.height, background: OUTER_WALL }}>
       <style>{CSS}</style>
       <ul className="sr-only">
         {actors.map((a) => (
@@ -195,35 +200,42 @@ export function OfficeFloor({ actors }: { actors: readonly FloorActor[] }) {
         ))}
       </ul>
       <div aria-hidden>
-        <Rug left={layout.back.left} right={layout.back.right} height={layout.height} bg="#E3E9F2" border="2px solid #22365C" />
-        <Rug left={layout.hall.left} right={layout.hall.right} height={layout.height} bg="#FFFDF8" border="2px dashed #7FB9B3" />
-        <Rug left={layout.front.left} right={layout.front.right} height={layout.height} bg="#FBE7DC" border="2px solid #EB7A3C" />
+        <Room left={layout.back.left} right={layout.back.right} height={roomH} floor={FLOOR.back}>
+          <BackWall width={layout.back.right - layout.back.left} />
+          <Plant x={8} y={roomH - FRAME * 2 - 44} />
+          <Plant x={layout.back.right - layout.back.left - 36} y={roomH - FRAME * 2 - 44} />
+        </Room>
+        <Room left={layout.hall.left} right={layout.hall.right} height={roomH} floor={FLOOR.hall} border="2px solid #7FB9B3">
+          <HallWall width={layout.hall.right - layout.hall.left} />
+          {layout.hall.right - layout.hall.left > 150 && <Plant x={8} y={roomH - FRAME * 2 - 46} />}
+        </Room>
+        <Room left={layout.front.left} right={layout.front.right} height={roomH} floor={FLOOR.front} border="2px solid #EB7A3C">
+          <FrontRug height={roomH} />
+          <FrontWall width={layout.front.right - layout.front.left} />
+          <LampTable x={14} y={roomH - FRAME * 2 - 48} />
+          <Plant x={layout.front.right - layout.front.left - 38} y={roomH - FRAME * 2 - 46} />
+        </Room>
+        {/* 방 사이 문 (큰 통로 높이) */}
+        <div className="absolute" style={{ left: layout.back.right - 2, width: layout.hall.left - layout.back.right + 4, top: doorTop, height: 70, background: FLOOR.door }} />
+        <div className="absolute" style={{ left: layout.hall.right - 2, width: layout.front.left - layout.hall.right + 4, top: doorTop, height: 70, background: FLOOR.door }} />
         <Sign x={layout.back.left + 12} color="#22365C" title="BACK ROOM" sub="증빙 수집 · 검토" />
         <Sign x={layout.hall.left + 8} color="#2F6F69" title="복도" sub="입장 대기" />
         <Sign x={layout.front.left + 12} color="#B4521C" title="FRONT ROOM" sub="감사관 리뷰" />
         {[...layout.desks].map(([id, p]) => {
           const a = byId.get(id);
-          const working = a?.zone === "BACK" && a.look === "WORKING";
+          const atDesk = a?.zone === "BACK";
           return (
             <div key={id}>
-              <div className="absolute rounded-t-lg" style={{ left: p.x - 10, top: p.y - 36, width: 20, height: 16, background: "#5c6475", zIndex: Math.round(p.y) - 40 }} />
-              <div className="absolute" style={{ left: p.x - 31, top: p.y - 14, width: 62, height: 24, background: "#C9A27A", borderRadius: 4, boxShadow: "inset 0 -4px 0 #AD8660", zIndex: Math.round(p.y) + 1 }}>
-                <div className={working ? "of-mon-on" : undefined} style={{ position: "absolute", left: 21, top: -9, width: 20, height: 12, background: "#3a3f4b", borderRadius: 2, borderBottom: "3px solid #2a2e37" }} />
-                <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px]" style={{ color: "#5b3f22" }}>{a?.name}</div>
-              </div>
+              <DeskChair x={p.x} y={p.y} occupied={atDesk} />
+              <Desk x={p.x} y={p.y} name={a?.name} working={atDesk && a.look === "WORKING"} />
             </div>
           );
         })}
-        <div className="absolute" style={{ left: (layout.hall.left + layout.hall.right) / 2 - 35, top: layout.aisleY + 26, width: 70, height: 10, background: "#8A7C66", borderRadius: 3 }} />
+        {layout.printer && <Printer x={layout.printer.x} y={layout.printer.y} />}
+        <Bench x={(layout.hall.left + layout.hall.right) / 2} y={layout.aisleY + 18} width={layout.hall.right - layout.hall.left} />
         {[...layout.frontSeats].map(([id, s]) => (
-          <div key={id} className="absolute" style={{ left: s.table.x - 50, top: s.table.y - 24, width: 100, height: 32, background: "#B07A4E", borderRadius: 12, boxShadow: "inset 0 -5px 0 #94643E", zIndex: Math.round(s.table.y) }}>
-            <div className="absolute rounded-sm bg-white" style={{ left: 18, top: 9, width: 14, height: 11 }} />
-            <div className="absolute rounded-sm bg-white" style={{ right: 18, top: 9, width: 14, height: 11 }} />
-          </div>
+          <FrontSeat key={id} {...s} />
         ))}
-        <Plant x={layout.back.left + 6} y={layout.height - 34} />
-        <Plant x={layout.back.right - 26} y={layout.height - 34} />
-        <Plant x={layout.front.right - 26} y={layout.height - 34} />
       </div>
       {actors.map((a) => (
         <div
@@ -292,26 +304,11 @@ function declutter(walkers: Map<string, Walker>, els: Map<string, HTMLDivElement
   }
 }
 
-function Rug({ left, right, height, bg, border }: { left: number; right: number; height: number; bg: string; border: string }) {
-  return <div className="absolute rounded-xl" style={{ left, width: right - left, top: 30, height: height - 42, background: bg, border }} />;
-}
-
 function Sign({ x, color, title, sub }: { x: number; color: string; title: string; sub: string }) {
   return (
     <div className="absolute whitespace-nowrap rounded-md border-2 bg-surface px-1.5 py-0.5 text-[10px] font-bold leading-tight tracking-wide" style={{ left: x, top: 8, color, borderColor: "#E4DCC8" }}>
       {title}
       <span className="block font-normal tracking-normal" style={{ color: "#5E6470" }}>{sub}</span>
     </div>
-  );
-}
-
-function Plant({ x, y }: { x: number; y: number }) {
-  return (
-    <svg className="absolute" style={{ left: x, top: y }} width="22" height="28" aria-hidden>
-      <rect x="5" y="16" width="12" height="11" rx="2" fill="#B8754A" />
-      <circle cx="11" cy="11" r="8" fill="#5E9E45" />
-      <circle cx="6" cy="8" r="5" fill="#73B356" />
-      <circle cx="16" cy="8" r="5" fill="#4E8C38" />
-    </svg>
   );
 }
