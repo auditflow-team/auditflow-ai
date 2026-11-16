@@ -71,7 +71,9 @@ describe("simple-1.1 replacement: actual API response rendering", () => {
         const summary = summaries.find((node) => node.getAttribute("data-document-id") === citation.document.document_id)!;
         expect(summary.textContent).toContain(claim.statement);
         expect(summary.closest("li")?.textContent).toContain(citation.title);
-        expect(within(summary).getByTestId("citation-source").textContent).toContain(citation.document.version);
+        // 출처 = "N페이지 · 실제 소제목"(검증된 citation 값 그대로), 소제목이 없으면 페이지만
+        expect(within(summary).getByTestId("citation-source").textContent).toContain(
+          citation.section_path ? `${citation.page}페이지 · ${citation.section_path}` : `${citation.page}페이지`);
         expect(summary.textContent).toContain(`${citation.page}\uD398\uC774\uC9C0`);
       }
       for (const citation of response.citations) {

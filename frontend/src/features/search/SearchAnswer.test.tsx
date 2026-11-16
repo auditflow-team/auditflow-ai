@@ -118,11 +118,13 @@ describe("SearchPanel answer mode", () => {
 });
 
 describe("citation source line", () => {
-  it("shows a placeholder when the cited chunk has no section heading (document preface)", async () => {
+  it("shows the page only (no invented heading) when the cited chunk has no section heading (document preface)", async () => {
     answered.mockResolvedValue(base({ citations: [{ ...base({}).citations[0], section_path: null }] }));
     render(<Harness answer />);
     await run();
     const source = within(screen.getByLabelText("문서별 요약")).getByTestId("citation-source").textContent;
-    expect(source).toContain("소제목 없음(문서 머리말)");
+    expect(source?.replace(/\s+/g, " ").trim()).toBe("출처: 3페이지");
+    expect(source).not.toContain("소제목 없음");
+    expect(source).not.toContain("머리말");
   });
 });

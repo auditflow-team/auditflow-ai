@@ -33,6 +33,13 @@ it('deduplicates exact sentences but preserves distinct facts and every connecte
   expect(open.mock.calls[0][0]).toMatchObject({ document, page: 4 });
 });
 
+it('shows the source as "page · actual section heading" without the document version', () => {
+  render(<DocumentAnswerSummary answer={response()} document={document} onOpenCitation={vi.fn()} />);
+  const source = screen.getByTestId('citation-source').textContent!.replace(/\s+/g, ' ').trim();
+  expect(source).toBe('출처: 2페이지 · 2. 기록 / 4페이지 · 2. 기록');
+  expect(source).not.toContain(document.version);
+});
+
 it.each(['document_id', 'version', 'sha256'] as const)('does not attach summaries to a mismatched %s', (field) => {
   const wrong = { ...document, [field]: 'other' };
   expect(documentAnswer(response(), wrong)).toEqual([]);
