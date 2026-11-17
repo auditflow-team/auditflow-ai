@@ -38,6 +38,8 @@ interface Props {
   error: ErrorRow | null;
   /** 열린 BLOCKING 오류가 있음 → 단계 '보완 중' */
   fixing?: boolean;
+  /** 보완 중일 때 Error Item 목록에서 열 그 건의 오류 (Top 5 대신 안내 버튼, 2026-11-17) */
+  fixTicketId?: string | null;
   /** 어느 목록에서 골랐는지 (탭 구성이 달라짐) */
   source: ListTab;
   people: readonly Person[];
@@ -48,7 +50,7 @@ interface Props {
   onGoToError: (ticketId: string) => void;
 }
 
-export function WorkPane({ item, error, source: rawSource, people, me, onClose, onReassign, onGoToError, fixing = false }: Props) {
+export function WorkPane({ item, error, source: rawSource, people, me, onClose, onReassign, onGoToError, fixing = false, fixTicketId = null }: Props) {
   const source: ListTab = error ? "errors" : rawSource;
   const mode = workModeOf(item, source === "errors");
   const tabs = TABS_OF[source];
@@ -110,10 +112,21 @@ export function WorkPane({ item, error, source: rawSource, people, me, onClose, 
                 ))}
               </div>
             )}
-            {step === "evidence" && editable && (
+            {/* 2026-11-17 결정(A안): Top 5 추천은 처음 증빙을 고를 때만. 보완 중(반려·QA Fail·규칙 검증)은 사람이 Error Item에서 PDF로 보완 */}
+            {step === "evidence" && editable && !fixing && (
               <Panel title="관련 문서 Top 5">
                 <QuickTop5 item={item} />
               </Panel>
+            )}
+            {step === "evidence" && editable && fixing && (
+              <div role="status" className="flex items-center justify-between gap-2 rounded-lg bg-bad-soft px-3 py-2 text-xs text-bad">
+                <span>보완 중인 건입니다. 관련 문서 Top 5 대신 Error Item에서 오류 이력을 보고 PDF를 올려 보완하세요.</span>
+                {fixTicketId && (
+                  <Button size="sm" variant="outline" className="shrink-0" onClick={() => onGoToError(fixTicketId)}>
+                    Error Item에서 보완
+                  </Button>
+                )}
+              </div>
             )}
             <Panel title={PANEL_TITLE[step]}>
               <EvidencePanel view={step} onGoToError={onGoToError} />

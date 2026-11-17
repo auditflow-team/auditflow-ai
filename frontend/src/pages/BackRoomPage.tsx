@@ -149,6 +149,7 @@ export function BackRoomPage() {
               key={`${selected.id}|${selectedError?.ticket.id ?? ""}|${selection?.from}`}
               item={selected}
               fixing={fixing.has(selected.id)}
+              fixTicketId={allErrors.find((r) => r.ticket.action_item_id === selected.id)?.ticket.id ?? null}
               error={selectedError}
               source={selection?.from ?? "items"}
               people={people}
