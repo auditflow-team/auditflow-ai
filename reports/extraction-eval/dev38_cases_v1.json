@@ -1,0 +1,712 @@
+{
+  "_title": "Action Item 추출 평가 — Gold 개발용 38문항 (Gold v2 dev 30 + Content v1 dev 8)",
+  "_simulation": "SIMULATION / NOT FOR REGULATORY USE — 합성 데이터",
+  "_author": "신예림 (2026-11-16, 자동 초안 + 검토)",
+  "_rules": [
+    "Holdout(Gold v2 holdout 18, Content v1 holdout 4)과 최종 시험셋 G061–G110은 쓰지 않음",
+    "이 38문항은 ADR-016·017에서 추출 튜닝에 쓰인 개발 데이터(in-sample) — 독립 평가가 아니라 같은 v3 코드에서 모델을 비교하는 용도",
+    "정답 초안: 정답 문서(relevant_doc_ids)의 증빙 코드(master_data.evidence_code_for) + 요청문에 적힌 식별자(identifiers.field_tokens). 개수(나누기)는 작성자가 판단",
+    "판단이 갈리는 문항은 ambiguous=true, alt_expected에 허용 답을 적음. 집계는 엄격(expected만)과 관대(expected 또는 alt) 두 가지",
+    "실행 전에 고정. 결과를 본 뒤 바꾸지 않음",
+    "llm_descriptions는 정답이 아니라 오프라인 자기 점검(--selftest)용 가짜 LLM 문장"
+  ],
+  "cases": [
+    {
+      "id": "G001",
+      "source": "gold_v2_dev",
+      "focus": "변경관리 기록서",
+      "text": "CHG-2507 원자재 RM-17 공급처·규격 변경의 변경관리 기록서 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G002",
+      "source": "gold_v2_dev",
+      "focus": "변경 승인 기록",
+      "text": "CHG-2507 변경 승인 기록 보여줘",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G003",
+      "source": "gold_v2_dev",
+      "focus": "변경 영향 평가",
+      "text": "CHG-2507 원자재 변경이 제품·공정·시험에 주는 영향을 평가한 문서 찾아줘",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G004",
+      "source": "gold_v2_dev",
+      "focus": "규격 개정 비교 = 변경관리 기록, RM-17은 자재번호라 범위 아님",
+      "text": "RM-17 규격 v1.4와 v2.0을 비교한 자료 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G005",
+      "source": "gold_v2_dev",
+      "focus": "공급업체 평가 = 변경관리 기록, SUP-02는 범위 아님",
+      "text": "RM-17 새 공급업체 SUP-02 평가 기록 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G006",
+      "source": "gold_v2_dev",
+      "focus": "답이 담긴 자료는 교육 기록. 변경관리의 교육 이행 확인까지 보면 2건(부서 분리)도 허용",
+      "text": "CHG-2507 적용 전에 받은 작업자 교육 기록 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "TRAINING"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "CHANGE_CONTROL"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          },
+          {
+            "evidence_type_codes": [
+              "TRAINING"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": "CHG-2507"
+          }
+        ]
+      ],
+      "ambiguous": true
+    },
+    {
+      "id": "G007",
+      "source": "gold_v2_dev",
+      "focus": "종료 확인서",
+      "text": "CHG-2507 변경 종료 확인서 보여줘",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G008",
+      "source": "gold_v2_dev",
+      "focus": "Validation Protocol",
+      "text": "P-01 L-2507 RM-17 변경 Validation Protocol 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G009",
+      "source": "gold_v2_dev",
+      "focus": "Validation Report",
+      "text": "P-01 L-2507 RM-17 변경 Validation Report 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G010",
+      "source": "gold_v2_dev",
+      "focus": "VR-0412-ATT는 문서번호",
+      "text": "VR-0412 원자료 첨부 목록 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G011",
+      "source": "gold_v2_dev",
+      "focus": "결과 보고서 1건",
+      "text": "CHG-2507 Validation에서 함량 반복 측정 결과가 나온 보고서 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G012",
+      "source": "gold_v2_dev",
+      "focus": "변경 전후 비교 Validation 요약",
+      "text": "CHG-2507 변경 전후 비교 Validation 요약 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G013",
+      "source": "gold_v2_dev",
+      "focus": "샘플링 계획",
+      "text": "CHG-2507 Validation 샘플링 계획과 근거 문서 찾아줘",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G014",
+      "source": "gold_v2_dev",
+      "focus": "장비 교정 성적서, EQ-VAL-041은 문서번호",
+      "text": "CHG-2507 Validation에 쓴 시험 장비 EQ-VAL-041 교정 성적서 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CALIBRATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G015",
+      "source": "gold_v2_dev",
+      "focus": "Stability 계획서",
+      "text": "L-2507 RM-17 Stability 시험 계획서 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G016",
+      "source": "gold_v2_dev",
+      "focus": "원자료와 결과표는 같은 시험 결과 묶음 1건",
+      "text": "L-2507 Stability 원자료와 시점별 결과표 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G017",
+      "source": "gold_v2_dev",
+      "focus": "Stability Test Report",
+      "text": "L-2507 RM-17 변경 원자재 Stability Test Report 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G018",
+      "source": "gold_v2_dev",
+      "focus": "장기·가속은 같은 시험 결과 묶음으로 1건. 결과서가 따로라 2건도 허용",
+      "text": "L-2507 장기 안정성 시험 결과와 가속 안정성 시험 결과 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "STABILITY"
+            ],
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          },
+          {
+            "evidence_type_codes": [
+              "STABILITY"
+            ],
+            "product_code": null,
+            "lot_code": "L-2507",
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true
+    },
+    {
+      "id": "G019",
+      "source": "gold_v2_dev",
+      "focus": "chamber 로그 = 안정성 시험 장비 로그",
+      "text": "L-2507 안정성 chamber 온·습도 로그 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G020",
+      "source": "gold_v2_dev",
+      "focus": "인수인계 기록과 보관 기록은 이름이 다른 자료 2건. 1건도 허용",
+      "text": "RM-17 Stability 시료 인수인계 기록과 시료 보관 기록 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        },
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "STABILITY"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true,
+      "llm_descriptions": [
+        "RM-17 Stability 시료 인수인계 기록",
+        "시료 보관 기록 가져와"
+      ]
+    },
+    {
+      "id": "G021",
+      "source": "gold_v2_dev",
+      "focus": "DEV 번호는 문서번호",
+      "text": "DEV-2507-03 Deviation 보고서 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G022",
+      "source": "gold_v2_dev",
+      "focus": "조사·원인분석 기록",
+      "text": "DEV-2507-03 조사·원인분석 기록 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G023",
+      "source": "gold_v2_dev",
+      "focus": "후속 CAPA와 효과성 확인 — DEV 번호는 상위 사건(Q1b). CAPA 2건 분리도 허용",
+      "text": "DEV-2507-03 후속 CAPA와 효과성 확인 기록 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ],
+      "alt_expected": [
+        [
+          {
+            "evidence_type_codes": [
+              "CAPA"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          },
+          {
+            "evidence_type_codes": [
+              "CAPA"
+            ],
+            "product_code": null,
+            "lot_code": null,
+            "change_number": null
+          }
+        ]
+      ],
+      "ambiguous": true
+    },
+    {
+      "id": "G024",
+      "source": "gold_v2_dev",
+      "focus": "공급업체 관리 CAPA",
+      "text": "CHG-2507 공급업체 관리 CAPA 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G025",
+      "source": "gold_v2_dev",
+      "focus": "이상 조사 + 후속 CAPA는 1건",
+      "text": "L-2507 시험 결과 이상 조사(DEV-2510) 기록과 후속 CAPA 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION",
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G026",
+      "source": "gold_v2_dev",
+      "focus": "제조기록서",
+      "text": "P-01 Lot L-2507 제조기록서 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G027",
+      "source": "gold_v2_dev",
+      "focus": "칭량·불출 기록 = MBR",
+      "text": "P-01 L-2507 RM-17 칭량·불출 기록 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "MBR"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G028",
+      "source": "gold_v2_dev",
+      "focus": "RM-17은 자재번호라 범위 아님",
+      "text": "RM-17 Lot L-2507 CoA 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G029",
+      "source": "gold_v2_dev",
+      "focus": "요청문에 적힌 P-01·L-2507은 범위로 남김",
+      "text": "2025년 8월에 생산한 P-01 L-2507 제조 설비의 세척·라인 클리어런스 SOP 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": "P-01",
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G030",
+      "source": "gold_v2_dev",
+      "focus": "당시 유효 SOP",
+      "text": "2025년 7월 CHG-2507 진행 당시 유효했던 원자재 변경관리 SOP 가져와",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "SOP"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": "CHG-2507"
+        }
+      ]
+    },
+    {
+      "id": "G049",
+      "source": "content_v1_dev",
+      "focus": "단계별 승인 일자 = 변경관리 기록",
+      "text": "새 공급업체 원료로 바꾸는 변경은 요청 등록부터 현장 적용 가능일까지 단계별로 언제 승인됐나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G050",
+      "source": "content_v1_dev",
+      "focus": "공급처 변경 후 검증의 원자재 수분 결과",
+      "text": "공급처 변경 후 검증에서 원자재 수분은 시료별로 몇 %가 나왔고 기준은 얼마였나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "VALIDATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G051",
+      "source": "content_v1_dev",
+      "focus": "장기 보관 4주차 결과",
+      "text": "장기 보관 조건에서 4주차에 측정한 pH·함량·수분은 각각 얼마였나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "STABILITY"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G053",
+      "source": "content_v1_dev",
+      "focus": "라벨 불일치 조사 = 일탈 보고서 (요청문에 일탈이라는 말이 없어 어려운 문항)",
+      "text": "입고 때 라벨이 맞지 않았던 용기에서 내부 라벨과 외부 라벨에 적힌 공급자 Lot 번호는 각각 무엇이었나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "DEVIATION"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G054",
+      "source": "content_v1_dev",
+      "focus": "재발 방지 조치 효과성 기준 = CAPA",
+      "text": "라벨 불일치 재발 방지 조치가 효과가 있었는지는 어떤 기준으로 판단하나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CAPA"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G056",
+      "source": "content_v1_dev",
+      "focus": "공급자 성적서",
+      "text": "L-2507로 들어온 원자재의 공급자 성적서에서 수분 규격과 실측값은 얼마였나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "COA"
+          ],
+          "product_code": null,
+          "lot_code": "L-2507",
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G058",
+      "source": "content_v1_dev",
+      "focus": "필수 조치 완료 QA 확인 = 종료 확인서",
+      "text": "원자재 변경 건의 필수 조치가 모두 끝났다고 QA가 확인한 날짜는 언제인가요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    },
+    {
+      "id": "G059",
+      "source": "content_v1_dev",
+      "focus": "전환 계획 = 변경관리 기록",
+      "text": "새 원료로 전환할 때 창고 마스터는 몇 번째 단계에서 바꾸고, 그 전에 무엇을 확인해야 하나요?",
+      "expected": [
+        {
+          "evidence_type_codes": [
+            "CHANGE_CONTROL"
+          ],
+          "product_code": null,
+          "lot_code": null,
+          "change_number": null
+        }
+      ]
+    }
+  ]
+}
