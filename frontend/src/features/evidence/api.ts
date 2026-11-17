@@ -60,6 +60,21 @@ export async function submitEvidence(actionItemId: string, expected_row_version:
   return post(`/action-items/${actionItemId}/evidence/submit`, actor, { expected_row_version });
 }
 
+/**
+ * 담당자 [제출] (2026-11-16, 테스터1 시나리오에서 발견 — F3): 이 건에 '수정 중'인 사람이 만든 오류(책임자 반려·QA Fail·문제 보고, OTHER)가
+ * 있으면 먼저 '수정 완료(RECHECK)'로 바꾼 뒤 제출합니다. 사람이 만든 오류는 고쳤다는 표시를 사람이 해야 해서(contracts §4.3),
+ * 표시 없이 제출하면 서버가 보완 중(COLLECTING)에 그대로 둡니다. 예전에는 Error 탭 제출만 이 표시를 해서, Action Item [증빙] 탭에서
+ * 제출하면 계속 '보완 중'에 머물렀습니다. 어느 화면에서 제출하든 같은 결과가 되도록 한곳에 둡니다.
+ */
+export async function submitMarkingFixes(actionItemId: string, auditSessionId: string, actor: ActorContext): Promise<SubmissionResult> {
+  const open = (await listTickets(auditSessionId, true)).items.filter(
+    (t) => t.action_item_id === actionItemId && t.error_code === "OTHER" && t.status === "FIX_IN_PROGRESS",
+  );
+  for (const t of open) await changeTicketStatus(t, "RECHECK", actor, { reason: "보완 PDF 제출" });
+  const fresh = await getEvidence(actionItemId);
+  return submitEvidence(actionItemId, fresh.row_version, actor);
+}
+
 export async function listTickets(auditSessionId: string, openOnly: boolean): Promise<TicketPage> {
   if (USE_MOCK) return evidenceMock.listTickets(auditSessionId, openOnly);
   // 공용 apiList는 헤더를 받지 않아 apiFetch로 같은 목록 형식(limit·offset)을 직접 요청
