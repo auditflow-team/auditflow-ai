@@ -601,6 +601,7 @@ ADR-003의 "미승인 문서 외부 공개 방지"를 코드 수준에서 보장
   3. **QA Fail은 최종 Fail이 아닙니다**: 사유 필수, 공개 승인 무효화, `AUDIT_READY → COLLECTING`(확정 일정이 있으면 409), `created_stage = QA` `OTHER` 티켓 1건(자동 배정 → `FIX_IN_PROGRESS`). 담당자가 보완해 '수정 완료'(`RECHECK`) → 다시 제출 → 책임자 승인 → QA가 다시 판단, QA 승인 때 그 티켓 `RESOLVED`. 마이그레이션 `c4e8a1f2d907`(CHECK에 `QA` 추가).
   4. **담당자 PDF 업로드**(`POST /action-items/{id}/evidence/upload`): 그 건의 담당자만, `ASSIGNED`·`COLLECTING`만, `%PDF-` 머리·20MB까지. `DOCUMENT_STORAGE_PATH/uploads/{sha256}.pdf`로 저장(경로 조작 없음), 문서 `UPL-{sha 앞 16자}`(사내 승인 상태 `IN_REVIEW` — 발효 여부를 모르는 파일, 공개 등급 `AUDIT_DISCLOSABLE`, 범위·증빙 유형은 그 건에서)로 등록. 화면 제목 앞 `[업로드 문서]`, ZIP `manifest.csv`의 `source` 열 `업로드 문서`로 구분(2026-11-14 신예림 지적 반영), `EVIDENCE_UPLOADED` + `EVIDENCE_ATTACHED`. **규칙 엔진의 문서별 판정·문맥 검사는 하지 않고 책임자와 QA가 직접 봅니다.** Docker는 이름 있는 볼륨 `uploads`에 저장.
   5. **부서 혼합 허용**: 다른 부서 증빙이 섞여도 확정합니다. 배정은 첫 번째 증빙 코드의 부서·기본 담당자 기준, 걸친 부서는 모두 기록 (contracts §3.1).
+  6. **보완은 사람이 PDF로** (2026-11-17 유수환 결정): '보완 중'(열린 BLOCKING 오류 — 반려·QA Fail·규칙 검증) 건은 Action Item [증빙] 탭에도 관련 문서 Top 5를 보이지 않고 Error Item 보완으로 안내합니다. Top 5 추천은 처음 증빙을 고를 때만 씁니다. 규칙 검증에 걸린 건도 Top 5로 다른 버전을 다시 고르지 않고 PDF를 직접 올립니다.
 - **신뢰성 목표와의 관계**: 외부 공개(ZIP)는 여전히 Release Gate의 공개 승인이 있어야 합니다 — 승인을 누가 언제 하는지만 QA 검토 단계로 모였습니다. Front Room 제시는 처음에 ADR-015 그대로였으나 2026-11-14 ADR-020으로 QA 공개 승인 뒤로 바뀜. 업로드 문서는 규칙 엔진 자동 판정이 없는 대신 책임자·QA 두 번의 사람 검토와 공개 승인을 거칩니다. 모든 단계는 Audit Trail에 남습니다.
 - **알려진 한계**: 업로드 문서는 검색 색인에 들어가지 않습니다. 같은 파일을 다시 올리면 같은 문서를 재사용합니다.
 
